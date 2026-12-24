@@ -113,11 +113,17 @@ going against its design and making upgrades difficult.
 The access token goes to local storage when the user asks to be remembered, and to session storage otherwise. A tab
 uses its own token, in session storage, before the one every tab shares, so someone who signs in from another tab
 doesn't take over a tab that already has a sign-in of its own.
-The same choice controls the refresh cookie: remembered sign-ins set a 14-day cookie, while other sign-ins omit
-Max-Age and Expires so the cookie lasts for the browser session. A new sign-in defaults to not remembered when the
-optional request field is omitted. The signed refresh token carries this choice, and each replacement token and
-cookie preserve it through rotation. Tokens issued before this choice was recorded keep their persistent-cookie
-behavior. The refresh token's own 14-day validity and the access token's 5-minute validity are unchanged.
+The same choice controls the refresh cookie: remembered sign-ins set a 14-day cookie, while other sign-ins omit Max-Age
+and Expires so the cookie lasts for the browser session. A new sign-in defaults to not remembered when the optional
+request field is omitted. The signed refresh token carries this choice, and each replacement token and cookie preserve
+it through rotation. The refresh token's own 14-day validity and the access token's 5-minute validity are unchanged.
+
+A refresh token (`SignInToken`) renews only under the password it was issued with. It carries the keyed hash of the
+password that Django keeps in a session, and a renewal is refused once the account's no longer matches. So however a
+password changes, or is removed, the account's other sessions end at once and its password sign-ins when their access
+tokens expire. A stronger password hash after an upgrade counts as a change, at the person's next password sign-in. The
+hash stays out of access tokens, which page scripts can read. The token has a type of its own, so code that doesn't check
+the password refuses it. The server records each refresh token's ID and dates, to revoke it by, and not the token itself.
 
 **Why Hybrid Storage?**
 
@@ -131,17 +137,17 @@ behavior. The refresh token's own 14-day validity and the access token's 5-minut
 The session query renews an expired stored access token through `refreshAccessToken` before reading the profile.
 `useAuth` also calls that shared renewal at its 60-second idle check. Password users remain signed in when renewal
 succeeds. Only a refusal ends a current session: the refresh endpoint answers `400` for a missing, invalid or expired
-token or one whose user no longer exists, and `401` for a revoked one or one whose account is inactive. A renewed token
-for someone else counts as a refusal too (below). A refusal clears the sign-in it ended and lands an anonymous session,
-or the session of someone else whose remembered sign-in is left. Any other failure (a `5xx`, a `429` or a network error)
-keeps the stored token: the idle check tries again a minute later, and the session read retries (below). When a refresh
-fails unexpectedly, such as a database error while checking or recording revocation, the endpoint answers `503` with a
-fixed message, sets no cookie and logs only the error's type. Issuing the new refresh token and revoking the old one
-succeed or fail together, so after a failed revocation only the old token can renew. Provider sessions have no access
-token and never request a refresh. No timer renews a token ahead of its expiry. Before the first session read lands, a
-current stored token and sign-in flag give an immediate authenticated status; otherwise the status is resolving
-([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle effect renews a credential; profile and
-provider-session data are read by the query.
+token or one whose user no longer exists, and `401` for a revoked one, one whose account is inactive or one issued under
+an earlier password. A renewed token for someone else counts as a refusal too (below). A refusal clears the sign-in it
+ended and lands an anonymous session, or the session of someone else whose remembered sign-in is left. Any other failure
+(a `5xx`, a `429` or a network error) keeps the stored token: the idle check tries again a minute later, and the session
+read retries (below). When a refresh fails unexpectedly, such as a database error while checking or recording
+revocation, the endpoint answers `503` with a fixed message, sets no cookie and logs only the error's type. Issuing the
+new refresh token and revoking the old one succeed or fail together, so after a failed revocation only the old token can
+renew. Provider sessions have no access token and never request a refresh. No timer renews a token ahead of its expiry.
+Before the first session read lands, a current stored token and sign-in flag give an immediate authenticated status;
+otherwise the status is resolving ([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle effect
+renews a credential; profile and provider-session data are read by the query.
 
 The API client's request interceptor also waits for renewal when the stored access token is expired, before
 attaching its Bearer header. This avoids an initial `401` when expiry can be determined locally. A request uses
@@ -206,7 +212,7 @@ when they differ, before anything is read or saved. The page then stops and relo
 server compares because a page can't tell whose provider session the browser holds, and because the sign-in can change
 up to the moment a request leaves. A request that names no one, from a page showing nobody or another API client, is
 answered as before. The check covers the API's own routes that use a sign-in. It doesn't cover signing out, which ends
-the sign-in the browser holds whoever it belongs to (`/api/logout/`, or allauth's session route), or allauth's session
+the browser's session, and its refresh token and cookie, whoever they belong to (`/api/logout/`), or allauth's session
 read and the token renewal, whose answers the page compares itself. Caddy's log leaves the header out.
 
 A provider-return session read owns resolution from before allauth discovery through any password fallback. The idle
@@ -360,11 +366,10 @@ await apiClient.post("/logout/", {}, {
 });
 ```
 
-The API client's request interceptor covers all four unsafe methods. Its bare refresh POST, password-reset
-completion, OAuth session DELETE and OAuth start form also initialize and send the token. Safe requests do not
-initialize a cookie. The OAuth start form submits synchronously when the cookie exists and waits for initialization
-when it is absent. Its `csrfmiddlewaretoken` is required; the provider callback separately validates OAuth's random,
-session-bound `state` parameter.
+The API client's request interceptor covers all four unsafe methods. Its bare refresh POST, password-reset completion
+and OAuth start form also initialize and send the token. Safe requests do not initialize a cookie. The OAuth start form
+submits synchronously when the cookie exists and waits for initialization when it is absent. Its `csrfmiddlewaretoken`
+is required; the provider callback separately validates OAuth's random, session-bound `state` parameter.
 
 ### CORS Configuration
 
@@ -540,18 +545,18 @@ authentication-session version cannot land or clear credentials.
 
 The status derives from the query: a profile is `authenticated`, `null` is `anonymous`. While the first read is
 pending, it is `authenticated` only with a current stored token and sign-in flag, and `resolving` otherwise.
-`isAuthenticated` and the hook's public commands retain their shapes for context consumers. The OAuth callback
-effect reacts to this first result, clears provider-flow flags and handles feedback and navigation. Visits that start
-on a verification or password-reset link leave navigation to Login, even after the link is cleared. A Google attempt
-from the same tab receives recovery guidance only when the provider session endpoint confirms an anonymous session.
-When that session read is unavailable and no password profile can be read, the query settles with an error and
-Login shows its normal form. While the privacy policy or terms are open, OAuth errors and provider sign-in
-completion leave the document open. The OAuth callback effect and Login's signed-in redirect check the browser
-destination when a legal URL is ahead of React Router's committed location. A verification or password-reset link
-in the browser address or router location also takes priority over Login's signed-in redirect. Login waits until
-the dialog closes, including after a success message, before sending a signed-in visitor to `next` or Home.
-Clearing a link replaces its address only while that link is still present and preserves its validated `next`.
-Only the 60-second credential-renewal effect makes a network request.
+`isAuthenticated` and the hook's public commands are what context consumers use; `logout` answers whether the server
+confirmed it. The OAuth callback effect reacts to this first result, clears provider-flow flags and handles feedback
+and navigation. Visits that start on a verification or password-reset link leave navigation to Login, even after the
+link is cleared. A Google attempt from the same tab receives recovery guidance only when the provider session endpoint
+confirms an anonymous session. When that session read is unavailable and no password profile can be read, the query
+settles with an error and Login shows its normal form. While the privacy policy or terms are open, OAuth errors and
+provider sign-in completion leave the document open. The OAuth callback effect and Login's signed-in redirect check the
+browser destination when a legal URL is ahead of React Router's committed location. A verification or password-reset
+link in the browser address or router location also takes priority over Login's signed-in redirect. Login waits until
+the dialog closes, including after a success message, before sending a signed-in visitor to `next` or Home. Clearing a
+link replaces its address only while that link is still present and preserves its validated `next`. Only the 60-second
+credential-renewal effect makes a network request.
 
 Password sign-in, registration, email verification and password reset also check the live destination at
 completion. If a legal page is open, registration, verification and password reset show their success notices
@@ -559,22 +564,28 @@ at that URL. Email verification also shows errors there.
 
 Session writers cancel any in-flight session read before replacing it:
 
-- Password sign-in invalidates prior renewal, clears both storages and stores the token in local storage for
-  remember-me or session storage otherwise. It immediately retires old saves, then reads the session afresh once,
-  without retrying or waiting for the browser to report a connection, and resolves after that result. It succeeds
-  only when the read finds the user's profile. For the current attempt, a refused read has already cleared the new
-  token, and any other failure clears it too and writes `null` over any profile an earlier read cached; either way the
-  sign-in fails with the form's general error and the visitor stays signed out. Before giving that error it waits for
-  the password logout request, which revokes the refresh cookie the sign-in received and deletes it, unless a newer
+- Password sign-in invalidates prior renewal, clears both storages and stores the token in local storage for remember-me
+  or session storage otherwise. It immediately retires old saves, then reads the session afresh once, without retrying
+  or waiting for the browser to report a connection, and resolves after that result. It succeeds only when the read
+  finds the user's profile. For the current attempt, a refused read has already cleared the new token, and any other
+  failure clears it too and writes `null` over any profile an earlier read cached; either way the sign-in fails with the
+  form's general error and the visitor stays signed out. Before giving that error it waits for the logout request, which
+  revokes the refresh cookie the sign-in received and deletes it, and ends any provider's session too, unless a newer
   sign-in or sign-out has taken over; if that request fails too, the cookie stays until it expires or the next sign-in
   replaces it, unused while no access token is stored. Other queries reset after the current attempt's read whatever its
   result, so nothing read with the new token outlives a failed sign-in.
 - Sign-out invalidates renewal, clears tokens, writes `null`, runs the change-of-user step and navigates to Login
-  immediately. It sends the password logout request or allauth's CSRF-protected session DELETE. After success or
-  failure it reloads the current legal URL if one is open or loads `/login?signed_out=true` for other routes.
-  A fresh load drops data fetched with a provider cookie while the request was pending.
-  A newer password sign-in's token survives that reload. `Login` shows the signed-out notice and clears the
-  parameter when the fresh session reads `anonymous` and the browser still shows the Login URL that owns the notice.
+  immediately. It sends one logout request, however the visitor signed in, since a browser can hold a password sign-in
+  and a provider's session at once: someone signed in by password for one tab alone is asked again in a new tab, and
+  can use Google there. Whether that succeeds or fails, it then reloads the current legal URL if one is open or loads
+  Login for other routes: `/login?signed_out=true` once the server has confirmed the sign-out,
+  `/login?signed_out=false` otherwise. A fresh load drops data fetched with a provider cookie while the request was
+  pending. A newer password sign-in's token survives that reload. `Login` shows the result and clears the parameter
+  once the fresh session read settles, if the browser still shows the Login URL that owns it. An `anonymous` session
+  gets the signed-out notice, or an error whose button signs out again, while the form waits. A repeat that succeeds
+  loads a page as the first attempt does; one that fails loads nothing, since a page can't load without a connection.
+  Someone still signed in gets no notice after a confirmed sign-out, and after a failed one a toast that stays with
+  them as `Login` sends them on.
 - Sign-out also reaches the site's other open tabs in the same browser, over a `BroadcastChannel` that stores nothing
   (`useSharedSignOut`). Its first message carries the user's ID as the tab clears. A tab showing that user clears its
   own tokens, saves and data at once, asks the server nothing and stays on its page, where a protected route sends it
@@ -616,10 +627,13 @@ authentication invalidation retains its separate effects. Cancellation cannot un
 server, so settlement and feedback still compare the original count. Unmounting a control and finishing one save
 do not abort the generation. The server-error feedback predicate remains separate from request cancellation.
 
-Password sign-out blacklists a valid refresh token before expiring its HttpOnly cookie, so a copy cannot renew
-credentials afterward. Missing, expired, malformed or already revoked refresh cookies still receive a successful
-sign-out and cookie deletion. The endpoint requires CSRF protection, but no authenticated session. A blacklist write
-failure follows the API's standard server-error response rather than reporting successful sign-out.
+Sign-out ends the browser's session if it holds a sign-in, a deactivated account's included, and blacklists a valid
+refresh token before expiring its HttpOnly cookie, so a copy cannot renew credentials afterward. An access token already
+issued, including one kept by a tab with someone else's password sign-in, works until it expires, at most five minutes
+later. A session that holds no sign-in stays, since a provider sign-in under way in another tab may be using it.
+Missing, expired, malformed or already revoked refresh cookies still receive a successful sign-out and cookie deletion.
+The endpoint requires CSRF protection, but no authenticated session. A blacklist write failure follows the API's
+standard server-error response rather than reporting successful sign-out; the session has ended by then.
 
 **API Client Configuration** (`frontend/src/services/apiClient.ts`):
 
@@ -677,7 +691,7 @@ later operation can attempt renewal. OAuth users hold no access token, so their 
 |---------------------|--------|----------------------|----------------------|------------------------------------------------------|------------------------------------------------------------------------------|
 | `/api/token/`       | POST   | No                   | Email/password login | `{login, password}`                                  | `{access_token, user_id, username, first_name, email_verified}` + Set-Cookie |
 | `/api/auth/refresh` | POST   | Yes (cookie)         | Refresh access token | (empty)                                              | `{access_token, expires_in, issued_at}` + Set-Cookie                         |
-| `/api/logout/`      | POST   | No                   | Logout JWT user      | (empty)                                              | `{message}` + Clear cookies                                                  |
+| `/api/logout/`      | POST   | No                   | End both sign-ins    | (empty)                                              | `{message}` + Clear cookies                                                  |
 | `/api/register/`    | POST   | No                   | User registration    | `{username, email, password, first_name, last_name}` | `201 Created`                                                                |
 | `/api/profile/`     | GET    | Yes (JWT or session) | Get user profile     | N/A                                                  | `{id, username, email, ...}`                                                 |
 
@@ -709,7 +723,7 @@ Unsafe methods require CSRF even before sign-in. Provider callbacks are outside 
 |-----------------------------------------------|--------|---------------|---------------------------|----------------------------------------------------------|-----------------------------------------------------|
 | `/_allauth/browser/v1/auth/provider/redirect` | POST   | No            | Initiate OAuth flow       | `{provider, callback_url, process, csrfmiddlewaretoken}` | 302 redirect to provider                            |
 | `/_allauth/browser/v1/auth/session`           | GET    | Yes (cookie)  | Check authentication      | N/A                                                      | `{data: {user, methods}, meta: {is_authenticated}}` |
-| `/_allauth/browser/v1/auth/session`           | DELETE | Yes (cookie)  | Logout OAuth user         | N/A                                                      | `200 OK` + Clear session cookie                     |
+| `/_allauth/browser/v1/auth/session`           | DELETE | Yes (cookie)  | End only the session      | N/A                                                      | `401` on success + Clear session cookie             |
 | `/_allauth/browser/v1/auth/password/request`  | POST   | No            | Request password reset    | `{email}`                                                | `200 OK`                                            |
 | `/_allauth/browser/v1/auth/password/reset`    | POST   | No            | Complete password reset   | `{key, password}`                                        | `200` or `401` on success                           |
 | `/accounts/{provider}/login/callback/`        | GET    | No            | OAuth callback (internal) | N/A                                                      | 302 redirect to callback_url                        |
@@ -817,7 +831,6 @@ users without verifying them.
    - JWT authentication still works after OAuth migration
    - JWT token refresh generates new tokens
    - Session authentication persists across requests
-   - OAuth logout clears session cookie
    - JWT logout clears the refresh cookie
    - Hybrid auth supports both patterns on same endpoint
 
@@ -835,7 +848,10 @@ users without verifying them.
 
 4. **Sign-Out Tests** (`backend/apps/authentication/tests/integration/test_logout.py`):
    - A signed-out refresh token cannot renew (it is blacklisted)
-   - Sign-out reports failure when revocation cannot be stored
+   - Sign-out ends a password sign-in, a provider's session, or both
+   - Sign-out ends a deactivated account's session, so reactivating it signs nobody in
+   - Sign-out keeps a session nobody is signed in through
+   - Sign-out reports failure when revocation cannot be stored, and has still ended the session
    - The cookie is cleared when no usable refresh token remains
 
 5. **Access Token Transport Tests**
@@ -849,6 +865,11 @@ users without verifying them.
    - A request naming anyone but the person signed in reads and saves nothing, with a token or a provider session
    - A request naming that person, or no one, is answered as usual
    - The provider session read gives the ID the server compares
+
+7. **Password Sign-In Token Tests** (`backend/apps/authentication/tests/integration/test_password_sign_in_tokens.py`):
+   - A password reset, or any other change to the password, ends each password sign-in made before it; other account
+     changes don't
+   - Neither an access token nor the server's records hold what renews a sign-in
 
 **Test Helpers** (`backend/apps/core/tests/test_helpers.py`):
 

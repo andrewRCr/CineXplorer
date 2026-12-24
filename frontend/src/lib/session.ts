@@ -75,7 +75,7 @@ export function clearSession(client: QueryClient) {
 }
 
 type UserProfile = components["schemas"]["UserProfileSchema"];
-export const ALLAUTH_SESSION_URL = `${siteOrigin}/_allauth/browser/v1/auth/session`;
+const ALLAUTH_SESSION_URL = `${siteOrigin}/_allauth/browser/v1/auth/session`;
 
 const isUserProfile = (value: unknown): value is UserProfile => {
     if (!isRecord(value) || typeof value.username !== "string") return false;

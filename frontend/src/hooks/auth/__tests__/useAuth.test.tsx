@@ -241,7 +241,6 @@ describe("sign-in status", () => {
 
   it("ends anonymous when sign-out interrupts the session check", async () => {
     const held = holdSession(providerSession);
-    server.use(http.delete(sessionUrl, signedOutSession));
     const { result } = mountAuth();
     await act(async () => {
       await result.current.logout();
@@ -478,11 +477,6 @@ describe("sign-in and sign-out", () => {
           }),
         ),
       );
-    server.use(
-      http.delete(`${siteOrigin}/_allauth/browser/v1/auth/session`, () =>
-        HttpResponse.json({ status: 401 }, { status: 401 }),
-      ),
-    );
     const { result } = mountAuth();
     await waitFor(() => expect(result.current.user).toEqual(profile));
     await act(async () => {
@@ -535,15 +529,12 @@ it.each([true, false])(
             })
           : HttpResponse.json({ status: 401 }, { status: 401 }),
       ),
-      http.delete(
-        `${siteOrigin}/_allauth/browser/v1/auth/session`,
-        ({ request }) => {
-          if (request.headers.get("X-CSRFToken") !== "django-csrf")
-            return HttpResponse.json({}, { status: 403 });
-          active = false;
-          return HttpResponse.json({ status: 401 }, { status: 401 });
-        },
-      ),
+      http.post(`${apiBaseUrl}/logout/`, ({ request }) => {
+        if (request.headers.get("X-CSRFToken") !== "django-csrf")
+          return HttpResponse.json({}, { status: 403 });
+        active = false;
+        return HttpResponse.json({ message: "Logged out" });
+      }),
     );
     const { result } = mountAuth();
     await waitFor(() => expect(result.current.user).toEqual(profile));
@@ -1617,6 +1608,9 @@ describe("user ownership changes", () => {
 });
 
 describe("settled sign-out reload", () => {
+  // the notice is only for a sign-out the server confirmed
+  const loginAfter = (status: number) => `/login?signed_out=${status === 200}`;
+
   it.each(
     (["password", "provider"] as const).flatMap((kind) =>
       [200, 503].flatMap((status) =>
@@ -1645,18 +1639,14 @@ describe("settled sign-out reload", () => {
         await held.wait;
         return HttpResponse.json({}, { status });
       };
-      server.use(
-        kind === "password"
-          ? http.post(`${apiBaseUrl}/logout/`, respond)
-          : http.delete(sessionUrl, respond),
-      );
+      server.use(http.post(`${apiBaseUrl}/logout/`, respond));
       const view = await mountUserChange("/browse", saveStatus);
       try {
         await waitFor(() =>
           expect(view.result.current.auth.user).toEqual(profile),
         );
         const running = await startHeldSave(view);
-        let logout: Promise<void>;
+        let logout: Promise<boolean>;
         await actUntil("the held sign-out request", () => {
           logout = view.result.current.auth.logout();
           return entered.wait;
@@ -1676,7 +1666,7 @@ describe("settled sign-out reload", () => {
           held.release();
           await logout;
         });
-        expect(window.location.href).toBe("/login?signed_out=true");
+        expect(window.location.href).toBe(loginAfter(status));
         expect(
           screen.queryByText("You've been logged out."),
         ).not.toBeInTheDocument();
@@ -1711,7 +1701,7 @@ describe("settled sign-out reload", () => {
       await waitFor(() =>
         expect(view.result.current.auth.user).toEqual(profile),
       );
-      let logout: Promise<void>;
+      let logout: Promise<boolean>;
       act(() => {
         logout = view.result.current.auth.logout();
       });
@@ -1726,7 +1716,7 @@ describe("settled sign-out reload", () => {
         await logout;
       });
       expect(sessionStorage.getItem("access_token")).toBe(fresh);
-      expect(window.location.href).toBe("/login?signed_out=true");
+      expect(window.location.href).toBe(loginAfter(status));
     },
   );
 });

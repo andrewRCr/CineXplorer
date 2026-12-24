@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page, TestInfo } from "@playwright/test";
 import { listOrderAccount, startSession } from "./list-order-account";
 import { submitLogin } from "./login";
+import { menuOpened } from "./page-geometry";
 import { target } from "./target";
 import { expect, test } from "./tracking-fixture";
 
@@ -226,6 +227,36 @@ for (const someoneElse of [false, true]) {
         }
     });
 }
+
+test("signing out ends both of one person's sign-ins", async ({
+    page,
+    context,
+    tracking,
+}, info) => {
+    test.setTimeout(60000);
+    await signIn(page, info, tracking, false);
+    // a new tab doesn't know of a sign-in kept for one tab, so they sign in there through GitHub
+    const other = await context.newPage();
+    await other.goto("/login");
+    await returnFromProvider(other, tracking);
+
+    await page.bringToFront();
+    await shows(page, tracking).click();
+    await menuOpened(page.getByRole("menu"));
+    const answered = page.waitForResponse("**/api/logout/");
+    await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
+    expect((await answered).ok()).toBe(true);
+
+    for (const tab of [page, other]) {
+        await tab.goto("/browse");
+        await expect(
+            tab
+                .getByRole("banner")
+                .getByRole("link", { name: "Sign in", exact: true }),
+        ).toBeVisible({ timeout: 15000 });
+        await expect(shows(tab, tracking)).toHaveCount(0);
+    }
+});
 
 for (const { theirs, now } of [
     { theirs: "remembered", now: "through GitHub" },

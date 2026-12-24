@@ -128,8 +128,9 @@ export interface paths {
          *     Returns:
          *         Status: the status code and response data
          *             - 200: New access token in response body, refresh token rotated in cookie
-         *             - 400: No refresh token found or invalid token format
-         *             - 401: Token blacklisted (reuse attempt detected), or its account is inactive
+         *             - 400: No refresh token found, or it isn't valid or has expired
+         *             - 401: Token blacklisted (reuse attempt detected), its account is inactive, or
+         *               the account's password has changed since it was issued
          *
          *     Security:
          *         - Token rotation: New refresh token issued on each refresh
@@ -154,7 +155,12 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description Revoke the refresh token and clear its cookie (hybrid authentication).
+         * @description End the browser's session, and its refresh token and cookie.
+         *
+         *     A browser can hold a password sign-in and a Google or GitHub one at once, so this
+         *     ends the session if it holds a sign-in, revokes the refresh token and clears its
+         *     cookie. An access token already issued works until it expires, at most five minutes
+         *     later.
          *
          *     No authentication is required, so sign-out remains available when credentials
          *     are missing, expired or already revoked. CSRF protection still applies.

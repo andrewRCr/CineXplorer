@@ -85,6 +85,23 @@ whose provider session the browser holds, and because the sign-in can change up 
 visitor was typing when that happens is lost, with no notice, where before it could be saved to the other person's
 account. A request that names no one is answered as before, so other API clients need no change.
 
+**Amendment (2026-12-23):** Signing out ends both kinds of sign-in at once: the browser's session, and its refresh token
+and cookie. The frontend sent one of two requests, allauth's for a provider's session and the API's for a password
+sign-in, so a browser holding both kept one, and the next load showed the visitor signed in again. One person can hold
+both: a password sign-in without "Remember me" is kept for its tab alone, so a new tab asks them to sign in, and they
+can use Google or GitHub there. `/api/logout/` now ends the session as well as revoking the refresh token, and the
+frontend sends only that request. An access token already issued isn't revoked and works until it expires, at most five
+minutes later, so a tab with someone else's password sign-in, or one that missed the sign-out, can go on working
+meanwhile. Sending both requests from the frontend was not taken: one could fail and leave its sign-in behind.
+
+**Amendment (2026-12-24):** A refresh token renews only under the password it was issued with. It carries the keyed
+hash of the password that Django keeps in a session, and the server refuses a renewal once the account's no longer
+matches, so a changed or removed password ends the account's password sign-ins, as it ends its other sessions. The hash
+travels in the cookie, which page scripts can't read, and is left out of access tokens, which they can; without the
+site's secret key it can't be used to guess a password. Revoking an account's stored tokens at each change was not
+taken: every way of changing a password would have to do it, and one that didn't would go unnoticed. The server records
+each token's ID and dates, to revoke it by, and not the token itself.
+
 ## References
 
 - `.arc/reference/strategies/project/strategy-authentication.md`

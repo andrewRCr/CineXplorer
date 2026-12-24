@@ -35,9 +35,9 @@ import pytest
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.http import HttpResponse
 from django.test import Client
-from ninja_jwt.tokens import RefreshToken
 
 from apps.authentication.tests.mock_paths import AUTH_SCHEMA_PROFILE_MODEL_VALIDATE
+from apps.authentication.tokens import SignInToken
 from apps.core.tests.test_helpers import create_fresh_client, create_user, json_post
 
 # ============================================================================
@@ -56,7 +56,7 @@ def test_corrupted_jwt_token_returns_401() -> None:
     """
     # create user and valid token
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
     access_token_str = str(refresh.access_token)
 
     # corrupt the token (modify last character)
@@ -101,7 +101,7 @@ def test_jwt_with_invalid_signature_returns_401() -> None:
     backend must validate signature matches payload.
     """
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
     access_token_str = str(refresh.access_token)
 
     # JWT format: header.payload.signature
@@ -128,7 +128,7 @@ def test_jwt_missing_token_parts_returns_401() -> None:
     test with only 2 parts (missing signature).
     """
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
     access_token_str = str(refresh.access_token)
 
     # remove signature part
@@ -163,7 +163,7 @@ def test_invalid_authorization_scheme_returns_401() -> None:
     test with "Basic" or other schemes.
     """
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
     access_token_str = str(refresh.access_token)
 
     client = create_fresh_client()
@@ -182,7 +182,7 @@ def test_token_for_nonexistent_user_returns_401() -> None:
     backend must check user exists during authentication.
     """
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
     access_token_str = str(refresh.access_token)
 
     # delete user (token still technically valid)
@@ -203,7 +203,7 @@ def test_malformed_json_in_token_refresh_request() -> None:
     where client sends invalid JSON.
     """
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
 
     client = create_fresh_client(refresh_token=str(refresh))
 
@@ -232,7 +232,7 @@ def test_database_error_during_authentication_returns_500() -> None:
     backend must return 500 (not crash) to allow client retry.
     """
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
     access_token_str = str(refresh.access_token)
 
     client = create_fresh_client()
@@ -261,7 +261,7 @@ def test_token_refresh_with_blacklist_unavailable() -> None:
     cookie, so the app keeps the sign-in and tries again.
     """
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
 
     client = create_fresh_client(refresh_token=str(refresh))
 
@@ -284,7 +284,7 @@ def test_profile_endpoint_with_serialization_error() -> None:
     the error's own text stays out of the response.
     """
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
     access_token_str = str(refresh.access_token)
 
     client = create_fresh_client()
@@ -349,7 +349,7 @@ def test_concurrent_token_refresh_requests() -> None:
         email=f"testuser_{unique_id}@example.com",
         email_verified=True,
     )
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
     refresh_token_str = str(refresh)
 
     def make_refresh_request() -> HttpResponse:
@@ -432,7 +432,7 @@ def test_null_bytes_in_authorization_header() -> None:
     tests protection against null byte injection attacks.
     """
     user = create_user(username="testuser", email_verified=True)
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, user))
     access_token_str = str(refresh.access_token)
 
     # insert null byte in token

@@ -6,65 +6,106 @@ import {
     supplyWatchlist,
     watchlistFilm,
 } from "./home-watchlist-fixture";
-import { boxOf } from "./page-geometry";
+import { ancestor, boxOf } from "./page-geometry";
+import { target } from "./target";
 
-test("keeps the last Home film in view when the row widens before its scroll event", async ({
-    page,
-}, info) => {
-    const films = Array.from({ length: 8 }, (_, index) => ({
-        ...watchlistFilm(`Card ${index + 1}`, false, id + index),
-        backdrop_path: null,
-    }));
-    await supplyWatchlist(page, () => films);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize({ width: 376, height: 800 });
-    await signIn(page, info);
+test.skip(target.name !== "local", "Uses a controlled watchlist");
 
-    const watchlist = page.getByRole("region", {
-        name: "Your watchlist",
-        exact: true,
-    });
-    const row = watchlist.getByRole("list");
-    const last = row.getByRole("article", { name: "Card 8", exact: true });
-    await expect(last).toBeVisible();
+const cases = [
+    { films: 8, start: "pending end", first: 7 },
+    { films: 8, start: "one stop before the end", first: 6 },
+    { films: 3, start: "pending end", first: 2 },
+    { films: 3, start: "untouched start", first: 1 },
+] as const;
 
-    const initial = await row.evaluate((list) => {
-        const before = list.clientWidth;
-        const start = list.scrollLeft;
-        let delivered = false;
-        list.addEventListener(
-            "scroll",
-            () => {
-                delivered = true;
-            },
-            { once: true },
-        );
-        list.scrollLeft = list.scrollWidth;
-        const atEnd = list.scrollLeft >= list.scrollWidth - before - 1;
-        // widen the row in the same task so its scroll listener sees the new width first
-        list.style.width = `${Number.parseFloat(getComputedStyle(list).width) + 114}px`;
-        return {
-            before,
-            after: list.clientWidth,
-            atEnd,
-            start,
-            delivered,
-        };
-    });
-    expect(initial).toMatchObject({
-        after: initial.before + 114,
-        atEnd: true,
-        start: 0,
-        delivered: false,
-    });
-    await expect
-        .poll(async () => {
-            const [card, list] = await Promise.all([boxOf(last), boxOf(row)]);
-            return (
-                card.x >= list.x - 1 &&
-                card.x + card.width <= list.x + list.width + 1
+for (const { films, start, first } of cases) {
+    test(`keeps the right films in view when the ${films}-film row widens from ${start}`, async ({
+        page,
+    }, info) => {
+        const watchlistFilms = Array.from({ length: films }, (_, index) => ({
+            ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+            backdrop_path: null,
+        }));
+        await supplyWatchlist(page, () => watchlistFilms);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.setViewportSize({ width: 376, height: 800 });
+        await signIn(page, info);
+
+        const watchlist = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        const row = watchlist.getByRole("list");
+        const container = ancestor(row);
+        const firstCard = row.getByRole("article", {
+            name: "Card 1",
+            exact: true,
+        });
+        const secondCard = row.getByRole("article", {
+            name: "Card 2",
+            exact: true,
+        });
+        const wholeFilms = async () => {
+            const [port, cards] = await Promise.all([
+                boxOf(row),
+                row.getByRole("article").all(),
+            ]);
+            const boxes = await Promise.all(cards.map(boxOf));
+            return boxes.flatMap((box, index) =>
+                box.x >= port.x - 1 &&
+                box.x + box.width <= port.x + port.width + 1
+                    ? [index + 1]
+                    : [],
             );
-        })
-        .toBe(true);
-    await scanPage(page, info);
-});
+        };
+
+        await expect.poll(wholeFilms).toEqual([1, 2]);
+        const [oldFirst, oldSecond] = await Promise.all([
+            boxOf(firstCard),
+            boxOf(secondCard),
+        ]);
+        if (start === "one stop before the end") {
+            await row.evaluate(
+                (list, left) => {
+                    list.scrollLeft = left;
+                },
+                5 * (oldSecond.x - oldFirst.x),
+            );
+            await expect.poll(wholeFilms).toEqual([6, 7]);
+        }
+
+        const rowHandle = await row.elementHandle();
+        const pending = await container.evaluate(
+            (wrapper, { list, start }) => {
+                const width = wrapper.getBoundingClientRect().width;
+                let delivered = false;
+                list.addEventListener(
+                    "scroll",
+                    () => {
+                        delivered = true;
+                    },
+                    { once: true },
+                );
+                if (start === "pending end") list.scrollLeft = list.scrollWidth;
+                const atEnd =
+                    list.scrollLeft >= list.scrollWidth - list.clientWidth - 1;
+                // widen the container in the same task as the final scroll
+                wrapper.style.width = `${width + 114}px`;
+                return { atEnd, delivered };
+            },
+            { list: rowHandle, start },
+        );
+        expect(pending).toEqual({
+            atEnd: start === "pending end",
+            delivered: false,
+        });
+
+        await expect
+            .poll(async () =>
+                Math.abs((await boxOf(firstCard)).width - oldFirst.width),
+            )
+            .toBeGreaterThan(1);
+        await expect.poll(wholeFilms).toEqual([first, first + 1]);
+        await scanPage(page, info);
+    });
+}

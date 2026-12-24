@@ -34,6 +34,19 @@ function lastScrollStop(element: HTMLUListElement, layout: CardLayout | null) {
         : maxScroll;
 }
 
+function keepScrollRange(element: HTMLUListElement) {
+    const container = element.parentElement;
+    if (!container) return;
+    const { paddingLeft, paddingRight } = getComputedStyle(container);
+    const width =
+        container.clientWidth -
+        Number.parseFloat(paddingLeft) -
+        Number.parseFloat(paddingRight);
+    const { paddingInlineEnd } = getComputedStyle(element);
+    // extra end padding grows with the viewport, so the browser keeps its scroll range
+    element.style.paddingInlineEnd = `calc(${paddingInlineEnd} + max(0px, 100% - ${width}px))`;
+}
+
 const rowMoves = new WeakMap<Element, (item: Element) => void>();
 
 /** bring the card containing a landing link into view in any poster row */
@@ -62,29 +75,43 @@ export function usePosterScroll(
     const calculateLayout = useRef(columnLayout);
     const [count, setCount] = useState(1);
     const [edges, setEdges] = useState({ atStart: true, atEnd: true });
+    const originalEndPadding = useRef("");
     // the row stood at its last stop with films before it when last measured
     const onLastPage = useRef(false);
     // the first card in view when last measured
     const firstInView = useRef(0);
+    const measurePosition = useCallback(() => {
+        const element = list.current;
+        if (!element) return;
+        const offset = element.scrollLeft;
+        const atStart = offset <= 1;
+        const current = layout.current;
+        if (current) firstInView.current = Math.round(offset / current.stride);
+        const atEnd = offset >= lastScrollStop(element, current) - 1;
+        onLastPage.current = atEnd && !atStart;
+        setEdges((previous) =>
+            previous.atStart === atStart && previous.atEnd === atEnd
+                ? previous
+                : { atStart, atEnd },
+        );
+    }, []);
     const measure = useCallback(() => {
         const element = list.current;
         if (!element) return;
+        const previous = layout.current;
+        // read before removing the padding that holds the old scroll range
+        const offset = element.scrollLeft;
+        const wasOnLastPage =
+            onLastPage.current ||
+            (offset > 1 && offset >= lastScrollStop(element, previous) - 1);
+        element.style.paddingInlineEnd = originalEndPadding.current;
         const width = rowContentWidth(element);
         if (width > 0) {
             const next = calculateLayout.current(width);
-            const previous = layout.current;
-            // read before the new width lands: the browser clamps the offset to the content as it resizes
-            const offset = element.scrollLeft;
             const layoutChanged =
                 previous &&
                 (previous.stride !== next.stride ||
                     previous.count !== next.count);
-            // the browser can reach the last stop before the row hears its scroll event
-            const wasOnLastPage =
-                onLastPage.current ||
-                (layoutChanged &&
-                    offset > 1 &&
-                    offset >= lastScrollStop(element, previous) - 1);
             element.style.setProperty(
                 "--poster-card-width",
                 `${next.cardWidth}px`,
@@ -92,7 +119,6 @@ export function usePosterScroll(
             layout.current = next;
             setCount(next.count);
             if (layoutChanged) {
-                // a row on its last page stays there: a wider row has already clamped the offset against the old cards
                 let first = wasOnLastPage
                     ? lastStart(element, next)
                     : Math.round(offset / previous.stride);
@@ -107,22 +133,10 @@ export function usePosterScroll(
                 element.scrollLeft =
                     Math.min(first, lastStart(element, next)) * next.stride;
             }
+            keepScrollRange(element);
         }
-        const atStart = element.scrollLeft <= 1;
-        const current = layout.current;
-        if (current)
-            firstInView.current = Math.round(
-                element.scrollLeft / current.stride,
-            );
-        const atEnd =
-            element.scrollLeft >= lastScrollStop(element, current) - 1;
-        onLastPage.current = atEnd && !atStart;
-        setEdges((previous) =>
-            previous.atStart === atStart && previous.atEnd === atEnd
-                ? previous
-                : { atStart, atEnd },
-        );
-    }, [keepsFocusInView]);
+        measurePosition();
+    }, [keepsFocusInView, measurePosition]);
     useLayoutEffect(() => {
         if (calculateLayout.current === columnLayout) return;
         calculateLayout.current = columnLayout;
@@ -133,6 +147,7 @@ export function usePosterScroll(
             list.current = element;
             layout.current = null;
             if (!element) return;
+            originalEndPadding.current = element.style.paddingInlineEnd;
             measure();
             rowMoves.set(element, (item) => {
                 const current = layout.current;
@@ -155,19 +170,23 @@ export function usePosterScroll(
             });
             const observer = new ResizeObserver(measure);
             observer.observe(element);
+            if (element.parentElement) observer.observe(element.parentElement);
             const children = new MutationObserver(measure);
             children.observe(element, { childList: true });
-            element.addEventListener("scroll", measure, { passive: true });
+            element.addEventListener("scroll", measurePosition, {
+                passive: true,
+            });
             return () => {
                 window.cancelAnimationFrame(revealFrame.current);
                 rowMoves.delete(element);
                 observer.disconnect();
                 children.disconnect();
-                element.removeEventListener("scroll", measure);
+                element.removeEventListener("scroll", measurePosition);
+                element.style.paddingInlineEnd = originalEndPadding.current;
                 list.current = null;
             };
         },
-        [measure],
+        [measure, measurePosition],
     );
     const scroll = (direction: number) => {
         const element = list.current;

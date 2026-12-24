@@ -847,12 +847,16 @@ outlines.
     - `adr-071-turn-a-films-marks-gold-when-they-are-on.md`. It supersedes in part ADR-061, ADR-060, ADR-042 and
       ADR-012; their status lines are edited in 8.4
 
-- [ ] **5.8 Check the marks and stars on a film's page — R10 to R13, R15** (`movie-detail.spec.ts`, `rating-selection.spec.ts`,
+- [x] **5.8 Check the marks and stars on a film's page — R10 to R13, R15** (`movie-detail.spec.ts`, `rating-selection.spec.ts`,
   `tracking-journey.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts`)
 
     **Goal:** The phase's exit criterion is shown in a browser, on the code as it stands.
 
-    - Record what ran and the result, with pictures of the panel and the pop-up in both color modes for the report
+    - The five specs passed in Chromium within one run of the whole browser suite, on the code of this phase and Phase 6
+      together: 585 passed and 1 skipped, the content security policy's case, which needs the built site
+    - On a rated film the panel at 1280px and the pop-up at 390px show Watched as a gold eye on its circle with no
+      padlock, a mark that is off on a circle at 6% of the text color, and empty stars as outlines. Pictures of both, in
+      both color modes, went with the report
 
 ### **Phase 6:** Search, landmarks and the rest that waits for the bottom bar
 

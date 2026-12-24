@@ -279,8 +279,6 @@ export function createCarbonAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-button-outline-primary": primary, // ADR-012: primary outline text (same as border on transparent bg)
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012
-        "button-subtle-selected": layer02States.selected, // ADR-012: selected state for subtle buttons
-        "on-button-subtle-selected": foreground, // ADR-012: text on selected subtle buttons
         primary,
         "on-primary": onPrimary, // ADR-011: canonical naming
         secondary,

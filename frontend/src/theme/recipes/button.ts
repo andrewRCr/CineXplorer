@@ -1,4 +1,9 @@
 import { defineRecipe } from "@chakra-ui/react";
+import {
+    markOffFill,
+    markOffHoverFill,
+    markOnFill,
+} from "@/theme/color/mark-fills";
 
 /**
  * button recipe implementing all codified button patterns
@@ -212,12 +217,12 @@ export const buttonRecipe = defineRecipe({
             variant: "subtle",
             selected: false,
             css: {
-                bg: "foreground/6",
+                bg: markOffFill,
                 color: "foreground",
                 _hover: {
-                    bg: "foreground/12",
+                    bg: markOffHoverFill,
                     _disabled: {
-                        bg: "foreground/6",
+                        bg: markOffFill,
                     },
                 },
             },
@@ -226,13 +231,13 @@ export const buttonRecipe = defineRecipe({
             variant: "subtle",
             selected: true,
             css: {
-                bg: "imdb-gold/28",
+                bg: markOnFill,
                 color: "foreground",
                 borderColor: "imdb-gold",
                 _hover: {
-                    bg: "imdb-gold/28",
+                    bg: markOnFill,
                     _disabled: {
-                        bg: "imdb-gold/28",
+                        bg: markOnFill,
                     },
                 },
             },

@@ -6,6 +6,11 @@ import {
 } from "react";
 import { Box, Text, useMenuContext } from "@chakra-ui/react";
 import { announce } from "@/lib/announcer";
+import {
+  markOffFill,
+  markOffHoverFill,
+  markOnFill,
+} from "@/theme/color/mark-fills";
 import { markIcons } from "./markIcons";
 
 /** long enough to see the mark fill in, and to press another */
@@ -96,7 +101,7 @@ export function ActionCircle({
       boxSize={size}
       borderRadius="full"
       _icon={{ boxSize: iconSizes[size] }}
-      bg={isOn ? "imdb-gold/28" : "foreground/6"}
+      bg={isOn ? markOnFill : markOffFill}
       color={isOn ? "imdb-gold" : "inherit"}
       animation={isPressed ? "mark-pop 280ms ease-out" : undefined}
       _motionReduce={{ animation: "none" }}
@@ -110,7 +115,7 @@ export function ActionCircle({
         ...(!isOn && {
           "@media (hover: hover)": {
             "button:hover:not([aria-disabled=true]) > &": {
-              bg: "foreground/12",
+              bg: markOffHoverFill,
             },
           },
         }),

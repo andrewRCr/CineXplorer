@@ -143,8 +143,6 @@ export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-button-outline-primary": palette.primary,
         "button-subtle": palette.secondary,
         "on-button-subtle": palette.foreground,
-        "button-subtle-selected": layer02States.selected,
-        "on-button-subtle-selected": palette.foreground,
         primary: palette.primary,
         "on-primary": palette.onPrimary,
         secondary: palette.secondary,

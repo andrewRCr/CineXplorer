@@ -904,47 +904,6 @@ export interface UnifiedTheme {
      */
     "on-button-subtle": string;
 
-    /**
-     * background color for selected state of subtle buttons (ADR-012 extension).
-     *
-     * **pattern:** selected state for subtle filled buttons
-     * **mapping:** always maps to `layer-selected-02` across all themes
-     *
-     * **usage:**
-     * - selected subtle buttons (e.g., theme selector, filter toggles)
-     * - use when subtle button represents a selectable option
-     * - transitions from "filled button" to "selected surface" semantics
-     *
-     * **rationale:** when a subtle button is selected, it shifts from button
-     * semantics (secondary color) to surface semantics (layer-selected-*).
-     * this requires different foreground color for proper contrast across themes.
-     *
-     * **example:**
-     * ```tsx
-     * <Button
-     *   bg={isSelected ? "button-subtle-selected" : "button-subtle"}
-     *   color={isSelected ? "on-button-subtle-selected" : "on-button-subtle"}
-     * >
-     *   Theme Option
-     * </Button>
-     * ```
-     *
-     * @see ADR-012 for button pattern semantics rationale
-     */
-    "button-subtle-selected": string;
-
-    /**
-     * text color on selected subtle button backgrounds (ADR-012 extension).
-     *
-     * **mapping:** always maps to `foreground` across all themes
-     *
-     * **rationale:** selected subtle buttons use layer-selected-02 which pairs
-     * with foreground (not on-secondary), ensuring proper contrast in all themes.
-     *
-     * @see ADR-012 for button pattern semantics rationale
-     */
-    "on-button-subtle-selected": string;
-
     // ===================================================================
     // STATUS COLORS (semantic feedback)
     // ===================================================================

@@ -1093,22 +1093,22 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
       name in the top bar is at least 24px tall. Expect the cases to FAIL initially
     - `Footer.tsx` and `Wordmark.tsx`. The footer's colors stay
 
-- [ ] **7.8 The contrast check covers the marks, the filters and their edges — R16**
+- [x] **7.8 The contrast check covers the marks, the filters and their edges — R16**
 
     **Goal:** No palette or mode can lose the contrast the marks and filters were designed with.
 
-    - [ ] **7.8.a Add the pairs to `contrast-checks.test.ts`'s required list**
-        - In all five palettes and both modes: a gold icon on its circle over the film panel and over the pop-up; an
-          off icon on its circle there, at rest and under the pointer; a filter's text on both its fills over the
-          page, and under the pointer; a filter's gold edge, and a gold icon, on the page
-        - Text needs 4.5 to 1; icons and edges 3 to 1
-        - Expect the test to FAIL initially
+    - [x] **7.8.a Add the pairs to `contrast-checks.test.ts`'s required list**
+        - Ten pairs in all five palettes and both modes: a mark's icon on its circle, on, off and under the pointer,
+          over the film panel and over the pop-up; a filter's text on its three fills over the page; and gold on the
+          page, for a filter's edge and an icon alone, which the check already held for the stars
 
-    - [ ] **7.8.b Register the pairs in `contrast-checks.ts` - test should now PASS**
-        - Each see-through fill is a `TokenPair` with its `backdrop`, as the bar's surfaces are
-        - `button-subtle-selected` and `on-button-subtle-selected` go, with their pairs, from the five palettes'
-          adapters, `types.ts`, `marquee.test.ts` and the theme page
-        - `npm run verify-contrast` passes. A pair that fails is a question for the design; no token is new
+    - [x] **7.8.b Register the pairs in `contrast-checks.ts` - test now PASSES**
+        - The three fills are named once, in `mark-fills.ts`, which `button.ts`, `MarkFeedback.tsx` and the check all
+          read, so a stronger fill can't pass unseen: the gold one at 45% failed 15 pairs, the lowest at 2.63 to 1
+        - Every pair passes. A gold icon on its circle is lowest at 3.40 to 1, a filter's text at 7.33 and its edge at
+          5.81
+        - `button-subtle-selected` and `on-button-subtle-selected` are gone from the adapters, `types.ts`,
+          `marquee.test.ts` and the check. The theme page named neither
 
 ### **Phase 8:** Every small control, every page, and the records
 

@@ -667,8 +667,10 @@ dependencies with the target's, including data operations. If they differ, verif
 schema and data satisfy the target. Stop if the applied definition or compatibility remains uncertain.
 
 For each applied newer migration absent from the target graph, find that app's last target migration, or
-`zero` if the target has none. Stop backend writers and preview each reversal with the migration image.
-Inspect dependent apps and reverse in dependency order:
+`zero` if the target has none. Use the published definitions from the relevant attempts to select a migration
+image that matches what actually ran. Stop backend writers and preview the reversal. Before executing it, verify
+that the image matches the applied operations and dependencies for every migration in the preview, including
+dependent apps. Stop if no available image can produce a trustworthy plan. Reverse in dependency order:
 
 ```sh
 docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env stop backend
@@ -677,7 +679,21 @@ IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file 
 ```
 
 Collect the migration inventory and listings again after reversal and confirm compatibility. If the graphs and
-live schema already match the target, skip reversals. Make the final switch in this locked shell with
+live schema already match the target, skip reversals. In either case, preview the normal deployment migration
+plan in the rollback target against the verified database state before switching:
+
+```sh
+(
+    set -e
+    trap 'if [ "$?" -ne 0 ]; then printf "%s\n" "STOP: the target migration plan failed. Do not switch versions." >&2; fi' EXIT
+    IMAGE_TAG="$rollback_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env \
+        run --rm backend python manage.py migrate --plan
+    printf '%s\n' 'Target migration plan succeeded. Review the operations before switching.'
+)
+```
+
+The preview checks dependency consistency even when the listings and live schema match. Proceed only if it
+succeeds and every proposed operation is expected for this rollback. Make the final switch in this locked shell with
 `cinexplorer-deploy "$rollback_commit"`. For a scriptless target, reuse this shell and the backup taken above.
 Follow the manual commands that record the current revision, check out the target, and deploy it. Set the manual
 block's `target_commit` from the saved `rollback_commit` and leave its final `exit` until verification is done.

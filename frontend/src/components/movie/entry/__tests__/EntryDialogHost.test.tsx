@@ -208,7 +208,9 @@ it("restores a watchlist press answered in another tab while the log dialog was 
   await saveUserMovieData(1, press);
   await user.click(save);
   const logged = await screen.findByRole("status", { name: "Logged." });
-  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Undo, Test film" }),
+  );
   await waitFor(() => expect(writes).toHaveLength(4));
   expect(writes).toEqual([
     { method: "PATCH", body: press },
@@ -461,12 +463,12 @@ it("a change of user removes an entry Undo before it can send anything", async (
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled(),
   );
   await user.click(screen.getByRole("button", { name: "Save" }));
-  const undo = await screen.findByRole("button", { name: "Undo" });
+  const undo = await screen.findByRole("button", { name: "Undo, Test film" });
   await user.click(screen.getByRole("button", { name: "Change user" }));
   await user.click(undo);
   expect(deletions).toBe(0);
   expect(
-    screen.queryByRole("button", { name: "Undo" }),
+    screen.queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
 });
 

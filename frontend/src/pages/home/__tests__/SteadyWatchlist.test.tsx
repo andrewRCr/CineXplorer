@@ -204,8 +204,10 @@ async function visitHome(
       waitFor(() =>
         expect(screen.getByTestId("last-read").textContent).toBe(text),
       ),
-    undo: async () =>
-      user.click(await screen.findByRole("button", { name: "Undo" })),
+    undo: async (id: number) =>
+      user.click(
+        await screen.findByRole("button", { name: `Undo, Film ${id}` }),
+      ),
     async comeBack() {
       await user.click(screen.getByRole("link", { name: "Leave" }));
       await user.click(screen.getByRole("link", { name: "Return" }));
@@ -230,7 +232,7 @@ it("stays as it was while films further down are marked, Undo included, and has 
   await home.press(furtherDown, 1);
   await home.lastRead("films 3");
   expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
-  await home.undo();
+  await home.undo(1);
   await home.lastRead("films 1 3");
   expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
   await home.press(furtherDown, 2);
@@ -259,7 +261,7 @@ it("lets a film go as it is marked there, and takes it back on Undo", async () =
   const home = await visitHome([1, 3]);
   await home.press(inWatchlist, 1);
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 3"]));
-  await home.undo();
+  await home.undo(1);
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 1", "Film 3"]));
 });
 
@@ -269,7 +271,7 @@ it("takes a film back on Undo after leaving Home and returning", async () => {
   await home.lastRead("films 3");
   await home.comeBack();
   expect(home.watchlist()).toEqual(["Film 3"]);
-  await home.undo();
+  await home.undo(1);
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 1", "Film 3"]));
 });
 
@@ -279,7 +281,7 @@ it("lets a film go on Undo once a later visit has shown it", async () => {
   await home.lastRead("films 2 1");
   await home.comeBack();
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 2", "Film 1"]));
-  await home.undo();
+  await home.undo(2);
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 1"]));
 });
 

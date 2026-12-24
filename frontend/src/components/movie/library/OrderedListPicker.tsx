@@ -386,7 +386,7 @@ function PickerField({
         const id = choice.film.tmdb_id;
         const saved = saveWithResult(
           client,
-          id,
+          choice.film,
           { [mark]: true },
           nextUp ? undefined : true,
         );

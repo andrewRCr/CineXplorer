@@ -592,9 +592,16 @@ it("keeps Arrange open after one removal and closes it after the last", async ()
   const removalToasts = await screen.findAllByRole("status", {
     name: "Moved out of Next Up.",
   });
-  expect(removalToasts).toHaveLength(2);
-  for (const removal of removalToasts)
-    expect(within(removal).getByRole("button", { name: "Undo" })).toBeVisible();
+  // the newest comes first
+  expect(
+    removalToasts.map((removal) =>
+      within(removal).getByRole("button", { name: /^Undo/ }),
+    ),
+  ).toEqual(
+    [2, 1].map((id) =>
+      screen.getByRole("button", { name: `Undo, Film ${id}` }),
+    ),
+  );
   const pool = await screen.findByRole("grid", { name: "Films" });
   expect(
     await within(pool).findByRole("article", { name: "Film 1" }),

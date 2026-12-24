@@ -295,7 +295,7 @@ it.each(
       ).toBeInTheDocument();
     } else {
       expect(
-        within(feedback).getByRole("button", { name: "Undo" }),
+        within(feedback).getByRole("button", { name: "Undo, Test Movie" }),
       ).toBeInTheDocument();
     }
   } else {

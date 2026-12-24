@@ -267,7 +267,7 @@ it.each(["create", "edit", "delete"] as const)(
     );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Undo" }),
+      screen.queryByRole("button", { name: /^Undo/ }),
     ).not.toBeInTheDocument();
   },
 );

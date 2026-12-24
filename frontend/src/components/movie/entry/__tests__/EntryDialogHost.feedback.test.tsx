@@ -177,11 +177,11 @@ it.each(["dated", "review", "save", "edit"] as const)(
     if (kind === "edit") {
       expect(screen.queryByText(/like removed/i)).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: "Undo" }),
+        screen.queryByRole("button", { name: /^Undo/ }),
       ).not.toBeInTheDocument();
       return;
     }
-    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await user.click(screen.getByRole("button", { name: "Undo, Test film" }));
     await waitFor(() =>
       expect(events.map((event) => event.method)).toEqual(
         kind === "save" ? ["save", "save"] : ["create", "delete", "save"],
@@ -204,7 +204,7 @@ it.each(["dated", "review", "save", "edit"] as const)(
     );
     await waitFor(() =>
       expect(
-        screen.queryByRole("button", { name: "Undo" }),
+        screen.queryByRole("button", { name: /^Undo/ }),
       ).not.toBeInTheDocument(),
     );
   },
@@ -254,7 +254,9 @@ it.each([true, false])(
       expect(screen.getByRole("button", { name: "Save" })).toBeEnabled(),
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
-    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Undo, Test film" }),
+    );
     if (!success)
       await waitFor(() =>
         expect(screen.getByText("Couldn't save your changes.")).toBeVisible(),
@@ -450,7 +452,9 @@ it("retries a log's failed restore without deleting the entry again", async () =
       "Date",
     ],
   });
-  await user.click(within(logged).getByRole("button", { name: "Undo" }));
+  await user.click(
+    within(logged).getByRole("button", { name: "Undo, Test film" }),
+  );
   const failed = await screen.findByRole("status", {
     name: "Couldn't update your watchlist.",
   });
@@ -487,7 +491,7 @@ it("retries a log's failed restore without deleting the entry again", async () =
     restore,
   ]);
   expect(
-    within(restored).queryByRole("button", { name: "Undo" }),
+    within(restored).queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
 });
 
@@ -516,7 +520,9 @@ it.each(["refused", "lost"] as const)(
       </EntryDialogHost>,
     );
     const logged = await logEntry(user);
-    await user.click(within(logged).getByRole("button", { name: "Undo" }));
+    await user.click(
+      within(logged).getByRole("button", { name: "Undo, Test film" }),
+    );
     const failed = await screen.findByRole("status", {
       name: "Couldn't save your changes.",
     });
@@ -1191,7 +1197,7 @@ it.each(["edit", "delete"] as const)(
       await user.click(
         within(
           await screen.findByRole("status", { name: "Logged." }),
-        ).getByRole("button", { name: "Undo" }),
+        ).getByRole("button", { name: "Undo, Test film" }),
       );
     }
     expect(

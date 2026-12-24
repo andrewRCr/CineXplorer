@@ -285,7 +285,9 @@ test.describe("with Next Up full", () => {
             card.getByRole("button", { name: "Watchlist", exact: true }),
         ).toHaveAttribute("aria-pressed", "true");
         await scanPage(page, info);
-        await added.getByRole("button", { name: "Undo", exact: true }).click();
+        await added
+            .getByRole("button", { name: `Undo, ${title}`, exact: true })
+            .click();
         await expectNotice(page, "Removed from watchlist.");
 
         await join.click();

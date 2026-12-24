@@ -249,7 +249,10 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 }),
             ).toBeVisible();
             await expect(
-                logged.getByRole("button", { name: "Undo", exact: true }),
+                logged.getByRole("button", {
+                    name: `Undo, ${tracking.title}`,
+                    exact: true,
+                }),
             ).toBeVisible();
             if (mode === "touch") await expect(touchTrigger).toBeFocused();
             else

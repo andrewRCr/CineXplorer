@@ -327,8 +327,8 @@ it("reveals the skip link on focus and moves to the films and filters", async ()
   expect(within(films).getByRole("button", { name: "Liked" })).toHaveFocus();
 });
 
-async function expectRemovalToast(reversed: boolean) {
-  const name = reversed ? "Don't restore" : "Undo";
+async function expectRemovalToast(id: number, reversed: boolean) {
+  const name = reversed ? "Don't restore" : `Undo, Film ${id}`;
   await waitFor(() => {
     const toast = screen
       .getAllByRole("status", {
@@ -373,7 +373,7 @@ it.each([
       await waitFor(() => expect(menu).not.toBeInTheDocument());
     }
 
-    await expectRemovalToast(!hover);
+    await expectRemovalToast(removed, !hover);
     await expectFilms(row, [remaining]);
     await waitFor(() =>
       expect(
@@ -393,11 +393,11 @@ it("presses Remove from Favorites in Arrange, keeping a like unless the server r
   const { user } = visit({ width: 390 });
   const { dialog } = await openArrange(user, favorites);
   await user.click(within(dialog).getByRole("button", removeName(2)));
-  await expectRemovalToast(false);
+  await expectRemovalToast(2, false);
   await waitFor(() => expectPlaces(dialog, favorites, [1]));
   expect(dialog).toBeVisible();
   await user.click(within(dialog).getByRole("button", removeName(1)));
-  await expectRemovalToast(true);
+  await expectRemovalToast(1, true);
   await waitFor(() => expect(dialog).not.toBeVisible());
   expect(saves).toEqual([expectPress(2), expectPress(1)]);
   await expectFilms(await findGrid(), [1, 2, 3]);

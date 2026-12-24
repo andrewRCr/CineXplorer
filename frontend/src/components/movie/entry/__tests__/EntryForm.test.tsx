@@ -230,6 +230,7 @@ it.each(["dated", "review", "save", "edit"] as const)(
     ]);
     expect(savedResults()[0]).toEqual({
       kind: kind === "dated" || kind === "review" ? "create" : kind,
+      title: film.title,
       dateOn: kind === "dated" || kind === "edit",
       before:
         kind === "edit"

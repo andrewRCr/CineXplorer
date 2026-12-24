@@ -1,10 +1,10 @@
 "use client";
 
 import {
+  Box,
   Toaster as ChakraToaster,
   Portal,
   Spinner,
-  Stack,
   Toast,
   type ToasterProps,
   createToaster,
@@ -46,7 +46,8 @@ type ToastOptions = {
   description?: React.ReactNode;
   duration?: number;
   closable?: boolean;
-  action?: { label: string; onClick: () => void };
+  /** `name` is what a screen reader calls the button, where its label needs more said */
+  action?: { label: string; name?: string; onClick: () => void };
   [key: string]: unknown;
 };
 
@@ -129,7 +130,7 @@ const renderToast = (toast: {
   type?: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
-  action?: { label: string; onClick?: () => void };
+  action?: { label: string; name?: string; onClick?: () => void };
   closable?: boolean;
 }) => {
   const status = (toast.type as ToastType) || "info";
@@ -153,24 +154,23 @@ const renderToast = (toast: {
       ) : (
         <Toast.Indicator color={styles.titleColor} />
       )}
-      <Stack gap="1" flex="1" maxWidth="100%">
+      {/* the title and the description run on as one line of text */}
+      <Box flex="1" maxWidth="100%" fontSize="sm" lineHeight="short">
         {toast.title && (
-          <Toast.Title
-            fontWeight="semibold"
-            fontSize="sm"
-            color={styles.titleColor}
-          >
-            {toast.title}
+          <Toast.Title asChild color={styles.titleColor}>
+            <span>{toast.title}</span>
           </Toast.Title>
         )}
+        {toast.title && toast.description && " "}
         {toast.description && (
-          <Toast.Description fontSize="sm" color="foreground">
-            {toast.description}
+          <Toast.Description asChild>
+            <span>{toast.description}</span>
           </Toast.Description>
         )}
-      </Stack>
+      </Box>
       {toast.action && (
         <Toast.ActionTrigger
+          aria-label={toast.action.name}
           color="tertiary"
           fontWeight="medium"
           fontSize="sm"

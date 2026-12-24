@@ -243,6 +243,7 @@ function MovieCardDetails({
   const { state, press, save } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
+    movie.title,
   );
   const auth = useAuthContext();
   const mark =

@@ -303,7 +303,7 @@ it("pressing Watchlist again puts the film back in the watchlist and Next Up", a
     name: "Removed from watchlist.",
   });
   expect(
-    within(removal).getByRole("button", { name: "Undo" }),
+    within(removal).getByRole("button", { name: "Undo, The film" }),
   ).toBeInTheDocument();
   await user.click(watchlist);
   const reversal = await screen.findByRole("status", {

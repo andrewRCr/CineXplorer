@@ -232,7 +232,7 @@ it("removes queued save confirmations and Undo while retaining unrelated errors"
     expect(screen.queryAllByText("Added to watchlist.")).toHaveLength(0),
   );
   expect(
-    screen.queryByRole("button", { name: "Undo" }),
+    screen.queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
   expect(screen.getByText("Something went wrong.")).toBeVisible();
   act(() => {
@@ -242,7 +242,7 @@ it("removes queued save confirmations and Undo while retaining unrelated errors"
   await screen.findByText("Slots reopened");
   expect(screen.queryAllByText("Added to watchlist.")).toHaveLength(0);
   expect(
-    screen.queryByRole("button", { name: "Undo" }),
+    screen.queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
 });
 

@@ -31,7 +31,7 @@ function Probe({
   shown: UserMovieDataSchema;
   changes: UserMovieDataPatchSchema;
 }) {
-  const { state, save } = useUserMovieState(1, shown);
+  const { state, save } = useUserMovieState(1, shown, "Dune: Part Two");
   const client = useQueryClient();
   return (
     <>
@@ -240,11 +240,13 @@ it.each<ListCase>([
   await user.click(screen.getByRole("button", { name: "Save" }));
   const saved = await toast(testCase.title);
   expect(saved).toHaveAccessibleDescription(testCase.description ?? "");
-  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  await user.click(
+    within(saved).getByRole("button", { name: "Undo, Dune: Part Two" }),
+  );
   const restored = await toast(testCase.undoTitle);
   expect(restored).toHaveAccessibleDescription(testCase.undoDescription ?? "");
   expect(
-    within(restored).queryByRole("button", { name: "Undo" }),
+    within(restored).queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
   expect(requests).toEqual([
     requestBody(testCase.changes),
@@ -307,7 +309,9 @@ it("an Undo's own notice stays four seconds, however many lists it changed", asy
   const saved = await screen.findByRole("status", {
     name: "Removed from watchlist.",
   });
-  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  await user.click(
+    within(saved).getByRole("button", { name: "Undo, Dune: Part Two" }),
+  );
   const restored = await screen.findByRole("status", {
     name: "Added to Next Up.",
   });
@@ -351,15 +355,15 @@ it("only the Watched Undo restores the watchlist when Like is queued behind it",
   );
   const watchedToast = await toast("Watched.");
   const watchedUndo = within(watchedToast).getByRole("button", {
-    name: "Undo",
+    name: "Undo, Dune: Part Two",
   });
-  expect(screen.getAllByRole("button", { name: "Undo" })).toEqual([
-    watchedUndo,
-  ]);
+  expect(
+    screen.getAllByRole("button", { name: "Undo, Dune: Part Two" }),
+  ).toEqual([watchedUndo]);
   await user.click(watchedUndo);
   const restored = await toast("Added to watchlist.");
   expect(
-    within(restored).queryByRole("button", { name: "Undo" }),
+    within(restored).queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
   expect(requests).toEqual([
     requestBody({ user_watched: true }),
@@ -406,12 +410,14 @@ it.each([
     const user = renderProbe(initial, { [flag]: false });
     await user.click(screen.getByRole("button", { name: "Save" }));
     await user.click(
-      within(await toast(removed)).getByRole("button", { name: "Undo" }),
+      within(await toast(removed)).getByRole("button", {
+        name: "Undo, Dune: Part Two",
+      }),
     );
     const restored = await toast(`${list} is full.`);
     expect(restored).toHaveAccessibleDescription("Not added back.");
     expect(
-      within(restored).queryByRole("button", { name: "Undo" }),
+      within(restored).queryByRole("button", { name: /^Undo/ }),
     ).not.toBeInTheDocument();
     expect(requests).toEqual([
       requestBody({ [flag]: false }),
@@ -436,13 +442,13 @@ it("Undo restores the watchlist and names the full Next Up list", async () => {
   await user.click(screen.getByRole("button", { name: "Save" }));
   await user.click(
     within(await toast("Removed from watchlist.")).getByRole("button", {
-      name: "Undo",
+      name: "Undo, Dune: Part Two",
     }),
   );
   const result = await toast("Added to watchlist.");
   expect(result).toHaveAccessibleDescription("Next Up is full.");
   expect(
-    within(result).queryByRole("button", { name: "Undo" }),
+    within(result).queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
   expect(requests).toEqual([
     requestBody({ user_on_watchlist: false }),
@@ -465,7 +471,7 @@ it("Undo names only Next Up when another tab already restored the watchlist", as
   await user.click(screen.getByRole("button", { name: "Save" }));
   await user.click(
     within(await toast("Removed from watchlist.")).getByRole("button", {
-      name: "Undo",
+      name: "Undo, Dune: Part Two",
     }),
   );
   const restored = await toast("Added to Next Up.");
@@ -496,7 +502,9 @@ it("adding to a full Next Up puts the film on the watchlist alone, and Undo take
   await waitFor(() =>
     expect(filmState()).toHaveTextContent(JSON.stringify(full)),
   );
-  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  await user.click(
+    within(saved).getByRole("button", { name: "Undo, Dune: Part Two" }),
+  );
   expect(await toast("Removed from watchlist.")).toHaveAccessibleDescription(
     "",
   );
@@ -661,7 +669,9 @@ it.each(cases)("$name", async (testCase) => {
   await user.click(screen.getByRole("button", { name: "Save" }));
   const saved = await toast(testCase.title);
   expect(saved).toHaveAccessibleDescription(testCase.description ?? "");
-  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  await user.click(
+    within(saved).getByRole("button", { name: "Undo, Dune: Part Two" }),
+  );
   await waitFor(() =>
     expect(filmState()).toHaveTextContent(JSON.stringify(restored)),
   );
@@ -677,7 +687,7 @@ it.each(cases)("$name", async (testCase) => {
     ).not.toBeInTheDocument();
   await waitFor(() =>
     expect(
-      screen.queryByRole("button", { name: "Undo" }),
+      screen.queryByRole("button", { name: /^Undo/ }),
     ).not.toBeInTheDocument(),
   );
 });
@@ -700,7 +710,9 @@ it("an old user's Undo cannot send a request", async () => {
     { user_rating: null },
   );
   await user.click(screen.getByRole("button", { name: "Save" }));
-  const undo = await screen.findByRole("button", { name: "Undo" });
+  const undo = await screen.findByRole("button", {
+    name: "Undo, Dune: Part Two",
+  });
   await user.click(screen.getByRole("button", { name: "Change user" }));
   await user.click(undo);
   expect(requests).toBe(1);
@@ -752,7 +764,7 @@ it.each([
     ).toHaveTextContent(JSON.stringify(mockMovieSave(accepted, shown))),
   );
   expect(
-    screen.queryByRole("button", { name: "Undo" }),
+    screen.queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByText(
@@ -784,10 +796,12 @@ it.each([true, false])(
       screen.queryByText(/^(Also |Off |Marked |Like (and|removed))/),
     ).not.toBeInTheDocument();
     if (changed)
-      expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Undo, Dune: Part Two" }),
+      ).toBeVisible();
     else
       expect(
-        screen.queryByRole("button", { name: "Undo" }),
+        screen.queryByRole("button", { name: /^Undo/ }),
       ).not.toBeInTheDocument();
   },
 );
@@ -843,7 +857,7 @@ it.each([true, false])(
     );
     expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Undo" }),
+      screen.queryByRole("button", { name: /^Undo/ }),
     ).not.toBeInTheDocument();
     if (!success)
       await waitFor(() =>
@@ -871,4 +885,57 @@ it("a refused watched unmark explains the conflict and keeps the film watched", 
   expect(screen.getByRole("status", { name: "Film state" })).toHaveTextContent(
     JSON.stringify(initial),
   );
+});
+
+it("a notice's Undo names its film and still reads Undo", async () => {
+  const initial = createMockUserMovieData();
+  const added = createMockUserMovieData({ user_on_watchlist: true });
+  answerSaves(mockMovieSave(added, initial));
+  const user = renderProbe(initial, { user_on_watchlist: true });
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(
+    within(await toast("Added to watchlist.")).getByRole("button", {
+      name: "Undo, Dune: Part Two",
+    }),
+  ).toHaveTextContent(/^Undo$/);
+});
+
+it("a notice's other buttons are called what they read", async () => {
+  const initial = createMockUserMovieData();
+  const favored = createMockUserMovieData(favorite);
+  const requests: unknown[] = [];
+  server.use(
+    http.patch(saveUrl, async ({ request }) => {
+      requests.push(await request.json());
+      if (requests.length === 1)
+        return HttpResponse.json({
+          ...mockMovieSave(initial, favored),
+          reversed: true,
+        });
+      return requests.length === 2
+        ? HttpResponse.json(
+            mockMovieSave(createMockUserMovieData(liked), favored),
+          )
+        : HttpResponse.json({ detail: "Not saved" }, { status: 429 });
+    }),
+  );
+  const user = renderProbe(favored, { user_favorite: false });
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const reversed = await toast("Removed from Favorites.");
+  expect(within(reversed).getByRole("button")).toHaveAccessibleName(
+    "Don't restore",
+  );
+  act(() => toaster.remove());
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(
+    within(await toast("Removed from Favorites.")).getByRole("button", {
+      name: "Undo, Dune: Part Two",
+    }),
+  );
+  expect(
+    within(await toast("Couldn't save your changes.")).getByRole("button", {
+      name: "Try again",
+    }),
+  ).toHaveTextContent(/^Try again$/);
 });

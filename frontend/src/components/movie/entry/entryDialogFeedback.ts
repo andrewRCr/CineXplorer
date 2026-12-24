@@ -1,6 +1,10 @@
 import { MutationObserver, type QueryClient } from "@tanstack/react-query";
 import { toaster } from "@/components/core/chakra/toaster";
-import { buttonNoticeDuration, saveFeedback } from "@/hooks/movie/saveFeedback";
+import {
+    buttonNoticeDuration,
+    saveFeedback,
+    undoName,
+} from "@/hooks/movie/saveFeedback";
 import { entryMutationOptions } from "@/hooks/movie/useMovieEntries";
 import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
 import { createSaveToastId, getChangeCount } from "@/lib/session";
@@ -54,6 +58,7 @@ export function showEntryFeedback(
         action: canUndo
             ? {
                   label: "Undo",
+                  name: undoName(result.title),
                   onClick: () => {
                       void undo().catch(() => {});
                   },

@@ -30,6 +30,7 @@ import {
     reversalFeedback,
     saveFeedback,
     undoFeedback,
+    undoName,
 } from "./saveFeedback";
 import { SaveOrigin } from "./saveOrigin";
 
@@ -122,6 +123,9 @@ export const saveMutationOptions = (
                 action: changes
                     ? {
                           label: record.reversed ? "Don't restore" : "Undo",
+                          name: record.reversed
+                              ? undefined
+                              : undoName(variables.title),
                           onClick: () => {
                               if (change !== getChangeCount()) return;
                               const observer = new MutationObserver(
@@ -251,11 +255,13 @@ export function useMovieWrites() {
 
 const saveVariables = (
     changes: UserMovieDataPatchSchema,
+    title: string | undefined,
     press?: true,
     origin?: symbol,
 ): SaveVariables => ({
     kind: "save",
     changes,
+    title,
     press,
     origin,
     change: getChangeCount(),
@@ -263,14 +269,17 @@ const saveVariables = (
 
 export async function saveWithResult(
     client: QueryClient,
-    tmdbId: number,
+    film: { tmdb_id: number; title: string },
     changes: UserMovieDataPatchSchema,
     press?: true,
 ) {
     // the save and its feedback can finish after the field is replaced
-    const observer = new MutationObserver(client, saveMutationOptions(tmdbId));
+    const observer = new MutationObserver(
+        client,
+        saveMutationOptions(film.tmdb_id),
+    );
     return observer
-        .mutate(saveVariables(changes, press))
+        .mutate(saveVariables(changes, film.title, press))
         .catch(() => undefined)
         .finally(() => observer.reset());
 }
@@ -287,9 +296,11 @@ export function usePendingListAdds(mark: "user_next_up" | "user_favorite") {
     });
 }
 
+/** a film's marks with its saves counted in, and ways to save them; `title` names the Undo of each save's notice */
 export function useUserMovieState(
     tmdbId: number | undefined,
     payload: UserMovieDataSchema | null | undefined,
+    title?: string,
 ) {
     const origin = useContext(SaveOrigin);
     const mutation = useMutation(saveMutationOptions(tmdbId ?? 0));
@@ -319,7 +330,7 @@ export function useUserMovieState(
     }
     const write = (changes: UserMovieDataPatchSchema, press?: true) => {
         if (tmdbId !== undefined)
-            mutation.mutate(saveVariables(changes, press, origin));
+            mutation.mutate(saveVariables(changes, title, press, origin));
     };
     const press: MoviePress = (field, value) => write({ [field]: value }, true);
     return {

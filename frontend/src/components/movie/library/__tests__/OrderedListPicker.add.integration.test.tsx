@@ -60,7 +60,9 @@ it.each(cases)(
       ).toBeVisible(),
     );
     expect(notifications.getAllByRole("status")).toHaveLength(1);
-    expect(notifications.getByRole("button", { name: "Undo" })).toBeVisible();
+    expect(
+      notifications.getByRole("button", { name: `Undo, ${film}` }),
+    ).toBeVisible();
     expect(patches).toEqual([{ id, ...patch }]);
   },
 );

@@ -317,7 +317,9 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
     ]);
     const logged = await screen.findByRole("status", { name: "Logged." });
     expect(within(logged).getByText("Off your watchlist.")).toBeVisible();
-    expect(within(logged).getByRole("button", { name: "Undo" })).toBeVisible();
+    expect(
+      within(logged).getByRole("button", { name: `Undo, ${title}` }),
+    ).toBeVisible();
     expect(creates).toEqual([
       {
         draft_id: expect.any(String),

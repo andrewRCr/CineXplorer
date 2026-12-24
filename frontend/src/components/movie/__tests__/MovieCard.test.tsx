@@ -1179,7 +1179,7 @@ describe("MovieCard shared-save composition", () => {
     await user.click(await screen.findByRole("button", { name: "Watchlist" }));
     await screen.findByText("Added to watchlist.");
     view.rerender(<Toaster key="toasts" />);
-    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await user.click(screen.getByRole("button", { name: "Undo, Test Movie" }));
     await waitFor(() =>
       expect(screen.getByText("Removed from watchlist.")).toBeVisible(),
     );

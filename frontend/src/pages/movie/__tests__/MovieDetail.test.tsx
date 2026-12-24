@@ -646,7 +646,7 @@ describe("MovieDetail query and shared saves", () => {
     await waitFor(() =>
       expect(screen.getByText("Added to watchlist.")).toBeVisible(),
     );
-    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await user.click(screen.getByRole("button", { name: "Undo, Test Movie" }));
     await waitFor(() =>
       expect(screen.getByText("Removed from watchlist.")).toBeVisible(),
     );

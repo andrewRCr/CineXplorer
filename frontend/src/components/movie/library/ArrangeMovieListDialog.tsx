@@ -265,6 +265,7 @@ function ArrangeRemoval({
           changes: nextUp ? { user_next_up: false } : { user_favorite: false },
           ...(nextUp ? {} : { press: true }),
           noticeId,
+          title: movie.title,
           change: getChangeCount(),
         });
       }}

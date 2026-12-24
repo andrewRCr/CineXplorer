@@ -338,7 +338,9 @@ for (const width of [390, 1280]) {
                 const notice = page.getByRole("status", {
                     name: "Rating cleared.",
                 });
-                const undo = notice.getByRole("button", { name: "Undo" });
+                const undo = notice.getByRole("button", {
+                    name: `Undo, ${tracking.title}`,
+                });
                 await saves.once(8, () => undo.tap(), true);
                 await expectFourthFilled(checked);
                 await page.reload();
@@ -818,7 +820,12 @@ test.describe("a notice from the tablet's menu", () => {
                 request.method() === "PATCH" &&
                 JSON.stringify(request.postDataJSON()).includes('"undo":true'),
         );
-        await notice.getByRole("button", { name: "Undo", exact: true }).click();
+        await notice
+            .getByRole("button", {
+                name: `Undo, ${tracking.title}`,
+                exact: true,
+            })
+            .click();
         await undo;
     });
 });

@@ -75,6 +75,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   const { state, press, save } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
+    movie.title,
   );
   const { open: openEntry } = useEntryDialog();
   const location = useLocation();

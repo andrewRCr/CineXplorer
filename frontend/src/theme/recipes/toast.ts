@@ -72,11 +72,13 @@ export const toastRecipe = defineSlotRecipe({
             fontWeight: "semibold",
             fontSize: "sm",
             lineHeight: "short",
+            // the description follows on the same line
+            marginEnd: "0",
         },
         description: {
             // description readability
             fontSize: "sm",
-            lineHeight: "normal",
+            lineHeight: "short",
             color: "foreground",
         },
         actionTrigger: {

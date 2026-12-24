@@ -35,7 +35,7 @@ function mountSave() {
           apiClient.get<number>("/ownership-library").then((r) => r.data),
       });
       return {
-        ...useUserMovieState(1, null),
+        ...useUserMovieState(1, null, "Dune: Part Two"),
         client: useQueryClient(),
         library: library.data,
       };
@@ -115,7 +115,7 @@ it.each([false, true])(
       if (undo)
         await userEvent
           .setup()
-          .click(screen.getByRole("button", { name: "Undo" }));
+          .click(screen.getByRole("button", { name: "Undo, Dune: Part Two" }));
       else act(() => view.result.current.save({ user_on_watchlist: true }));
       await entered.wait;
       const running = view.result.current.client

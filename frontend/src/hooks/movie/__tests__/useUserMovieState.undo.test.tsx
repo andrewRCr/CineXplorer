@@ -28,7 +28,7 @@ const remove = { user_next_up: false, time_zone };
 const restore = { user_next_up: true, undo: true, time_zone };
 
 function NextUpControl() {
-  const { save } = useUserMovieState(1, onNextUp);
+  const { save } = useUserMovieState(1, onNextUp, "Dune: Part Two");
   const client = useQueryClient();
   return (
     <>
@@ -101,7 +101,9 @@ it.each(["retrying", "dismissing", "changing accounts"] as const)(
         "Date",
       ],
     });
-    await user.click(within(saved).getByRole("button", { name: "Undo" }));
+    await user.click(
+      within(saved).getByRole("button", { name: "Undo, Dune: Part Two" }),
+    );
     const failed = await screen.findByRole("status", {
       name: "Couldn't save your changes.",
     });
@@ -126,7 +128,7 @@ it.each(["retrying", "dismissing", "changing accounts"] as const)(
       expect(restored).toBeVisible();
       expect(requests).toEqual([remove, restore, restore]);
       expect(
-        within(restored).queryByRole("button", { name: "Undo" }),
+        within(restored).queryByRole("button", { name: /^Undo/ }),
       ).not.toBeInTheDocument();
     } else {
       await user.click(
@@ -145,7 +147,7 @@ const unwatched = createMockUserMovieData({ user_on_watchlist: true });
 const watched = { ...unwatched, user_watched: true, user_on_watchlist: false };
 
 function WatchedControl() {
-  const { save } = useUserMovieState(1, unwatched);
+  const { save } = useUserMovieState(1, unwatched, "Dune: Part Two");
   return (
     <>
       <button onClick={() => save({ user_watched: true })}>Mark watched</button>
@@ -172,7 +174,9 @@ it("a restore refused because the film must stay watched says why for eight seco
   const saved = await screen.findByRole("status", {
     name: "Watched.",
   });
-  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  await user.click(
+    within(saved).getByRole("button", { name: "Undo, Dune: Part Two" }),
+  );
   const refused = await screen.findByRole("status", {
     name: "Couldn't change Watched.",
   });

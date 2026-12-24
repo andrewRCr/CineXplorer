@@ -30,6 +30,7 @@ const result = (
   const shared = {
     before: createMockUserMovieData(before),
     record: createMockUserMovieData(record),
+    title: "Test film",
     dateOn: true,
     sent: {},
   };

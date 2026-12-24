@@ -669,31 +669,27 @@ says what gives way if they can't hold in a browser: D10 reopens for that browse
     - [x] **4.3.c Checks:** `notice-keyboard.spec.ts` passes in Chromium, WebKit and Firefox, 31 cases each, so D10
       holds in all three
 
-- [ ] **4.4 A notice reads as one line, and "Undo" names its film — R1, R2**
+- [x] **4.4 A notice reads as one line, and "Undo" names its film — R1, R2**
 
     **Goal:** The press and what else changed run on as one line of text, and a screen reader hears which film each
     Undo is for.
 
-    - [ ] **4.4.a Write tests**
-        - A new `frontend/src/components/core/chakra/__tests__/toaster.test.tsx`: a notice's title and description
-          are one run of text, the title bold; a notice with a title alone is unchanged
-        - `useUserMovieState.feedback.test.tsx`: the button's name is "Undo, {title}", as in "Undo, Dune: Part Two",
-          and its visible word stays "Undo"; "Don't restore" and "Try again" keep their names
-        - `OrderedListPicker.add.integration.test.tsx` and `EntryDialogHost.feedback.test.tsx`: a film added from the
-          picker, and a log, name their Undo the same way, after the picker's field or the dialog has gone
-        - About 49 lookups in 18 test files, with `rating-selection.spec.ts` and `tracking-journey.spec.ts`, find the
-          button by the whole name "Undo": each takes its film's title (the search for the old words, Running the
-          checks)
-        - Expect tests to FAIL initially
+    - [x] **4.4.a Write tests**
+        - A new `toaster.test.tsx`: title and description are one run of text, the title bold; a title alone is
+          unchanged, before and after
+        - `useUserMovieState.feedback.test.tsx`, `OrderedListPicker.add.integration.test.tsx` and
+          `EntryDialogHost.feedback.test.tsx`: the button's name is "Undo, {title}" and its visible word stays "Undo",
+          also once the field or dialog that raised it has gone; "Don't restore" and "Try again" keep their names
+        - Every lookup of the whole name "Undo" takes its film's title. `add-to-next-up.spec.ts` had one too, beside
+          the two specs named here. A check that no Undo shows looks for any name that starts with it, so it can't
+          pass on the old one
 
-    - [ ] **4.4.b Draw the line and name the button - tests should now PASS**
-        - `renderToast` puts `Toast.Title` and `Toast.Description` in one block of running text; an action takes an
-          optional accessible name beside its label
-        - Every path that raises a notice with Undo has its film's title. `useUserMovieState` takes it from
-          `MovieCard.tsx` and `FilmPanel.tsx` and puts it in each save's variables; `ArrangeRemoval` puts it in its
-          own; `saveWithResult` takes it from `OrderedListPicker.tsx`; and the log dialog's `EntrySavedResult` carries
-          it from `EntryForm.tsx`, which has its film, to `entryDialogFeedback.ts`, which names its own Undo
-        - `EntryForm.tsx`'s own save is silent and needs none
+    - [x] **4.4.b Draw the line and name the button**
+        - `renderToast` puts both parts in one block of running text, at one line height; an action takes an optional
+          `name`
+        - `title` is optional on a save's variables. `useUserMovieState` takes it as a third argument, `saveWithResult`
+          takes the film in place of its id, and `EntrySavedResult` carries it to the log dialog's own notice.
+          `undoName` (`saveFeedback.ts`) words it for all of them
 
 - [ ] **4.5 A notice is as wide as its window allows — R3, R18, R19**
 

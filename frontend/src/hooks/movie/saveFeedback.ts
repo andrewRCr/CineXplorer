@@ -53,6 +53,10 @@ const changedFields = (before: UserMovieState, record: UserMovieState) =>
 /** how long a notice with a button stays, in milliseconds; one without keeps its type's own time */
 export const buttonNoticeDuration = 8000;
 
+/** what a screen reader calls a notice's Undo, since several can show at once */
+export const undoName = (title: string | undefined) =>
+    title && `Undo, ${title}`;
+
 const fullListTitle = (list: OrderedMovieList) => `${listNames[list]} is full.`;
 
 /** the words for a further effect: of a save, and of a second press or an Undo that puts something back */

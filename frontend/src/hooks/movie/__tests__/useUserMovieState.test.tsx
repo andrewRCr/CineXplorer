@@ -22,7 +22,7 @@ const payload = createMockUserMovieData({
   last_logged_on: null,
 });
 function Probe({ value = payload }: { value?: UserMovieDataSchema | null }) {
-  const { state, save } = useUserMovieState(1, value);
+  const { state, save } = useUserMovieState(1, value, "Dune: Part Two");
   return (
     <>
       <output aria-label="state">{JSON.stringify(state)}</output>
@@ -128,7 +128,9 @@ describe("shared movie saves", () => {
         expect(screen.getByText("Added to watchlist.")).toBeVisible(),
       );
       if (unmounted) view.rerender(<Toaster key="toasts" />);
-      await user.click(screen.getByRole("button", { name: "Undo" }));
+      await user.click(
+        screen.getByRole("button", { name: "Undo, Dune: Part Two" }),
+      );
       await waitFor(() => expect(requests).toHaveLength(2));
       if (!unmounted) expect(shown()).not.toHaveProperty("undo");
       undo.release();
@@ -137,7 +139,7 @@ describe("shared movie saves", () => {
       );
       await waitFor(() =>
         expect(
-          screen.queryByRole("button", { name: "Undo" }),
+          screen.queryByRole("button", { name: /^Undo/ }),
         ).not.toBeInTheDocument(),
       );
       expect(requests).toEqual([

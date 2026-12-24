@@ -37,6 +37,7 @@ import type {
 } from "@/services/userMovieDataService";
 
 export type EntrySavedResult = {
+  title: string;
   dateOn: boolean;
   record: UserMovieDataSchema;
   sent: UserMovieDataPatchSchema;
@@ -253,6 +254,7 @@ export function EntryForm({
         if (owner === getChangeCount())
           onSaved({
             kind: "save",
+            title: film.title,
             dateOn: false,
             before: record.before,
             record,
@@ -271,7 +273,7 @@ export function EntryForm({
           : {}),
         ...(sends("liked") ? { liked: fields.liked } : {}),
       };
-      const saved = { dateOn: values.dateOn, sent };
+      const saved = { title: film.title, dateOn: values.dateOn, sent };
       if (entry) {
         const { waived, was } = reviewCheck.current;
         const { before, record } = await writes.editEntry(entry.id, {

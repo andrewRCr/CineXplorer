@@ -15,6 +15,8 @@ export type SaveVariables = {
     press?: true;
     silent?: boolean;
     undo?: boolean;
+    /** the film's title, which names the Undo of the save's notice; a silent save needs none */
+    title?: string;
     /** where on the page it was made, for a list that answers some saves differently */
     origin?: symbol;
     /** the id the save's own notice takes, however it ends, so the caller can find it */

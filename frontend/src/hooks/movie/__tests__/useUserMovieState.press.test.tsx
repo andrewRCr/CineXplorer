@@ -37,7 +37,7 @@ const favorite = { ...liked, user_favorite: true };
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function Probe({ record, mark }: { record: UserMovieDataSchema; mark: Press }) {
-  const { state, press } = useUserMovieState(1, record);
+  const { state, press } = useUserMovieState(1, record, "Dune: Part Two");
   return (
     <>
       <output aria-label="Film state">{JSON.stringify(state)}</output>
@@ -155,7 +155,7 @@ it.each<RestoreCase>([
   const feedback = await screen.findByRole("status", { name: testCase.title });
   expect(feedback).toHaveAccessibleDescription(testCase.description);
   expect(
-    within(feedback).queryByRole("button", { name: "Undo" }),
+    within(feedback).queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
   await user.click(
     within(feedback).getByRole("button", { name: "Don't restore" }),
@@ -216,7 +216,7 @@ it.each([
   const feedback = await screen.findByRole("status", { name: testCase.title });
   expect(feedback).toHaveAccessibleDescription(testCase.description);
   expect(
-    within(feedback).queryByRole("button", { name: "Undo" }),
+    within(feedback).queryByRole("button", { name: /^Undo/ }),
   ).not.toBeInTheDocument();
   expect(
     within(feedback).queryByRole("button", { name: "Don't restore" }),

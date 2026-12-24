@@ -49,8 +49,8 @@ notice shows and what it offers stand, and so does the notice with Undo that ADR
 **It stays 8 seconds with a button or an error, and 4 without.** The time stops while the pointer or the focus is in
 the notices, and while the page is hidden. A failed Undo's notice stays until it is closed.
 
-**It is as wide as the window allows, up to 24rem.** Its button stands beside the text while the text keeps enough
-room, and under it otherwise.
+**It is as wide as the window allows, up to 24rem.** "Undo" stands beside the text while the text keeps enough room,
+and under it otherwise. A longer button always stands under it.
 
 **The notices in one place take at most half the window's height.** As another arrives, the oldest of those on a timer
 leave to make room. The newest always shows whole, even where that takes more than half. In a window too short for it

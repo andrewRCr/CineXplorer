@@ -938,12 +938,13 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
       1280px and 1920px it is 22px from the corner action
     - `phone-notices.spec.ts`'s line and `phone-width.spec.ts`'s case take the new place, the case with "Watchlist"
 
-- [ ] **6.8 Home's greeting sits closer to "Your watchlist" — R38**
+- [x] **6.8 Home's greeting sits closer to "Your watchlist" — R38**
 
     **Goal:** From `lg` up 35px separate the greeting from the watchlist, where 51px do today.
 
-    - `SignedInHome.tsx`: the greeting's own margin (`mb={4}`) goes from `lg` up
-    - A before and after picture at 1280px goes with the report, with the two distances read from the page
+    - `SignedInHome.tsx`: the greeting's margin goes from `lg` up. Between the lines of text it was 51px and is 35px;
+      below `lg` it is as it was
+    - With nothing saved the margin stays, since the line that follows has no room of its own
 
 ### **Phase 7:** What waits for the pages for people, and for the wordmark and logo
 

@@ -551,10 +551,18 @@ and [Capture a recovery copy](#capture-a-recovery-copy) before a destructive sch
 Coordinate a deploy pause for this environment before opening the operations shell. Account for queued and running
 CI runs that can still reach the deploy job, including runs in earlier checks. Confirm with the operators whether
 any manual deploy has already started or is waiting for the lock. Manual workers have no CI log or status file.
-A CI job can time out while its detached worker is still waiting.
+A CI job can time out while its detached worker is still waiting. Pause publication of the selected image tags
+through the final switch, including manual CI builds that can publish images without deploying.
+
+Open a shell that holds the operations lock.
 
 ```sh
 flock /opt/cinexplorer/ops.lock env CINEXPLORER_OPS_LOCK=held bash
+```
+
+Run the log scan at the prompt of that shell. Use the same block again before leaving it:
+
+```sh
 for log in /opt/cinexplorer/deploy-logs/*; do
     case "$log" in *.status|*.status.tmp) continue ;; esac
     if [ -f "$log" ] && [ ! -f "$log.status" ]; then
@@ -609,10 +617,10 @@ target, apply the [manual deployment's environment prerequisites](#deploy-a-vers
 before any container uses those settings. For example, some older images require `TMDB_API_KEY` while newer
 images use `TMDB_READ_ACCESS_TOKEN`. Use the credential each image supports, without printing its value.
 
-Before any reversal, confirm that R2 and the backup heartbeat are available and check the chosen deploy path.
-The current deploy script requires a fresh backup before it can migrate or switch containers. If the chosen
-version's script lacks that step, or the target uses the manual deploy path, take and verify the
-[locked-shell backup](#back-up-the-database) before proceeding. Stop if the required backup cannot succeed.
+Before any reversal, take and verify the [locked-shell backup](#back-up-the-database). It must upload to R2
+and report a successful backup heartbeat. Also take this backup before a code-only switch through a manual
+path or a target script without its own backup step. Stop if the required backup fails. The current deploy
+script still takes its own backup of the state it receives before migrating or switching containers.
 
 A rollback switches code; schema reversal is a separate operation that can discard data. Take and validate a live
 custom-format recovery copy using only the [recovery-copy block](#capture-a-recovery-copy) inside this already
@@ -627,21 +635,32 @@ A non-atomic migration can leave changes without an applied migration record. St
 
 Choose a migration image whose graph accounts for the full applied inventory, including third-party apps and
 squashed or replaced migrations. Use the live database's complete `django_migrations` list to check that graph.
+The deploy procedure derives the rollback tag from the saved commit. Compare that tag with the recorded one
+before proceeding. Stop on a mismatch, an unverified image revision, or uncertainty that the tags will stay
+fixed. Record the printed image IDs for the target backend and web images.
 Require both images to pull and both listings to succeed. Run the collection function as a standalone command.
 Proceed only when it prints `Migration collection succeeded.` A stop message means the files are unusable until
 the problem is fixed and collection succeeds again.
 
 ```sh
 rollback_commit='TARGET_FULL_PUBLISHED_COMMIT_SHA'
-rollback_tag='TARGET_IMAGE_TAG_FROM_HISTORY'
+recorded_rollback_tag='TARGET_IMAGE_TAG_FROM_HISTORY'
+rollback_tag="sha-${rollback_commit:0:7}"
 migration_tag='IMAGE_TAG_WITH_THE_APPLIED_MIGRATION_GRAPH'
 collect_rollback_migrations() (
     set -e
     trap 'if [ "$?" -ne 0 ]; then printf "%s\n" "STOP: migration collection failed. Do not use these files." >&2; fi' EXIT
     umask 077
     compose() { docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env "$@"; }
+    [[ $rollback_commit =~ ^[0-9a-f]{40}$ && "$rollback_tag" == "$recorded_rollback_tag" ]]
     IMAGE_TAG="$rollback_tag" compose pull backend web
     IMAGE_TAG="$migration_tag" compose pull backend
+    for service in backend web; do
+        image="ghcr.io/andrewrcr/cinexplorer-$service:$rollback_tag"
+        revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")
+        [ "$revision" = "$rollback_commit" ]
+        docker image inspect --format '{{.Id}}' "$image"
+    done
     IMAGE_TAG="$migration_tag" compose exec -T db sh -c \
         'exec psql -X --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --no-align --tuples-only --command="SELECT app, name FROM django_migrations ORDER BY app, name;"' \
         > /opt/cinexplorer/migrations-applied.txt
@@ -666,21 +685,39 @@ Use the logs and published source to establish which definition actually ran. Co
 dependencies with the target's, including data operations. If they differ, verify that the affected live
 schema and data satisfy the target. Stop if the applied definition or compatibility remains uncertain.
 
-For each applied newer migration absent from the target graph, find that app's last target migration, or
-`zero` if the target has none. Use the published definitions from the relevant attempts to select a migration
-image that matches what actually ran. Stop backend writers and preview the reversal. Before executing it, verify
-that the image matches the applied operations and dependencies for every migration in the preview, including
-dependent apps. Stop if no available image can produce a trustworthy plan. Reverse in dependency order:
+For a linear history, use the target app's last migration as the reversal point only if it is a verified
+common applied ancestor. Use `zero` only if the target has no migrations for that app and the plan undoes exactly
+the intended set. If the graphs diverge, stop before schema changes and get a reviewed plan that identifies a
+safe common boundary and any target operations to reapply.
+
+Use the published definitions from the relevant attempts to choose a migration image that matches what
+actually ran. In the block below, replace `APP_LABEL` and `REVERSAL_POINT` with the verified values. This block
+stops backend writers and prints the preview:
 
 ```sh
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env stop backend
-IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py migrate APP_LABEL PREVIOUS_MIGRATION_OR_ZERO --plan
-IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py migrate APP_LABEL PREVIOUS_MIGRATION_OR_ZERO
+(
+    set -e
+    trap 'if [ "$?" -ne 0 ]; then printf "%s\n" "STOP: reversal preview failed. Keep the lock and check the database state." >&2; fi' EXIT
+    IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env stop backend
+    IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env \
+        run --rm backend python manage.py migrate APP_LABEL REVERSAL_POINT --plan
+    printf '%s\n' 'Reversal preview succeeded. Review each operation before proceeding.'
+)
 ```
 
-Collect the migration inventory and listings again after reversal and confirm compatibility. If the graphs and
-live schema already match the target, skip reversals. In either case, preview the normal deployment migration
-plan in the rollback target against the verified database state before switching:
+After the preview succeeds, confirm it reverses exactly the intended migrations, including operations in
+dependent apps. Verify the image's definition and dependencies for each of them. Run the reversal as a separate
+command with the same values only after this inspection succeeds:
+
+```sh
+IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env \
+    run --rm backend python manage.py migrate APP_LABEL REVERSAL_POINT
+```
+
+If reversal fails, keep the lock and re-establish the database state before retrying. Collect the full applied
+inventory and listings again after reversal. Stop on unexplained rows, including any sibling migration that the
+target does not recognize. If the graphs and live schema already match the target, skip reversals. In either case,
+preview the normal deployment migration plan in the rollback target against the verified state before switching:
 
 ```sh
 (
@@ -693,12 +730,16 @@ plan in the rollback target against the verified database state before switching
 ```
 
 The preview checks dependency consistency even when the listings and live schema match. Proceed only if it
-succeeds and every proposed operation is expected for this rollback. Make the final switch in this locked shell with
+succeeds and every proposed operation is expected for this rollback. Before switching, compare the local target
+image IDs with the ones you recorded and confirm publication remains paused. Both deploy paths pull the target
+tag again. Keep publication paused through that pull. If either artifact changed, stop and repeat the comparison
+and preview with the newly verified images. Make the final switch in this locked shell with
 `cinexplorer-deploy "$rollback_commit"`. For a scriptless target, reuse this shell and the backup taken above.
 Follow the manual commands that record the current revision, check out the target, and deploy it. Set the manual
 block's `target_commit` from the saved `rollback_commit` and leave its final `exit` until verification is done.
 
-Check health, sign-in and watchlist persistence. Before typing `exit`, recheck CI runs that can still deploy,
+Confirm the running backend and web revisions and image IDs match the verified images. Check health, sign-in
+and watchlist persistence. Before typing `exit`, recheck CI runs that can still deploy,
 rerun the missing-status loop and confirm that no manual deploy is still waiting. Keep the lock held until these
 workers have finished or can no longer deploy. Resume deployments after the bad change is reverted, fixed or
 confirmed absent on `main`. A rollback never promises automatic schema recovery.

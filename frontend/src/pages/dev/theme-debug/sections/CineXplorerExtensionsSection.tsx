@@ -1,11 +1,12 @@
 import { Box, Text, VStack, HStack } from "@chakra-ui/react";
 import MovieUserScore from "@/components/movie/MovieUserScore";
 import { RatingStars } from "@/components/movie/RatingStars";
+import { CineXplorerMark, CineXplorerName } from "@/assets/CineXplorerLogo";
 
 /**
  * CineXplorer extensions section - app-specific tokens
  *
- * shows movie-app-specific tokens (ratings, badges, drag-and-drop)
+ * shows movie-app-specific tokens (ratings, badges, drag-and-drop) and the site's mark
  */
 export function CineXplorerExtensionsSection() {
   return (
@@ -133,6 +134,25 @@ export function CineXplorerExtensionsSection() {
               drag-active: secondaryHover bg, on-secondary text, info dashed
               border | drop-zone: muted bg, foreground text, success dashed
               border
+            </Text>
+          </Box>
+
+          {/* the site's name and mark, with their beam's tokens */}
+          <Box>
+            <Text fontSize="sm" fontWeight="bold" mb={2} textAlign="center">
+              Name and Mark
+            </Text>
+            <HStack gap={6} justify="center" color="foreground">
+              <CineXplorerName w="10.125rem" />
+              <CineXplorerMark w="7" />
+              <HStack gap={2}>
+                <Box boxSize={6} bg="beam-red" borderRadius="sm" />
+                <Box boxSize={6} bg="beam-green" borderRadius="sm" />
+                <Box boxSize={6} bg="beam-blue" borderRadius="sm" />
+              </HStack>
+            </HStack>
+            <Text fontSize="xs" color="foreground/60" mt={2} textAlign="center">
+              beam-red, beam-green and beam-blue: the same in every theme
             </Text>
           </Box>
         </VStack>

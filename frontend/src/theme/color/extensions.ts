@@ -12,11 +12,12 @@
  * 1. **rating tokens:** rating stars and film card marks (the four adapted palettes' gold)
  * 2. **custom semantic colors:** app-specific status/feature tokens
  * 3. **drag-and-drop states:** watchlist reordering interactions
+ * 4. **the site's mark:** the beam in its X
  *
  * these extensions are applied consistently across all themes, adapted to fit
- * each theme's color palette character.
+ * each theme's color palette character. the mark's colors are the exception, the same in every theme.
  *
- * related: ADR-005 (Section: CineXplorer Extensions).
+ * related: ADR-005 (Section: CineXplorer Extensions), ADR-076 (the mark's colors).
  */
 
 /**
@@ -35,6 +36,13 @@ export interface ExtensionTokens {
     "drag-active": string;
     /** valid drop zone indicator */
     "drop-zone": string;
+
+    /** the red stripe of the beam in the site's name and mark */
+    "beam-red": string;
+    /** the green stripe of the beam */
+    "beam-green": string;
+    /** the blue stripe of the beam */
+    "beam-blue": string;
 }
 
 /**
@@ -50,6 +58,20 @@ export const standardRatingColors = {
     },
 } as const;
 
+/** the three colors the beam in the site's name and mark leaves in, which no palette changes */
+const beamColors = {
+    light: {
+        "beam-red": "#BB2F24",
+        "beam-green": "#177242",
+        "beam-blue": "#2A5EC9",
+    },
+    dark: {
+        "beam-red": "#FF5449",
+        "beam-green": "#3CCB7A",
+        "beam-blue": "#5A97FF",
+    },
+} as const;
+
 /**
  * generate CineXplorer extension tokens adapted to theme character.
  *
@@ -60,6 +82,7 @@ export const standardRatingColors = {
  * - **rating tokens:** use the four adapted palettes' standard gold; Marquee overrides it
  * - **badge tokens:** adapt to theme's neutral color palette
  * - **drag-and-drop:** use neutral colors (muted for drop-zone, secondaryHover for drag-active)
+ * - **the site's mark:** not adapted
  *
  * @param themeBase - base theme colors to adapt extensions to
  * @param mode - color mode (light or dark)
@@ -99,5 +122,7 @@ export function createExtensions(
         // drag-and-drop: use neutral backgrounds for both states
         "drag-active": themeBase.secondaryHover,
         "drop-zone": themeBase.muted, // neutral background for valid drop targets
+
+        ...beamColors[mode],
     };
 }

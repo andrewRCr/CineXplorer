@@ -63,17 +63,6 @@ describe("Footer Component", () => {
   });
 
   describe("External Link Behavior", () => {
-    it("credits Icons8 for the logo image", () => {
-      render(<Footer />);
-
-      const footer = within(screen.getByRole("contentinfo"));
-      expect(footer.getByRole("link", { name: "Icons8" })).toHaveAttribute(
-        "href",
-        "https://icons8.com",
-      );
-      expect(footer.getByText("Logo image by")).toBeVisible();
-    });
-
     it("renders TMDB API documentation link with correct attributes", () => {
       render(<Footer />);
 

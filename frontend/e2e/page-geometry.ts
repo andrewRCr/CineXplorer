@@ -143,6 +143,11 @@ export function decorativeImages(scope: Locator) {
     return scope.locator('img[alt=""]');
 }
 
+/** the handle a found row is dragged by, which is hidden from assistive technology and so has no role */
+export function dragHandle(row: Locator) {
+    return row.locator("[data-drag-handle]");
+}
+
 /** the element a number of levels above a found element, for boxes that have no role or name of their own */
 export function ancestor(element: Locator, levels = 1) {
     return element.locator(

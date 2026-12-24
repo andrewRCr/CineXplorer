@@ -28,6 +28,7 @@ import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
 import { getChangeCount } from "@/lib/session";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
+import { pressArea } from "@/theme/touch-target";
 import type { MovieListItem } from "@/types/movie";
 import { MoviePlaceInput, RankedMoviePlaceStyles } from "./MoviePlaceInput";
 import {
@@ -46,6 +47,12 @@ const listNames = {
 // poster, which has no room among the controls at the largest text. The list's own width decides, so every row
 // changes together and keeps one height for a drag to measure.
 const narrowList = "@container (max-width: 15rem)";
+
+// the remove button and the drag handle are each 2rem wide and stand 0.5rem apart. where that puts their centers under
+// 40px apart the handle keeps further off, and each one's press reaches halfway to the other
+const handleOffset = "max(0px, calc(40px - {sizes.10}))";
+const halfway = "max(20px, {sizes.5})";
+const rowControlPress = pressArea({ left: halfway, right: halfway });
 
 type ListRead = ReturnType<typeof useOrderedMovieList>;
 type RevealPlace = (field: HTMLElement, focus: MoviePlaceReveal) => void;
@@ -188,7 +195,14 @@ const ArrangeFilm = memo(function ArrangeFilm({
             />
           )}
           {whole && (
-            <Box as="span" {...handleProps} tabIndex={undefined} flexShrink="0">
+            <Box
+              as="span"
+              {...handleProps}
+              tabIndex={undefined}
+              flexShrink="0"
+              ms={handleOffset}
+              css={rowControlPress}
+            >
               <LuGripHorizontal />
             </Box>
           )}
@@ -220,7 +234,7 @@ function ArrangeRemoval({
       size="sm"
       minW="8"
       minH="8"
-      css={{ [narrowList]: { marginInlineStart: "auto" } }}
+      css={{ ...rowControlPress, [narrowList]: { marginInlineStart: "auto" } }}
       aria-label={
         nextUp
           ? `Move ${movie.title} out of Next Up`

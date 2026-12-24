@@ -37,6 +37,7 @@ import {
   safeReturnPath,
 } from "@/utilities/returnPath";
 import logger from "@/services/logger";
+import { pressArea } from "@/theme/touch-target";
 
 // ============================================================================
 // login page
@@ -596,6 +597,8 @@ const Login = () => {
                 to={authPathFor("FORGOT_PASSWORD", returnTo)}
                 fontSize="sm"
                 minH="24px"
+                // the field just above keeps its own press
+                css={pressArea({ top: "0px" })}
               >
                 Forgot password?
               </TextLink>

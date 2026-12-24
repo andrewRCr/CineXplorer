@@ -324,6 +324,8 @@ to Explore as it was. Run it once each in WebKit and Firefox before merge. Both 
 and text follow the size, that Arrange's rows, the Library's heading, a card's touch menu, History and the sign-in
 forms hold on a phone, and that links outside running text stay 24px tall.
 Setting `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run; `arc-offload` forwards names with that prefix.
+`press-areas.spec.ts` presses just outside small controls, by touch and at 12px and 16px text, locally only: Arrange's
+remove button and drag handle, and Sign in's "Forgot password?", each answer without taking a neighbor's press.
 At 360px, `phone-width.spec.ts` checks page,
 button and sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the
 first Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row

@@ -328,27 +328,27 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
 
 **Note:** Waits for nothing, but for 3.6, as 2.3 does, and for 3.12, which checks both.
 
-- [ ] **3.1 A small control can take a larger press than it looks, in Arrange and under "Forgot password?" — R21,
+- [x] **3.1 A small control can take a larger press than it looks, in Arrange and under "Forgot password?" — R21,
   R22**
 
     **Goal:** One shared style lets a control keep its look and take a finger's press over a larger area, proven on
     the two places that need it first.
 
-    - [ ] **3.1.a Write the cases in a new `press-areas.spec.ts`**
-        - With touch at 390px and 320px, at 12px and 16px text
-        - Arrange's remove button and drag handle each take a press over 40px across and 48px down, their centers at
-          least 40px apart; a press between them reaches the nearer one
-        - "Forgot password?" takes a press up to 24px below its center, and a press on the field above it still
-          reaches the field
-        - Expect the cases to FAIL initially
+    - [x] **3.1.a Write the cases in a new `press-areas.spec.ts`**
+        - With touch at 390px, 320px and 1600px, at 12px and 16px text: Arrange's remove button and drag handle each take
+          40px across and 48px down, their centers at least 40px apart, with a press between them reaching the nearer
+          one; "Forgot password?" takes a press 24px below its center, and the field above keeps its own
+        - With a mouse the link's larger press is there at 1023px and gone at 1024px
+        - A browser moves a tap to a nearby control by itself, so near an edge the cases read what is under the point
+        - All five failed first, and again with the cut-back sides and the limit at `lg` taken out
 
-    - [ ] **3.1.b Add the style beside `touchTarget` in `frontend/src/theme/touch-target.ts` - cases should now PASS**
-        - An invisible layer on the control, 48px each way where touch sizes apply (below `lg`, and at any width where
-          the pointer can't hover), whose reach on each side a control can cut back, so it stops halfway to a nearer
-          neighbor
-        - `ArrangeMovieListDialog.tsx` (`ArrangeRemoval` and the handle) and `Login.tsx` use it with R22's sizes
+    - [x] **3.1.b Add the style beside `touchTarget` in `frontend/src/theme/touch-target.ts`**
+        - `pressArea()` puts an invisible layer on a control, reaching 24px from its center each way and never less than
+          the control itself. A side is cut back with a length from the center, half the distance to a nearer neighbor's
+        - `ArrangeMovieListDialog.tsx`: both controls are cut back between them. At 12px text the handle stands 10px
+          further off, which keeps the centers 40px apart; at 16px nothing drawn changes
+        - `Login.tsx`: the link's area grows downward only
         - `touchTarget` itself stays 3rem until 8.1
-        - Arrange's row is wider for it, so 2.1's case for its rows stays green
 
 - [x] **3.2 A phone's dialogs have room around them — R18, R23, R24**
 

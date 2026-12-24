@@ -8,3 +8,30 @@ export const touchTarget = defineStyle({
     lgDown: { minW: "12", minH: "12" },
     "@media (hover: none)": { minW: "12", minH: "12" },
 });
+
+type Side = "top" | "right" | "bottom" | "left";
+
+/**
+ * a control that looks the same but takes a press over a larger area where `touchTarget` applies: an invisible layer
+ * on it reaches 24px from its center each way, and always covers the control itself. `reach` cuts a side back, as a
+ * length from the center: half the distance to a nearer neighbor's center, or "0px" to stop at the control's own edge
+ *
+ *     <IconButton css={pressArea({ right: "20px" })} />
+ */
+export function pressArea(reach: Partial<Record<Side, string>> = {}) {
+    const inset = (side: Side) =>
+        `min(0px, calc(50% - ${reach[side] ?? "24px"}))`;
+    const layer = defineStyle({
+        content: '""',
+        position: "absolute",
+        top: inset("top"),
+        right: inset("right"),
+        bottom: inset("bottom"),
+        left: inset("left"),
+    });
+    return defineStyle({
+        position: "relative",
+        lgDown: { _after: layer },
+        "@media (hover: none)": { _after: layer },
+    });
+}

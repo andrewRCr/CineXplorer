@@ -864,16 +864,14 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
 
 **Note:** Waits for the bottom bar on `main`, and for Phases 1 to 5.
 
-- [ ] **6.1 The account menu stays inside the window, and "Sign out" is 48px tall — R18, R22**
+- [x] **6.1 The account menu stays inside the window, and "Sign out" is 48px tall — R18, R22**
 
     **Goal:** At 24px text on a 320px phone the account menu opens whole, and its one item takes a finger.
 
-    - `text-size.spec.ts` first: at 20px and 24px text at 320px, and 24px at 390px, the open menu and "Sign out" are
-      inside the window and the page is no wider than it. Expect the cases to FAIL initially, unless 4.1's reading
-      shows the bar already holds the menu in
-    - `press-areas.spec.ts` first: with touch at 390px and 320px, at 12px and 16px text, "Sign out" is 48px tall.
-      Expect the case to FAIL initially. 8.7 runs it at 20px and 24px
-    - `AccountControl.tsx`'s menu and its `Menu.Item`
+    - `AccountControl.tsx`: the item is at least 48px tall, in pixels so it holds at small text, and at every width,
+      since R22 sets no condition
+    - The menu was already inside the window (4.1.b). `text-size.spec.ts` holds it there at 20px and 24px text; the case
+      was shown to fail with the menu's placing taken out. `press-areas.spec.ts` presses the item at 12px and 16px
 
 - [ ] **6.2 Explore and Search are as wide as the other pages — R18**
 

@@ -105,6 +105,7 @@ export default function AccountControl() {
           >
             <Menu.Item
               value="sign-out"
+              minH="48px"
               color="on-popover"
               _highlighted={{ bg: "tertiary", color: "on-tertiary" }}
               onSelect={() => {

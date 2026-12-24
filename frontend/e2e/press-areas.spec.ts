@@ -5,6 +5,7 @@ import {
     openFilmControls,
     openLoggedFilm,
     openRatedFilm,
+    signInAt,
 } from "./film-log-fixture";
 import { expect } from "./fixtures";
 import {
@@ -13,6 +14,7 @@ import {
     dragHandle,
     drawnStar,
     hiddenSideways,
+    menuOpened,
     paintsAt,
 } from "./page-geometry";
 import { atTextSizes } from "./text-size";
@@ -437,5 +439,51 @@ for (const { size, test } of atTextSizes(12, 16)) {
             0,
         );
         await expect(clear).toHaveCount(0);
+    });
+}
+
+for (const { size, test: sized } of atTextSizes(12, 16)) {
+    const test = sized.extend({ hasTouch: true });
+
+    test(`"Sign out" is 48px tall for a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.route("**/api/user-movie-data/movies?*", (route) =>
+            route.fulfill({ json: createMockMoviePage([]) }),
+        );
+        await signInAt(page, "/watchlist");
+        // the shell is drawn anew after a sign-in
+        await expect(
+            page.getByRole("link", { name: "Explore films", exact: true }),
+        ).toBeVisible();
+        const menu = page.getByRole("menu");
+        for (const width of [390, 320])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await page
+                    .getByRole("banner")
+                    .getByRole("button", {
+                        name: "browser-viewer",
+                        exact: true,
+                    })
+                    .tap();
+                await menuOpened(menu);
+                await scanPage(page, info);
+
+                const signOut = menu.getByRole("menuitem", {
+                    name: "Sign out",
+                    exact: true,
+                });
+                expect
+                    .soft((await boxOf(signOut)).height, "Sign out's height")
+                    .toBeCloseTo(48, 1);
+                await expectPressArea(signOut, "Sign out", {
+                    across: 48,
+                    down: 48,
+                });
+
+                await page.keyboard.press("Escape");
+                await expect(menu).toBeHidden();
+            });
     });
 }

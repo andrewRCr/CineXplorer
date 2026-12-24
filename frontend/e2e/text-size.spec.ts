@@ -1346,3 +1346,58 @@ async function expectWholeMarks(popUp: Locator, twoRows: boolean) {
         .soft(row.right, "as wide as the marks' row")
         .toBeCloseTo(Math.max(...places.map(({ right }) => right)), 0);
 }
+
+// the account menu
+
+for (const { size, test } of atTextSizes(20, 24)) {
+    test(`the account menu stays in a phone's window at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveLists(page, () => []);
+        await signInAt(page, "/watchlist");
+        // the shell is drawn anew after a sign-in, so hide the footer only once the list shows
+        await expect(
+            page.getByRole("link", { name: "Explore films", exact: true }),
+        ).toBeVisible();
+        // a development build's footer has a row of debug links that is wider than the narrowest window
+        await page.getByRole("contentinfo").evaluate((footer) => {
+            footer.style.display = "none";
+        });
+        const menu = page.getByRole("menu");
+        for (const width of size === 24 ? [320, 390] : [320])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await page
+                    .getByRole("banner")
+                    .getByRole("button", {
+                        name: "browser-viewer",
+                        exact: true,
+                    })
+                    .click();
+                await menuOpened(menu);
+                await scanPage(page, info);
+
+                const across = await windowAcross(page);
+                const signOut = menu.getByRole("menuitem", {
+                    name: "Sign out",
+                    exact: true,
+                });
+                const item = await edgesOf(signOut);
+                expectInside(await edgesOf(menu), across, "the menu");
+                expectInside(item, across, "Sign out");
+                for (const line of await textLines(signOut))
+                    expectInside(line, item, "Sign out's text");
+                expect
+                    .soft(
+                        await page.evaluate(
+                            () => document.documentElement.scrollWidth,
+                        ),
+                        "the page's width",
+                    )
+                    .toBeLessThanOrEqual(across.right);
+
+                await page.keyboard.press("Escape");
+                await expect(menu).toBeHidden();
+            });
+    });
+}

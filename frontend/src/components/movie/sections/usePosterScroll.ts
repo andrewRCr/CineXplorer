@@ -27,6 +27,13 @@ function lastStart(element: HTMLUListElement, layout: CardLayout) {
     return Math.max(0, element.childElementCount - layout.count);
 }
 
+function lastScrollStop(element: HTMLUListElement, layout: CardLayout | null) {
+    const maxScroll = element.scrollWidth - element.clientWidth;
+    return layout
+        ? Math.min(maxScroll, lastStart(element, layout) * layout.stride)
+        : maxScroll;
+}
+
 const rowMoves = new WeakMap<Element, (item: Element) => void>();
 
 /** bring the card containing a landing link into view in any poster row */
@@ -68,19 +75,25 @@ export function usePosterScroll(
             const previous = layout.current;
             // read before the new width lands: the browser clamps the offset to the content as it resizes
             const offset = element.scrollLeft;
+            const layoutChanged =
+                previous &&
+                (previous.stride !== next.stride ||
+                    previous.count !== next.count);
+            // the browser can reach the last stop before the row hears its scroll event
+            const wasOnLastPage =
+                onLastPage.current ||
+                (layoutChanged &&
+                    offset > 1 &&
+                    offset >= lastScrollStop(element, previous) - 1);
             element.style.setProperty(
                 "--poster-card-width",
                 `${next.cardWidth}px`,
             );
             layout.current = next;
             setCount(next.count);
-            if (
-                previous &&
-                (previous.stride !== next.stride ||
-                    previous.count !== next.count)
-            ) {
+            if (layoutChanged) {
                 // a row on its last page stays there: a wider row has already clamped the offset against the old cards
-                let first = onLastPage.current
+                let first = wasOnLastPage
                     ? lastStart(element, next)
                     : Math.round(offset / previous.stride);
                 const focused = keepsFocusInView ? focusedIndex(element) : -1;
@@ -96,16 +109,13 @@ export function usePosterScroll(
             }
         }
         const atStart = element.scrollLeft <= 1;
-        const maxScroll = element.scrollWidth - element.clientWidth;
         const current = layout.current;
         if (current)
             firstInView.current = Math.round(
                 element.scrollLeft / current.stride,
             );
-        const lastStop = current
-            ? Math.min(maxScroll, lastStart(element, current) * current.stride)
-            : maxScroll;
-        const atEnd = element.scrollLeft >= lastStop - 1;
+        const atEnd =
+            element.scrollLeft >= lastScrollStop(element, current) - 1;
         onLastPage.current = atEnd && !atStart;
         setEdges((previous) =>
             previous.atStart === atStart && previous.atEnd === atEnd

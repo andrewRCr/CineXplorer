@@ -76,8 +76,11 @@ export function usePosterScroll(
     const [count, setCount] = useState(1);
     const [edges, setEdges] = useState({ atStart: true, atEnd: true });
     const originalEndPadding = useRef("");
-    // the row stood at its last stop with films before it when last measured
-    const onLastPage = useRef(false);
+    const measuredRange = useRef({
+        width: 0,
+        lastStop: 0,
+        onLastPage: false,
+    });
     // the first card in view when last measured
     const firstInView = useRef(0);
     const measurePosition = useCallback(() => {
@@ -87,23 +90,36 @@ export function usePosterScroll(
         const atStart = offset <= 1;
         const current = layout.current;
         if (current) firstInView.current = Math.round(offset / current.stride);
-        const atEnd = offset >= lastScrollStop(element, current) - 1;
-        onLastPage.current = atEnd && !atStart;
+        const lastStop = lastScrollStop(element, current);
+        const atEnd = offset >= lastStop - 1;
+        measuredRange.current = {
+            width: element.clientWidth,
+            lastStop,
+            onLastPage: atEnd && !atStart,
+        };
         setEdges((previous) =>
             previous.atStart === atStart && previous.atEnd === atEnd
                 ? previous
                 : { atStart, atEnd },
         );
     }, []);
+    const measureScroll = useCallback(() => {
+        // a resize can emit a scroll event before the new card layout is measured
+        if (list.current?.clientWidth === measuredRange.current.width)
+            measurePosition();
+    }, [measurePosition]);
     const measure = useCallback(() => {
         const element = list.current;
         if (!element) return;
         const previous = layout.current;
         // read before removing the padding that holds the old scroll range
         const offset = element.scrollLeft;
-        const wasOnLastPage =
-            onLastPage.current ||
-            (offset > 1 && offset >= lastScrollStop(element, previous) - 1);
+        const measured = measuredRange.current;
+        // only a row already at the end can keep that page when its old range is clamped
+        const lastStop = measured.onLastPage
+            ? Math.min(measured.lastStop, lastScrollStop(element, previous))
+            : measured.lastStop;
+        const wasOnLastPage = offset > 1 && offset >= lastStop - 1;
         element.style.paddingInlineEnd = originalEndPadding.current;
         const width = rowContentWidth(element);
         if (width > 0) {
@@ -173,7 +189,7 @@ export function usePosterScroll(
             if (element.parentElement) observer.observe(element.parentElement);
             const children = new MutationObserver(measure);
             children.observe(element, { childList: true });
-            element.addEventListener("scroll", measurePosition, {
+            element.addEventListener("scroll", measureScroll, {
                 passive: true,
             });
             return () => {
@@ -181,12 +197,12 @@ export function usePosterScroll(
                 rowMoves.delete(element);
                 observer.disconnect();
                 children.disconnect();
-                element.removeEventListener("scroll", measurePosition);
+                element.removeEventListener("scroll", measureScroll);
                 element.style.paddingInlineEnd = originalEndPadding.current;
                 list.current = null;
             };
         },
-        [measure, measurePosition],
+        [measure, measureScroll],
     );
     const scroll = (direction: number) => {
         const element = list.current;

@@ -14,6 +14,7 @@ test.skip(target.name !== "local", "Uses a controlled watchlist");
 const cases = [
     { films: 8, start: "pending end", first: 7 },
     { films: 8, start: "one stop before the end", first: 6 },
+    { films: 8, start: "pending departure from the end", first: 1 },
     { films: 3, start: "pending end", first: 2 },
     { films: 3, start: "untouched start", first: 1 },
 ] as const;
@@ -74,6 +75,19 @@ for (const { films, start, first } of cases) {
             await expect.poll(wholeFilms).toEqual([6, 7]);
         }
 
+        if (start === "pending departure from the end") {
+            await row.evaluate(
+                (list) =>
+                    new Promise<void>((resolve) => {
+                        list.addEventListener("scroll", () => resolve(), {
+                            once: true,
+                        });
+                        list.scrollLeft = list.scrollWidth;
+                    }),
+            );
+            await expect.poll(wholeFilms).toEqual([7, 8]);
+        }
+
         const rowHandle = await row.elementHandle();
         const pending = await container.evaluate(
             (wrapper, { list, start }) => {
@@ -87,6 +101,15 @@ for (const { films, start, first } of cases) {
                     { once: true },
                 );
                 if (start === "pending end") list.scrollLeft = list.scrollWidth;
+                if (start === "pending departure from the end") {
+                    // let the resize observer read the new offset before the scroll handler does
+                    list.addEventListener(
+                        "scroll",
+                        (event) => event.stopImmediatePropagation(),
+                        { capture: true, once: true },
+                    );
+                    list.scrollLeft = 0;
+                }
                 const atEnd =
                     list.scrollLeft >= list.scrollWidth - list.clientWidth - 1;
                 // widen the container in the same task as the final scroll

@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { it, expect, onTestFinished } from "vitest";
+import { it, expect, onTestFinished, vi } from "vitest";
 import {
   act,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -104,6 +105,100 @@ const filmLink = (region: HTMLElement, id: number) =>
     name: new RegExp(`(?:^|\\s)Film ${id}(?:\\s|$)`),
   });
 
+/** Home's watchlist as the server lists it, once this film's Next Up save is answered */
+function saveNextUp(id: number, nextUp: boolean, saved: () => void) {
+  server.use(
+    http.patch(`${apiBaseUrl}/user-movie-data/${id}`, () => {
+      saved();
+      return HttpResponse.json(
+        mockMovieSave(
+          createMockUserMovieData({
+            tmdb_id: id,
+            user_on_watchlist: true,
+            user_next_up: nextUp,
+          }),
+          { user_on_watchlist: true, user_next_up: !nextUp },
+        ),
+      );
+    }),
+  );
+}
+
+it.each([
+  {
+    change: "joins Next Up",
+    initial: [movie(1), movie(2), movie(3)],
+    next: [movie(3, { nextUp: true }), movie(1), movie(2)],
+    pressed: "Add Film 3 to Next Up",
+    after: "Move Film 3 out of Next Up",
+  },
+  {
+    change: "moves out of Next Up",
+    initial: [movie(3, { nextUp: true }), movie(2, { nextUp: true }), movie(1)],
+    next: [movie(2, { nextUp: true }), movie(1), movie(3)],
+    pressed: "Move Film 3 out of Next Up",
+    after: "Add Film 3 to Next Up",
+  },
+])(
+  "keeps focus on a film's Next Up control as it $change and moves along the row",
+  async ({ initial, next, pressed, after }) => {
+    const home = visitHomeWatchlist(initial);
+    saveNextUp(3, after.startsWith("Move"), () => home.setFilms(next));
+    const region = await homeWatchlist();
+    within(rowCard(region, 3)).getByRole("button", { name: pressed }).focus();
+    await home.user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(
+        within(region)
+          .getAllByRole("article")
+          .map((card) => card.getAttribute("aria-label")),
+      ).toEqual(next.map(({ title }) => title)),
+    );
+    await waitFor(() =>
+      expect(
+        within(rowCard(region, 3)).getByRole("button", { name: after }),
+      ).toHaveFocus(),
+    );
+  },
+);
+
+it("keeps focus on the menu button of a film added to Next Up from its menu", async () => {
+  mockViewport(390, 800, true);
+  const home = visitHomeWatchlist([movie(1), movie(2)]);
+  saveNextUp(2, true, () =>
+    home.setFilms([movie(2, { nextUp: true }), movie(1)]),
+  );
+  const region = await homeWatchlist();
+  await home.user.click(
+    within(region).getByRole("button", { name: "Actions for Film 2" }),
+  );
+  await home.user.click(
+    await screen.findByRole("menuitem", { name: "Add to Next Up" }),
+  );
+  await waitFor(() =>
+    expect(within(region).getAllByRole("article")[0]).toHaveAccessibleName(
+      "Film 2",
+    ),
+  );
+  await waitFor(() =>
+    expect(
+      within(region).getByRole("button", { name: "Actions for Film 2" }),
+    ).toHaveFocus(),
+  );
+});
+
+it("follows a film to the large card's link when joining Next Up puts it there", async () => {
+  const home = visitHomeWatchlist([still(1), still(2)]);
+  saveNextUp(2, true, () => home.setFilms([still(2), still(1)]));
+  const region = await homeWatchlist();
+  within(rowCard(region, 2))
+    .getByRole("button", { name: "Add Film 2 to Next Up" })
+    .focus();
+  await home.user.keyboard("{Enter}");
+  await waitFor(() => expect(rowCard(region, 1)).toBeVisible());
+  await waitFor(() => expect(filmLink(region, 2)).toHaveFocus());
+});
+
 const removalCases = [
   {
     destination: "the next film's control",
@@ -186,6 +281,41 @@ function markWatched(id: number, saved: () => void | Promise<void>) {
   );
 }
 
+it("hands arrow focus to the named watchlist row and still moves film focus after a removal", async () => {
+  mockViewport(768, 800, false);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(720);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(1640);
+  vi.spyOn(HTMLElement.prototype, "scrollTo").mockImplementation(function (
+    this: HTMLElement,
+    options: ScrollToOptions | number = {},
+  ) {
+    if (typeof options === "object") this.scrollLeft = options.left ?? 0;
+    fireEvent.scroll(this);
+  });
+  const films = Array.from({ length: 9 }, (_, index) => movie(index + 1));
+  const home = visitHomeWatchlist(films);
+  markWatched(8, () =>
+    home.setFilms(films.filter((film) => film.tmdb_id !== 8)),
+  );
+  const region = await homeWatchlist();
+  const list = await within(region).findByRole("list");
+  const next = { name: "Next films" };
+  within(region).getByRole("button", next).focus();
+  await home.user.keyboard("{Enter}{Enter}");
+  expect(list).toHaveFocus();
+  expect(list).toHaveAccessibleName("Your watchlist");
+  expect(within(region).queryByRole("button", next)).not.toBeInTheDocument();
+  expect(
+    within(region).getByRole("button", { name: "Previous films" }),
+  ).toBeVisible();
+
+  const watched = (id: number) =>
+    within(rowCard(region, id)).getByRole("button", { name: "Watched" });
+  watched(8).focus();
+  await home.user.keyboard("{Enter}");
+  await waitFor(() => expect(watched(9)).toHaveFocus());
+});
+
 it.each(removalCases)(
   "focuses $destination after marking a film watched",
   async ({ initial, next, removed, target, control }) => {
@@ -205,7 +335,7 @@ it.each(removalCases)(
   },
 );
 
-it("closes a removed film's menu and focuses the next film's menu button", async () => {
+it("focuses the next film's menu button once a film marked from its menu leaves", async () => {
   mockViewport(390, 800, true);
   const home = visitHomeWatchlist([movie(1), movie(2)]);
   markWatched(1, () => home.setFilms([movie(2)]));
@@ -218,6 +348,11 @@ it("closes a removed film's menu and focuses the next film's menu button", async
     within(menu).getByRole("menuitemcheckbox", { name: "Watched" }),
   );
   await waitFor(() => expect(menu).not.toBeInTheDocument());
+  await waitFor(() =>
+    expect(
+      within(region).queryByRole("button", { name: "Actions for Film 1" }),
+    ).not.toBeInTheDocument(),
+  );
   expect(
     within(region).getByRole("button", { name: "Actions for Film 2" }),
   ).toHaveFocus();

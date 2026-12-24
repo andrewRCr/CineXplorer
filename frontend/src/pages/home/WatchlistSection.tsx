@@ -6,16 +6,15 @@ import {
   type RefObject,
 } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { MovieListItem, MovieListResponse } from "@/types/movie";
+import type { MovieListResponse } from "@/types/movie";
 import { Box } from "@chakra-ui/react";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
 import { LargeFilmCard } from "@/components/movie/sections/LargeFilmCard";
-import {
-  PosterScroller,
-  PosterScrollButtons,
-} from "@/components/movie/sections/PosterScroller";
+import { PosterRowArrows } from "@/components/movie/sections/PosterRowArrows";
+import { PosterScroller } from "@/components/movie/sections/PosterScroller";
+import { usePosterListRef } from "@/components/movie/sections/usePosterListRef";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
 import {
   describeMovieListControl,
@@ -25,7 +24,7 @@ import {
 } from "@/components/movie/library/movieListFocus";
 import type { MovieListItemFocusProps } from "@/components/movie/library/useMovieListVisibility";
 import type { PrepareCardLogReturnFocus } from "@/components/movie/MovieCardActions";
-import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
+import { useSteadyWatchlist } from "./useSteadyWatchlist";
 
 interface WatchlistOrder {
   ids: number[];
@@ -36,8 +35,6 @@ interface FilmFocusTarget {
   id: number;
   control?: MovieListControl;
 }
-
-const noFilms: MovieListItem[] = [];
 
 function focusAfterChange(
   previous: WatchlistOrder,
@@ -56,15 +53,6 @@ function focusAfterChange(
   return first === undefined ? null : { id: first };
 }
 
-// the large card's link, scrolled into view by focus or the section's reveal, shows its whole focus ring, clear of the
-// page's sticky header and inside the window's foot, as a film card's links and buttons do
-const clearOfHeader = {
-  "& :is(a, button)": {
-    scrollMarginTop: clearOfTheBar,
-    scrollMarginBottom: ringRoom,
-  },
-};
-
 /**
  * the dialog returns focus without scrolling, and a refresh can move a focused control along the row or with it, so a
  * control comes back into view once it holds focus
@@ -80,12 +68,15 @@ function revealOnceFocused(element: HTMLElement | null) {
 
 export function WatchlistSection({
   result,
+  below,
   headingRef,
 }: {
   result: UseQueryResult<MovieListResponse>;
+  /** where the page's cards under this section save from */
+  below: symbol;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
-  const films = result.data?.results ?? noFilms;
+  const films = useSteadyWatchlist(result, below);
   const [first, ...rest] = films;
   const backdropPath = first?.backdrop_path;
   const lead = backdropPath ? first.tmdb_id : undefined;
@@ -93,10 +84,10 @@ export function WatchlistSection({
     null,
   );
   const rowFilms = backdropPath ? rest : films;
-  const { layout } = useRowCardLayout();
+  const { desktop, layout } = useRowCardLayout();
   const scroll = usePosterScroll(layout);
+  const { listRef, attachList } = usePosterListRef(scroll.ref);
   const largeCard = useRef<HTMLDivElement>(null);
-  const row = useRef<HTMLDivElement>(null);
   const order = useRef<WatchlistOrder>({ ids: [], lead: undefined });
   const focused = useRef<(FilmFocusTarget & { element: HTMLElement }) | null>(
     null,
@@ -111,7 +102,7 @@ export function WatchlistSection({
         return (
           largeCard.current?.querySelector<HTMLAnchorElement>("a[href]") ?? null
         );
-      const item = row.current?.querySelector(
+      const item = listRef.current?.querySelector(
         `[data-movie-list-id="${target.id}"]`,
       );
       if (!item) return null;
@@ -119,7 +110,7 @@ export function WatchlistSection({
         ? (matchingMovieListControl(item, target.control) ?? null)
         : item.querySelector<HTMLAnchorElement>("a[href]");
     },
-    [headingRef],
+    [headingRef, listRef],
   );
 
   useLayoutEffect(() => {
@@ -218,9 +209,10 @@ export function WatchlistSection({
     [focusElement],
   );
 
+  const title = "Your watchlist";
   return (
     <FilmSection
-      title="Your watchlist"
+      title={title}
       seeAll="/watchlist"
       result={result}
       films={films}
@@ -233,18 +225,9 @@ export function WatchlistSection({
           loading
         />
       }
-      controls={
-        rowFilms.length > 0 ? (
-          <PosterScrollButtons scroll={scroll} />
-        ) : undefined
-      }
     >
       {first && backdropPath && (
-        <Box
-          ref={largeCard}
-          css={clearOfHeader}
-          {...filmFocusProps(first.tmdb_id)}
-        >
+        <Box ref={largeCard} {...filmFocusProps(first.tmdb_id)}>
           <LargeFilmCard
             film={first}
             artworkPath={
@@ -255,15 +238,18 @@ export function WatchlistSection({
         </Box>
       )}
       {rowFilms.length > 0 && (
-        <Box ref={row} mt={backdropPath ? 4 : undefined}>
-          <PosterScroller
-            films={rowFilms}
-            source="home"
-            listRef={scroll.ref}
-            leftOutMarks={LIST_LEAVES_OUT.homeWatchlist}
-            filmFocusProps={filmFocusProps}
-            prepareLogReturnFocus={prepareLogReturnFocus}
-          />
+        <Box mt={backdropPath ? 4 : undefined}>
+          <PosterRowArrows desktop={desktop} scroll={scroll} listRef={listRef}>
+            <PosterScroller
+              films={rowFilms}
+              source="home"
+              listRef={attachList}
+              listLabel={title}
+              leftOutMarks={LIST_LEAVES_OUT.homeWatchlist}
+              filmFocusProps={filmFocusProps}
+              prepareLogReturnFocus={prepareLogReturnFocus}
+            />
+          </PosterRowArrows>
         </Box>
       )}
     </FilmSection>

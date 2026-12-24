@@ -1,33 +1,46 @@
 """PeopleService - TMDB people integration service.
 
 this service provides people-related operations with dependency injection pattern,
-encapsulating TMDB API interactions for discovering popular people and searching
-for actors, directors, and other film industry professionals.
+encapsulating TMDB API interactions for discovering popular people, searching for
+actors, directors, and other film industry professionals, and reading one person
+with their films.
 
 architecture:
 - constructor injection of TMDBApiClient for testability
 - methods return Pydantic schemas for type safety
-- error handling via HttpError for API layer consistency.
+- failures raise the domain exceptions that the API layer maps to responses.
 """
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import cast
 
+from apps.core.exceptions import UpstreamError
+from apps.core.tmdb_models.tmdb_responses import TMDBPersonDetail
 from apps.core.types.api_types import TMDBParams
-from apps.movie.schemas import PersonListResponseSchema
+from apps.movie.schemas import (
+    PersonDetailSchema,
+    PersonFilmSchema,
+    PersonListResponseSchema,
+    WikipediaCreditSchema,
+)
 from apps.movie.services.base_service import BaseTMDBService
 from apps.movie.services.tmdb_api_boundary.response_factories import (
     create_paginated_person_response_from_tmdb,
+    handle_tmdb_api_error,
 )
+
+from .person_films import build_person_films, header_roles, known_for_ids
+from .wikipedia_credit import split_wikipedia_credit
 
 
 class PeopleService(BaseTMDBService):
     """service for TMDB people operations with dependency injection.
 
     this service handles people-related TMDB API interactions, providing
-    methods for discovering popular people and searching for actors, directors,
-    and other film industry professionals by name.
+    methods for discovering popular people, searching for actors, directors,
+    and other film industry professionals by name, and reading a person's page.
 
     inherits from BaseTMDBService for common DI pattern and logging.
 
@@ -53,7 +66,8 @@ class PeopleService(BaseTMDBService):
             PersonListResponseSchema with popular people
 
         Raises:
-            HttpError: if API error or data processing fails
+            InvalidInputError or UpstreamError: if the request is refused, fails or brings no data
+            ValidationError: if the data has the wrong shape
 
         Example:
             service = PeopleService()
@@ -79,7 +93,8 @@ class PeopleService(BaseTMDBService):
             PersonListResponseSchema with person search results
 
         Raises:
-            HttpError: if API error or data processing fails
+            InvalidInputError or UpstreamError: if the request is refused, fails or brings no data
+            ValidationError: if the data has the wrong shape
 
         Example:
             service = PeopleService()
@@ -104,3 +119,53 @@ class PeopleService(BaseTMDBService):
             result["results"] = []
 
         return create_paginated_person_response_from_tmdb(result)
+
+    def get_person(self, person_id: int) -> PersonDetailSchema:
+        """read a person with their film credits in one TMDB request"""
+        response = self._tmdb_client.get(
+            f"person/{person_id}", {"append_to_response": "movie_credits"}
+        )
+        if not response.is_success():
+            handle_tmdb_api_error(
+                response, operation="get_person", lookup=True, person_id=person_id
+            )
+
+        try:
+            person = TMDBPersonDetail.model_validate(response.get_json_data())
+            if not person.name.strip():
+                raise UpstreamError("Invalid person data from external API")
+            films = build_person_films(person, today=datetime.now(UTC).date())
+        except ValueError as error:
+            raise UpstreamError("Invalid person data from external API") from error
+
+        biography, wikipedia_credit = split_wikipedia_credit(person.biography or "")
+        wikipedia = (
+            WikipediaCreditSchema(
+                article=wikipedia_credit.article, license_version=wikipedia_credit.license_version
+            )
+            if wikipedia_credit is not None
+            else None
+        )
+        return PersonDetailSchema(
+            id=person.id if person.id is not None else person_id,
+            name=person.name,
+            profile_path=person.profile_path,
+            birthday=person.birthday,
+            place_of_birth=person.place_of_birth,
+            deathday=person.deathday,
+            biography=biography,
+            wikipedia=wikipedia,
+            roles=header_roles(films),
+            known_for=known_for_ids(films),
+            films=[
+                PersonFilmSchema.model_validate(
+                    {
+                        **film.movie.model_dump(),
+                        "roles": film.roles,
+                        "characters": film.characters,
+                        "released": film.released,
+                    }
+                )
+                for film in films
+            ],
+        )

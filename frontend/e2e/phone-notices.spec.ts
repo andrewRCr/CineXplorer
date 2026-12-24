@@ -1,0 +1,246 @@
+import type { Page } from "@playwright/test";
+import { gate } from "../tests/helpers/web-locks";
+import { scanPage } from "./axe";
+import { moviePage } from "./catalogue";
+import { test, expect } from "./fixtures";
+import { signInToHome } from "./login";
+import { boxOf, footOf, setTextSize, topOf } from "./page-geometry";
+import {
+    bottomBar,
+    expectShellOpen,
+    foldShell,
+    foldedButton,
+    openExplore,
+    openShell,
+    readScroll,
+    scrollPageBy,
+} from "./phone-shell";
+import { target } from "./target";
+
+test.use({ viewport: { width: 360, height: 800 } });
+
+/** opens Explore with a second page of films that fails, which raises a notice as the page nears its end */
+async function openFailingExplore(page: Page) {
+    await page.route("**/api/movies/browse?*", (route) => {
+        const start = new URL(route.request().url()).searchParams.get(
+            "tmdb_page_start",
+        );
+        return start && start !== "1"
+            ? route.fulfill({ status: 500, json: { detail: "Unavailable" } })
+            : route.fulfill({
+                  json: { ...moviePage(1, 39, 7, 140), total_pages: 7 },
+              });
+    });
+    await openExplore(page);
+}
+
+/** scrolls down the failing Explore until its notice shows, with back to top beside it */
+async function raiseNotice(page: Page) {
+    const notice = page.getByRole("status", { name: /^Server error/ });
+    const backToTop = page.getByRole("button", {
+        name: "Scroll to top",
+        exact: true,
+    });
+    await expect(async () => {
+        await scrollPageBy(page, 4000);
+        await expect(notice).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await expect(backToTop).toBeVisible();
+    return { notice, backToTop };
+}
+
+for (const { width, height, text } of [
+    { width: 640, height: 240, text: 24 },
+    { width: 320, height: 680, text: 20 },
+])
+    test(`a routine notice shows whole at ${width}×${height} with ${text}px text`, async ({
+        page,
+    }) => {
+        test.skip(target.name !== "local", "the films are served locally");
+        await page.setViewportSize({ width, height });
+        await openFailingExplore(page);
+        await setTextSize(page, text);
+        const { notice } = await raiseNotice(page);
+        await expect(notice).toBeInViewport({ ratio: 1 });
+        await expect(notice.getByText("Server error")).toBeInViewport({
+            ratio: 1,
+        });
+        await expect(notice.getByRole("button")).toBeInViewport({ ratio: 1 });
+    });
+
+for (const width of [640, 1280])
+    test(`the newest of more notices than fit shows whole at ${width}×300`, async ({
+        page,
+    }, info) => {
+        await signInToHome(page, info);
+        await page.setViewportSize({ width, height: 300 });
+        await openExplore(page);
+        await page.route("**/api/user-movie-data/**", (route) =>
+            route.request().method() === "PATCH"
+                ? route.fulfill({ status: 500, json: { detail: "Failed" } })
+                : route.fallback(),
+        );
+        const mark = (film: number, name: string) =>
+            page
+                .getByRole("article")
+                .nth(film)
+                .getByRole("button", { name, exact: true })
+                .press("Enter");
+        await mark(0, "Watchlist");
+        await mark(1, "Watchlist");
+        const earlier = page.getByRole("status", {
+            name: /^(Server error|Failed to update watchlist)/,
+        });
+        await expect(earlier).toHaveCount(3);
+        await mark(1, "Like");
+        const newest = page.getByRole("status", {
+            name: /^Failed to save changes/,
+        });
+        await expect(newest).toBeInViewport({ ratio: 1 });
+        await expect(earlier).toHaveCount(3);
+    });
+
+test("a routine notice sits above the bottom bar, and above back to top while that shows", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the films are served locally");
+    await openFailingExplore(page);
+    const { notice, backToTop } = await raiseNotice(page);
+    await openShell(page);
+    const button = await boxOf(backToTop);
+    expect(button.width).toBe(48);
+    expect(button.height).toBe(48);
+    expect(await page.evaluate(() => document.body.clientWidth)).toBe(
+        button.x + button.width + 24,
+    );
+    const bar = await topOf(bottomBar(page));
+    expect(await footOf(backToTop)).toBe(bar - 12);
+    await expect.poll(() => footOf(notice)).toBe(button.y - 12);
+
+    // the bars fold and open under the notice, which stays, and only back to top follows them
+    await scrollPageBy(page, -900);
+    await foldShell(page);
+    await expect.poll(() => footOf(backToTop)).toBe(800 - 12 - 6);
+    expect(await footOf(notice)).toBe(button.y - 12);
+    await openShell(page);
+    await expect.poll(() => footOf(backToTop)).toBe(bar - 12);
+    expect(await footOf(notice)).toBe(button.y - 12);
+
+    // the same notice moves down to the bar as back to top goes
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(backToTop).toBeHidden();
+    await expect.poll(() => footOf(notice)).toBe(bar - 12);
+
+    // and to each width's own place as the window crosses between them
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect.poll(() => footOf(notice)).toBe(800 - 80);
+    await page.setViewportSize({ width: 1023, height: 800 });
+    await expect.poll(() => footOf(notice)).toBe(bar - 12);
+});
+
+test("a priority notice sits below the top bar, and stays there as the bar goes", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the account response is made up");
+    const reply = gate();
+    const requested = gate();
+    await page.route("**/api/verify-email/", async (route) => {
+        requested.release();
+        await reply.wait;
+        await route.fulfill({ json: { email: "reader@example.com" } });
+    });
+    await page.goto("/login?verify=fixture-key");
+    await page.getByRole("button", { name: "Complete Verification" }).click();
+    try {
+        await requested.wait;
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toBeHidden();
+        await page
+            .getByRole("contentinfo")
+            .getByRole("link", { name: "Privacy Policy" })
+            .click();
+        // the page goes to its top as it arrives, which can come after its address
+        await expect(
+            page.getByRole("heading", { level: 1, name: /Privacy Policy$/ }),
+        ).toBeVisible();
+    } finally {
+        reply.release();
+    }
+    const notice = page.getByRole("status", { name: /^Email verified/ });
+    await expect(notice).toBeVisible();
+    await expect.poll(() => topOf(notice)).toBe(65 + 16);
+    await foldShell(page);
+    // it may still be sliding in, or start to move with the bar
+    await page.waitForTimeout(600);
+    expect(await topOf(notice)).toBe(65 + 16);
+});
+
+test("back to top goes while the advanced filters are open, and returns as they close", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto("/browse");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    await scrollPageBy(page, 900);
+    // the scroll up brings the filter bar back
+    await scrollPageBy(page, -20);
+    const backToTop = page.getByRole("button", {
+        name: "Scroll to top",
+        exact: true,
+    });
+    await expect(backToTop).toBeVisible();
+    const advanced = page.getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+    });
+    await advanced.click();
+    await expect(backToTop).toBeHidden();
+    await scanPage(page, info);
+    await page.getByRole("button", { name: /^Collapse/ }).click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await expect(backToTop).toBeVisible();
+});
+
+test("back to top moves with the fold, and brings the bars back as it is pressed", async ({
+    page,
+}) => {
+    await openExplore(page);
+    const backToTop = page.getByRole("button", {
+        name: "Scroll to top",
+        exact: true,
+    });
+    await foldShell(page);
+    const button = await boxOf(backToTop);
+    const folded = await boxOf(foldedButton(page));
+    expect(button).toMatchObject({ width: 48, height: 48 });
+    expect(button.y + button.height / 2).toBe(folded.y + folded.height / 2);
+
+    const motion = () =>
+        backToTop.evaluate((control) =>
+            control
+                .getAnimations()
+                .map((animation) => [
+                    animation instanceof CSSTransition &&
+                        animation.transitionProperty,
+                    animation.effect?.getTiming().duration,
+                    animation.effect?.getTiming().easing,
+                ]),
+        );
+    await scrollPageBy(page, -20);
+    expect(await motion()).toEqual([
+        ["bottom", 240, "cubic-bezier(0.2, 0, 0, 1)"],
+    ]);
+    await expect
+        .poll(() => footOf(backToTop))
+        .toBe((await topOf(bottomBar(page))) - 12);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await scrollPageBy(page, 200);
+    expect(await motion()).toEqual([]);
+    expect((await boxOf(backToTop)).y).toBe(button.y);
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await backToTop.click();
+    await expect(foldedButton(page)).toHaveCount(0);
+    await expect.poll(() => readScroll(page)).toBe(0);
+    await expectShellOpen(page);
+});

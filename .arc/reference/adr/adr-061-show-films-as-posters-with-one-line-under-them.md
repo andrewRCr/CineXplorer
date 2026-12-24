@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted (2026-12-16)
+Accepted (2026-12-16); Superseded in part by
+[ADR-074](adr-074-show-a-mark-then-close-a-cards-touch-menu.md) (marks keeping the touch menu open) and
+[ADR-075](adr-075-add-to-next-up-from-any-film-and-hold-each-list-to-ten.md) (which cards have a list action)
 
 ## Context
 

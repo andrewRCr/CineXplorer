@@ -17,7 +17,7 @@ import { pageContainerProps } from "@/components/layout/pageContainer";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
-import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
+import { BackStepPlace } from "@/components/navigation/useBackStepLink";
 import { touchTarget } from "@/theme/touch-target";
 import type { MovieDetail } from "@/types/movie";
 import { directorsAndWritersMatch, filmCredits } from "./filmCredits";
@@ -114,20 +114,7 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
   const rows = `repeat(${desktop ? overviewRow : controlsRow}, auto) 1fr`;
 
   return (
-    <Box
-      ref={page}
-      w="full"
-      flex="1"
-      position="relative"
-      isolation="isolate"
-      // whatever takes focus here and is scrolled into view rests clear of the sticky bar, with its ring whole below
-      css={{
-        "& :is(a, button, [tabindex])": {
-          scrollMarginTop: clearOfTheBar,
-          scrollMarginBottom: ringRoom,
-        },
-      }}
-    >
+    <Box ref={page} w="full" flex="1" position="relative" isolation="isolate">
       {stillPath && (
         <FilmDetailStill
           path={stillPath}
@@ -261,31 +248,35 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
         </Grid>
       </Container>
       <Container {...pageContainerProps} pb={4}>
-        <PeopleRow
-          title="Cast"
-          label="cast"
-          people={cast.map((person) => ({
-            ...person,
-            detail: person.character,
-          }))}
-          action={
-            <TmdbLink
-              path={`/movie/${movie.tmdb_id}/cast`}
-              css={touchTarget}
-              minH="6"
-            >
-              Full cast and crew
-            </TmdbLink>
-          }
-        />
-        <PeopleRow
-          title="Crew"
-          label="crew"
-          people={crew.map((person) => ({
-            ...person,
-            detail: person.groups.join(", "),
-          }))}
-        />
+        <BackStepPlace value="cast">
+          <PeopleRow
+            title="Cast"
+            label="cast"
+            people={cast.map((person) => ({
+              ...person,
+              detail: person.character,
+            }))}
+            action={
+              <TmdbLink
+                path={`/movie/${movie.tmdb_id}/cast`}
+                css={touchTarget}
+                minH="6"
+              >
+                Full cast and crew
+              </TmdbLink>
+            }
+          />
+        </BackStepPlace>
+        <BackStepPlace value="crew">
+          <PeopleRow
+            title="Crew"
+            label="crew"
+            people={crew.map((person) => ({
+              ...person,
+              detail: person.groups.join(", "),
+            }))}
+          />
+        </BackStepPlace>
         <FilmLog movie={movie} fallbackFocus={controlsPlace} />
       </Container>
     </Box>

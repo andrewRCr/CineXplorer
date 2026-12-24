@@ -39,6 +39,7 @@ const LibraryHistory = lazy(() => import("./pages/user/LibraryHistory"));
 const Library = lazy(() => import("./pages/user/Library"));
 const Watchlist = lazy(() => import("./pages/user/Watchlist"));
 const MovieDetail = lazy(() => import("./pages/movie/MovieDetail"));
+const PersonDetail = lazy(() => import("./pages/person/PersonDetail"));
 const SearchResults = lazy(() => import("./pages/movie/SearchResults"));
 const TypographyDebug = import.meta.env.DEV
   ? lazy(() => import("./pages/dev/TypographyDebug"))
@@ -134,6 +135,10 @@ const App: React.FC = () => {
                     <Route index element={<SearchResults />} />
                   </Route>
                   <Route path={ROUTES.MOVIE_DETAIL} element={<MovieDetail />} />
+                  <Route
+                    path={ROUTES.PERSON_DETAIL}
+                    element={<PersonDetail />}
+                  />
                   {TypographyDebug && (
                     <Route
                       path={ROUTES.TYPOGRAPHY_TEST}

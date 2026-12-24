@@ -206,6 +206,37 @@ it("keeps a failed join in the pool and appends it on retry", async () => {
   ]);
 });
 
+it("keeps a pool film, and focus on its plus, when Next Up is full", async () => {
+  const listed = createMockUserMovieData({
+    ...storedFilm(3).user_movie_data,
+    user_next_up: false,
+  });
+  const { user, writes } = startWatchlist(true, {
+    beforeJoin: () =>
+      HttpResponse.json({
+        ...mockMovieSave(listed, listed),
+        full_lists: ["next_up"],
+      }),
+  });
+  const card = await poolCard(3);
+  const add = within(card).getByRole("button", { name: addName });
+  await tabTo(user, add);
+  await user.keyboard("{Enter}");
+  expect(
+    await screen.findByRole("status", { name: "Next Up is full" }),
+  ).toHaveAccessibleDescription("Move a film out to make room.");
+  expect(card).toBeVisible();
+  expect(add).toHaveFocus();
+  expect(add).toHaveAccessibleName(addName);
+  expect(
+    within(screen.getByRole("region", { name: "Next Up" })).queryByRole(
+      "article",
+      { name: "Film 3" },
+    ),
+  ).not.toBeInTheDocument();
+  expect(writes).toEqual([{ id: 3, body: { user_next_up: true, time_zone } }]);
+});
+
 it.each([
   { removed: 1, neighbor: 2, menu: false },
   { removed: 2, neighbor: 1, menu: false },
@@ -351,11 +382,7 @@ it.each([
       );
     } else await user.keyboard("{Enter}");
     await waitFor(() => expect(held.started).toBe(true));
-    if (action === "the Watchlist menu mark") {
-      expect(screen.getByRole("menu")).toHaveFocus();
-    } else {
-      await waitFor(() => expect(pressed).toHaveFocus());
-    }
+    await waitFor(() => expect(pressed).toHaveFocus());
     held.response.release();
 
     expect(

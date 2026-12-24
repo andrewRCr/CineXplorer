@@ -1,8 +1,8 @@
 import type {
     EntryCreateInput,
     EntryCreateResponse,
+    EntryEditInput,
     EntryEditResponse,
-    EntryWriteInput,
     EntryWriteResponse,
     UserMovieDataPatchSchema,
     OrderedMovieList,
@@ -15,11 +15,13 @@ export type SaveVariables = {
     press?: true;
     silent?: boolean;
     undo?: boolean;
+    /** where on the page it was made, for a list that answers some saves differently */
+    origin?: symbol;
     change: number;
 };
 export type EntryVariables = { kind: "entry"; change: number } & (
     | { operation: "create"; data: EntryCreateInput }
-    | { operation: "edit"; entryId: number; data: EntryWriteInput }
+    | { operation: "edit"; entryId: number; data: EntryEditInput }
     | { operation: "delete"; entryId: number }
 );
 export type MoveVariables = {

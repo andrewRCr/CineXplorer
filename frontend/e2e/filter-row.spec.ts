@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { filterBarTransitions, filterDrawer } from "./phone-shell";
+import { target } from "./target";
 
 const filterRow = (page: Page) =>
     page.getByRole("navigation", { name: "Film filters", includeHidden: true });
@@ -294,4 +296,83 @@ test("the filter row slides away again once Clear filters is gone", async ({
 
     await wheelDown(page);
     await expect(filterRow(page)).toHaveAttribute("aria-hidden", "true");
+});
+
+const jumpTo = (page: Page, top: number) =>
+    page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), top);
+
+const pageEnd = (page: Page) =>
+    page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+
+test("closing the advanced filters at the end of a list leaves the filter row away", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the list's end is served locally");
+    // reach the end of the whole list, its second page included
+    await expect(async () => {
+        await jumpTo(page, await pageEnd(page));
+        await expect(
+            page.getByRole("link", { name: "Movie 78", exact: true }).first(),
+        ).toBeInViewport({ timeout: 250 });
+    }).toPass();
+    await jumpTo(page, (await pageEnd(page)) - 100);
+    await expect(filterRow(page)).not.toHaveAttribute("inert");
+    const advanced = control(page, "button", "Advanced filters");
+    await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    let openEnd = 0;
+    await expect
+        .poll(async () => {
+            const before = openEnd;
+            openEnd = await pageEnd(page);
+            return openEnd === before;
+        })
+        .toBe(true);
+
+    await jumpTo(page, openEnd);
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    // the shorter page pulls its foot, and the window with it, up
+    await expect.poll(() => pageEnd(page)).toBeLessThan(openEnd - 15);
+    await scrollSettled(page);
+    await framesPassed(page);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    await expect(filterRow(page)).toHaveAttribute("inert");
+});
+
+test("at 390px wide a hidden filter row is wholly above the window", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    // loaded at this width, since a window that becomes a phone's brings the row back wherever the page is by then
+    await page.reload();
+    await expect(control(page, "button", "Advanced filters")).toBeVisible();
+    await jumpTo(page, 600);
+    await expect(filterRow(page)).toHaveAttribute("inert");
+    await expect(filterRow(page)).toHaveCSS("transition-duration", "0.24s");
+    await expect
+        .poll(() =>
+            filterRow(page).evaluate(
+                (row) => row.getBoundingClientRect().bottom,
+            ),
+        )
+        .toBeLessThanOrEqual(0);
+});
+
+test("with reduced motion the filter row and its open filters go at once", async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const advanced = control(page, "button", "Advanced filters");
+    await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    await expect(filterDrawer(page)).toHaveCSS("opacity", "1");
+    const moved = await filterBarTransitions(page);
+
+    await jumpTo(page, 600);
+    await expect(filterRow(page)).toHaveAttribute("inert");
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await framesPassed(page);
+    expect(await moved.jsonValue()).toEqual([]);
 });

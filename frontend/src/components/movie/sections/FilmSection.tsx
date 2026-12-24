@@ -22,7 +22,6 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 import type { MovieListResponse } from "@/types/movie";
-import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 
 export type FilmQuery<Key extends QueryKey> = UseQueryOptions<
   MovieListResponse,
@@ -33,7 +32,6 @@ export type FilmQuery<Key extends QueryKey> = UseQueryOptions<
 interface FilmSectionProps<TData> {
   title: string;
   seeAll?: string;
-  controls?: ReactNode;
   placeholder?: ReactNode;
   result: Pick<
     UseQueryResult<TData>,
@@ -48,7 +46,6 @@ interface FilmSectionProps<TData> {
 export function FilmSection<TData>({
   title,
   seeAll,
-  controls,
   placeholder,
   result,
   films,
@@ -98,14 +95,11 @@ export function FilmSection<TData>({
         >
           {title}
         </Heading>
-        <Flex align="center" gap={3}>
-          {seeAll && (
-            <Link asChild color="tertiary">
-              <RouterLink to={seeAll}>See all</RouterLink>
-            </Link>
-          )}
-          {!result.isPending && !showError && films.length > 0 && controls}
-        </Flex>
+        {seeAll && (
+          <Link asChild color="tertiary">
+            <RouterLink to={seeAll}>See all</RouterLink>
+          </Link>
+        )}
       </Flex>
       {result.isPending && !showError ? (
         <Box role="status" aria-label={`Loading ${title}`}>
@@ -130,9 +124,6 @@ export function FilmSection<TData>({
           <Button
             ref={retryRef}
             variant="outline"
-            // a section that sends focus here scrolls it into view clear of the page's sticky header, its ring whole
-            scrollMarginTop={clearOfTheBar}
-            scrollMarginBottom={ringRoom}
             aria-disabled={retryBusy || undefined}
             _disabled={{
               _focusVisible: {

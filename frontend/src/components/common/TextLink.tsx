@@ -12,12 +12,11 @@ import type { ReactNode } from "react";
  * semantic tokens to provide consistent hyperlink appearance (underline, color, focus).
  *
  * **use for:** inline text links that should look like traditional hyperlinks
- * (navbar menus, footer links, content body links).
+ * (navbar menus, footer links, content body links), and links in the color of the text around them, with `color` set.
  *
  * **do NOT use for:**
  * - wrapping buttons (use Link directly: `<Link to={path} style={{ textDecoration: "none" }}>`)
  * - block navigation (cards, posters - use Link with `display: "block"`)
- * - inheriting parent styles (use Link with `color: "inherit"`)
  * - logo/brand elements (use Link with no decoration)
  *
  * @example
@@ -31,8 +30,8 @@ import type { ReactNode } from "react";
  * // Inline content link
  * <Text>See our <TextLink to="/terms">terms of service</TextLink> for details.</Text>
  *
- * // With custom color override
- * <TextLink to="/watchlist" color="primary">Watchlist</TextLink>
+ * // In the color of the text around it
+ * <Text>Directed by <TextLink to="/person/45400" color="inherit">Greta Gerwig</TextLink></Text>
  *
  * // With additional Chakra props
  * <TextLink to="/library" fontSize="lg" fontWeight="bold">Library</TextLink>

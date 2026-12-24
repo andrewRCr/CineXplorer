@@ -12,6 +12,39 @@ for (const path of ["/browse", "/browse/", "/browse/upcoming"]) {
     });
 }
 
+for (const colorScheme of ["light", "dark"] as const) {
+    test(`loading results stay readable in ${colorScheme} mode`, async ({
+        page,
+    }, info) => {
+        await page.emulateMedia({ colorScheme });
+        let releaseFilms: (() => void) | undefined;
+        const filmsHeld = new Promise<void>((resolve) => {
+            releaseFilms = resolve;
+        });
+        await page.route(
+            (url) => url.pathname === "/api/movies/upcoming",
+            async (route) => {
+                await filmsHeld;
+                await route.fallback();
+            },
+        );
+        try {
+            await page.goto("/browse/upcoming");
+            await expect(page.locator("html")).toHaveClass(
+                new RegExp(`\\b${colorScheme}\\b`),
+            );
+            const loading = page.getByText("Loading results...", {
+                exact: true,
+            });
+            await expect(loading).toBeVisible();
+            await scanPage(page, info);
+            await expect(loading).toHaveCSS("opacity", "1");
+        } finally {
+            releaseFilms?.();
+        }
+    });
+}
+
 test("Tab moves from the filter row to the catalogue while the drawer is closed", async ({
     page,
 }) => {
@@ -97,6 +130,8 @@ for (const [filter, placeholder, draft] of [
 test("scroll close discards a valid year after Tab leaves its field", async ({
     page,
 }) => {
+    // install before rendering so the year fields never see the clock start at the epoch
+    await page.clock.install();
     await page.goto("/browse");
     const opener = page.getByRole("button", {
         name: "Advanced filters",
@@ -113,7 +148,6 @@ test("scroll close discards a valid year after Tab leaves its field", async ({
         .first();
     await expect(year).toBeVisible();
     const initialUrl = page.url();
-    await page.clock.install();
     const now = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(new Date(now + 1000));
 
@@ -138,6 +172,7 @@ test("scroll close discards a valid year after Tab leaves its field", async ({
 test("keeps the year and rating when their updates overlap", async ({
     page,
 }) => {
+    await page.clock.install();
     await page.goto("/browse");
     const filters = page.getByRole("navigation", { name: "Film filters" });
     await filters
@@ -146,7 +181,6 @@ test("keeps the year and rating when their updates overlap", async ({
     const year = filters.getByRole("spinbutton").nth(0);
     const rating = filters.getByRole("spinbutton").nth(2);
     await expect(year).toBeVisible();
-    await page.clock.install();
     const now = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(new Date(now + 1000));
 
@@ -167,6 +201,7 @@ test("keeps the year and rating when their updates overlap", async ({
 test("keeps Explore's cleared filters when it opens between filter updates", async ({
     page,
 }) => {
+    await page.clock.install();
     await page.goto("/browse");
     const explore = page.getByRole("link", { name: "Explore", exact: true });
     const filters = page.getByRole("navigation", { name: "Film filters" });
@@ -180,7 +215,6 @@ test("keeps Explore's cleared filters when it opens between filter updates", asy
     const rating = fields.nth(2);
     await expect(year).toBeVisible();
     const initialUrl = page.url();
-    await page.clock.install();
     const now = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(new Date(now + 1000));
 
@@ -206,6 +240,7 @@ for (const navigation of ["Explore", "Back"]) {
     }) => {
         const destination =
             navigation === "Back" ? "/browse/upcoming" : "/browse";
+        await page.clock.install();
         await page.goto(destination);
         if (navigation === "Back") {
             await page
@@ -222,7 +257,6 @@ for (const navigation of ["Explore", "Back"]) {
         const year = fields.nth(0);
         const rating = fields.nth(2);
         await expect(year).toBeVisible();
-        await page.clock.install();
         const now = await page.evaluate(() => Date.now());
         await page.clock.pauseAt(new Date(now + 1000));
 
@@ -279,6 +313,7 @@ test("Back discards a rating draft when the next catalogue page is still loading
         },
     );
     try {
+        await page.clock.install();
         await page.goto("/browse");
         const heading = page.getByRole("heading", {
             level: 1,
@@ -291,7 +326,6 @@ test("Back discards a rating draft when the next catalogue page is still loading
             .press("Enter");
         const rating = filters.getByRole("spinbutton").nth(2);
         await expect(rating).toBeVisible();
-        await page.clock.install();
         const now = await page.evaluate(() => Date.now());
         await page.clock.pauseAt(new Date(now + 1000));
 

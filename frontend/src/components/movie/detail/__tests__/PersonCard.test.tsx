@@ -1,6 +1,8 @@
 import { fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import { render, screen } from "@tests/helpers/test-renderer";
+import { render, screen, within } from "@tests/helpers/test-renderer";
+import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { PersonCard } from "@/components/movie/detail/PersonCard";
 
 const castMember = {
@@ -14,32 +16,46 @@ function getPersonName(name: string) {
   return screen.getByText(name, { exact: true });
 }
 
-it("shows the decorative profile photo and the full name without a link", () => {
+it("links the decorative profile photo and the full name together", () => {
   render(<PersonCard person={castMember} detail={castMember.character} />);
 
   const name = getPersonName(castMember.name);
   expect(name).toBeVisible();
 
-  const image = screen.getByAltText("");
+  const link = screen.getByRole("link", { name: castMember.name });
+  expect(screen.getAllByRole("link")).toEqual([link]);
+  expect(link).toHaveAttribute("href", "/person/62");
+  const image = within(link).getByAltText("");
   expect(image).toBeVisible();
   expect(image).toAppearBefore(name);
   expect(image).toHaveAttribute(
     "src",
     "https://image.tmdb.org/t/p/w185/bruce.jpg",
   );
-  expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });
 
-it("shows the character below the name", () => {
-  render(<PersonCard person={castMember} detail={castMember.character} />);
+it("opens the person's page when the character under the name is pressed", async () => {
+  const user = userEvent.setup();
+  renderWithRoutes([
+    {
+      path: "/",
+      element: <PersonCard person={castMember} detail={castMember.character} />,
+    },
+    { path: "/person/62", element: <h1>Profile for Bruce Willis</h1> },
+  ]);
 
-  const name = getPersonName(castMember.name);
-  const detail = screen.getByRole("paragraph");
-  expect(detail).toHaveTextContent(castMember.character);
-  expect(name).toAppearBefore(detail);
+  const link = screen.getByRole("link", { name: castMember.name });
+  expect(link).toHaveAccessibleDescription(castMember.character);
+  const detail = within(link).getByText(castMember.character, { exact: true });
+  expect(detail).toBeVisible();
+  expect(getPersonName(castMember.name)).toAppearBefore(detail);
+  await user.click(detail);
+  expect(
+    screen.getByRole("heading", { name: "Profile for Bruce Willis" }),
+  ).toBeVisible();
 });
 
-it("shows all crew groups below the name", () => {
+it("includes all crew groups under the name inside one link", () => {
   const crewMember = {
     id: 138,
     name: "Quentin Tarantino",
@@ -50,10 +66,16 @@ it("shows all crew groups below the name", () => {
     <PersonCard person={crewMember} detail={crewMember.groups.join(", ")} />,
   );
 
-  const name = getPersonName(crewMember.name);
-  const detail = screen.getByRole("paragraph");
-  expect(detail).toHaveTextContent("Director, Writer, Editing");
-  expect(name).toAppearBefore(detail);
+  const link = screen.getByRole("link", { name: crewMember.name });
+  expect(screen.getAllByRole("link")).toEqual([link]);
+  expect(link).toHaveAttribute("href", "/person/138");
+  expect(link).toHaveAccessibleDescription("Director, Writer, Editing");
+  const detail = within(link).getByText("Director, Writer, Editing", {
+    exact: true,
+  });
+  expect(detail).toBeVisible();
+  expect(within(link).getByRole("paragraph", { hidden: true })).toBe(detail);
+  expect(getPersonName(crewMember.name)).toAppearBefore(detail);
 });
 
 it.each([" \t", null, undefined])("omits the detail line for %j", (detail) => {
@@ -62,7 +84,9 @@ it.each([" \t", null, undefined])("omits the detail line for %j", (detail) => {
   );
 
   expect(getPersonName(castMember.name)).toBeVisible();
-  expect(screen.queryByRole("paragraph")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("paragraph", { hidden: true }),
+  ).not.toBeInTheDocument();
 });
 
 it.each([
@@ -73,7 +97,7 @@ it.each([
   ["Łukasz", "Ł"],
   ["𐐨𐐯𐑌", "𐐀"],
 ])(
-  "shows hidden initials and a plain-text name for %s when the photo is missing",
+  "links hidden initials and the full name for %s when the photo is missing",
   (name, initials) => {
     render(
       <PersonCard
@@ -82,15 +106,16 @@ it.each([
       />,
     );
 
-    const fallback = screen.getByText(initials, { exact: true });
+    const link = screen.getByRole("link", { name });
+    expect(screen.getAllByRole("link")).toEqual([link]);
+    const fallback = within(link).getByText(initials, { exact: true });
     expect(fallback).toBeVisible();
     expect(fallback).toHaveAttribute("aria-hidden", "true");
     expect(fallback).toAppearBefore(getPersonName(name));
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   },
 );
 
-it("replaces a failed photo with hidden initials and keeps the name visible", () => {
+it("replaces a failed photo with hidden initials inside the name link", () => {
   render(<PersonCard person={castMember} detail={castMember.character} />);
 
   const image = screen.getByAltText("");
@@ -98,8 +123,8 @@ it("replaces a failed photo with hidden initials and keeps the name visible", ()
 
   expect(getPersonName(castMember.name)).toBeVisible();
   expect(image).not.toBeInTheDocument();
-  const fallback = screen.getByText("BW", { exact: true });
+  const link = screen.getByRole("link", { name: castMember.name });
+  const fallback = within(link).getByText("BW", { exact: true });
   expect(fallback).toBeVisible();
   expect(fallback).toHaveAttribute("aria-hidden", "true");
-  expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });

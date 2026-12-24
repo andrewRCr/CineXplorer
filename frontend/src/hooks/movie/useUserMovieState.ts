@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import {
     mutationOptions,
     MutationObserver,
@@ -22,7 +23,14 @@ import {
 import { toaster } from "@/components/core/chakra/toaster";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
-import { reversalFeedback, saveFeedback, undoFeedback } from "./saveFeedback";
+import {
+    fullListNotices,
+    fullNextUpFeedback,
+    reversalFeedback,
+    saveFeedback,
+    undoFeedback,
+} from "./saveFeedback";
+import { SaveOrigin } from "./saveOrigin";
 
 import {
     movieWriteKey,
@@ -81,9 +89,20 @@ export const saveMutationOptions = (
                     toaster.success({ id: createSaveToastId(), ...feedback });
                 return;
             }
+            const isNextUpFull =
+                !record.reversed && record.full_lists.includes("next_up");
+            if (isNextUpFull && record.before.user_on_watchlist) {
+                toaster.error({
+                    id: createSaveToastId(),
+                    ...fullListNotices.next_up,
+                });
+                return;
+            }
             const feedback = record.reversed
                 ? reversalFeedback(record, variables.changes)
-                : saveFeedback(record.before, record, variables.changes);
+                : isNextUpFull
+                  ? fullNextUpFeedback(record)
+                  : saveFeedback(record.before, record, variables.changes);
             const { shouldToast, title, description, duration } = feedback;
             if (!shouldToast) return;
             const changes =
@@ -109,6 +128,7 @@ export const saveMutationOptions = (
                                       ...(record.reversed
                                           ? { silent: true }
                                           : { undo: true }),
+                                      origin: variables.origin,
                                       change,
                                   })
                                   .catch(() => {});
@@ -149,16 +169,10 @@ export const saveMutationOptions = (
                 });
                 return;
             }
-            const fullList = conflict
-                ? ["Next Up", "Favorites"].find((name) =>
-                      message.startsWith(`${name} holds up to `),
-                  )
-                : undefined;
-            if (fullList) {
+            if (conflict && message === "Favorites is full.") {
                 toaster.error({
                     id: createSaveToastId(),
-                    title: `Couldn't add to ${fullList}`,
-                    description: message,
+                    ...fullListNotices.favorites,
                 });
                 return;
             }
@@ -194,13 +208,50 @@ export function useConfirmedMovieRecords() {
     });
 }
 
+/** each write of a film that hasn't failed, oldest first, with where on the page it was made */
+export function useMovieWrites() {
+    return useMutationState({
+        filters: {
+            mutationKey: movieWritesKey,
+            predicate: ({ state }) => state.status !== "error",
+        },
+        select: (mutation) => {
+            const write = movieWriteState(mutation);
+            const { variables, data, submittedAt } = write;
+            const record = confirmedMovieRecord(write);
+            return {
+                film: Number(
+                    mutation.options.mutationKey?.[movieWritesKey.length],
+                ),
+                origin:
+                    variables?.kind === "save" ? variables.origin : undefined,
+                // Next Up comes first on the watchlist, so joining or leaving it moves a film there
+                hasChangedWatchlist:
+                    !!data &&
+                    "before" in data &&
+                    (data.before.user_on_watchlist !==
+                        record?.user_on_watchlist ||
+                        data.before.user_next_up !== record?.user_next_up),
+                isPending: write.status === "pending",
+                isAdding:
+                    variables?.kind === "save" &&
+                    (variables.changes.user_on_watchlist === true ||
+                        variables.changes.user_next_up === true),
+                submittedAt,
+            };
+        },
+    });
+}
+
 const saveVariables = (
     changes: UserMovieDataPatchSchema,
     press?: true,
+    origin?: symbol,
 ): SaveVariables => ({
     kind: "save",
     changes,
     press,
+    origin,
     change: getChangeCount(),
 });
 
@@ -234,6 +285,7 @@ export function useUserMovieState(
     tmdbId: number | undefined,
     payload: UserMovieDataSchema | null | undefined,
 ) {
+    const origin = useContext(SaveOrigin);
     const mutation = useMutation(saveMutationOptions(tmdbId ?? 0));
     const writes = useMutationState({
         filters: { mutationKey: movieWriteKey(tmdbId), exact: true },
@@ -261,7 +313,7 @@ export function useUserMovieState(
     }
     const write = (changes: UserMovieDataPatchSchema, press?: true) => {
         if (tmdbId !== undefined)
-            mutation.mutate(saveVariables(changes, press));
+            mutation.mutate(saveVariables(changes, press, origin));
     };
     const press: MoviePress = (field, value) => write({ [field]: value }, true);
     return {

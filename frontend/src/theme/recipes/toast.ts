@@ -47,7 +47,8 @@ export const toastRecipe = defineSlotRecipe({
             // layer-02 background for elevation (toasts float above content)
             bg: "layer-02",
             borderColor: "border-strong-02",
-            minW: "xs",
+            // a narrow window can have less than that to give at a large text size
+            minW: { base: "0", md: "xs" },
             maxW: "sm",
             // as long as Chakra's slide into place
             animationName: "toast-arrival",

@@ -165,10 +165,17 @@ frontend/
     ├── list-order.spec.ts
     ├── film-picker.spec.ts
     ├── sign-in.spec.ts
+    ├── sign-out-tabs.spec.ts
+    ├── two-sign-ins.spec.ts
     ├── browse.spec.ts
     ├── movie-detail.spec.ts
     ├── back-to-results.spec.ts
     ├── phone-width.spec.ts
+    ├── phone-top-bar.spec.ts
+    ├── phone-bottom-bar.spec.ts
+    ├── phone-notices.spec.ts
+    ├── phone-fold.spec.ts
+    ├── phone-fold-holds.spec.ts
     ├── background.spec.ts
     ├── axe-motion.spec.ts
     ├── legal-pages.spec.ts
@@ -863,8 +870,8 @@ import { createMockUser } from '@/test/helpers/mocks';
 
 The browser suite in `frontend/e2e/` covers sign-up, sign-in and sign-out, browse pagination, Search's first row kept
 drawn while any of it shows under a long query at 320px (local only), filtered movie detail,
-Back to Results after reloading detail, the phone shell's drawer, search and account menu, the signed-in Watchlist,
-Library and History journey in `library.spec.ts`, and finding a film from the bar's suggestions in
+Back to Results after reloading detail, the phone shell's top and bottom bars, the signed-in Watchlist, Library
+and History journey in `library.spec.ts`, and finding a film from the bar's suggestions in
 `search-suggestions.spec.ts`.
 `list-order.spec.ts` uses seeded films to check Next Up and Favorites, ordering by number and dragging, mark
 reversal, saved order after reload, Next Up's order on Home and a focused first poster's whole focus ring inside the
@@ -872,7 +879,22 @@ row. It scans the pages it reaches, including open
 Arrange and picker states, and skips staging. Before merge, run it once each in WebKit and Firefox (ADR-056).
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
-and account scenarios use 1280×800, and `phone-width.spec.ts` uses 360×800, signed out and signed in.
+and account scenarios use 1280×800. Six specs start at 360×800 and cover the phone shell; their shared steps are in
+`phone-shell.ts`:
+
+- `phone-width.spec.ts`: pages fit a phone, and their films, controls, focus and footer come clear of the bars
+- `phone-top-bar.spec.ts`: inline search, the account menu, and Log's focus return, across resizes too
+- `phone-bottom-bar.spec.ts`: the five links, current-page marks and return after sign-in, Home opening at its top, and
+  both bars' surfaces, reduced transparency included
+- `phone-notices.spec.ts`: where notices and back to top sit, with the bars open and folded, and notices in short
+  windows and with large text
+- `phone-fold.spec.ts`: folding and reopening, focus transfer and inert bars, grid rendering after a fold, links covered
+  by advanced filters, a window that changes size under a dialog, landscape phones, tablets and reduced motion
+- `phone-fold-holds.spec.ts`: what holds the shell open, a filter field being typed in included, and the account menu
+  closing on a scroll
+
+The top bar's and the bottom bar's also check 320px widths and enlarged text.
+
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking
 watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating. The touch journey
 opens the film controls sheet to change Watchlist and again to verify the mark on return.
@@ -886,11 +908,12 @@ it settles below the bar. Under a long title, an
 800×300 menu opened from the keyboard shows the focused Watched and its ring inside it, and Review or log opened from the
 1280px panel and closed by Escape after narrowing to 390px returns focus to the controls button below the bar.
 At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
-and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
-button and the bar, and its Undo takes a press. At 800×460, 844×390 (also under a long title) and 800×300, at ten
-readings as the page scrolls, no place in the window would give up less, judged to within a pixel by what notices
-keep clear of, in order: the menu, then the button, the bar and their gap. At 390×205 under a long title, where the
-phone's sheet fills the window, its stars take a press while a notice shows at the window's top.
+and leaves the stars free to press. From a menu open high it rests 12px above the open bottom bar and its Undo
+takes a press. At 800×460, 844×390 (also under a long title) and 800×300, ten readings during scroll compare the
+observed placement with the best available one, allowing for pixel rounding. Notices protect the menu first,
+then its opener, then the open positions of the two bars (one overlap before two), then the gap from the menu and
+opener. At 390×205 under a long title, the modal sheet gives bar overlap no penalty, and its
+stars take a press while a notice shows at the window's top.
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.
@@ -929,8 +952,10 @@ after decode; a focused first poster's whole focus ring lies inside Home's row, 
 row when a refresh moved the next film to its end; focus Home moves, keeps or returns shows clear of the sticky
 header after a lost lead and a failed read, and a refresh after Log closes brings the opener it moved back into the
 row; a refresh that gives the first film its still brings a focused film it pushed past the window back into view,
-Home's greeting or hidden heading shows clear of the header as it takes keyboard focus from the last film, and the row
-stays on its last page as the window widens from 376px to 490px and narrows back. `home-watchlist-panel.spec.ts` covers
+and Home's greeting or hidden heading shows clear of the header as it takes keyboard focus from the last film.
+After scrolling to the end, the narrow row stays on its last page as the window widens from 376px to 490px and
+narrows back. At 1280px, the arrows appear on edges with more films, page by whole cards, and hand keyboard focus
+to the list with its full ring when Next reaches the end. `home-watchlist-panel.spec.ts` covers
 balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link name when long titles
 clip; after a resize across 1024px that keeps the card's width, the panel matches a fresh load. These seven specs use
 the local target.
@@ -949,9 +974,9 @@ fail the still request. The local film cases cover these behaviors:
 - At 1280px, the still reserves its area before loading and reaches the body's edges. The poster aligns with
   the wordmark and overlaps the still. The panel sits under the poster, the credit line between the title and the year,
   and the facts to the right of the overview, level with the tagline. The credit line and the lines between rules show
-  whole names as text. The longest crew name wraps in full, and each people list takes focus and scrolls with Right
-  Arrow. The panel's three marks are tiles of one width with room inside them, and Review or log keeps its mouse height.
-  The spec scans in dark and light modes and checks that the band grows at 1600px and 2560px.
+  whole names as links. The longest crew name wraps in full. The panel's three marks are tiles of one width with room
+  inside them, and Review or log keeps its mouse height. The spec scans in dark and light modes and checks that the band
+  grows at 1600px and 2560px.
 - A failed desktop still disappears and leaves the back link first, above the poster.
 - At 1280px and 390px the focused back link's ring rests on a halo of the page's colour and stands out from it at
   3:1, in both colour modes at 1280px. At 1.5× device scale the poster loads `w342`, and at 2× `w500`. Narrowing the
@@ -960,10 +985,13 @@ fail the still request. The local film cases cover these behaviors:
   has scrolled under the bar; either way the focused control settles below the bar, its focus ring wholly in the
   window, as every check of settled focus reads it.
 - Focus that a new arrangement moves stays in view: More on TMDB settles below the bar as a 390×844 window turns to
-  844×390, and narrowing from 1280px with a crew arrow reached by Tab hands focus to the crew list, which settles in
-  view and scrolls with Right Arrow. At 390×720, Tab and Enter on Read more leave Show less focused in view, its ring
-  drawn and whole. The cast list at 1280px and the crew list at 390px draw the ring token's 2px focus ring 2px clear,
-  inside the window.
+  844×390. A people row's arrow reached by Tab that goes out of reach, at the row's end or on narrowing from 1280px to
+  390px, hands focus to the first person wholly in view, and the row stays where it was. At 390×720, Tab and Enter on
+  Read more leave Show less focused in view, its ring drawn and whole.
+- At 1280px and 390px each person in the cast and crew rows is one link and one Tab stop, brought into view with a whole
+  focus ring as it takes focus. Whoever has focus stays in the row's view as the window narrows from 1280px. At 390px a
+  mouse press on someone at the row's edge leaves the row still and opens that person. At 1280px a quick second click
+  where an arrow has just gone, at either end of either row, leaves the page as it is.
 - At 390px with a 3× device scale, the 180px band crops the `w1280` still behind the round back link and
   overlapping poster. Genres wrap within the title block and the director credit sits under the title.
   Read more expands the overview and Show less returns it to four lines. The spec checks touch target sizes,
@@ -987,6 +1015,35 @@ fail the still request. The local film cases cover these behaviors:
   check that "Written and directed by" wraps with the first name whole when the label or count makes the line
   too wide. The separate writers' line is omitted.
 
+`person-page.spec.ts` and `back-steps.spec.ts` serve their people from `person-catalogue.ts`, which works out each
+person's films, roles and best-known films from the films' own casts and crews by the server's rules. Both skip staging.
+
+- `person-page.spec.ts` goes from Explore to a film, by a name in the credit line, the credits band and each people row
+  to that person's page, and by a poster to another film, scanning each page: at 1280px by mouse and by keyboard, and at
+  390px, where the band isn't shown, by touch.
+- At 1280px, 800px, 390px and 360px, a person with every part of the page and one with a single film, no photo and no
+  biography show their sections in order, the page no wider than the window, with no empty label, row or gap. Axe scans
+  both color modes at 1280px and 390px.
+- The cut biography is four of its lines tall and holds no link; opened, it is taller and does.
+- In "Known for", a focused film stays in the row's view as the window narrows from 1280px. At 390px Tab brings each film
+  wholly into view and a mouse press leaves the row still. At 1280px a quick second click where an arrow has just gone,
+  at either end, leaves the page as it is.
+- A grid of 200 films at 390px holds fewer than 40 cards and draws every row in view: at the top, in the middle once a
+  biography that moves the grid by more than two rows has opened, and after a role is chosen. Taking the line under each
+  card away and putting it back leaves 20px between rows and changes the page's height to match.
+- `back-steps.spec.ts` walks from a filtered, scrolled Explore to a film, a person by the credit line, a second film
+  deep in the grid and a second person beyond the cast row's first view, then back: at 1280px by mouse and by keyboard,
+  and at 390px by touch. The links are pressed at different heights, away from the middle of the window. Each "Back"
+  lands on the link pressed, focused and within 2px of its old height, below a biography many lines long too, and the
+  last returns to Explore with its filters and position. Separate cases return to a film beyond the first view of "Known
+  for", one in an opened biography and one in a filtered grid, and return from the loading and error states.
+- A refresh keeps the steps and opens at the top, a new tab leads to the collection, and the browser's own Back opens at
+  the top. A phone turned on its side lands with the link in the room there is, and a poster pressed at the window's top
+  or foot while a phone's bars were folded lands clear of the open ones. A name in the credits band gives way to the
+  same person in the cast row at 390px. Shift+Tab up a person's page leaves each control below the bar, and a long
+  "Back" label is cut at 320px with its accessible name whole. Run this spec once each in WebKit and Firefox before
+  merge.
+
 The 360px film case in `phone-width.spec.ts` runs on both targets, opening the full fixture with stand-in images
 locally and the first Browse film on staging. It checks page width against the body, keeps the button and sheet
 controls inside the viewport, and scans the page and open sheet with axe. A separate local case uses phone
@@ -1005,7 +1062,8 @@ emulation at 360px to check for three whole cast entries and part of a fourth. W
   Login setup may wait for one reported Retry-After window after a 429, recording that retry without clearing cache
   or changing the throttle.
 - **`staging`**: live catalogue data and an existing verified, non-staff account. Registration, the saved-film
-  journey, the film artwork and scroll navigation cases in `movie-detail.spec.ts`, and the cast scrollbar case in
+  journey, `person-page.spec.ts`, `back-steps.spec.ts`, the film artwork and scroll navigation cases in
+  `movie-detail.spec.ts`, and the cast scrollbar case in
   `page-width.spec.ts` are skipped. The cast scrollbar case is the only case in that spec that skips staging.
   The Back to Results reload scenario supplies its own browse/detail fixtures in both targets to control page height.
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB.
@@ -1035,7 +1093,8 @@ only by `filter`, `first`, `last`, or `nth`. CSS and XPath selector strings, `ge
 as a fixture helper: it holds the lookups for what has no role or accessible name, such as the focused element,
 decorative images, a tooltip's arrow and the Library's date slots; the reads of text lines, letters and paint inside a
 found element; and the reads that reach past a found element, such as its ancestors, the page's width and scroll extent,
-and the fades a tooltip starts.
+and the fades a tooltip starts. `phone-shell.ts` counts as one too: it holds the site's bars, found while they are
+hidden, and the reads of the room they leave, their motion and the films between them.
 
 Each journey spec scans each distinct reached page with axe after its ready check: a heading or result count, or the
 first labelled field on the auth forms. The tracking journey also scans the entry dialog, and the rating spec scans

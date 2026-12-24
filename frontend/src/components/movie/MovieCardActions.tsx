@@ -29,6 +29,7 @@ import { Tooltip } from "@/components/core/chakra/tooltip";
 import { announce } from "@/lib/announcer";
 import { noteCardTooltipShown } from "./cardTitleTiming";
 import { CloseMenuOnScroll } from "./CloseMenuOnScroll";
+import { CloseMenuOnTapOutside } from "./CloseMenuOnTapOutside";
 import { holdUnlessMoved } from "./pointerRest";
 import type { MovieListItem } from "@/types/movie";
 import type {
@@ -37,6 +38,12 @@ import type {
   UserMovieDataSchema,
 } from "@/services/userMovieDataService";
 
+import {
+  ActionCircle,
+  CloseMenuAfterMark,
+  MarkBadge,
+  type PressedMark,
+} from "./MarkFeedback";
 import { markIcons } from "./markIcons";
 import { isWatchedLocked, WATCHED_LOCK_EXPLANATION } from "./watchedLock";
 
@@ -55,6 +62,11 @@ const touchRowItem = {
   width: "auto",
   px: "2",
   textStyle: "xs",
+  transition: "transform 120ms",
+  _active: { transform: "scale(0.9)" },
+  _motionReduce: { transition: "none", _active: { transform: "none" } },
+  // a mark just pressed shows its change in place of the highlight
+  "&[data-pressed]": { bg: "transparent", color: "on-popover" },
 } as const;
 
 export type MovieCardListControl =
@@ -79,6 +91,22 @@ export function CardLogFocusScope({
   return <CardLogReturnFocus value={prepare}>{children}</CardLogReturnFocus>;
 }
 
+function getNextUpAction(
+  state: UserMovieDataSchema,
+  title: string,
+  save: MovieCardActionsProps["save"],
+) {
+  const isListed = state.user_next_up;
+  return {
+    name: isListed ? "Move out of Next Up" : "Add to Next Up",
+    label: isListed
+      ? `Move ${title} out of Next Up`
+      : `Add ${title} to Next Up`,
+    onActivate: () => save({ user_next_up: !isListed }),
+    icon: isListed ? LuX : LuPlus,
+  };
+}
+
 function getListAction(
   control: MovieCardListControl | undefined,
   state: UserMovieDataSchema | null | undefined,
@@ -89,21 +117,11 @@ function getListAction(
   if (!control || !state) return;
   if (control.kind === "join-next-up") {
     if (!state.user_on_watchlist || state.user_next_up) return;
-    return {
-      name: "Add to Next Up",
-      label: `Add ${title} to Next Up`,
-      onActivate: () => save({ user_next_up: true }),
-      icon: LuPlus,
-    };
+    return getNextUpAction(state, title, save);
   }
   if (control.list === "next_up") {
     if (!state.user_next_up) return;
-    return {
-      name: "Move out of Next Up",
-      label: `Move ${title} out of Next Up`,
-      onActivate: () => save({ user_next_up: false }),
-      icon: LuX,
-    };
+    return getNextUpAction(state, title, save);
   }
   if (!state.user_favorite) return;
   return {
@@ -132,8 +150,18 @@ export function MovieCardActions({
 }: MovieCardActionsProps) {
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const descriptionId = useId();
   const [showWatchedLock, setShowWatchedLock] = useState(false);
+  const presses = useRef(0);
+  const byKeyboard = useRef(false);
+  const [pressed, setPressed] = useState<PressedMark | null>(null);
+  const [badge, setBadge] = useState<PressedMark | null>(null);
+  // the film's state takes a press on a moment later. one it then drops, as when its save fails, is forgotten, so the
+  // menu stays open and the poster says nothing of it
+  const isInEffect = !!pressed && state[pressed.field] === pressed.on;
+  if (pressed && pressed.isInEffect !== isInEffect)
+    setPressed(isInEffect ? { ...pressed, isInEffect } : null);
   const locked = isWatchedLocked(state);
   const auth = useAuthContext();
   const { open } = useEntryDialog();
@@ -147,6 +175,15 @@ export function MovieCardActions({
     save,
     press,
   );
+  // on every other card, Favorites included, the film's own state says whether it's in Next Up
+  const isNextUpFromList =
+    listControl?.kind === "join-next-up" || listControl?.list === "next_up";
+  const listActions = [
+    isNextUpFromList ? undefined : getNextUpAction(state, movie.title, save),
+    listAction,
+  ].filter((action) => action !== undefined);
+  // the corner has room for one, and a Favorites card's is its own
+  const cornerAction = listActions.at(-1);
   const actions = [
     {
       name: "Watched",
@@ -185,10 +222,28 @@ export function MovieCardActions({
       <Menu.Root
         unmountOnExit
         onOpenChange={({ open }) => {
-          if (!open) setShowWatchedLock(false);
+          if (open) return;
+          setShowWatchedLock(false);
+          if (!pressed) return;
+          setPressed(null);
+          setBadge(pressed);
         }}
       >
+        {badge && (
+          <MarkBadge
+            key={badge.press}
+            mark={badge}
+            isUndone={state[badge.field] !== badge.on}
+            onDone={() => setBadge(null)}
+          />
+        )}
+        <CloseMenuAfterMark
+          // a lock's explanation stays until the visitor has read it
+          press={showWatchedLock ? undefined : pressed?.press}
+          content={menu}
+        />
         <CloseMenuOnScroll trigger={trigger} />
+        <CloseMenuOnTapOutside content={menu} />
         <Menu.Trigger asChild>
           <IconButton
             ref={trigger}
@@ -222,7 +277,13 @@ export function MovieCardActions({
         </Menu.Trigger>
         <Portal>
           <Menu.Positioner>
-            <Menu.Content maxW="min(var(--chakra-sizes-xs), calc(100vw - 1rem), var(--available-width, 100vw))">
+            <Menu.Content
+              ref={menu}
+              _motionReduce={{ animation: "none" }}
+              onKeyDownCapture={() => (byKeyboard.current = true)}
+              onPointerDownCapture={() => (byKeyboard.current = false)}
+              maxW="min(var(--chakra-sizes-xs), calc(100vw - 1rem), var(--available-width, 100vw))"
+            >
               <Box px="2" py="1" overflowWrap="anywhere">
                 <Text fontWeight="semibold">{movie.title}</Text>
                 {year && (
@@ -248,6 +309,11 @@ export function MovieCardActions({
                       aria-describedby={
                         isLocked && showWatchedLock ? descriptionId : undefined
                       }
+                      data-pressed={
+                        pressed?.field === field && !pressed.byKeyboard
+                          ? ""
+                          : undefined
+                      }
                       closeOnSelect={false}
                       css={{ "&[data-type]": { ps: "2" } }}
                       _disabled={{ opacity: 1 }}
@@ -257,10 +323,25 @@ export function MovieCardActions({
                           announce(WATCHED_LOCK_EXPLANATION);
                         } else {
                           press(field, checked);
+                          setShowWatchedLock(false);
+                          presses.current += 1;
+                          setPressed({
+                            field,
+                            on: checked,
+                            press: presses.current,
+                            isInEffect: false,
+                            byKeyboard: byKeyboard.current,
+                          });
                         }
                       }}
                     >
-                      <Icon />
+                      <ActionCircle
+                        key={pressed?.field === field ? pressed.press : 0}
+                        isOn={state[field]}
+                        isPressed={pressed?.field === field}
+                      >
+                        <Icon />
+                      </ActionCircle>
                       <Text>{name}</Text>
                     </Menu.CheckboxItem>
                   );
@@ -272,7 +353,9 @@ export function MovieCardActions({
                   aria-label="Review or log"
                   onSelect={() => review(trigger.current)}
                 >
-                  <LuPenLine />
+                  <ActionCircle>
+                    <LuPenLine />
+                  </ActionCircle>
                   <Text>Log</Text>
                 </Menu.Item>
               </HStack>
@@ -283,17 +366,18 @@ export function MovieCardActions({
                   </Text>
                 )}
               </Box>
-              {listAction && (
+              {listActions.map(({ name, icon: Icon, onActivate }) => (
                 <Menu.Item
                   {...touchTarget}
-                  value="list-membership"
-                  valueText={listAction.name}
-                  onSelect={listAction.onActivate}
+                  key={name}
+                  value={name}
+                  valueText={name}
+                  onSelect={onActivate}
                 >
-                  <listAction.icon />
-                  {listAction.name}
+                  <Icon />
+                  {name}
                 </Menu.Item>
-              )}
+              ))}
             </Menu.Content>
           </Menu.Positioner>
         </Portal>
@@ -317,14 +401,14 @@ export function MovieCardActions({
         },
       }}
     >
-      {listAction && (
+      {cornerAction && (
         <Tooltip
-          content={listAction.name}
+          content={cornerAction.name}
           positioning={{ placement: "top" }}
           onOpenChange={noteNameShown}
         >
           <IconButton
-            aria-label={listAction.label}
+            aria-label={cornerAction.label}
             data-list-membership=""
             position="absolute"
             top="6px"
@@ -337,9 +421,9 @@ export function MovieCardActions({
             _hover={{ bg: "popover", color: "tertiary" }}
             onPointerOver={holdUnlessMoved}
             onPointerMove={holdUnlessMoved}
-            onClick={listAction.onActivate}
+            onClick={cornerAction.onActivate}
           >
-            <listAction.icon />
+            <cornerAction.icon />
           </IconButton>
         </Tooltip>
       )}

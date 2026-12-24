@@ -6,12 +6,15 @@ import {
     getAuthTokens,
     areTokensExpired,
     clearAuthTokens,
+    clearEndedSignIn,
+    isTokenFor,
 } from "@/utilities/tokenUtils";
 import {
     getAuthSessionVersion,
     beginSessionResolution,
     invalidateAuthSession,
     refreshAccessToken,
+    retirePage,
     isRenewalRefusal,
     isRenewalResponse,
 } from "@/services/apiClient";
@@ -60,6 +63,14 @@ export const resetUserQueries = (client: QueryClient) =>
 export function changeOfUser(client: QueryClient) {
     beginUserChange(client);
     return resetUserQueries(client);
+}
+/** show this tab signed out at once, with no renewal, session read or save outliving it; the caller clears its tokens */
+export function clearSession(client: QueryClient) {
+    invalidateAuthSession();
+    // cancellation retires the read synchronously before this write
+    void client.cancelQueries({ queryKey: sessionKey });
+    client.setQueryData(sessionKey, null);
+    void changeOfUser(client);
 }
 
 type UserProfile = components["schemas"]["UserProfileSchema"];
@@ -137,6 +148,25 @@ function isPasswordSessionRefusal(error: unknown): boolean {
     return status === 401 || status === 403;
 }
 
+/** load the page afresh when it shows someone who is no longer signed in here */
+export function reloadPage() {
+    retirePage();
+    window.location.reload();
+}
+
+/** a provider's session leaves no token to compare, so the page keeps how the person it shows signed in */
+let signedInByPassword = false;
+
+/** whether the browser's sign-in is still that of the person this page shows, if it shows one */
+export function isSignInShown(client: QueryClient): boolean {
+    const shown = client.getQueryData<UserProfile | null>(sessionKey);
+    if (!shown) return true;
+    const { access_token } = getAuthTokens();
+    return access_token
+        ? isTokenFor(access_token, shown.id)
+        : !signedInByPassword;
+}
+
 export async function readSession(
     client: QueryClient,
     firstRead?: FirstReadContext,
@@ -162,6 +192,7 @@ export async function readSession(
                 invalidateAuthSession();
                 clearAuthTokens();
                 void changeOfUser(client);
+                signedInByPassword = false;
                 return provider;
             }
         }
@@ -172,6 +203,7 @@ export async function readSession(
                 assertCurrent();
                 const user = await authService.getUserProfile(signal);
                 assertCurrent();
+                signedInByPassword = true;
                 return user;
             } catch (error) {
                 assertCurrent();
@@ -183,12 +215,25 @@ export async function readSession(
                     if (signal) retryVersions.set(signal, version);
                     throw new RetryableSessionReadError(error);
                 }
-                clearAuthTokens();
+                clearEndedSignIn(access_token);
+                if (client.getQueryData(sessionKey)) {
+                    reloadPage();
+                    throw new CanceledError("The page is reloading");
+                }
                 if (firstRead) void changeOfUser(client);
+                // a sign-in someone else left for every tab is then this tab's, as it is a new tab's
+                if (getAuthTokens().access_token)
+                    return await readSession(client, firstRead, signal);
             }
         } else if (!firstRead?.providerReturn) {
             const user = await checkOAuthSession(signal);
             assertCurrent();
+            // a tab already showing a user keeps them until the provider answers
+            if (user === undefined && client.getQueryData(sessionKey))
+                throw new RetryableSessionReadError(
+                    new Error("The provider session is unavailable"),
+                );
+            signedInByPassword = false;
             return user ?? null;
         }
         if (firstRead?.requireConfirmedProviderSignOut && provider !== null) {

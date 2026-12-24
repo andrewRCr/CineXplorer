@@ -30,6 +30,33 @@ export async function centerInWindow(element: Locator) {
     });
 }
 
+/** scroll the window by rows until a virtualized film poster is drawn */
+export async function revealGridPoster(
+    page: Page,
+    grid: Locator,
+    poster: Locator,
+) {
+    const firstCard = grid.getByRole("article").first();
+    await expect(firstCard).toBeVisible();
+    if (await poster.count()) return;
+
+    const height = (await boxOf(firstCard)).height;
+    await centerInWindow(firstCard);
+    await expect
+        .poll(
+            async () => {
+                if (await poster.count()) return true;
+                await page.evaluate(
+                    (distance) => window.scrollBy(0, distance),
+                    2 * height,
+                );
+                return false;
+            },
+            { intervals: [100] },
+        )
+        .toBe(true);
+}
+
 /** whether two boxes share any area */
 export function overlaps(a: Rect, b: Rect) {
     return (
@@ -50,6 +77,34 @@ export function hasFocus(element: Locator) {
     return element.evaluate((target) => target.matches(":focus"));
 }
 
+/** puts focus at the page's very start, so the next Tab takes the page's first stop, and Shift+Tab goes round its end */
+export async function focusPageStart(page: Page) {
+    await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement)
+            document.activeElement.blur();
+        document.body.tabIndex = -1;
+        document.body.focus({ preventScroll: true });
+        document.body.removeAttribute("tabindex");
+    });
+}
+
+/** gives the page a browser's own text size, in pixels, until it is loaded again */
+export async function setTextSize(page: Page, size: number) {
+    await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}px`;
+    }, size);
+}
+
+/** the drawing inside an icon button */
+export function iconOf(button: Locator) {
+    return button.locator("svg");
+}
+
+/** what dims the page behind an open dialog */
+export function dialogBackdrop(page: Page) {
+    return page.locator('[data-scope="dialog"][data-part="backdrop"]');
+}
+
 /** whether the pointer is over a found element */
 export function underPointer(element: Locator) {
     return element.evaluate((target) => target.matches(":hover"));
@@ -57,7 +112,7 @@ export function underPointer(element: Locator) {
 
 /**
  * waits until a menu has finished opening. Playwright scrolls the page to reach an item that is still moving, which a
- * finger never does, and a film card's menu closes as the page scrolls.
+ * finger never does, and a film card's menu and the account's close as the page scrolls.
  */
 export async function menuOpened(menu: Locator) {
     // the menu is first drawn above the window, before it is placed
@@ -115,29 +170,70 @@ export function scrollExtent(page: Page) {
 }
 
 /**
- * from now on, the name and duration of the animation each tooltip showing `title` starts, by the tooltip's state;
- * read them with the handle's `jsonValue()`
+ * records the matching tooltip's fades. With escapeOnEntrance, closes it as the entrance starts.
+ * read the result with the handle's `jsonValue()`
  */
-export function tooltipFades(page: Page, title: string) {
-    return page.evaluateHandle((title) => {
-        const fades: Record<string, string[]> = {};
-        document.addEventListener("animationstart", ({ target }) => {
-            if (
-                !(target instanceof HTMLElement) ||
-                target.getAttribute("role") !== "tooltip" ||
-                !target.hasAttribute("data-state") ||
-                target.textContent?.trim() !== title
-            )
-                return;
-            const { animationName, animationDuration } =
-                getComputedStyle(target);
-            fades[target.dataset.state ?? ""] = [
-                animationName,
-                animationDuration,
-            ];
-        });
-        return fades;
-    }, title);
+export function tooltipFades(
+    page: Page,
+    title: string,
+    { escapeOnEntrance = false } = {},
+) {
+    return page.evaluateHandle(
+        ({ title, escapeOnEntrance }) => {
+            const starts: Record<string, string[]> = {};
+            const canceled: string[] = [];
+            const finished: string[] = [];
+            let closingTitle: HTMLElement | undefined;
+            const record = (event: AnimationEvent) => {
+                const { target } = event;
+                if (
+                    !(target instanceof HTMLElement) ||
+                    target.getAttribute("role") !== "tooltip" ||
+                    !target.hasAttribute("data-state") ||
+                    target.textContent?.trim() !== title ||
+                    (closingTitle && target !== closingTitle)
+                )
+                    return;
+
+                if (event.type === "animationcancel") {
+                    canceled.push(event.animationName);
+                    return;
+                }
+                if (event.type === "animationend") {
+                    finished.push(event.animationName);
+                    return;
+                }
+                const { animationName, animationDuration } =
+                    getComputedStyle(target);
+                starts[target.dataset.state ?? ""] = [
+                    animationName,
+                    animationDuration,
+                ];
+                if (
+                    escapeOnEntrance &&
+                    !closingTitle &&
+                    event.animationName === "fade-in"
+                ) {
+                    closingTitle = target;
+                    // close on the next frame, while the entrance is still running
+                    requestAnimationFrame(() => {
+                        target.dispatchEvent(
+                            new KeyboardEvent("keydown", {
+                                key: "Escape",
+                                bubbles: true,
+                            }),
+                        );
+                    });
+                }
+            };
+            // capture sees a cancellation before the tooltip can stop it from bubbling
+            document.addEventListener("animationstart", record, true);
+            document.addEventListener("animationcancel", record, true);
+            document.addEventListener("animationend", record, true);
+            return { starts, canceled, finished };
+        },
+        { title, escapeOnEntrance },
+    );
 }
 
 /** a tooltip's arrow */
@@ -277,3 +373,12 @@ export async function paintedBoxes(control: Locator): Promise<Rect[]> {
 export function dateSlots(scope: Locator) {
     return scope.getByTestId("film-date-slot");
 }
+
+/** a found element's bottom edge in the window, in whole pixels */
+export const footOf = async (part: Locator) => {
+    const { y, height } = await boxOf(part);
+    return Math.round(y + height);
+};
+
+/** a found element's top edge in the window, in whole pixels */
+export const topOf = async (part: Locator) => Math.round((await boxOf(part)).y);

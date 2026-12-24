@@ -84,34 +84,16 @@ def apply_buffer_if_needed(
     min_vote_count = getattr(params, "min_vote_count", None)
     language_filter = getattr(params, "language", None)
 
-    # get IDs already returned in this session (cross-page deduplication)
-    session_ids: set[int] = dedup_tracker.get_returned_ids(params) if dedup_tracker else set()
+    # only earlier requests contribute to deduplication, including when this page tops up
+    seen_ids: set[int] = (
+        dedup_tracker.get_returned_ids(params, before_cursor=current_page)
+        if dedup_tracker
+        else set()
+    )
 
-    # initialize seen_ids with session IDs to exclude previously returned movies
-    seen_ids: set[int] = set(session_ids)
-
-    # filter out movies already returned in this session from initial results
-    deduplicated_initial = deduplicate_movies(filtered_movies, seen_ids)
-
-    # full page achieved - no top-up needed
-    if len(deduplicated_initial) >= 20:
-        # track new IDs returned (exclude session_ids we already had)
-        new_ids = [m.tmdb_id for m in deduplicated_initial if m.tmdb_id not in session_ids]
-        if dedup_tracker and new_ids:
-            dedup_tracker.add_returned_ids(params, new_ids)
-        return (deduplicated_initial, 1)
-
-    # if we're on the last page TMDB serves, return what we have
+    combined_movies = deduplicate_movies(filtered_movies, seen_ids)
     last_available_page = min(total_pages, TMDB_MAX_PAGE)
-    if current_page >= last_available_page:
-        # track new IDs returned
-        new_ids = [m.tmdb_id for m in deduplicated_initial if m.tmdb_id not in session_ids]
-        if dedup_tracker and new_ids:
-            dedup_tracker.add_returned_ids(params, new_ids)
-        return (deduplicated_initial, 1)
 
-    # smart buffering: keep fetching pages until we have at least 20 unique results or run out
-    combined_movies = deduplicated_initial
     next_page = current_page + 1
     max_buffer_pages = 5  # safety limit to prevent excessive API calls
 
@@ -141,14 +123,12 @@ def apply_buffer_if_needed(
 
     # return every unique movie read + total pages consumed (initial + buffered). the next
     # request starts after the last page read, so nothing read may be held back.
-    total_pages_consumed = 1 + pages_fetched
+    if dedup_tracker:
+        dedup_tracker.add_returned_ids(
+            params, [movie.tmdb_id for movie in combined_movies], cursor=current_page
+        )
 
-    # track new IDs returned (exclude session_ids we already had)
-    new_ids = [m.tmdb_id for m in combined_movies if m.tmdb_id not in session_ids]
-    if dedup_tracker and new_ids:
-        dedup_tracker.add_returned_ids(params, new_ids)
-
-    return (combined_movies, total_pages_consumed)
+    return (combined_movies, 1 + pages_fetched)
 
 
 def fetch_with_filters_and_buffer(

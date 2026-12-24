@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
+import { pageRoom } from "./phone-shell";
 
 /** where a control sits in the window, with the focus ring it draws outside itself */
 export function withRing(locator: Locator) {
@@ -23,7 +24,12 @@ export function withRing(locator: Locator) {
     });
 }
 
-/** waits for a focused control to hold still, wholly in the window and below the sticky bar, its ring and all */
+/** how far down the window the bars at its top reach while they are open */
+export async function barsFoot(page: Page) {
+    return (await pageRoom(page)).top;
+}
+
+/** waits for a focused control to hold still between the bars and wholly in the window, its ring and all */
 export async function expectSettledBelowTheBar(
     page: Page,
     control: Locator,
@@ -35,11 +41,15 @@ export async function expectSettledBelowTheBar(
         .poll(
             async () => {
                 const box = await withRing(control);
-                const bar = await withRing(page.getByRole("banner"));
+                const room = await pageRoom(page);
                 const reading = JSON.stringify(box);
                 const still = reading === previous;
                 previous = reading;
-                return still && box.top >= bar.bottom && box.bottom <= height;
+                return (
+                    still &&
+                    box.top >= room.top &&
+                    box.bottom <= Math.min(height, room.bottom)
+                );
             },
             { message },
         )

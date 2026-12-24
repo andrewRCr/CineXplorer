@@ -12,15 +12,20 @@ export function mockViewport(width: number, height: number, touch?: boolean) {
     // one entry per media query list: a listener can listen to several queries
     const lists: { media: string; listeners: Set<Listener> }[] = [];
     const matches = (media: string) => {
-        const min = media.match(/min-width:\s*([\d.]+)(px|rem|em)/);
+        const mins = [
+            ...media.matchAll(/min-(width|height):\s*([\d.]+)(px|rem|em)/g),
+        ];
         return touch !== undefined &&
             (media === "(hover: none)" || media === "(hover: hover)")
             ? media === (touch ? "(hover: none)" : "(hover: hover)")
             : media.includes("orientation")
               ? viewport.height >= viewport.width
-              : min
-                ? viewport.width >= Number(min[1]) * (min[2] === "px" ? 1 : 16)
-                : false;
+              : mins.length > 0 &&
+                mins.every(
+                    ([, side, size, unit]) =>
+                        viewport[side === "width" ? "width" : "height"] >=
+                        Number(size) * (unit === "px" ? 1 : 16),
+                );
     };
     vi.spyOn(window, "matchMedia").mockImplementation((media) => {
         const listeners = new Set<Listener>();

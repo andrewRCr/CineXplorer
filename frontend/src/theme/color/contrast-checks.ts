@@ -83,6 +83,22 @@ const semanticPairs: TokenPair[] = [
         backdrop: ["#ffffff"],
         threshold: "ui",
     },
+    // the badge a mark shows on its poster, which has the dark mode's gold in either mode
+    {
+        fg: "imdb-gold",
+        bg: "backdrop",
+        backdrop: ["#ffffff"],
+        threshold: "ui",
+        mode: "dark",
+    },
+    // the touch menu's icons in their circles: a mark that is on, and the rest
+    {
+        fg: "imdb-gold",
+        bg: "imdb-gold/28",
+        backdrop: ["popover"],
+        threshold: "ui",
+    },
+    { fg: "on-popover", bg: "foreground/6", backdrop: ["popover"] },
 
     // button pattern tokens
     { fg: "on-button-subtle", bg: "button-subtle" },
@@ -269,6 +285,37 @@ const focusIndicators: TokenPair[] = [
 ];
 
 /**
+ * category 6b: the bars that float over the page
+ *
+ * pattern: icons, text and focus rings on the see-through surface over the darkest and lightest page, and the current
+ * page's icon on its tint, there and on the solid form. The solid form's other pairs are layer-01's.
+ * source: Component Styling Strategy - Building Surfaces section
+ */
+const barSurfaces: TokenPair[] = [
+    ...["#000000", "#ffffff"].flatMap((under): TokenPair[] => [
+        { fg: "foreground", bg: "bar-surface", backdrop: [under] },
+        ...["on-muted", "tertiary", "ring"].map((fg): TokenPair => ({
+            fg,
+            bg: "bar-surface",
+            backdrop: [under],
+            threshold: "ui",
+        })),
+        {
+            fg: "tertiary",
+            bg: "tertiary/14",
+            backdrop: [under, "bar-surface"],
+            threshold: "ui",
+        },
+    ]),
+    {
+        fg: "tertiary",
+        bg: "tertiary/14",
+        backdrop: ["layer-01"],
+        threshold: "ui",
+    },
+];
+
+/**
  * category 7: alert/status titles and descriptions
  *
  * pattern: alert title and description text on translucent status backgrounds
@@ -378,6 +425,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...fieldsOnSurfaces,
     ...interactionStates,
     ...focusIndicators,
+    ...barSurfaces,
     ...alertDescriptions,
     ...movieSpecific,
     ...restyledElements,
@@ -414,9 +462,16 @@ function validatePair(
     }
     const colors = theme;
     const backing = [...(pair.backdrop ?? ["background"]), pair.bg];
-    // a translucent foreground shows what lies under it
-    const fg = resolveColorStack([...backing, pair.fg], colors);
-    const bg = resolveColorStack(backing, colors);
+    const resolve = (rounded: boolean) => ({
+        // a translucent foreground shows what lies under it
+        fg: resolveColorStack([...backing, pair.fg], colors, { rounded }),
+        bg: resolveColorStack(backing, colors, { rounded }),
+    });
+    const contrastOf = ({ fg, bg }: ReturnType<typeof resolve>) =>
+        fg && bg ? getContrast(fg, bg) : 0;
+    // a browser's rounding can lower the contrast or raise it, so the lesser of the two sums counts
+    const [exact, drawn] = [resolve(false), resolve(true)];
+    const { fg, bg } = contrastOf(drawn) < contrastOf(exact) ? drawn : exact;
     const fgValue = fg ? `rgb(${fg.join(", ")})` : undefined;
     const bgValue = bg ? `rgb(${bg.join(", ")})` : undefined;
 

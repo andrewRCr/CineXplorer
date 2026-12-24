@@ -126,16 +126,23 @@ class _OverlappingWrites:
             return status, content, second.result(timeout=20)
 
 
-def test_two_joins_compete_for_the_last_place() -> None:
+@pytest.mark.parametrize(
+    ("list_name", "companion", "second_status"),
+    [("next_up", "user_on_watchlist", 200), ("favorite", "user_liked", 409)],
+)
+def test_two_joins_compete_for_the_tenth_place(
+    list_name: str, companion: str, second_status: int
+) -> None:
     user = create_user()
-    for rank in range(1, 100):
+    flag = f"user_{list_name}"
+    for rank in range(1, 10):
         create_user_movie_data(
-            user, create_movie(600 + rank), user_next_up=True, next_up_rank=rank
+            user, create_movie(600 + rank), **{flag: True, f"{list_name}_rank": rank}
         )
     for movie_id in (550, 551):
         create_user_movie_data(user, create_movie(movie_id))
     first, second = _client(user), _client(user)
-    payload: dict[str, object] = {"user_next_up": True}
+    payload: dict[str, object] = {flag: True}
 
     status, _, competing_status = _OverlappingWrites().run(
         first,
@@ -144,8 +151,11 @@ def test_two_joins_compete_for_the_last_place() -> None:
         lambda: json_patch(second, "/api/user-movie-data/551", payload).status_code,
     )
 
-    assert (status, competing_status) == (200, 409)
-    assert _order(user, "user_next_up") == [*range(601, 700), 550]
+    assert (status, competing_status) == (200, second_status)
+    assert _order(user, flag) == [*range(601, 610), 550]
+    # the film that came second is still put on the watchlist, but never liked
+    left_out = UserMovieData.objects.get(user=user, movie_id=551)
+    assert getattr(left_out, companion) is (second_status == 200)
 
 
 def test_joins_in_different_lists_serialize_with_overlapping_members() -> None:

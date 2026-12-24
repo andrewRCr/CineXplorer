@@ -10,7 +10,7 @@
  * - light/dark mode: handled by `base` and `_dark` properties
  * - theme switching: provider recreates system when theme changes
  *
- * all themes use the UnifiedTheme interface (~67 tokens) providing consistent
+ * all themes use the UnifiedTheme interface (71 tokens) providing consistent
  * cross-theme vocabulary for layer system, border hierarchy, shadows, and
  * interaction states.
  */
@@ -32,6 +32,7 @@ import { chakraColorRoles, chakraShadowRoles } from "./color/chakra-roles";
 import { layoutFoundations } from "./layout/foundations";
 import { layoutSemanticTokens } from "./layout/semantic-tokens";
 import { zIndexSemanticTokens } from "./layout/z-index";
+import { markKeyframes } from "./mark-keyframes";
 
 // import recipes
 import {
@@ -212,7 +213,7 @@ const baseConfig = defineConfig({
             colors: chakraColorRoles,
             shadows: chakraShadowRoles,
         },
-        keyframes: toastKeyframes,
+        keyframes: { ...toastKeyframes, ...markKeyframes },
         recipes: {
             // button recipe (5 finalized variants: solid, secondary, outline, subtle, ghost)
             button: buttonRecipe,

@@ -1,5 +1,6 @@
 import { gate } from "../tests/helpers/web-locks";
 import {
+    createMockCatalogueFilm,
     createMockMoviePage,
     createMockUserMovieData,
     mockMovieSave,
@@ -23,7 +24,7 @@ import {
     expectTextInsidePadding,
 } from "./home-watchlist-fixture";
 import { ancestor, boxOf, decorativeImages, paintsAt } from "./page-geometry";
-import { expectSettledBelowTheBar } from "./settled-focus";
+import { expectSettledBelowTheBar, withRing } from "./settled-focus";
 import { target } from "./target";
 
 test.skip(target.name !== "local", "Uses a controlled watchlist and still");
@@ -469,25 +470,22 @@ for (const [from, to] of [
             exact: true,
         });
         const row = region.getByRole("list");
-        const next = region.getByRole("button", {
-            name: "Next films",
-            exact: true,
-        });
-        await expect(next).toBeEnabled();
+        await expect(row).toBeVisible();
         const last = region.getByRole("article", {
             name: "Card 8",
             exact: true,
         });
-        // page to the end, each press once the row has moved for the one before
-        for (let step = 0; step < 8; step++) {
+        await row.evaluate((list) => {
+            list.scrollLeft = list.scrollWidth;
+        });
+        const isLastWhole = async () => {
             const [card, list] = await Promise.all([boxOf(last), boxOf(row)]);
-            if (card.x + card.width <= list.x + list.width + 1) break;
-            await next.click();
-            await expect
-                .poll(async () => (await boxOf(last)).x)
-                .toBeLessThan(card.x - 1);
-        }
-        await expect(next).toBeDisabled();
+            return (
+                card.x >= list.x - 1 &&
+                card.x + card.width <= list.x + list.width + 1
+            );
+        };
+        await expect.poll(isLastWhole).toBe(true);
         const before = await boxOf(last);
         // the cards change width and still show two whole across
         await page.setViewportSize({ width: to, height: 800 });
@@ -496,19 +494,205 @@ for (const [from, to] of [
                 Math.abs((await boxOf(last)).width - before.width),
             )
             .toBeGreaterThan(1);
-        await expect
-            .poll(async () => {
-                const [card, list] = await Promise.all([
-                    boxOf(last),
-                    boxOf(row),
-                ]);
-                return card.x + card.width <= list.x + list.width + 1;
-            })
-            .toBe(true);
-        await expect(next).toBeDisabled();
+        await expect.poll(isLastWhole).toBe(true);
+        await expect(
+            region.getByRole("button", { name: /^(Previous|Next) films$/ }),
+        ).toHaveCount(0);
         await scanPage(page, info);
     });
 }
+
+test("keeps Home still while a film below the watchlist is marked, and catches up on return", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    // a list that empties is the most the page can move
+    const film = { ...watchlistFilm("Only film", false), backdrop_path: null };
+    const { tmdb_id, title, user_movie_data } = film;
+    let films = [film];
+    await supplyWatchlist(page, () => films);
+    await page.route("**/api/movies/now-playing?*", (route) =>
+        route.fulfill({
+            json: createMockMoviePage([
+                {
+                    ...createMockCatalogueFilm({ tmdb_id, title }),
+                    user_movie_data,
+                },
+            ]),
+        }),
+    );
+    await page.route(`**/api/user-movie-data/${tmdb_id}`, (route) => {
+        if (route.request().method() !== "PATCH") return route.fallback();
+        expect(route.request().postDataJSON()).toMatchObject({
+            user_on_watchlist: false,
+        });
+        films = [];
+        return route.fulfill({
+            json: mockMovieSave(
+                createMockUserMovieData({ tmdb_id, user_on_watchlist: false }),
+                { user_on_watchlist: true },
+            ),
+        });
+    });
+    await signIn(page, info);
+    // some browsers hold the page's place as what is above it changes, and Safari doesn't
+    await page.addStyleTag({ content: "* { overflow-anchor: none; }" });
+    const watchlist = page.getByRole("region", {
+        name: "Your watchlist",
+        exact: true,
+    });
+    await expect(watchlist.getByRole("article")).toBeVisible();
+    const card = page
+        .getByRole("region", { name: "Popular in theaters", exact: true })
+        .getByRole("article")
+        .first();
+    const mark = card.getByRole("button", {
+        name: "Watchlist",
+        exact: true,
+    });
+    await expect(mark).toHaveAttribute("aria-pressed", "true");
+    await mark.focus();
+    await expect(mark).toBeFocused();
+    const before = await boxOf(card);
+    const readAgain = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+            url.pathname.endsWith("/api/user-movie-data/movies") &&
+            url.searchParams.get("sort") === "queue"
+        );
+    });
+    await page.keyboard.press("Enter");
+    await readAgain;
+    await expect(
+        page.getByText("Removed from watchlist", { exact: true }),
+    ).toBeVisible();
+    await expect(watchlist.getByRole("article")).toBeVisible();
+    expect(await boxOf(card)).toEqual(before);
+
+    await watchlist.getByRole("link", { name: "See all" }).click();
+    // the address changes first, and Home stays until the next page is there to show
+    await expect(
+        page.getByRole("heading", { level: 1, name: "Watchlist", exact: true }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(card).toBeVisible();
+    await expect(watchlist).toBeHidden();
+});
+
+test("pages Home's desktop row by whole cards and leaves the whole list ring when Next reaches the end", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1280, height: 844 });
+    const films = Array.from({ length: 13 }, (_, index) => ({
+        ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+        backdrop_path: null,
+    }));
+    await supplyWatchlist(page, () => films);
+    await signIn(page, info);
+    const region = page.getByRole("region", {
+        name: "Your watchlist",
+        exact: true,
+    });
+    const list = region.getByRole("list");
+    const previous = region.getByRole("button", {
+        name: "Previous films",
+        exact: true,
+    });
+    const next = region.getByRole("button", {
+        name: "Next films",
+        exact: true,
+    });
+    await expect(next).toBeVisible();
+    await expect(previous).toHaveCount(0);
+    const [row, arrow, first, second] = await Promise.all([
+        boxOf(list),
+        boxOf(next),
+        boxOf(list.getByRole("article", { name: "Card 1", exact: true })),
+        boxOf(list.getByRole("article", { name: "Card 2", exact: true })),
+    ]);
+    expect(arrow.y + arrow.height / 2).toBeCloseTo(row.y + row.height / 2, 0);
+    const nextInset = row.x + row.width - (arrow.x + arrow.width);
+    expect(nextInset).toBeGreaterThan(0);
+    expect(nextInset).toBeLessThan(arrow.width / 2);
+    const stride = second.x - first.x;
+    const cardsAcross = Math.round(row.width / stride);
+    await next.click();
+    await expect
+        .poll(async () =>
+            Math.abs(
+                (await list.evaluate((element) => element.scrollLeft)) -
+                    cardsAcross * stride,
+            ),
+        )
+        .toBeLessThanOrEqual(1);
+    await expect(previous).toBeVisible();
+    await expect(next).toBeVisible();
+    expect((await boxOf(previous)).x - row.x).toBeCloseTo(nextInset, 0);
+
+    // reach Next by keyboard: Firefox rings the list only when the arrow it takes focus from had a ring
+    await previous.focus();
+    await page.keyboard.press("Tab");
+    await expect(next).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(next).toHaveCount(0);
+    await expect(previous).toBeVisible();
+    await expect(list).toBeFocused();
+    await expect(list).toHaveAccessibleName("Your watchlist");
+    await expect(list).toHaveCSS("outline-style", "solid");
+    await expect(list).toHaveCSS("outline-width", "2px");
+    await expect(list).toHaveCSS("outline-offset", "2px");
+    await expectSettledBelowTheBar(
+        page,
+        list,
+        844,
+        "the list and its focus ring fit below the bar",
+    );
+    const ring = await withRing(list);
+    expect(ring.left).toBeGreaterThanOrEqual(0);
+    expect(ring.right).toBeLessThanOrEqual(1280);
+    await scanPage(page, info);
+});
+
+test("keeps a quick second click on an arrow that has just gone from opening the film beneath", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const films = Array.from({ length: 8 }, (_, index) => ({
+        ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+        backdrop_path: null,
+    }));
+    await supplyWatchlist(page, () => films);
+    await signIn(page, info);
+    const next = page
+        .getByRole("region", { name: "Your watchlist", exact: true })
+        .getByRole("button", { name: "Next films", exact: true });
+    await expect(next).toBeVisible();
+    const { x, y, width, height } = await boxOf(next);
+    const clickThere = () => page.mouse.click(x + width / 2, y + height / 2);
+    // hold the moment after the arrow goes, however slow the browser is to take the next click
+    await page.evaluate(() => {
+        document.addEventListener("transitionrun", ({ target }) => {
+            if (target instanceof Element)
+                for (const animation of target.getAnimations())
+                    animation.pause();
+        });
+    });
+    await clickThere();
+    await expect(next).toHaveCount(0);
+    await clickThere();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+        page.getByRole("list", { name: "Your watchlist", exact: true }),
+    ).toBeFocused();
+
+    await page.evaluate(() => {
+        for (const animation of document.getAnimations())
+            if (animation.playState === "paused") animation.finish();
+    });
+    await clickThere();
+    await expect(page).toHaveURL(/\/movie\/\d+/);
+});
 
 test("keeps the first Home poster's full focus ring inside its row", async ({
     page,

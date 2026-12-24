@@ -107,7 +107,6 @@ const WatchlistPool = memo(function WatchlistPool({
       id={poolId}
       aria-label="Rest of your watchlist"
       tabIndex={-1}
-      scrollMarginTop="var(--chakra-sizes-layout-navbar)"
     >
       <LibraryGrid
         heading={{

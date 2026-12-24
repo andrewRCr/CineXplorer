@@ -245,11 +245,11 @@ def test_without_the_query_floor_the_backend_vote_stage_removes_what_tmdb_sends(
 def test_measurement_removes_its_sessions_and_preserves_another_browse(
     mock_get: Mock, endpoint: Endpoint, upstream_fails: bool
 ) -> None:
-    # a unique title identifies this test's raw Redis sets across parallel workers
+    # a unique title identifies this test's raw Redis sorted sets across parallel workers
     first_id = uuid4().int % 100_000_000 + 1
     sentinel = DeduplicationTracker(session_id=f"quality-measurement-unrelated-{uuid4().hex}")
     sentinel_params = BrowseServiceParams()
-    sentinel.add_returned_ids(sentinel_params, [first_id])
+    sentinel.add_returned_ids(sentinel_params, [first_id], cursor=1)
     # redis-py leaves from_url's optional **kwargs untyped
     redis_client = Redis.from_url(  # pyright: ignore[reportUnknownMemberType]
         settings.CACHES["default"]["LOCATION"], decode_responses=True
@@ -261,12 +261,12 @@ def test_measurement_removes_its_sessions_and_preserves_another_browse(
         scanned = cast(
             "Iterator[object]",
             redis_client.scan_iter(  # pyright: ignore[reportUnknownMemberType]
-                match="pagination_session:quality-measurement-*"
+                match="pagination_session:v2:quality-measurement-*"
             ),
         )
         for key in scanned:
             assert isinstance(key, str)
-            if redis_client.sismember(key, str(first_id)):
+            if redis_client.zscore(key, str(first_id)) is not None:
                 keys.add(key)
         return keys
 
@@ -305,7 +305,7 @@ def test_measurement_removes_its_sessions_and_preserves_another_browse(
             assert tally == Tally(read=40, shown=40, requests=2)
         assert observed, "The first request must persist a real session before cleanup"
         assert matching_keys() == sentinel_keys
-        assert sentinel.get_returned_ids(sentinel_params) == {first_id}
+        assert sentinel.get_returned_ids(sentinel_params, before_cursor=2) == {first_id}
     finally:
         # remove only this test's uniquely identified sets, including after a failing assertion
         for key in matching_keys():

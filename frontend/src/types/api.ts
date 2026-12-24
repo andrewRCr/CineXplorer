@@ -816,6 +816,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Person Detail
+         * @description Retrieve a person's profile and films with the signed-in visitor's marks.
+         *
+         *     Returns 400 when TMDB rejects the request, 404 when the person is missing,
+         *     422 when the ID is invalid, and 429 with Retry-After when the limit is reached.
+         *     Returns 502 for invalid data or other upstream failures, 503 when TMDB is busy,
+         *     and 504 when TMDB times out.
+         */
+        get: operations["apps_movie_api_get_person_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/user-movie-data/movies": {
         parameters: {
             query?: never;
@@ -952,14 +977,14 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Edit Movie Entry */
-        put: operations["apps_user_movie_data_api_edit_movie_entry"];
+        put?: never;
         post?: never;
         /** Delete Movie Entry */
         delete: operations["apps_user_movie_data_api_delete_movie_entry"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edit Movie Entry */
+        patch: operations["apps_user_movie_data_api_edit_movie_entry"];
         trace?: never;
     };
 }
@@ -1897,6 +1922,80 @@ export interface components {
             known_for?: components["schemas"]["MediaReferenceSchema"][];
         };
         /**
+         * PersonDetailSchema
+         * @description A person's profile, biography, credited films and ranked highlights.
+         */
+        PersonDetailSchema: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Profile Path */
+            profile_path: string | null;
+            /** Birthday */
+            birthday: string | null;
+            /** Place Of Birth */
+            place_of_birth: string | null;
+            /** Deathday */
+            deathday: string | null;
+            /** Biography */
+            biography: string;
+            wikipedia: components["schemas"]["WikipediaCreditSchema"] | null;
+            /** Roles */
+            roles: ("actor" | "director" | "writer" | "cinematographer" | "editor" | "composer")[];
+            /** Known For */
+            known_for: number[];
+            /** Films */
+            films: components["schemas"]["PersonFilmSchema"][];
+        };
+        /**
+         * PersonFilmSchema
+         * @description A film with the person's roles, characters and release status.
+         */
+        PersonFilmSchema: {
+            /** Tmdb Id */
+            tmdb_id: number;
+            /** Title */
+            title: string;
+            /** Poster Path */
+            poster_path?: string | null;
+            /** Backdrop Path */
+            backdrop_path?: string | null;
+            backdrop_aim?: components["schemas"]["StillAimSchema"] | null;
+            /** Release Date */
+            release_date?: string | null;
+            /** Vote Average */
+            vote_average?: number | null;
+            /** Vote Count */
+            vote_count?: number | null;
+            /** Runtime */
+            runtime?: number | null;
+            /** Genre Ids */
+            genre_ids?: number[];
+            /** Overview */
+            overview?: string | null;
+            user_movie_data?: components["schemas"]["UserMovieDataSchema"] | null;
+            /** Roles */
+            roles: ("actor" | "director" | "writer" | "cinematographer" | "editor" | "composer")[];
+            /** Characters */
+            characters: string[];
+            /** Released */
+            released: boolean;
+        };
+        /**
+         * WikipediaCreditSchema
+         * @description The article named in a biography's Wikipedia credit and its license version.
+         */
+        WikipediaCreditSchema: {
+            /** Article */
+            article: string | null;
+            /**
+             * License Version
+             * @enum {string}
+             */
+            license_version: "3.0" | "4.0";
+        };
+        /**
          * LibraryQuerySchema
          * @description Validated bounds and stable ordering for database-served collections.
          */
@@ -2340,21 +2439,20 @@ export interface components {
             before: components["schemas"]["UserMovieStateSchema"];
         };
         /**
-         * UserMovieEntryWriteSchema
-         * @description A complete viewing or review write in the user's time zone; Like is sent to change it.
+         * UserMovieEntryEditSchema
+         * @description An absent field keeps its stored value; null clears the date, the rating or the review.
          */
-        UserMovieEntryWriteSchema: {
+        UserMovieEntryEditSchema: {
             /** Watched On */
             watched_on?: string | null;
             /** Rating */
             rating?: number | null;
             /** Review */
             review?: string | null;
-            /**
-             * Rewatch
-             * @default false
-             */
-            rewatch: boolean;
+            /** Review Was */
+            review_was?: string | null;
+            /** Rewatch */
+            rewatch?: boolean;
             /** Liked */
             liked?: boolean;
             /** Time Zone */
@@ -3286,6 +3384,28 @@ export interface operations {
             };
         };
     };
+    apps_movie_api_get_person_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetailSchema"];
+                };
+            };
+        };
+    };
     apps_user_movie_data_api_get_user_movies: {
         parameters: {
             query?: {
@@ -3908,87 +4028,6 @@ export interface operations {
             };
         };
     };
-    apps_user_movie_data_api_edit_movie_entry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tmdb_id: number;
-                entry_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserMovieEntryWriteSchema"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserMovieEntryEditResponseSchema"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-        };
-    };
     apps_user_movie_data_api_delete_movie_entry: {
         parameters: {
             query?: never;
@@ -4039,6 +4078,96 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+        };
+    };
+    apps_user_movie_data_api_edit_movie_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tmdb_id: number;
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserMovieEntryEditSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMovieEntryEditResponseSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -4,7 +4,8 @@ import { test, expect } from "./tracking-fixture";
 import { color, signIn } from "./tracking-input";
 import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
-import { expectSettledBelowTheBar, withRing } from "./settled-focus";
+import { pageRoom } from "./phone-shell";
+import { barsFoot, expectSettledBelowTheBar, withRing } from "./settled-focus";
 
 function filmRating(page: Page, width: number, touch: boolean) {
     const panel = page.getByRole(width < 1024 ? "dialog" : "region", {
@@ -442,7 +443,7 @@ for (const width of [1280, 360, 800]) {
             }
 
             const beforeStars = panel.getByRole("button", {
-                name: width === 1280 ? "Watchlist" : "Review or log",
+                name: "Add to Next Up",
                 exact: true,
             });
             await beforeStars.focus();
@@ -513,9 +514,13 @@ function span({ y, height }: { y: number; height: number }) {
     return { top: y, bottom: y + height };
 }
 
-/** the window's usual notice inset at its foot, the footer's height and one gap */
-function noticeFootInset(page: Page) {
-    return page.evaluate(() => {
+/**
+ * the notices' usual inset at the window's foot, with the gap they keep from a menu and the top of the floating bar,
+ * or the window's foot where there is none: 12px above that bar, and in a wide window the footer's height and one gap
+ */
+async function noticeFootInset(page: Page) {
+    const { bottom: pill } = await pageRoom(page);
+    const inset = await page.evaluate(() => {
         const style = getComputedStyle(document.documentElement);
         const pixels = (name: string) => {
             const value = style.getPropertyValue(name).trim();
@@ -529,24 +534,36 @@ function noticeFootInset(page: Page) {
             foot:
                 pixels("--chakra-sizes-layout-footer") +
                 pixels("--chakra-spacing-4"),
+            height: window.innerHeight,
         };
     });
+    const { gap, height } = inset;
+    return {
+        gap,
+        pill,
+        foot: pill < height ? height - pill + 12 : inset.foot,
+    };
 }
 
 type Span = { top: number; bottom: number };
 
+/** what a notice keeps clear of: the menu, its button, the foot of the top bar and the top of the floating one */
+type Around = {
+    menu: Span;
+    button: Span;
+    bar: number;
+    pill: number;
+    gap: number;
+};
+
 /**
- * what a notice gives up at a place, worst first: the menu it covers, the button, the bar, how much of its gap from the two; a
- * measured place takes the given slack, in pixels, on the button, the bar and the gap, and `givesUpMore` on the menu
+ * what a notice gives up at a place, worst first: the menu it covers, the button, how many of the bars, how much of its gap
+ * from the two; a measured place takes the given slack, in pixels, on the button, the bars and the gap, and `givesUpMore`
+ * on the menu
  */
 function givenUp(
     shown: Span,
-    {
-        menu,
-        button,
-        bar,
-        gap,
-    }: { menu: Span; button: Span; bar: number; gap: number },
+    { menu, button, bar, pill, gap }: Around,
     slack = 0,
 ) {
     const overlap = (part: Span) =>
@@ -563,7 +580,8 @@ function givenUp(
     return [
         overlap(menu),
         overlap(button) > slack ? 1 : 0,
-        shown.top < bar - slack ? 1 : 0,
+        (shown.top < bar - slack ? 1 : 0) +
+            (shown.bottom > pill + slack ? 1 : 0),
         Math.max(0, gap - slack - nearest),
     ];
 }
@@ -572,14 +590,11 @@ function givenUp(
  * the least any place in the window gives up: at every whole pixel, and at the window's foot and each top where what
  * a notice gives up changes, which a fractional height or edge puts between whole pixels
  */
-function leastGivenUp(
-    tall: number,
-    around: { menu: Span; button: Span; bar: number; gap: number },
-    height: number,
-) {
-    const { menu, button, bar, gap } = around;
+function leastGivenUp(tall: number, around: Around, height: number) {
+    const { menu, button, bar, pill, gap } = around;
     const tops = [
         height - tall,
+        pill - tall,
         bar,
         ...[menu, button].flatMap((part) => [
             part.top - tall,
@@ -829,7 +844,8 @@ for (const { width, height, title } of [
                 height - 140,
                 title,
             );
-            const { gap, foot } = await noticeFootInset(page);
+            const { gap, foot, pill } = await noticeFootInset(page);
+            const bar = await barsFoot(page);
             // steps from the button low in the window to the button under the bar
             const by = Math.round((height - 120) / 9);
             const readings = [];
@@ -838,10 +854,7 @@ for (const { width, height, title } of [
                 menu: "",
                 shown: span({ y: 0, height: 0 }),
             };
-            let last = {
-                button: span({ y: 0, height: 0 }),
-                bar: span({ y: 0, height: 0 }),
-            };
+            let lastButton = span({ y: 0, height: 0 });
             let held = { x: 0, y: 0 };
             for (let step = 0; step < 10; step += 1) {
                 if (step > 0) {
@@ -856,7 +869,6 @@ for (const { width, height, title } of [
                     shown: span({ y: 0, height: 0 }),
                     menu: span({ y: 0, height: 0 }),
                     button: span({ y: 0, height: 0 }),
-                    bar: span({ y: 0, height: 0 }),
                 };
                 await expect
                     .poll(
@@ -887,13 +899,12 @@ for (const { width, height, title } of [
                                 notice.boundingBox({ timeout: 500 }),
                                 box(panel),
                                 box(trigger),
-                                box(page.getByRole("banner")),
                             ]).catch(() => null);
                             if (!read || read[0] !== "open" || !read[1]) {
                                 previous = "";
                                 return false;
                             }
-                            const [, shown, menu, button, bar] = read;
+                            const [, shown, menu, button] = read;
                             held = {
                                 x: shown.x + shown.width / 2,
                                 y: shown.y + shown.height / 2,
@@ -902,7 +913,6 @@ for (const { width, height, title } of [
                                 shown: span(shown),
                                 menu: span(menu),
                                 button: span(button),
-                                bar: span(bar),
                             };
                             const now = JSON.stringify(reading);
                             const still = now === previous;
@@ -916,9 +926,9 @@ for (const { width, height, title } of [
                     )
                     .toBe(true);
                 const scrolled = await page.evaluate(() => window.scrollY);
-                const { shown, menu, button, bar } = reading;
+                const { shown, menu, button } = reading;
                 const tall = shown.bottom - shown.top;
-                const around = { menu, button, bar: bar.bottom, gap };
+                const around = { menu, button, bar, pill, gap };
                 // the notice as measured, against every place in the window
                 const given = givenUp(shown, around, 1);
                 const least = leastGivenUp(tall, around, height);
@@ -938,14 +948,13 @@ for (const { width, height, title } of [
                         step > 0 &&
                         !raised &&
                         givesUpMore(givenUp(before.shown, around, 1), least, 1),
-                    // neither usual side holds the notice clear of the two and the bar
+                    // neither usual side holds the notice clear of the two and the bars
                     pastTheUsualSides:
-                        top - gap - bar.bottom < tall &&
-                        height - foot - Math.max(bottom + gap, bar.bottom) <
-                            tall,
+                        top - gap - bar < tall &&
+                        height - foot - Math.max(bottom + gap, bar) < tall,
                 });
                 before = { scrolled, menu: JSON.stringify(menu), shown };
-                last = { button, bar };
+                lastButton = button;
             }
             expect(readings).toEqual(
                 readings.map(({ step, relocated, pastTheUsualSides }) => ({
@@ -966,9 +975,9 @@ for (const { width, height, title } of [
                 "The sweep reaches places past the notices' usual sides",
             ).toBe(true);
             expect(
-                last.button.top,
+                lastButton.top,
                 "The sweep ends with the button under the bar",
-            ).toBeLessThan(last.bar.bottom);
+            ).toBeLessThan(bar);
         });
     });
 }

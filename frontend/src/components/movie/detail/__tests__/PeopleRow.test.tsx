@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -18,11 +19,36 @@ const people = Array.from({ length: 14 }, (_, index) => ({
   detail: "Detective",
 }));
 
-function supplyRowGeometry(viewport: number, width: number, fullWidth: number) {
+function supplyRowGeometry(
+  viewport: number,
+  width: number | (() => number),
+  fullWidth: number,
+) {
+  const readWidth = typeof width === "number" ? () => width : width;
   mockViewport(viewport, 800);
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+    readWidth,
+  );
   vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(
     fullWidth,
+  );
+  const readBounds = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      if (this instanceof HTMLUListElement)
+        return new DOMRect(0, 0, readWidth(), 150);
+      if (this instanceof HTMLLIElement) {
+        // the geometry stub positions each card by its list's scroll offset
+        // eslint-disable-next-line testing-library/no-node-access
+        const list = this.parentElement;
+        if (list) {
+          // eslint-disable-next-line testing-library/no-node-access
+          const index = Array.from(list.children).indexOf(this);
+          return new DOMRect(index * 128 + 8 - list.scrollLeft, 8, 112, 134);
+        }
+      }
+      return readBounds.call(this);
+    },
   );
   return vi
     .spyOn(HTMLElement.prototype, "scrollTo")
@@ -51,11 +77,15 @@ it("names the section with its level-two heading and lists its people", () => {
     heading.id,
   );
   const list = within(row.getByRole("list"));
-  expect(list.getAllByRole("listitem")).toHaveLength(people.length);
-  for (const person of people) {
-    expect(list.getByText(person.name, { exact: true })).toBeVisible();
+  const items = list.getAllByRole("listitem");
+  expect(items).toHaveLength(people.length);
+  for (const [index, { id, name }] of people.entries()) {
+    const item = items[index];
+    if (!item) throw new Error(`Missing the list item for ${name}`);
+    const link = within(item).getByRole("link", { name });
+    expect(within(item).getAllByRole("link")).toEqual([link]);
+    expect(link).toHaveAttribute("href", `/person/${id}`);
   }
-  expect(list.queryByRole("link")).not.toBeInTheDocument();
 });
 
 it.each([
@@ -97,12 +127,13 @@ it.each([
   },
 );
 
-it("moves focus to the list when the focused arrow pages to the row's end", async () => {
+it("moves focus to the first whole person when the focused arrow pages to the end", async () => {
   supplyRowGeometry(768, 768, 1792);
   render(<PeopleRow title="Crew" label="crew" people={people} />);
   const list = screen.getByRole("list");
   const user = userEvent.setup();
-  screen.getByRole("button", { name: "Next crew" }).focus();
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Next crew" })).toHaveFocus();
 
   await user.keyboard("{Enter}");
   expect(screen.getByRole("button", { name: "Next crew" })).toHaveFocus();
@@ -112,7 +143,10 @@ it("moves focus to the list when the focused arrow pages to the row's end", asyn
       screen.queryByRole("button", { name: "Next crew" }),
     ).not.toBeInTheDocument(),
   );
-  expect(list).toHaveFocus();
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: "Person 9" })).toHaveFocus(),
+  );
+  expect(list.scrollLeft).toBe(1024);
 });
 
 it("leaves focus where the visitor put it when the row reaches its end after they left the arrow", async () => {
@@ -129,19 +163,62 @@ it("leaves focus where the visitor put it when the row reaches its end after the
       screen.queryByRole("button", { name: "Next crew" }),
     ).not.toBeInTheDocument(),
   );
-  expect(list).not.toHaveFocus();
+  // focus moves only once the row has been still for two frames
+  await act(async () => {
+    for (let frame = 0; frame < 6; frame++)
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
   expect(document.body).toHaveFocus();
 });
 
-it("moves focus to the list when the arrows leave below md with one focused", async () => {
+it("moves focus to the first whole person when the focused arrow leaves below md", async () => {
   supplyRowGeometry(768, 768, 1792);
   const viewport = mockViewport(768, 800);
   render(<PeopleRow title="Crew" label="crew" people={people} />);
-  screen.getByRole("button", { name: "Next crew" }).focus();
+  const user = userEvent.setup();
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Next crew" })).toHaveFocus();
 
   viewport.resize(767, 800);
   await waitFor(() => expect(screen.queryAllByRole("button")).toHaveLength(0));
-  expect(screen.getByRole("list")).toHaveFocus();
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: "Person 1" })).toHaveFocus(),
+  );
+  expect(screen.getByRole("list")).toHaveProperty("scrollLeft", 0);
+});
+
+it.each([
+  { case: "brings the person who has focus along", scrolled: 0, first: 4 },
+  { case: "stays where the visitor scrolled to", scrolled: 1024, first: 11 },
+])("$case when the row narrows", ({ scrolled, first }) => {
+  let width = 768;
+  let resize = () => {};
+  vi.stubGlobal(
+    "ResizeObserver",
+    class implements ResizeObserver {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+      constructor(callback: ResizeObserverCallback) {
+        resize = () => callback([], this);
+      }
+    },
+  );
+  supplyRowGeometry(768, () => width, 1792);
+  render(<PeopleRow title="Crew" label="crew" people={people} />);
+  const list = screen.getByRole("list");
+  const link = screen.getByRole("link", { name: "Person 5" });
+  act(() => link.focus());
+  list.scrollLeft = scrolled;
+  fireEvent.scroll(list);
+
+  // six people across become three
+  width = 392;
+  act(resize);
+
+  const stride = (376 - 2 * 16) / 3 + 16;
+  expect(list.scrollLeft).toBeCloseTo(first * stride);
+  expect(link).toHaveFocus();
 });
 
 /** records what each resize and child-list observer watches, and the scroll handlers each element holds */
@@ -186,6 +263,12 @@ function watchObservers() {
       scrollCalls(added, list) - scrollCalls(removed, list),
   };
 }
+
+it("keeps its scrolling list out of the Tab order, which Firefox would add it to", () => {
+  render(<PeopleRow title="Cast" label="cast" people={people} />);
+
+  expect(screen.getByRole("list")).toHaveAttribute("tabindex", "-1");
+});
 
 it("lets go of the list's observers each time the list goes, and watches the next one", () => {
   mockViewport(1280, 800);
@@ -234,7 +317,7 @@ it.each([
   { title: "Cast", label: "cast" },
   { title: "Crew", label: "crew" },
 ])(
-  "uses the $title heading to name the list and gives it one Tab stop",
+  "names the $title list and puts only its people in the Tab order",
   async ({ title, label }) => {
     mockViewport(390, 800);
     render(
@@ -248,11 +331,12 @@ it.each([
     const list = row.getByRole("list");
     expect(list).toHaveAccessibleName(title);
     expect(list).toHaveAttribute("aria-labelledby", heading.id);
-    expect(list).toHaveAttribute("tabindex", "0");
 
     const user = userEvent.setup();
     await user.tab();
-    expect(list).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Person 1" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Person 2" })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("button", { name: "After people" })).toHaveFocus();
   },

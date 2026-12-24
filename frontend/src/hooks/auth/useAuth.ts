@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSharedSignOut } from "./useSharedSignOut";
 import { sessionQuery } from "@/lib/queries";
 import {
     sessionKey,
     ALLAUTH_SESSION_URL,
     beginUserChange,
     resetUserQueries,
-    changeOfUser,
+    reloadPage,
+    clearSession,
     getChangeCount,
     RetryableSessionReadError,
 } from "@/lib/session";
@@ -16,7 +18,7 @@ import {
  * it is used by AuthContextProvider to provide state to the context.
  *
  * supports hybrid authentication:
- * - instant auth detection from localStorage (no network call needed)
+ * - instant auth detection from browser storage (no network call needed)
  * - OAuth callbacks authenticated through their allauth session
  * - shared token refresh on load, idle checks, profile loading and API refusals
  *
@@ -60,6 +62,7 @@ import {
     getAuthTokens,
     setAuthTokens,
     clearAuthTokens,
+    clearEndedSignIn,
     areTokensExpired,
     type TokenStorage,
 } from "@/utilities/tokenUtils";
@@ -122,7 +125,6 @@ export function useAuth(): AuthStateProps {
         };
     });
     const [initialStatus] = useState<AuthStatus>(() => {
-        // detect access tokens in localStorage, then sessionStorage
         const { access_token } = getAuthTokens();
         const isExpired = areTokensExpired();
         const hasAuthFlag = getInitialAuthenticatedValue();
@@ -175,9 +177,8 @@ export function useAuth(): AuthStateProps {
                         change !== getChangeCount()
                     )
                         return;
-                    clearAuthTokens();
-                    client.setQueryData(sessionQuery().queryKey, null);
-                    void changeOfUser(client);
+                    clearEndedSignIn(access_token);
+                    reloadPage();
                 }
             }
         };
@@ -256,19 +257,17 @@ export function useAuth(): AuthStateProps {
         session.isError,
     ]);
 
+    const tellOtherTabs = useSharedSignOut();
     const logout = useCallback(async () => {
         // check authentication pattern BEFORE clearing tokens
         const { access_token } = getAuthTokens();
         const isJWTUser = access_token !== null;
 
-        // invalidate queued and in-flight renewal before clearing the session
-        invalidateAuthSession();
-        // clear local state and tokens
+        const user = client.getQueryData(sessionQuery().queryKey);
+
         clearAuthTokens();
-        // cancellation retires the read synchronously before this write and navigation
-        void client.cancelQueries({ queryKey: sessionKey });
-        client.setQueryData(sessionQuery().queryKey, null);
-        void changeOfUser(client);
+        clearSession(client);
+        tellOtherTabs({ type: "signed-out", user: user?.id ?? null });
         void navigate(ROUTES.LOGIN);
 
         try {
@@ -303,13 +302,14 @@ export function useAuth(): AuthStateProps {
             logger.error("Logout failed", { error });
             // the local session is already anonymous; always finish with a fresh read
         } finally {
+            tellOtherTabs({ type: "settled" });
             if (isLegalDocumentPath(window.location.pathname)) {
                 window.location.reload();
             } else {
                 window.location.href = `${ROUTES.LOGIN}?signed_out=true`;
             }
         }
-    }, [client, navigate]);
+    }, [client, navigate, tellOtherTabs]);
 
     const login = async (
         username: string,

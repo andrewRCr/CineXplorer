@@ -117,8 +117,18 @@ it.each<ListCase>([
     changes: { user_next_up: true },
     undo: { user_next_up: false, user_on_watchlist: false },
     title: "Added to Next Up",
+    description: "Also on your watchlist.",
     undoTitle: "Moved out of Next Up",
     undoDescription: "Also removed from your watchlist.",
+  },
+  {
+    name: "adding a watchlist film to Next Up says nothing about the watchlist",
+    initial: { user_on_watchlist: true },
+    accepted: onNextUp,
+    changes: { user_next_up: true },
+    undo: { user_next_up: false },
+    title: "Added to Next Up",
+    undoTitle: "Moved out of Next Up",
   },
   {
     name: "moving out of Next Up leaves the film on the watchlist",
@@ -468,21 +478,76 @@ it("Undo names only Next Up when another tab already restored the watchlist", as
   ]);
 });
 
+it("adding to a full Next Up puts the film on the watchlist alone, and Undo takes it off", async () => {
+  const initial = createMockUserMovieData();
+  const added = { ...initial, user_on_watchlist: true };
+  const full: UserMovieDataSaveResponse = {
+    ...mockMovieSave(added, initial),
+    full_lists: ["next_up"],
+  };
+  const removed = mockMovieSave(initial, added);
+  const requests = answerSaves(full, removed);
+  const user = renderProbe(initial, { user_next_up: true });
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const saved = await toast("Added to watchlist");
+  expect(saved).toHaveAttribute("data-type", "success");
+  expect(saved).toHaveAccessibleDescription("Next Up is full.");
+  await waitFor(() =>
+    expect(filmState()).toHaveTextContent(JSON.stringify(full)),
+  );
+  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  expect(await toast("Removed from watchlist")).toHaveAccessibleDescription("");
+  expect(requests).toEqual([
+    requestBody({ user_next_up: true }),
+    requestBody({ user_on_watchlist: false, undo: true }),
+  ]);
+  await waitFor(() =>
+    expect(filmState()).toHaveTextContent(JSON.stringify(removed)),
+  );
+});
+
+it("adding a watchlist film to a full Next Up changes nothing and asks for room", async () => {
+  const initial = createMockUserMovieData({ user_on_watchlist: true });
+  const full: UserMovieDataSaveResponse = {
+    ...mockMovieSave(initial, initial),
+    full_lists: ["next_up"],
+  };
+  const requests = answerSaves(full);
+  const user = renderProbe(initial, { user_next_up: true });
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const notice = await toast("Next Up is full");
+  expect(notice).toHaveAttribute("data-type", "error");
+  expect(notice).toHaveAccessibleDescription("Move a film out to make room.");
+  expect(within(notice).queryByRole("button")).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(filmState()).toHaveTextContent(JSON.stringify(full)),
+  );
+  expect(requests).toEqual([requestBody({ user_next_up: true })]);
+});
+
 it.each([
-  { list: "Next Up", changes: { user_next_up: true } },
-  { list: "Favorites", changes: { user_favorite: true } },
+  {
+    detail: "Favorites is full.",
+    title: "Favorites is full",
+    description: "Remove a film to make room.",
+  },
+  {
+    detail: "This film can't be saved.",
+    title: "Failed to save changes",
+    description: "Please try again.",
+  },
 ])(
-  "a full $list refuses the save and leaves the film unchanged",
-  async ({ list, changes }) => {
+  'a Favorites add refused with "$detail" leaves the film unchanged and says "$title"',
+  async ({ detail, title, description }) => {
     const initial = createMockUserMovieData();
-    const reason = `${list} holds up to 100 films.`;
+    const changes = { user_favorite: true };
     const held = gate();
     const requests: unknown[] = [];
     server.use(
       http.patch(saveUrl, async ({ request }) => {
         requests.push(await request.json());
         await held.wait;
-        return HttpResponse.json({ detail: reason }, { status: 409 });
+        return HttpResponse.json({ detail }, { status: 409 });
       }),
     );
     const user = renderProbe(initial, changes);
@@ -496,9 +561,10 @@ it.each([
     } finally {
       held.release();
     }
-    expect(await toast(`Couldn't add to ${list}`)).toHaveAccessibleDescription(
-      reason,
-    );
+    const notice = await toast(title);
+    expect(notice).toHaveAttribute("data-type", "error");
+    expect(notice).toHaveAccessibleDescription(description);
+    expect(within(notice).queryByRole("button")).not.toBeInTheDocument();
     await waitFor(() =>
       expect(filmState()).toHaveTextContent(JSON.stringify(initial)),
     );

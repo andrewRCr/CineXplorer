@@ -131,7 +131,11 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
     }
 
     const sort = page.getByRole("combobox", { name: "Sort by" });
+    // focus on the button stops clear of the bar; its list scrolls inside itself, where that room would be wrong
+    await expect(sort).toHaveCSS("scroll-margin-top", "73px");
     await sort.click();
+    for (const option of await page.getByRole("option").all())
+        await expect(option).toHaveCSS("scroll-margin-top", "0px");
     await page.getByRole("option", { name: "Title: A–Z" }).click();
     await expect(page).toHaveURL(/\/library\?sort=title&direction=asc$/);
     await expect(cards).toHaveCount(3);

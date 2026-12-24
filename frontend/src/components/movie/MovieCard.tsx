@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useSearchParams } from "react-router";
+import { detailLinkQuery } from "@/lib/detailLinkQuery";
 import { type MovieListItem } from "@/types/movie";
 import {
   MovieCardActions,
@@ -27,7 +28,6 @@ import { markIcons } from "./markIcons";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
-import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 
 // ============================================================================
 // MovieCard component
@@ -100,31 +100,10 @@ const MovieCard = ({
     };
   }, []);
 
-  // build query string preserving filter parameters (not pagination)
-  const queryString = useMemo(() => {
-    const params: Record<string, string> = {};
-    searchParams.forEach((value, key) => {
-      // skip pagination params - infinite scroll doesn't use them
-      if (key === "page" || key === "tmdb_page_start") return;
-      if (value) {
-        params[key] = value;
-      }
-    });
-
-    // props override URL - source and query only
-    if (source) {
-      params.from = source;
-    }
-    if (query) {
-      params.query = query;
-    }
-
-    const queryStr = Object.entries(params)
-      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
-      .join("&");
-
-    return queryStr ? `?${queryStr}` : "";
-  }, [searchParams, source, query]);
+  const queryString = useMemo(
+    () => detailLinkQuery(searchParams, source, query),
+    [searchParams, source, query],
+  );
 
   const posterPath = movie.poster_path ?? null;
   const posterUrl =
@@ -146,13 +125,6 @@ const MovieCard = ({
       minW={`${MIN_CARD_WIDTH}px`}
       position="relative"
       ref={cardRef}
-      // scrolled into view by focus, a card's link and controls show clear of the sticky header, their rings whole
-      css={{
-        "& :is(a, button, input)": {
-          scrollMarginTop: clearOfTheBar,
-          scrollMarginBottom: ringRoom,
-        },
-      }}
     >
       <Box
         position="relative"
@@ -170,6 +142,7 @@ const MovieCard = ({
       >
         <MovieCardTitle
           title={movie.title}
+          movieId={movie.tmdb_id}
           to={`/movie/${movie.tmdb_id}${queryString}`}
           draggable={draggable}
           posterOnly={posterOnly}

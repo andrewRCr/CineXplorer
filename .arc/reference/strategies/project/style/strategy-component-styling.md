@@ -64,6 +64,7 @@ What am I styling?
 ├─ Surface/container? → [Building Surfaces](#building-surfaces)
 │  ├─ Page background: bg="background"
 │  ├─ Card/panel (1st elevation): bg="layer-01"
+│  ├─ Narrow navigation bars: css={barSurface}
 │  ├─ Modal/dialog (2nd elevation): bg="layer-02"
 │  └─ Dropdown over modal (3rd elevation): bg="layer-03"
 │
@@ -127,6 +128,15 @@ CineXplorer uses IBM Carbon's layer-based elevation philosophy (see ADR-006). Al
   </Menu.Content>
 </Menu>
 ```
+
+**Floating navigation surfaces:**
+
+Use `barSurface` from `frontend/src/theme/bar-surface.ts` on the narrow top bar and the floating bottom bar,
+including its folded button. It pairs `bar-surface` (the palette and mode's translucent `layer-01`) with
+`blur(18px) saturate(1.5)`. It falls back to solid `layer-01` when backdrop filtering is unavailable or reduced
+transparency is requested. Use solid `layer-01` for the top bar while the page is at its top (`useIsPageAtTop`), so
+Safari's status area matches it, and while inline search is open, so the field border has a solid background. The
+filter bar also uses solid `layer-01`.
 
 **Overlay surfaces:**
 
@@ -783,6 +793,15 @@ import { TextLink } from "@/components/common";
 </TextLink>
 ```
 
+✅ **A link in the color of the text around it** - Set `color`, and keep the underline, which is what shows a phone that
+the words open something. Film titles in History and people's names on the film page are drawn this way:
+
+```tsx
+<Text color="on-muted">
+  Directed by <TextLink to={`/person/${id}`} color="foreground">{name}</TextLink>
+</Text>
+```
+
 **When NOT to use TextLink:**
 
 ❌ **Wrapping buttons** - Buttons have their own styles, don't need link styling:
@@ -819,23 +838,6 @@ import { Link } from "react-router-dom";
 </Link>
 ```
 
-❌ **Inheriting parent styles** - Text that should match container:
-
-```tsx
-// ❌ Wrong: TextLink forces tertiary color, breaks inheritance
-<Text color="foreground" fontWeight="bold">
-  <TextLink to={`/movie/${id}`}>{title}</TextLink>
-</Text>
-
-// ✅ Correct: Use Link with color: inherit
-import { Link } from "react-router-dom";
-<Text color="foreground" fontWeight="bold">
-  <Link to={`/movie/${id}`} style={{ textDecoration: "none", color: "inherit" }}>
-    {title}
-  </Link>
-</Text>
-```
-
 **Logo and brand links** keep their keyboard ring without an underline:
 
 ```tsx
@@ -856,7 +858,7 @@ import { Link } from "react-router-dom";
 1. Is it an inline text link that should look like a hyperlink? → **Use TextLink**
 2. Does it wrap a button? → **Use Link with `textDecoration: "none"`**
 3. Does it need block display? → **Use Link with `display: "block", textDecoration: "none"`**
-4. Should it inherit parent styles? → **Use Link with `textDecoration: "none", color: "inherit"`**
+4. Should it have the color of the text around it? → **Use TextLink with `color` set**
 5. Is it external? → **Use Chakra `<Link href isExternal>`**
 
 ### Focus Indicators
@@ -1212,10 +1214,14 @@ on any poster:
 </Box>
 ```
 
-**Tokens:** `backdrop` / `on-backdrop`. The contrast check judges the dots painted over the overlay over white, the
-lightest poster, at the 3:1 that non-text marks need.
+**The badge a mark shows on its poster** (`MarkBadge`) uses the same pair, with the icon of a mark that is on in
+`imdb-gold`. It carries the `dark` class, so it takes the dark mode's bright gold in either mode.
 
-**Use cases:** The card's touch menu button. The hover bar and the list action sit on solid `popover` instead.
+**Tokens:** `backdrop` / `on-backdrop`, and `imdb-gold`. The contrast check judges them painted over the overlay over
+white, the lightest poster, at the 3:1 that non-text marks need.
+
+**Use cases:** The card's touch menu button and the mark's badge. The hover bar and the list action sit on solid
+`popover` instead.
 
 ### Drag and Drop Interactions
 

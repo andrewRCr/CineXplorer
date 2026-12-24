@@ -31,6 +31,8 @@ export type MovieListItem = components["schemas"]["MovieListItemSchema"];
  */
 export type MovieDetail = components["schemas"]["MovieDetailSchema"];
 
+export type PersonDetail = components["schemas"]["PersonDetailSchema"];
+
 // ============================================================================
 // pagination types
 // ============================================================================

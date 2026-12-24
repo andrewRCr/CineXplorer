@@ -1,6 +1,5 @@
-import { Box, Flex, IconButton, Skeleton } from "@chakra-ui/react";
-import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
-import type { Ref } from "react";
+import { Box, Skeleton } from "@chakra-ui/react";
+import type { ReactNode, Ref } from "react";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
 import {
@@ -9,7 +8,7 @@ import {
 } from "@/components/movie/MovieCardActions";
 import type { MovieListItemFocusProps } from "@/components/movie/library/useMovieListVisibility";
 import type { LeftOutMark } from "@/components/movie/cardMark";
-import { posterFocusSpace, type usePosterScroll } from "./usePosterScroll";
+import { posterFocusSpace } from "./usePosterScroll";
 import {
   CARD_TEXT_HEIGHT,
   GAP,
@@ -19,27 +18,38 @@ import {
 export function PosterScroller({
   films,
   listRef,
+  listLabel,
   count = 1,
   source,
   leftOutMarks,
   filmFocusProps,
   prepareLogReturnFocus,
   loading = false,
+  underCard,
 }: {
   films: MovieListItem[];
   listRef: Ref<HTMLUListElement>;
+  listLabel?: string;
   count?: number;
   source?: string;
   leftOutMarks?: readonly LeftOutMark[];
   filmFocusProps?: (id: number) => MovieListItemFocusProps;
   prepareLogReturnFocus?: PrepareCardLogReturnFocus;
   loading?: boolean;
+  underCard?: (movie: MovieListItem) => ReactNode;
 }) {
   const list = (
     <Box
       as="ul"
       ref={listRef}
       aria-hidden={loading || undefined}
+      {...(listLabel !== undefined && {
+        role: "list",
+        "aria-label": listLabel,
+        tabIndex: -1,
+        focusVisibleRing: "outside",
+        focusRingColor: "ring",
+      })}
       display="flex"
       gap={`${GAP}px`}
       overflowX="auto"
@@ -82,6 +92,7 @@ export function PosterScroller({
                 source={source}
                 leftOutMarks={leftOutMarks}
               />
+              {underCard?.(movie)}
             </Box>
           ))}
     </Box>
@@ -92,33 +103,5 @@ export function PosterScroller({
     </CardLogFocusScope>
   ) : (
     list
-  );
-}
-export function PosterScrollButtons({
-  scroll,
-}: {
-  scroll: ReturnType<typeof usePosterScroll>;
-}) {
-  return (
-    <Flex gap={1}>
-      <IconButton
-        aria-label="Previous films"
-        variant="outline"
-        size="sm"
-        disabled={scroll.atStart}
-        onClick={scroll.previous}
-      >
-        <LuChevronLeft />
-      </IconButton>
-      <IconButton
-        aria-label="Next films"
-        variant="outline"
-        size="sm"
-        disabled={scroll.atEnd}
-        onClick={scroll.next}
-      >
-        <LuChevronRight />
-      </IconButton>
-    </Flex>
   );
 }

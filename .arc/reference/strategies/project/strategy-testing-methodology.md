@@ -1069,6 +1069,9 @@ emulation at 360px to check for three whole cast entries and part of a fourth. W
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB.
   Both overrides serve only same-origin GETs. Tracking and rating specs skip before database setup on staging. The
   specs change none of the staging account's saved data.
+  Staging answers 60 film-list reads from one address in a clock minute and refuses the rest, and every spec shares the
+  runner's address. `filter-row.spec.ts` and `filter-drawer.spec.ts` need a list only to scroll, so they reuse one the
+  run has read (`reuseFilmLists`). A spec that opens Explore many times in a row does the same.
 
 A PATCH of an unstored movie at `/api/user-movie-data/{tmdb_id}` reaches TMDB; the tracking fixtures seed their stored
 movie first so real writes stay deterministic. The Library journey uses the two cards stored by `seed_dev_data`,

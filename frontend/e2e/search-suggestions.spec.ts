@@ -4,8 +4,8 @@ import { gate } from "../tests/helpers/web-locks";
 import { createMockMovieSuggestion } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
-import { paintsAt } from "./page-geometry";
-import { bottomBar } from "./phone-shell";
+import { boxesAtOnce, compositeOpacity, paintsAt } from "./page-geometry";
+import { bottomBar, noteSearchChange } from "./phone-shell";
 import { expectLongCreditInside, servePosters } from "./suggestion-rows";
 import { target } from "./target";
 import { tabTo } from "./tracking-input";
@@ -453,4 +453,112 @@ test("suggestions that reach the bottom bar on a phone are drawn over it", async
     };
     expect(rows.y + rows.height).toBeGreaterThan(meeting.y);
     expect(await paintsAt(list(page), meeting)).toBe(true);
+});
+
+for (const width of [390, 820]) {
+    test.describe(`search in a ${width}px window`, () => {
+        test.use({ viewport: { width, height: 800 } });
+
+        const opener = (page: Page) =>
+            banner(page).getByRole("button", {
+                name: "Search films",
+                exact: true,
+            });
+        const others = (page: Page) =>
+            ["CineXplorer", "Sign in"].map((name) =>
+                banner(page).getByRole("link", { name, exact: true }),
+            );
+        const form = (page: Page) => banner(page).getByRole("search");
+
+        test("grows from its button as the row fades, and closes at once", async ({
+            page,
+        }, info) => {
+            await openBrowse(page);
+            const [button] = await boxesAtOnce(page, [opener(page)]);
+            const opening = await noteSearchChange(page, "click", others(page));
+            await opener(page).click();
+            const { focus, durations, moments } = await opening.evaluate(
+                ({ change }) => change,
+            );
+            expect(focus, "The first frame has focus in it").toBe("field");
+            expect(durations.length).toBeGreaterThan(0);
+            expect([...new Set(durations)]).toEqual([240]);
+            const [start, halfway, end] = moments.map(
+                ({ left, right, others }) => {
+                    if (left === null || right === null)
+                        throw new Error("The field must have a box");
+                    return { left, right, width: right - left, others };
+                },
+            );
+            expect(start.left).toBeCloseTo(button.left, 0);
+            expect(start.right).toBeCloseTo(button.right, 0);
+            expect(halfway.left).toBeLessThan(start.left);
+            expect(halfway.left).toBeGreaterThan(end.left);
+            expect(halfway.width).toBeGreaterThan(start.width);
+            expect(halfway.width).toBeLessThan(end.width);
+            expect(start.others).toEqual([1, 1]);
+            for (const opacity of halfway.others) {
+                expect(opacity).toBeGreaterThan(0);
+                expect(opacity).toBeLessThan(1);
+            }
+            expect(end.others).toEqual([0, 0]);
+
+            for (const control of others(page))
+                await expect(control).toHaveCount(0);
+            await field(page).fill(titlePart);
+            await expect(list(page)).toBeVisible();
+            await expectAligned(page);
+            await scanPage(page, info);
+
+            await page.keyboard.press("Escape");
+            await expect(list(page)).toHaveCount(0);
+            await expect(field(page)).toBeFocused();
+            const closing = await noteSearchChange(page, "keydown", []);
+            await page.keyboard.press("Escape");
+            expect(
+                await closing.evaluate(({ change }) => change),
+            ).toMatchObject({ focus: "Search films", durations: [] });
+            await expect(form(page)).toHaveCount(0);
+            for (const control of others(page))
+                expect(await compositeOpacity(control)).toBe(1);
+        });
+
+        test("opens at once with reduced motion", async ({ page }) => {
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await openBrowse(page);
+            const opening = await noteSearchChange(page, "click", others(page));
+            await opener(page).click();
+            const { focus, durations, moments } = await opening.evaluate(
+                ({ change }) => change,
+            );
+            expect(focus).toBe("field");
+            expect(durations).toEqual([]);
+            const [end] = await boxesAtOnce(page, [form(page)]);
+            expect(moments[0]).toEqual({
+                left: end.left,
+                right: end.right,
+                others: [0, 0],
+            });
+        });
+    });
+}
+
+test("search and its suggestions are 600px wide on a tablet", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await openBrowse(page);
+    await banner(page).getByRole("button", { name: "Search films" }).click();
+    await field(page).fill(titlePart);
+    await expect(list(page)).toBeVisible();
+    await expect(async () => {
+        const [form, suggestions] = await boxesAtOnce(page, [
+            banner(page).getByRole("search"),
+            list(page),
+        ]);
+        expect(form.right - form.left).toBe(600);
+        // the list lies inside the field's 1px border
+        expect(suggestions.left - form.left).toBe(1);
+        expect(form.right - suggestions.right).toBe(1);
+    }).toPass({ timeout: 5000 });
 });

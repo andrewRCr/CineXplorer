@@ -888,20 +888,21 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
     - `MainNavLinks.tsx` and `FilmSection.tsx`, with a case in `text-size.spec.ts` at 1280px. They were 18px and 21px
       tall
 
-- [ ] **6.4 Search opens from its button with a short motion, and grows to 600px on a tablet — R26, R27**
+- [x] **6.4 Search opens from its button with a short motion, and grows to 600px on a tablet — R26, R27**
 
     **Goal:** Below `lg` a visitor sees where the search field came from, and on a tablet it has room for a title.
 
-    - [ ] **6.4.a Write the cases**
-        - `search-suggestions.spec.ts`, at 390px and 820px: the field grows from the search button while the row's
-          other controls fade, over 240ms, with focus in the field from the first frame; it closes at once; with
-          reduced motion both are at once; at 820px the field and its suggestions are 600px wide
-        - `PhoneNavBar.test.tsx`: Escape and the suggestions behave as they do today
-        - Expect the cases to FAIL initially
+    - [x] **6.4.a Write the cases**
+        - `search-suggestions.spec.ts`, at 390px and 820px: focus from the first frame, the motion's start, middle and
+          end, closing at once, and reduced motion. At 820px the field is 600px wide, and its suggestions fill it inside
+          its border
+        - `PhoneNavBar.test.tsx`'s cases for Escape and the suggestions passed unchanged
 
-    - [ ] **6.4.b Add the motion and the width - cases should now PASS**
-        - `PhoneNavBar.tsx` with `shellMotion`'s 240ms; `SearchField.tsx`, whose `maxW` is 300px today
-        - `axe-motion.spec.ts` and the bar's phone specs stay green
+    - [x] **6.4.b Add the motion and the width**
+        - `PhoneNavBar.tsx`: the row stays drawn while search is open, inert, and fades out as the field grows from the
+          button's measured place. A browser without `@starting-style` opens it at once
+        - The place `SearchField.tsx` is in sets its width: 600px at most below `lg`, and 300px in the wide bar as
+          before. On a tablet the field stands at the bar's left edge
 
 - [ ] **6.5 A search with no results says so and offers "Search again" — R28**
 

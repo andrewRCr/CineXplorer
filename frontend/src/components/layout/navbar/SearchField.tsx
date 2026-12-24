@@ -45,6 +45,7 @@ interface SearchFieldProps {
 /** never so tall that the field's border leaves the 65px bar */
 const fieldHeight = "min(2.25rem, 54px)";
 
+/** as wide as the place it is in, which limits it */
 export default function SearchField({
   onSubmit,
   autoFocus,
@@ -193,7 +194,6 @@ export default function SearchField({
       display="grid"
       gridTemplateColumns="minmax(0, 1fr) auto"
       alignItems="center"
-      maxW="300px"
       minW="0"
       w="100%"
       borderRadius="md"

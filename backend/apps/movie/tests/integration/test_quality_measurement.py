@@ -104,13 +104,14 @@ def test_each_title_counts_at_the_first_stage_that_removes_it() -> None:
         movie(6, vote_count=1),
         # removed by the language-script stage before completeness sees its missing poster
         movie(7, original_title="東京物語", poster_path=""),
+        movie(8, release_date="2025-02-30"),
     ]
     params = BrowseServiceParams(language="en", min_vote_count=3)
 
     survivors, removed = count_stage_removals(movies, params)
 
     assert survivors == [1]
-    assert removed == {LANGUAGE: 2, BLACKLIST: 1, COMPLETENESS: 1, RELEASE_DATE: 1, VOTES: 1}
+    assert removed == {LANGUAGE: 2, BLACKLIST: 1, COMPLETENESS: 1, RELEASE_DATE: 2, VOTES: 1}
     pipeline = apply_data_quality_filters(movies, None, None, None, None, 3, "en")
     assert [m.tmdb_id for m in pipeline] == survivors
 

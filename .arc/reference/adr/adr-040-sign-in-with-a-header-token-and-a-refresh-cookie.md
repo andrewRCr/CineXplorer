@@ -77,6 +77,14 @@ each tab, which would keep both signed in side by side, was not taken: it would 
 revokes sign-ins for the sake of two people using one browser at once. The server uses a provider's session only for a
 request that sends no access token. One it refuses answers `401`, since the session can be someone else's.
 
+**Amendment (2026-12-23):** The sign-in every tab shares, a remembered token or a provider's session, can become someone
+else's while a page still shows the first person. Each API request now names the person its page shows, once the page
+knows who that is, and the server refuses one that would act as anyone else, before reading or saving; the page then
+loads afresh as whoever is signed in. The comparison was put on the server, not in the page, because a page can't tell
+whose provider session the browser holds, and because the sign-in can change up to the moment a request leaves. What the
+visitor was typing when that happens is lost, with no notice, where before it could be saved to the other person's
+account. A request that names no one is answered as before, so other API clients need no change.
+
 ## References
 
 - `.arc/reference/strategies/project/strategy-authentication.md`

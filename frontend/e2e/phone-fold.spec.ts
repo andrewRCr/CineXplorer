@@ -36,11 +36,19 @@ import { target } from "./target";
 
 test.use({ viewport: { width: 360, height: 800 } });
 
-for (const { width, height } of [
-    { width: 360, height: 800 },
-    { width: 844, height: 390 },
+// staging runs only the tests tagged for it: the rest check layout and focus, which a deploy doesn't change
+test.beforeEach(() => {
+    test.skip(
+        target.name !== "local" && !test.info().tags.includes("@staging"),
+        "The bars are checked before a merge, in the local stack",
+    );
+});
+
+for (const { width, height, tag } of [
+    { width: 360, height: 800, tag: " @staging" },
+    { width: 844, height: 390, tag: "" },
 ]) {
-    test(`the bars fold to one button at ${width}×${height} as the page scrolls down, and open again`, async ({
+    test(`the bars fold to one button at ${width}×${height} as the page scrolls down, and open again${tag}`, async ({
         page,
     }, info) => {
         await page.setViewportSize({ width, height });
@@ -381,7 +389,8 @@ test("a phone turned under a dialog onto a page too short to scroll has its bars
         { down: 35, from: topBar(page) },
         { down: 72, from: history },
     ]) {
-        await page.setViewportSize({ width: 844, height: 390 });
+        // short enough that the empty page scrolls well past where its bars fold
+        await page.setViewportSize({ width: 844, height: 340 });
         await page.goto("/history");
         await expect(page.getByText("Your history is empty")).toBeVisible();
         await scrollPageBy(page, down);

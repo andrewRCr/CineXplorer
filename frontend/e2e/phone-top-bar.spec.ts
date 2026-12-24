@@ -14,6 +14,14 @@ import { target } from "./target";
 
 test.use({ viewport: { width: 360, height: 800 } });
 
+// staging runs only the tests tagged for it: the rest check layout and focus, which a deploy doesn't change
+test.beforeEach(() => {
+    test.skip(
+        target.name !== "local" && !test.info().tags.includes("@staging"),
+        "The bars are checked before a merge, in the local stack",
+    );
+});
+
 async function expectBarFits(page: Page, signedIn: boolean) {
     const banner = page.getByRole("banner");
     const dimensions = await banner.evaluate((element) => ({
@@ -81,7 +89,7 @@ async function expectWideBarFits(page: Page) {
     ).toBe(true);
 }
 
-test("phone navigation fits and opens search and the account menu", async ({
+test("phone navigation fits and opens search and the account menu @staging", async ({
     page,
 }, info) => {
     await page.goto("/login");
@@ -341,19 +349,19 @@ test("the top bar's controls are full touch targets that stay on small and enlar
     const signedIn = ["Search films", "Log a film", target.username];
     await expectSizes(["CineXplorer", ...signedIn], signedIn);
 
-    // the wordmark's text goes before any control narrows, and stays the link's name
+    // the site's drawn name gives way to its mark before any control narrows, and stays the link's name
     const home = banner.getByRole("link", { name: "CineXplorer", exact: true });
-    const wordmark = home.getByText("CineXplorer", { exact: true });
-    const textShows = async () => {
-        const text = await boxOf(wordmark);
-        const link = await boxOf(home);
-        return text.y < link.y + link.height;
+    const drawing = home.locator("svg").filter({ visible: true });
+    const shape = async () => {
+        await expect(drawing).toHaveCount(1);
+        const { width, height } = await boxOf(drawing);
+        return width / height;
     };
     await page.setViewportSize({ width: 360, height: 800 });
-    expect(await textShows()).toBe(true);
+    expect(await shape()).toBeCloseTo(539 / 98, 1);
     await page.setViewportSize({ width: 320, height: 640 });
     await setTextSize(page, 24);
-    expect(await textShows()).toBe(false);
+    expect(await shape()).toBeCloseTo(64 / 49, 1);
     expect(
         (await boxOf(banner.getByRole("button", { name: "Log a film" }))).width,
     ).toBeGreaterThanOrEqual(48);

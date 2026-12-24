@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { reuseFilmLists } from "./browse-films";
 import { expect, test } from "./fixtures";
 import { filterBarTransitions, filterDrawer } from "./phone-shell";
 import { target } from "./target";
@@ -64,6 +65,7 @@ async function chooseWithMouse(page: Page, name: string) {
 }
 
 test.beforeEach(async ({ page }) => {
+    await reuseFilmLists(page);
     await page.goto("/browse");
     await expect(control(page, "button", "Advanced filters")).toBeVisible();
 });

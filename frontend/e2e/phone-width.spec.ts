@@ -129,6 +129,7 @@ test.describe("on a phone", () => {
 test("at 390px wide the first film starts below the open advanced filters", async ({
     page,
 }, info) => {
+    test.skip(target.name !== "local", "layout is checked before a merge");
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/browse");
     const film = page.getByRole("article").first();
@@ -329,6 +330,7 @@ for (const { width, height, text } of [
 test("focus entering the top bar or the filter bar leaves the page where it is", async ({
     page,
 }) => {
+    test.skip(target.name !== "local", "layout is checked before a merge");
     await page.goto("/browse");
     await expect(page.getByRole("article").first()).toBeVisible();
     await scrollPageBy(page, 900);
@@ -358,6 +360,7 @@ test("focus entering the top bar or the filter bar leaves the page where it is",
 test("the footer's last line scrolls clear of the bottom bar", async ({
     page,
 }) => {
+    test.skip(target.name !== "local", "layout is checked before a merge");
     await page.goto("/privacy");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // the site's own font wraps the text again as it comes, which moves the page's end

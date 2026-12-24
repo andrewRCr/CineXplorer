@@ -602,9 +602,9 @@ Session writers cancel any in-flight session read before replacing it:
   user a tab already shows, and the read retries.
 
   A page the browser holds in memory can miss both messages, so one that Back restores (`pageshow` with `persisted`)
-  reads its session again too, or reloads when the person it shows is no longer signed in here. A sign-in kept for one
-  tab alone outlives a sign-out that tab misses, or one made while either tab was still reading its profile, until its
-  access token expires or its renewal is refused.
+  reads its session again too, or reloads when the person it shows is no longer signed in here. The server refuses a
+  sign-in kept for one tab alone from the sign-out on, so a tab that missed both messages, or was still reading its
+  profile, shows nobody once it next asks.
 - Refused idle renewal reloads the page, which then shows nobody, or someone else whose sign-in is left, only while its
   original authentication version and user ownership remain current, checked before and after canceling the session
   read. An older renewal cannot clear a provider session that landed while it was pending.
@@ -628,12 +628,15 @@ server, so settlement and feedback still compare the original count. Unmounting 
 do not abort the generation. The server-error feedback predicate remains separate from request cancellation.
 
 Sign-out ends the browser's session if it holds a sign-in, a deactivated account's included, and blacklists a valid
-refresh token before expiring its HttpOnly cookie, so a copy cannot renew credentials afterward. An access token already
-issued, including one kept by a tab with someone else's password sign-in, works until it expires, at most five minutes
-later. A session that holds no sign-in stays, since a provider sign-in under way in another tab may be using it.
-Missing, expired, malformed or already revoked refresh cookies still receive a successful sign-out and cookie deletion.
-The endpoint requires CSRF protection, but no authenticated session. A blacklist write failure follows the API's
-standard server-error response rather than reporting successful sign-out; the session has ended by then.
+refresh token before expiring its HttpOnly cookie, so a copy cannot renew credentials afterward. It also ends every
+password sign-in the browser made, someone else's in a tab of their own included: each carries a random ID (`sid`),
+which renewals keep and a new password sign-in in the same browser joins, and the server refuses a token whose ID has
+ended. Redis keeps an ended ID for 14 days. If it loses one, an access token already issued works until it expires, at
+most five minutes later. Refusing a renewal for an ended ID also blacklists its refresh token, so that refusal no
+longer depends on Redis. A session that holds no sign-in stays, since a provider sign-in under way in another tab may
+be using it. Missing, expired, malformed or already revoked refresh cookies still receive a successful sign-out and
+cookie deletion. The endpoint requires CSRF protection, but no authenticated session. A blacklist write failure follows
+the API's standard server-error response rather than reporting successful sign-out; the session has ended by then.
 
 **API Client Configuration** (`frontend/src/services/apiClient.ts`):
 
@@ -870,6 +873,12 @@ users without verifying them.
    - A password reset, or any other change to the password, ends each password sign-in made before it; other account
      changes don't
    - Neither an access token nor the server's records hold what renews a sign-in
+
+8. **Ended Sign-In Tests** (`backend/apps/authentication/tests/integration/test_ended_sign_ins.py`):
+   - A sign-out ends every password sign-in its browser made, a renewal answered just before it included, and no other
+     browser's
+   - A sign-in made before the IDs gets one when it renews
+   - While Redis is unavailable, access tokens still work and signing out still revokes the refresh token it receives
 
 **Test Helpers** (`backend/apps/core/tests/test_helpers.py`):
 

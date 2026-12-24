@@ -102,6 +102,17 @@ site's secret key it can't be used to guess a password. Revoking an account's st
 taken: every way of changing a password would have to do it, and one that didn't would go unnoticed. The server records
 each token's ID and dates, to revoke it by, and not the token itself.
 
+**Amendment (2026-12-24):** Signing out now ends access tokens already issued, where the amendment of 2026-12-23 let
+them work until they expired. A tab on another site as the visitor signs out misses the message between tabs, and still
+showed them signed in when it came back. Each password sign-in has a random ID, which its tokens carry, renewals keep
+and a new password sign-in in the same browser joins. Signing out records the ID as ended, and the server refuses a
+request or a renewal that carries it. The record is in Redis, at the cost of one lookup each time the server checks an
+access token, which some routes do twice in a request; if Redis loses it, an access token works until it expires, as
+before. A sign-in that another tab was renewing during the sign-out could then go on too, unless the server had already
+refused to renew it as signed out, which revokes its refresh token in the database. Storing the time of the last
+sign-out in the browser, for each tab to compare with its token, was not taken: it needs another storage key and leaves
+a copied token working.
+
 ## References
 
 - `.arc/reference/strategies/project/strategy-authentication.md`

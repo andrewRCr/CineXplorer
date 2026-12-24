@@ -508,6 +508,28 @@ describe("a sign-out in another tab", () => {
     expect(window.location.reload).toHaveBeenCalled();
   });
 
+  it("leaves a tab's own sign-in when Back restores it after the server ended it", async () => {
+    setAuthTokens(token(), "sessionStorage");
+    const tab = await openTab(byToken);
+    await waitFor(() => expect(tab.result.current.auth.user).toEqual(profile));
+
+    server.use(
+      http.get(profileUrl, () => HttpResponse.json({}, { status: 401 })),
+      http.post(`${apiBaseUrl}/auth/refresh`, () =>
+        HttpResponse.json({}, { status: 400 }),
+      ),
+    );
+    act(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+    await waitFor(() =>
+      expect(window.location.href).toContain("session_expired=true"),
+    );
+    expect(sessionStorage.getItem("access_token")).toBeNull();
+  });
+
   it.each([
     "signed out all along",
     "still reading its session",

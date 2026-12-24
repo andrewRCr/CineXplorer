@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 23, 2026"
+      effectiveDate="December 24, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -437,8 +437,10 @@ export default function PrivacyPolicy() {
           with that provider, your CineXplorer user ID and the sign-in time in
           your session. Sessions expire two weeks after the server last saved
           them. CineXplorer access tokens expire after five minutes and its
-          refresh tokens after 14 days. The server removes expired sessions and
-          CineXplorer refresh-token records nightly.
+          refresh tokens after 14 days. When you sign out, the server keeps a
+          random ID for the browser's email-and-password sign-ins for up to 14
+          days, so that tokens left from them stop working. The server removes
+          expired sessions and CineXplorer refresh-token records nightly.
         </List.Item>
         <List.Item>
           <strong>Return address during provider sign-in:</strong> when you

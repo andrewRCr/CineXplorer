@@ -181,7 +181,12 @@ def hybrid_refresh_token(
 
 @auth_router.post("/logout/", auth=None, response={200: LogoutResponseSchema})
 def logout(request: HttpRequest, response: HttpResponse) -> Status[dict[str, object]]:
-    """Revoke the refresh token and clear its cookie (hybrid authentication).
+    """End the browser's session, and its refresh token and cookie.
+
+    A browser can hold a password sign-in and a Google or GitHub one at once, so this
+    ends the session if it holds a sign-in, revokes the refresh token and clears its
+    cookie. An access token already issued works until it expires, at most five minutes
+    later.
 
     No authentication is required, so sign-out remains available when credentials
     are missing, expired or already revoked. CSRF protection still applies.

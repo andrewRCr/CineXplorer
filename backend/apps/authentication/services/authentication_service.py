@@ -18,7 +18,8 @@ from allauth.account.models import (
     EmailConfirmationHMAC,
 )
 from django.conf import settings
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import SESSION_KEY, authenticate, get_user_model
+from django.contrib.auth import logout as end_session
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
@@ -511,7 +512,10 @@ class AuthenticationService:
     def logout(
         self, request: HttpRequest, response: HttpResponse
     ) -> tuple[int, dict[str, object]]:
-        """revoke the refresh token and clear its browser cookie"""
+        """end the browser's session, and its refresh token and cookie"""
+        # another tab's provider sign-in may be using a session nobody is signed in through
+        if SESSION_KEY in request.session:
+            end_session(request)
         jwt_settings = self._jwt_settings_provider()
         refresh_token_value = request.COOKIES.get(jwt_settings.refresh_token_name)
         if refresh_token_value:

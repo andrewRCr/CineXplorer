@@ -110,7 +110,7 @@ export async function register(
 
 /**
  * log out the current user.
- * clears JWT cookies and blacklists tokens.
+ * the server ends the browser's session, and its refresh token and cookie.
  *
  * @returns logout confirmation message
  */

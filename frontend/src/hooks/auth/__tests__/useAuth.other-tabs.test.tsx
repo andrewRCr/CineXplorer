@@ -610,7 +610,6 @@ describe("a sign-out in this tab", () => {
       );
       server.use(
         http.post(`${apiBaseUrl}/logout/`, answer),
-        http.delete(sessionUrl, answer),
         http.get(sessionUrl, () => {
           sessions++;
           return HttpResponse.json({ status: 401 }, { status: 401 });
@@ -628,7 +627,9 @@ describe("a sign-out in this tab", () => {
         await logout;
       });
       await waitFor(() => expect(received).toEqual([signedOut, settled]));
-      expect(window.location.href).toBe("/login?signed_out=true");
+      expect(window.location.href).toBe(
+        status === 200 ? "/login?signed_out=true" : "/login",
+      );
       // its own full load reads the session afresh, so it doesn't answer its own message
       expect(sessions).toBe(0);
     },

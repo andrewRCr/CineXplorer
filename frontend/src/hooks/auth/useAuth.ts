@@ -3,7 +3,6 @@ import { useSharedSignOut } from "./useSharedSignOut";
 import { sessionQuery } from "@/lib/queries";
 import {
     sessionKey,
-    ALLAUTH_SESSION_URL,
     beginUserChange,
     resetUserQueries,
     reloadPage,
@@ -27,11 +26,6 @@ import {
  * - state is shared via AuthContext.
  * - components access state using useAuthContext.
  */
-import { apiBaseUrl } from "@/config/baseUrls";
-import {
-    ensureCsrfTokenCookie,
-    getCsrfToken,
-} from "@/utilities/csrfTokenFetcher";
 import { ROUTES } from "@/constants/routes";
 import {
     useState,
@@ -286,10 +280,6 @@ export function useAuth(): AuthStateProps {
     }, [client, loadedFor]);
     const tellOtherTabs = useSharedSignOut();
     const logout = useCallback(async () => {
-        // check authentication pattern BEFORE clearing tokens
-        const { access_token } = getAuthTokens();
-        const isJWTUser = access_token !== null;
-
         const user = client.getQueryData(sessionQuery().queryKey);
 
         clearAuthTokens();
@@ -297,34 +287,10 @@ export function useAuth(): AuthStateProps {
         tellOtherTabs({ type: "signed-out", user: user?.id ?? null });
         void navigate(ROUTES.LOGIN);
 
+        let confirmed = false;
         try {
-            if (isJWTUser) {
-                // JWT user - logout via custom endpoint
-                logger.debug("[useAuth] Logging out JWT user via /api/logout/");
-                await authService.logout();
-            } else {
-                // OAuth user - logout via session endpoint
-                logger.debug(
-                    "[useAuth] Logging out OAuth user via session endpoint",
-                );
-                await ensureCsrfTokenCookie(apiBaseUrl);
-                const response = await fetch(ALLAUTH_SESSION_URL, {
-                    method: "DELETE",
-                    credentials: "include", // send session cookie
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRFToken": getCsrfToken() || "",
-                    },
-                });
-
-                // 401 is acceptable - means session already expired/cleared.
-                // we've already cleared local state, so logout succeeded from UX perspective.
-                if (!response.ok && response.status !== 401) {
-                    logger.warn(
-                        `[useAuth] Session DELETE returned ${response.status}, but local state already cleared`,
-                    );
-                }
-            }
+            await authService.logout();
+            confirmed = true;
         } catch (error) {
             logger.error("Logout failed", { error });
             // the local session is already anonymous; always finish with a fresh read
@@ -333,7 +299,9 @@ export function useAuth(): AuthStateProps {
             if (isLegalDocumentPath(window.location.pathname)) {
                 window.location.reload();
             } else {
-                window.location.href = `${ROUTES.LOGIN}?signed_out=true`;
+                window.location.href = confirmed
+                    ? `${ROUTES.LOGIN}?signed_out=true`
+                    : ROUTES.LOGIN;
             }
         }
     }, [client, navigate, tellOtherTabs]);

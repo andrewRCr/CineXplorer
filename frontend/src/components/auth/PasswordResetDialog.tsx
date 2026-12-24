@@ -6,9 +6,9 @@ import {
   Button,
   Spinner,
   Dialog,
-  Portal,
   CloseButton,
 } from "@chakra-ui/react";
+import { DialogFrame } from "@/components/core/DialogFrame";
 import { FormField } from "./FormField";
 
 /**
@@ -126,115 +126,110 @@ export const PasswordResetDialog = ({
       closeOnInteractOutside={false}
       placement="top"
     >
-      <Portal>
-        <Dialog.Backdrop bg="backdrop" backdropFilter="blur(4px)" />
-        <Dialog.Positioner pt={24}>
-          <Dialog.Content bg="layer-01" maxW="400px">
-            <Dialog.Header>
-              <Dialog.Title>
-                {resetState === "error" ? "Reset failed" : "Set new password"}
-              </Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body pb={6}>
-              {resetState === "form" && (
-                <VStack gap={4} align="stretch">
-                  <Text color="on-muted">Enter your new password below.</Text>
-                  <FormField
-                    name="password"
-                    label="New password"
-                    type="password"
-                    autoComplete="new-password"
-                    value={password}
-                    error={passwordError}
-                    touched={!!passwordError}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setPasswordError("");
-                      setSubmitError("");
-                    }}
-                    autoFocus
-                  />
-                  <FormField
-                    name="confirmPassword"
-                    label="Confirm password"
-                    type="password"
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    error={confirmError}
-                    touched={!!confirmError}
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      setConfirmError("");
-                      setSubmitError("");
-                    }}
-                  />
-                  {submitError && (
-                    <Text color="destructive" fontSize="sm">
-                      {submitError}
-                    </Text>
-                  )}
-                  <Button
-                    variant="solid"
-                    bg="primary"
-                    color="on-primary"
-                    _hover={{ bg: "primary-hover" }}
-                    _active={{ bg: "primary-active" }}
-                    onClick={() => void handleSubmit()}
-                    w="full"
-                    size="lg"
-                  >
-                    Reset password
-                  </Button>
-                </VStack>
+      <DialogFrame maxW="400px" wideTop={24}>
+        <Dialog.Header>
+          <Dialog.Title>
+            {resetState === "error" ? "Reset failed" : "Set new password"}
+          </Dialog.Title>
+        </Dialog.Header>
+        <Dialog.Body pb={6}>
+          {resetState === "form" && (
+            <VStack gap={4} align="stretch">
+              <Text color="on-muted">Enter your new password below.</Text>
+              <FormField
+                name="password"
+                label="New password"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                error={passwordError}
+                touched={!!passwordError}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setPasswordError("");
+                  setSubmitError("");
+                }}
+                autoFocus
+              />
+              <FormField
+                name="confirmPassword"
+                label="Confirm password"
+                type="password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                error={confirmError}
+                touched={!!confirmError}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  setConfirmError("");
+                  setSubmitError("");
+                }}
+              />
+              {submitError && (
+                <Text color="destructive" fontSize="sm">
+                  {submitError}
+                </Text>
               )}
-              {resetState === "submitting" && (
-                <HStack justify="center" gap={3} py={4}>
-                  <Spinner size="md" color="tertiary" />
-                  <Text>Resetting your password...</Text>
-                </HStack>
+              <Button
+                variant="solid"
+                bg="primary"
+                color="on-primary"
+                _hover={{ bg: "primary-hover" }}
+                _active={{ bg: "primary-active" }}
+                onClick={() => void handleSubmit()}
+                w="full"
+                size="lg"
+              >
+                Reset password
+              </Button>
+            </VStack>
+          )}
+          {resetState === "submitting" && (
+            <HStack justify="center" gap={3} py={4}>
+              <Spinner size="md" color="tertiary" />
+              <Text>Resetting your password...</Text>
+            </HStack>
+          )}
+          {resetState === "success" && (
+            <VStack gap={3} py={2}>
+              <Text color="success" textAlign="center" fontWeight="medium">
+                Password reset successfully!
+              </Text>
+              {!isSignedIn && (
+                <Text fontSize="sm" color="on-muted" textAlign="center">
+                  You can now sign in with your new password.
+                </Text>
               )}
-              {resetState === "success" && (
-                <VStack gap={3} py={2}>
-                  <Text color="success" textAlign="center" fontWeight="medium">
-                    Password reset successfully!
-                  </Text>
-                  {!isSignedIn && (
-                    <Text fontSize="sm" color="on-muted" textAlign="center">
-                      You can now sign in with your new password.
-                    </Text>
-                  )}
-                </VStack>
-              )}
-              {resetState === "error" && (
-                <VStack gap={3}>
-                  <Text color="destructive" textAlign="center">
-                    {submitError}
-                  </Text>
-                  <Text fontSize="sm" color="on-muted" textAlign="center">
-                    You can request a new password reset link if needed.
-                  </Text>
-                </VStack>
-              )}
-            </Dialog.Body>
-            {/* show footer with dismiss option for form/error states */}
-            {(resetState === "form" || resetState === "error") && (
-              <Dialog.Footer>
-                <Dialog.ActionTrigger asChild>
-                  <Button variant="ghost" size="sm">
-                    Cancel
-                  </Button>
-                </Dialog.ActionTrigger>
-              </Dialog.Footer>
-            )}
-            {/* close button for error state */}
-            {resetState === "error" && (
-              <Dialog.CloseTrigger asChild>
-                <CloseButton size="sm" position="absolute" top={2} right={2} />
-              </Dialog.CloseTrigger>
-            )}
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
+            </VStack>
+          )}
+          {resetState === "error" && (
+            <VStack gap={3}>
+              <Text color="destructive" textAlign="center">
+                {submitError}
+              </Text>
+              <Text fontSize="sm" color="on-muted" textAlign="center">
+                You can request a new password reset link if needed.
+              </Text>
+            </VStack>
+          )}
+        </Dialog.Body>
+        {/* show footer with dismiss option for form/error states */}
+        {(resetState === "form" || resetState === "error") && (
+          <Dialog.Footer>
+            <Dialog.ActionTrigger asChild>
+              <Button variant="ghost" size="sm">
+                Cancel
+              </Button>
+            </Dialog.ActionTrigger>
+          </Dialog.Footer>
+        )}
+        {/* close button for error state */}
+        {resetState === "error" && (
+          <Dialog.CloseTrigger asChild>
+            <CloseButton size="sm" position="absolute" top={2} right={2} />
+          </Dialog.CloseTrigger>
+        )}
+      </DialogFrame>
     </Dialog.Root>
   );
 };

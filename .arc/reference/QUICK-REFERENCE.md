@@ -280,6 +280,9 @@ and resizing. At 1280px, arrows appear on edges with more films, page by whole c
 full ring when Next reaches the end, and keep a quick second click there from opening the film beneath.
 `home-watchlist-panel.spec.ts` checks panel sizing, including after a resize across 1024px, whole genres and long
 titles.
+The local-only `phone-dialogs.spec.ts` walks the log, delete, email and password dialogs through their states at 16px and
+24px default text, checking their room, height and held top edge at 320×640 and 390×844, their usual size and place at
+820px, and the blurred page behind them and Arrange.
 The local-only `still-placement.spec.ts` serves a still with a mark at its aim and reads the mark's place from a
 screenshot, on the film page at 390px, 800px, 1280px and 1920px and on Home's large card at 390px and 1280px, before and
 after a resize.

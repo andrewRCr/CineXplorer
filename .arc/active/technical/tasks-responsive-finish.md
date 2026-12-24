@@ -350,49 +350,34 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
         - `touchTarget` itself stays 3rem until 8.1
         - Arrange's row is wider for it, so 2.1's case for its rows stays green
 
-- [ ] **3.2 A phone's dialogs have room around them — R18, R23, R24**
+- [x] **3.2 A phone's dialogs have room around them — R18, R23, R24**
 
     **Goal:** On a phone the log dialog and the four small dialogs sit 16px clear of every edge, as tall as what they
     hold, and their top edge stays put while they are open.
 
-    - [ ] **3.2.a Write the cases in a new `phone-dialogs.spec.ts`**
-        - The log dialog, "Discard your review?" and "Still saving your review", which share one dialog
-          (`EntryDialogHost`), "Delete this entry?", the email dialog waiting, verifying, done and failed, and the
-          password dialog with its form, sending, done and failed, at 16px and 24px text in windows of 320×640 and
-          390×844
-        - The password dialog's form once more with each field showing the longest message its validation has, as
-          2.6.a asks of the pages; it has four today, two to a field. Neither lies over the label or field under it,
-          and the top edge stays put as they appear
-        - The states are the two dialogs' own (`VerificationState`, `ResetState`). One added to either gets a case
-          here
-        - The log dialog's cases measure the dialog's own box. "Change" running past it at 24px text is 3.3's
-        - Each keeps 16px from the window's sides, top and foot with 16px inside its own sides; one that fits is no
-          taller than what it holds, with the height left over split two parts above to three below
-        - One too tall stops 16px from the top and foot, its form scrolls under its heading, and every control in it
-          can be reached by scrolling
-        - Turning "Watched on" off, and sending a password, leave the top edge where it was; a dialog that grows moves
-          up only to keep clear of the window's foot
-        - The buttons of "Discard your review?", "Still saving your review" and "Delete this entry?" wrap inside the
-          dialog at 24px and 320px
-        - The page behind every dialog is blurred by 4px, Arrange's included; behind a phone's film pop-up it isn't
-        - At 820px and 16px text each dialog has today's size and place. At 24px text `md` starts at 1152px, so 820px
-          takes the phone's layout
-        - Expect the cases to FAIL initially
+    - [x] **3.2.a Write the cases in a new `phone-dialogs.spec.ts`**
+        - Each dialog in each of its states, "Still saving your review" and the password form's longest messages among
+          them, at 16px and 24px text in windows of 320×640 and 390×844: its room, its height, its held top edge, its
+          buttons, and every control reached by scrolling. The states are the two dialogs' own (`VerificationState`,
+          `ResetState`), and one added to either gets a case here
+        - At 820px and 16px text each dialog keeps the size and place it had, pinned from a run of the old code
+        - The page is blurred by 4px behind each dialog and behind Arrange, and sharp behind a phone's film pop-up
+        - Finished email and password dialogs close after 1.5 seconds, too soon to be read, so the spec stretches a
+          timer of exactly that length
+        - 17 of 20 failed first. The three at 820px and behind the pop-up, which hold today, were seen to fail with the
+          phone's layout, and with the blur, put where they don't belong
 
-    - [ ] **3.2.b Give the five dialogs one phone layout - cases should now PASS**
-        - One shared set of props or one recipe variant, used by `EntryDialogHost.tsx` (the log dialog and "Discard
-          your review?"), `DeleteEntryConfirmation.tsx`, `EmailVerificationDialog.tsx` and `PasswordResetDialog.tsx`
-        - The log dialog is `size={{ mdDown: "full" }}` today, and the email and password dialogs sit at the top with
-          `pt={24}`; below `md` all five take the new place
-        - The top edge is read as the dialog opens and held, moving up only for the window's foot
-        - The password form's errors have the room 2.6 gave `FormField.tsx`; here the dialog's top edge holds as
-          they come and go
-        - The 4px blur, set on the email and password dialogs' own backdrops today, becomes the dialog backdrop's in
-          `frontend/src/theme/recipes/dialog.ts` (`overlay-backdrop.test.tsx`). Arrange is a drawer on a phone and
-          takes the blur itself; the film pop-up's drawer doesn't
+    - [x] **3.2.b Give the five dialogs one phone layout**
+        - `components/core/DialogFrame.tsx` is the one shared thing: the backdrop, the place and the box, used by
+          `EntryDialogHost.tsx`, `DeleteEntryConfirmation.tsx`, `EmailVerificationDialog.tsx` and
+          `PasswordResetDialog.tsx`
+        - Below `md` the top edge is measured once, as the dialog opens. When the dialog grows past the window's foot,
+          the room above it gives way first, and then its body scrolls
+        - The blur is the dialog backdrop's in `theme/recipes/dialog.ts`. Arrange is a drawer on a phone and takes it
+          itself; the film pop-up's drawer doesn't
         - Arrange still fills a phone (ADR-056)
 
-    - [ ] **3.2.c Checks:** `tracking-journey.spec.ts`, `retried-log.spec.ts`, `sign-in.spec.ts` and `sign-up.spec.ts`
+    - [x] **3.2.c Checks:** `tracking-journey.spec.ts`, `retried-log.spec.ts`, `sign-in.spec.ts` and `sign-up.spec.ts`
       pass, with their scans
 
 - [ ] **3.3 The log dialog's form holds at every text size, with stars a finger can press — R18, R22, R34**

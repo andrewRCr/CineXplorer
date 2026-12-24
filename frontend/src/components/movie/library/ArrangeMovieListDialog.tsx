@@ -293,7 +293,8 @@ export function ArrangeMovieListDialog({
 
   const frame = (
     <Portal>
-      <Overlay.Backdrop />
+      {/* a phone's drawers leave the page sharp, but this one covers it as a dialog does */}
+      <Overlay.Backdrop backdropFilter="blur(4px)" />
       <Overlay.Positioner>
         <Overlay.Content bg="layer-02" color="foreground">
           <Overlay.Header alignItems="center" justifyContent="space-between">

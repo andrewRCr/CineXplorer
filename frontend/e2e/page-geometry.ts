@@ -368,3 +368,36 @@ export async function paintedBoxes(control: Locator): Promise<Rect[]> {
 export function dateSlots(scope: Locator) {
     return scope.getByTestId("film-date-slot");
 }
+
+/** the page behind a found dialog, as the backdrop drawn under the box the dialog sits in */
+export function backdropOf(dialog: Locator) {
+    return dialog.locator("xpath=../preceding-sibling::*[1]");
+}
+
+/**
+ * how a found dialog holds its heading, body and any buttons: the room each part keeps at its left and right, how much
+ * of the body is out of sight until it is scrolled, and the height left empty under what the body holds
+ */
+export function dialogParts(dialog: Locator) {
+    return dialog.evaluate((element) => {
+        // the close button lies over the parts, out of their flow
+        const parts = Array.from(element.children).filter(
+            (part) => getComputedStyle(part).position !== "absolute",
+        );
+        const [, body] = parts;
+        const held = body?.lastElementChild;
+        if (!held)
+            throw new Error("Expected a heading and a body with content");
+        return {
+            sides: parts.flatMap((part) => {
+                const { paddingLeft, paddingRight } = getComputedStyle(part);
+                return [paddingLeft, paddingRight];
+            }),
+            hidden: body.scrollHeight - body.clientHeight,
+            empty:
+                body.getBoundingClientRect().bottom -
+                parseFloat(getComputedStyle(body).paddingBottom) -
+                held.getBoundingClientRect().bottom,
+        };
+    });
+}

@@ -1196,23 +1196,21 @@ tall, and fails on no blank page.
         - If VoiceOver's way to a notice and back fails, D10 reopens: stop, and bring it to the Owner
         - Any other failure is fixed here if a requirement covers it, and is otherwise a question for the design
 
-- [ ] **8.4 Record the text sizes and tap areas, and mark the records replaced — R45**
+- [x] **8.4 Record the text sizes and tap areas, and mark the records replaced — R45**
 
     **Goal:** Every record says what is now true, and each replaced one names what replaced it.
 
-    - [ ] **8.4.a Write ADR-072, reading `Proposed`**
-        - D1, D12 and D3's sort line, with § 8's alternatives; it supersedes in part ADR-056 and ADR-062
+    - [x] **8.4.a Write ADR-072, reading `Proposed`**
+        - It holds D1, D12 and D3's sort line, with § 8's alternatives, and supersedes in part ADR-056 (the grid's
+          heading and count on its sort line on a phone) and ADR-062 (the large card's fixed height)
 
-    - [ ] **8.4.b Edit the status lines, from a `main` that has all four merges**
+    - [x] **8.4.b Edit the status lines, from a `main` that has all four merges**
         - ADR-012, ADR-042, ADR-060 and ADR-061 name ADR-071; ADR-056 and ADR-062 name ADR-072; ADR-048, ADR-054 and
-          ADR-068 name ADR-073, ADR-068's line naming ADR-076 beside it
-        - "Add to Next Up"'s ADR-075 already replaces other parts of ADR-054 and ADR-061: their lines keep its name
-          beside the new one
-        - ADR-073 notes that `@zag-js/focus-trap` is declared for the keyboard's way into the notices
-        - ADR-055 stands, with no change
+          ADR-068 name ADR-073, each saying which part. ADR-075's and ADR-076's names stand beside the new ones
+        - ADR-073 already notes that `@zag-js/focus-trap` is declared, and ADR-055 stands with no change
 
-    - [ ] **8.4.c Give ADR-056 its dated correction**
-        - It says the grid waits for the ranked list "so the two appear together"; only the grid waits (R25)
+    - [x] **8.4.c Give ADR-056 its dated correction**
+        - It says only the grid waits for the ranked list, which can show above the loading cards
 
 - [ ] **8.5 The strategies, references and roadmap describe what was built — R45**
 

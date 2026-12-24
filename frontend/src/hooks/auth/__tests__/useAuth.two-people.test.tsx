@@ -12,6 +12,7 @@ import { MemoryRouter } from "react-router";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import AccountControl from "@/components/layout/navbar/AccountControl";
+import { Toaster } from "@/components/core/chakra/toaster";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { movieDetailQuery } from "@/lib/queries";
@@ -290,18 +291,20 @@ describe("a page still showing someone after another tab's sign-in replaced thei
     );
   });
 
-  async function openFilm(owner: string) {
+  /** open the film, and wait for the name of the person it shows unless there is none yet */
+  async function openFilm(owner?: string) {
     render(
       <TestProviders>
         <MemoryRouter initialEntries={["/movie/1"]}>
           <AuthContextProvider>
             <AccountControl />
             <Film />
+            <Toaster />
           </AuthContextProvider>
         </MemoryRouter>
       </TestProviders>,
     );
-    await screen.findByRole("button", { name: owner });
+    if (owner) await screen.findByRole("button", { name: owner });
     return screen.findByRole("button", { name: "Watchlist" });
   }
 
@@ -309,6 +312,7 @@ describe("a page still showing someone after another tab's sign-in replaced thei
     { theirs: remembered, now: provider },
     { theirs: provider, now: remembered },
     { theirs: provider, now: provider },
+    { theirs: remembered, now: remembered },
   ])(
     "saves nothing and reloads (signed in $theirs, then someone else $now)",
     async ({ theirs, now }) => {
@@ -321,8 +325,48 @@ describe("a page still showing someone after another tab's sign-in replaced thei
 
       await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
       expect(answers).toEqual(["PATCH by newcomer, page of 7: refused"]);
-      expect(screen.queryByText(/failed|couldn't/i)).not.toBeInTheDocument();
+      // long enough for a notice about the save to appear
+      await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+      expect(screen.queryByText(/failed|try again/i)).not.toBeInTheDocument();
     },
+  );
+
+  it.each([remembered, provider])(
+    "saves nothing before its first session read has answered (someone else signs in %s)",
+    async (now) => {
+      server.use(
+        http.get(`${apiBaseUrl}/profile/`, () => new Promise<never>(() => {})),
+      );
+      signIn(profile, remembered);
+      const watchlist = await openFilm();
+      signIn(newcomer, now);
+
+      fireEvent.click(watchlist);
+
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
+      expect(answers).toEqual(["PATCH by newcomer, page of 7: refused"]);
+    },
+  );
+
+  it.each([remembered, provider])(
+    "never shows its films under the name of someone who signs in %s while its first read is retried",
+    async (now) => {
+      let reads = 0;
+      server.use(
+        http.get(`${apiBaseUrl}/profile/`, () => {
+          if (reads++ > 0) return;
+          signIn(newcomer, now);
+          return HttpResponse.json({}, { status: 503 });
+        }),
+      );
+      signIn(profile, remembered);
+      openTab();
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalled(), {
+        timeout: 5000,
+      });
+      expect(screen.getByRole("status")).not.toHaveTextContent("newcomer");
+    },
+    10000,
   );
 
   it("saves as the person it shows while they are still the one signed in", async () => {
@@ -344,6 +388,9 @@ describe("a page still showing someone after another tab's sign-in replaced thei
       signIn(newcomer, how);
       await act(hearSignOutSettle);
       await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
+      expect(
+        screen.queryByRole("button", { name: newcomer.username }),
+      ).not.toBeInTheDocument();
     },
   );
 

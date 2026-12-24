@@ -11,6 +11,7 @@ import {
 } from "@/utilities/tokenUtils";
 import {
     getAuthSessionVersion,
+    getShownUser,
     beginSessionResolution,
     invalidateAuthSession,
     refreshAccessToken,
@@ -228,6 +229,11 @@ export async function readSession(
         } else if (!firstRead?.providerReturn) {
             const user = await checkOAuthSession(signal);
             assertCurrent();
+            const shown = getShownUser();
+            if (user && shown !== undefined && shown !== String(user.id)) {
+                reloadPage();
+                throw new CanceledError("The page is reloading");
+            }
             // a tab already showing a user keeps them until the provider answers
             if (user === undefined && client.getQueryData(sessionKey))
                 throw new RetryableSessionReadError(

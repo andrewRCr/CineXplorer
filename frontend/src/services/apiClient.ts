@@ -287,11 +287,12 @@ async function refreshRequestToken(
     }
 }
 
-let getShownUser: () => number | undefined = () => undefined;
+let readShownUser: () => string | undefined = () => undefined;
 
-/** say how to read whom the page shows; the server refuses a request that would act as anyone else */
-export function setShownUser(read: typeof getShownUser): void {
-    getShownUser = read;
+/** the ID of the person the page shows; the server refuses a request that would act as anyone else */
+export const getShownUser = () => readShownUser();
+export function setShownUser(read: typeof readShownUser): void {
+    readShownUser = read;
 }
 
 let requestHold: Promise<void> | null = null;
@@ -418,7 +419,8 @@ apiClient.interceptors.response.use(
         ) {
             retirePage();
             window.location.reload();
-            throw new CanceledError("The page is reloading");
+            // left unanswered, so the page reports no failure as it goes
+            return new Promise(() => {});
         }
 
         if (!error.config) throw error;

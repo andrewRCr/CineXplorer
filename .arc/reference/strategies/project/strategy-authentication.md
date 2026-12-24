@@ -191,21 +191,22 @@ repeated only with a token for the person who sent it.
 A page whose tab's own sign-in has ended doesn't change to someone else in place; it loads afresh, so everything on it
 belongs to the person it shows. When the idle check or a session read is refused while the page shows someone, it stops
 the same way and reloads where it is (`reloadPage`). So does a page Back restores, when the sign-in in use is no longer
-that of the person it shows (`isSignInShown`), and a page that reads its session again after a sign-out in another tab
-and finds someone else signed in. A refusal on load, before anyone is shown, clears the sign-in that ended
+that of the person it shows (`isSignInShown`), and a page whose own session read finds someone else signed in through a
+provider. A refusal on load, before anyone is shown, clears the sign-in that ended
 and reads the session again in place when someone else's remembered sign-in is left, since that is then the tab's own,
 as it is a new tab's.
 
 A page can still show one person when someone else has since signed in from another tab and replaced the sign-in every
 tab shares: the stored token or the provider's session. So each API request names the person its page shows, by ID, in
-an `X-Shown-User` header, read from the session query as the request leaves (`setShownUser`). `JWTSessionAuth` compares
-it with the person the token or session signs in, and answers `412` when they differ, before anything is read or saved.
-The page then stops and reloads, and shows whoever is signed in. The server compares because a page can't tell whose
-provider session the browser holds, and because the sign-in can change up to the moment a request leaves. A request
-that names no one, from a page showing nobody or another API client, is answered as before. The check covers the API's
-own routes that use a sign-in. It doesn't cover allauth's routes (the session read, and the sign-out that ends the
-browser's session whoever it belongs to) or the token renewal, which compares the person itself. Caddy's log leaves the
-header out.
+an `X-Shown-User` header, read from the session query as the request leaves (`setShownUser`). Until the first session
+read lands, that is the person whose token the page loaded with. `JWTSessionAuth` compares it with the person the token
+or session signs in, and answers `412` when they differ, before anything is read or saved. The page then stops and
+reloads, and shows whoever is signed in. The server compares because a page can't tell whose provider session the
+browser holds, and because the sign-in can change up to the moment a request leaves. A request that names no one, from a
+page showing nobody or another API client, is answered as before. The check covers the API's own routes that use a
+sign-in. It doesn't cover signing out, which ends the sign-in the browser holds whoever it belongs to (`/api/logout/`,
+or allauth's session route), or allauth's session read and the token renewal, whose answers the page compares itself.
+Caddy's log leaves the header out.
 
 A provider-return session read owns resolution from before allauth discovery through any password fallback. The idle
 check starts no renewal while this identity is active. API requests continue using credentials and shared renewal;
@@ -628,6 +629,8 @@ Its request interceptor initializes CSRF only for unsafe methods:
 apiClient.interceptors.request.use(async (config) => {
   const { access_token } = getAuthTokens();
   if (access_token) config.headers.Authorization = `Bearer ${access_token}`;
+  const shown = getShownUser();
+  if (shown !== undefined) config.headers["X-Shown-User"] = shown;
 
   if (config.method && ["post", "put", "patch", "delete"].includes(config.method.toLowerCase())) {
     await ensureCsrfTokenCookie(apiBaseUrl);

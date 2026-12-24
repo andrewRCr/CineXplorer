@@ -24,7 +24,7 @@ export async function boxOf(element: Locator) {
 
 /**
  * found elements' boxes, all read in one step. use it to compare elements while the page may still move them, as when
- * a row above them takes its new height just after the window is resized
+ * a row above them takes its new height just after the window is resized.
  */
 export async function boxesAtOnce(
     page: Page,

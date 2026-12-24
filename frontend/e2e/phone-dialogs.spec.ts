@@ -42,7 +42,7 @@ async function holdReply(page: Page, path: string, status: number, json = {}) {
     return reply.release;
 }
 
-/** the dialogs a film's log opens. "Discard your review?" and "Still saving your review" open over the log dialog */
+/** the dialogs a film's log opens. "Discard your review?" and "Still saving your review" open over the log dialog. */
 async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
     await openLoggedFilm(page);
     await holdReply(page, `**/api/user-movie-data/${film}/entries/*`, 503);

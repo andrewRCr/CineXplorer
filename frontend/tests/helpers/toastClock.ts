@@ -3,7 +3,7 @@ import { expect, vi } from "vitest";
 
 /**
  * run a notice's clock by hand, leaving user events and MSW on real timers. a notice is created at time zero and is
- * in the document before it shows
+ * in the document before it shows.
  */
 export function holdToastClock() {
     const frames = new Map<number, FrameRequestCallback>();

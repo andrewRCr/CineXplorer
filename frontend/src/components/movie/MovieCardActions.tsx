@@ -47,7 +47,7 @@ function noteNameShown({ open }: { open: boolean }) {
 }
 
 // where a card's menu opens from: under its button, between the poster's edges. the button sits in a box the poster's
-// size, and the menu takes the left edge, then the right, before it moves to stay in the window
+// size, and the menu takes the left edge, then the right, before it moves to stay in the window.
 function underButton(button: HTMLButtonElement | null) {
   if (!button?.offsetParent) return button;
   const poster = button.offsetParent;

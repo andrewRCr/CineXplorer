@@ -324,7 +324,7 @@ describe("BackToTopButton", () => {
       simulateScrollTo(300);
       render(<BackToTopButton />);
 
-      // past 90rem, half of what the window has over the page. the 88px is the page's own 32px at its side, then 56px
+      // past 90rem, half of what the window has over the page. the 88px is the page's own 32px at its side, then 56px.
       expect(
         window.getComputedStyle(
           screen.getByRole("button", { name: /scroll to top/i }),

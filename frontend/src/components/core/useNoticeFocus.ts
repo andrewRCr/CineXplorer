@@ -10,13 +10,13 @@ const focusable =
 
 /**
  * the control in an open dialog that focus left for a notice, or null while no notice has focus. an owner of the
- * dialog's controls names another here when that one goes
+ * dialog's controls names another here when that one goes.
  */
 export const noticeOrigin: { current: HTMLElement | null } = { current: null };
 
 /**
  * a notice, by its id, whose button Tab reaches straight after a control in an open dialog. it holds until focus moves
- * to another of the dialog's controls
+ * to another of the dialog's controls.
  */
 export const noticeNext: {
     current: { control: HTMLElement; id: string } | null;
@@ -162,7 +162,7 @@ export function useNoticeFocus(
         };
 
         // the notices move focus themselves as one is dismissed, to another notice or to nothing. focus is in a notice
-        // only where Tab put it, so either move ends at the control it came from
+        // only where Tab put it, so either move ends at the control it came from.
         const onFocusIn = (event: FocusEvent) => {
             const { target } = event;
             if (!(target instanceof HTMLElement)) return;
@@ -222,7 +222,7 @@ export function useNoticeFocus(
     }, [dialog, open, returnsFocus]);
 
     // the trap returns focus in a task of its own once it ends. ended here, with the effects the dialog closes in, that
-    // comes after the dialog has let the page go
+    // comes after the dialog has let the page go.
     useEffect(() => {
         if (!open || !dialog) return;
         const trap = heldBy.current;

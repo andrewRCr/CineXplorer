@@ -34,7 +34,7 @@ function sameIds(a: Set<number>, b: Set<number>) {
  * keep each item in layout and render its extra controls when visible or focused. where a notice can take focus from
  * the list, `noticeOriginRef` holds the control it came from: its item counts as focused meanwhile, and when that item
  * goes, the neighbor's control is named there instead of taking focus. `onTakeOver` hears each time a neighbor's
- * control takes over, by focus or by name, from an item that left
+ * control takes over, by focus or by name, from an item that left.
  */
 export function useMovieListVisibility(
     films: readonly MovieListItem[],

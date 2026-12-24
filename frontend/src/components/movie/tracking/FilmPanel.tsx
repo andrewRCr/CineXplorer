@@ -240,7 +240,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
       >
         <Grid
           // the marks share the row equally: three in the panel, and four with Log in the pop-up. the longest label
-          // is about 3.5rem wide, so in less than 13.75rem four in a row would meet, and they take two rows
+          // is about 3.5rem wide, so in less than 13.75rem four in a row would meet, and they take two rows.
           templateColumns={`repeat(${desktop ? 3 : 4}, minmax(0, 1fr))`}
           css={
             desktop

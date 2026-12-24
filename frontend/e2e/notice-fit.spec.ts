@@ -41,7 +41,7 @@ const footNotices = (page: Page) =>
         .getByRole("region", { name: /^Notifications, bottom-end/ })
         .getByRole("status");
 
-/** waits until the place a notice comes to rest in is whole in the window. it slides in, so its own box moves first */
+/** waits until the place a notice comes to rest in is whole in the window. it slides in, so its own box moves first. */
 async function expectWhole(notice: Locator) {
     const rest = () =>
         notice.evaluate((element) => {
@@ -209,7 +209,7 @@ const lineCount = async (text: Locator) =>
 
 /**
  * a notice is as wide as the window less its margins, up to 24rem, with all it holds inside it. "Undo" stands beside
- * its text only where that leaves the text 9rem, and any other button stands under it
+ * its text only where that leaves the text 9rem, and any other button stands under it.
  */
 async function expectNoticeFits(
     page: Page,

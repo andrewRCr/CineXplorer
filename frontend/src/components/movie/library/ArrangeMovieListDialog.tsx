@@ -54,7 +54,7 @@ const listNames = {
 const narrowList = "@container (max-width: 15rem)";
 
 // the remove button and the drag handle are each 2rem wide and stand 0.5rem apart. where that puts their centers under
-// 40px apart the handle keeps further off, and each one's press reaches halfway to the other
+// 40px apart the handle keeps further off, and each one's press reaches halfway to the other.
 const handleOffset = "max(0px, calc(40px - {sizes.10}))";
 const halfway = "max(20px, {sizes.5})";
 const rowControlPress = pressArea({ left: halfway, right: halfway });

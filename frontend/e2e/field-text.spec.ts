@@ -72,7 +72,7 @@ async function openLog(page: Page, phone: boolean) {
 }
 
 // a phone's browser zooms into a focused text field whose text is under 16px, and stays zoomed. where the pointer
-// can't hover, every field reads 16px at the usual text size; elsewhere fields keep their smaller text
+// can't hover, every field reads 16px at the usual text size; elsewhere fields keep their smaller text.
 for (const phone of [true, false]) {
     const size = phone ? "16px" : "14px";
     test.describe(

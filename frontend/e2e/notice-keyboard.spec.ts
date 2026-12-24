@@ -38,7 +38,7 @@ const holdsFocus = (part: Locator) =>
 /**
  * saves a film's marks as the server does. it fails an Undo while `failUndo` is set, waits for a film's gate in `held`
  * before saving it, and answers as if a save reversed an earlier one while `reversal` is set, with or without something
- * else put back
+ * else put back.
  */
 async function serveSaves(
     page: Page,

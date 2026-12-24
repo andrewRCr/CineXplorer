@@ -76,7 +76,7 @@ interface FormFieldProps {
   mt?: number | string;
   /** placeholder text for the input */
   placeholder?: string;
-  /** what the field holds, for a password manager. "username" and "email" also turn off a phone's typing help */
+  /** what the field holds, for a password manager. "username" and "email" also turn off a phone's typing help. */
   autoComplete?: string;
   /** maximum character length */
   maxLength?: number;

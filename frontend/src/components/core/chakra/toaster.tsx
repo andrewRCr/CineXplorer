@@ -274,7 +274,7 @@ const stackHeight = (toasts: { height: number }[], { attrs }: ToastStore) =>
 
 /**
  * lets the oldest toasts go until the rest take at most half the window. one that waits to be closed stays, and so does
- * the newest, however tall
+ * the newest, however tall.
  */
 function makeRoom(group: HTMLElement, store: ToastStore) {
   const staying = toastsShowing(group, store);

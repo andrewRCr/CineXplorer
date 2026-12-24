@@ -49,7 +49,7 @@ const RATING_KEYS = new Set([
 ]);
 
 // the places the stars are pressed in, one against the next. the panel's grow for a finger as far as the panel allows;
-// a mouse leaves them no wider than the stars, with Clear beside them
+// a mouse leaves them no wider than the stars, with Clear beside them.
 const popupPlace = defineStyle({ boxSize: "48px" });
 const panelPlace = defineStyle({
   boxSize: "32px",

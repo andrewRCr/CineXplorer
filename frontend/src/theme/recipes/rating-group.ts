@@ -6,7 +6,7 @@ export const ratingGroupRecipe = defineSlotRecipe({
     base: {
         itemIndicator: {
             // an empty star is an outline, whose points reach past its box. the icon sets a fill of its own that this
-            // can't replace, so the shape inside it goes without
+            // can't replace, so the shape inside it goes without.
             "& [data-bg]": {
                 color: "border-strong-01",
                 strokeWidth: "1.6px",

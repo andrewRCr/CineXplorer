@@ -27,7 +27,7 @@ import {
 } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useOAuthFlow } from "@/hooks/auth/useOAuthFlow";
-import { useLoginAlerts } from "@/hooks/auth/useLoginAlerts";
+import { SIGNED_OUT, useLoginAlerts } from "@/hooks/auth/useLoginAlerts";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { FaGoogle, FaGithub } from "react-icons/fa";
 import { ERROR_CODES } from "@/constants/errors";
@@ -99,6 +99,8 @@ const Login = () => {
     showGeneralError,
     showEmailVerificationError,
     showNotice,
+    showSignOutFailed,
+    settleSignOut,
     clearAlert,
     clearErrorAlert,
     handleResendVerification,
@@ -118,6 +120,8 @@ const Login = () => {
   // ==========================================================================
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  // signing in waits for a repeated sign-out, whose answer would delete the new sign-in's refresh cookie
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   const formik = useFormik({
     initialValues: {
@@ -448,17 +452,48 @@ const Login = () => {
 
   useEffect(() => {
     const current = window.location;
+    const signedOut = searchParams.get("signed_out");
+    const status = authContext?.status;
     if (
-      searchParams.get("signed_out") === "true" &&
-      authContext?.status === "anonymous" &&
-      current.pathname === location.pathname &&
-      current.search === location.search &&
-      current.hash === location.hash
-    ) {
-      showNotice("You've been logged out.");
-      window.history.replaceState(window.history.state, "", ROUTES.LOGIN);
+      !signedOut ||
+      !status ||
+      status === "resolving" ||
+      current.pathname !== location.pathname ||
+      current.search !== location.search ||
+      current.hash !== location.hash
+    )
+      return;
+    if (signedOut === "true") {
+      if (status !== "anonymous") return;
+      showNotice(SIGNED_OUT);
+    } else if (signedOut !== "false") {
+      return;
+    } else if (status === "anonymous") {
+      showSignOutFailed();
+    } else {
+      // a signed-in visitor leaves this page at once, so the message goes with them
+      priorityToaster.error({
+        title: "We couldn't sign you out. You're still signed in.",
+      });
     }
-  }, [authContext?.status, location, searchParams, showNotice]);
+    window.history.replaceState(window.history.state, "", ROUTES.LOGIN);
+  }, [
+    authContext?.status,
+    location,
+    searchParams,
+    showNotice,
+    showSignOutFailed,
+  ]);
+
+  const signOutAgain = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    // the alert keeps its button, and so the visitor's focus, while the request runs
+    showSignOutFailed("Signing you out...");
+    const confirmed = await authContext?.logout({ repeated: true });
+    setIsSigningOut(false);
+    settleSignOut(confirmed === true);
+  };
 
   // ==========================================================================
   // auth redirect (already authenticated users)
@@ -561,6 +596,19 @@ const Login = () => {
                 {alert.message}
               </FloatingAlert>
             )}
+            {alert.type === "signOutFailed" && (
+              <FloatingAlert
+                status="error"
+                onDismiss={clearAlert}
+                action={{
+                  label: "Try again",
+                  pending: isSigningOut,
+                  onClick: () => void signOutAgain(),
+                }}
+              >
+                {alert.message}
+              </FloatingAlert>
+            )}
             {alert.type === "notice" && (
               <FloatingAlert status={alert.status} onDismiss={clearAlert}>
                 {alert.message}
@@ -640,6 +688,7 @@ const Login = () => {
               width="full"
               fontSize="16px"
               loading={formik.isSubmitting}
+              disabled={isSigningOut}
               loadingText="Logging in..."
             >
               Login
@@ -675,6 +724,7 @@ const Login = () => {
                 flex="1"
                 variant="outline"
                 fontSize="16px"
+                disabled={isSigningOut}
                 onClick={() => void handleGoogleLogin()}
               >
                 <FaGoogle size={18} style={{ marginRight: "8px" }} />
@@ -684,6 +734,7 @@ const Login = () => {
                 flex="1"
                 variant="outline"
                 fontSize="16px"
+                disabled={isSigningOut}
                 onClick={() => void handleGithubLogin()}
               >
                 <FaGithub size={18} style={{ marginRight: "8px" }} />

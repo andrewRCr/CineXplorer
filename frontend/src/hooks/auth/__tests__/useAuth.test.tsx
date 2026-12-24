@@ -1609,8 +1609,7 @@ describe("user ownership changes", () => {
 
 describe("settled sign-out reload", () => {
   // the notice is only for a sign-out the server confirmed
-  const loginAfter = (status: number) =>
-    status === 200 ? "/login?signed_out=true" : "/login";
+  const loginAfter = (status: number) => `/login?signed_out=${status === 200}`;
 
   it.each(
     (["password", "provider"] as const).flatMap((kind) =>
@@ -1647,7 +1646,7 @@ describe("settled sign-out reload", () => {
           expect(view.result.current.auth.user).toEqual(profile),
         );
         const running = await startHeldSave(view);
-        let logout: Promise<void>;
+        let logout: Promise<boolean>;
         await actUntil("the held sign-out request", () => {
           logout = view.result.current.auth.logout();
           return entered.wait;
@@ -1702,7 +1701,7 @@ describe("settled sign-out reload", () => {
       await waitFor(() =>
         expect(view.result.current.auth.user).toEqual(profile),
       );
-      let logout: Promise<void>;
+      let logout: Promise<boolean>;
       act(() => {
         logout = view.result.current.auth.logout();
       });

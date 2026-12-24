@@ -279,32 +279,36 @@ export function useAuth(): AuthStateProps {
         });
     }, [client, loadedFor]);
     const tellOtherTabs = useSharedSignOut();
-    const logout = useCallback(async () => {
-        const user = client.getQueryData(sessionQuery().queryKey);
+    const logout = useCallback(
+        async ({ repeated = false } = {}) => {
+            const user = client.getQueryData(sessionQuery().queryKey);
 
-        clearAuthTokens();
-        clearSession(client);
-        tellOtherTabs({ type: "signed-out", user: user?.id ?? null });
-        void navigate(ROUTES.LOGIN);
+            clearAuthTokens();
+            clearSession(client);
+            tellOtherTabs({ type: "signed-out", user: user?.id ?? null });
+            if (!repeated) void navigate(ROUTES.LOGIN);
 
-        let confirmed = false;
-        try {
-            await authService.logout();
-            confirmed = true;
-        } catch (error) {
-            logger.error("Logout failed", { error });
-            // the local session is already anonymous; always finish with a fresh read
-        } finally {
-            tellOtherTabs({ type: "settled" });
-            if (isLegalDocumentPath(window.location.pathname)) {
-                window.location.reload();
-            } else {
-                window.location.href = confirmed
-                    ? `${ROUTES.LOGIN}?signed_out=true`
-                    : ROUTES.LOGIN;
+            let confirmed = false;
+            try {
+                await authService.logout();
+                confirmed = true;
+            } catch (error) {
+                logger.error("Logout failed", { error });
+                // the local session is already anonymous; the first attempt always finishes with a fresh read
+            } finally {
+                tellOtherTabs({ type: "settled" });
+                if (confirmed || !repeated) {
+                    if (isLegalDocumentPath(window.location.pathname)) {
+                        window.location.reload();
+                    } else {
+                        window.location.href = `${ROUTES.LOGIN}?signed_out=${confirmed}`;
+                    }
+                }
             }
-        }
-    }, [client, navigate, tellOtherTabs]);
+            return confirmed;
+        },
+        [client, navigate, tellOtherTabs],
+    );
 
     const login = async (
         username: string,

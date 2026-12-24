@@ -615,7 +615,7 @@ describe("a sign-out in this tab", () => {
           return HttpResponse.json({ status: 401 }, { status: 401 });
         }),
       );
-      let logout: Promise<void> | undefined;
+      let logout: Promise<boolean> | undefined;
       await actUntil("the held sign-out request", () => {
         logout = tab.result.current.auth.logout();
         return entered.wait;
@@ -627,9 +627,7 @@ describe("a sign-out in this tab", () => {
         await logout;
       });
       await waitFor(() => expect(received).toEqual([signedOut, settled]));
-      expect(window.location.href).toBe(
-        status === 200 ? "/login?signed_out=true" : "/login",
-      );
+      expect(window.location.href).toBe(`/login?signed_out=${status === 200}`);
       // its own full load reads the session afresh, so it doesn't answer its own message
       expect(sessions).toBe(0);
     },

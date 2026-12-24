@@ -54,6 +54,8 @@ type AlertStatus = "error" | "success" | "warning" | "info";
 interface FloatingAlertAction {
   label: string;
   onClick: () => void;
+  /** the action is running: its button says it's disabled and keeps focus, and `onClick` ignores another press */
+  pending?: boolean;
 }
 
 interface FloatingAlertProps {
@@ -140,6 +142,7 @@ export const FloatingAlert = ({
             <Button
               size="sm"
               variant="outline"
+              aria-disabled={action.pending || undefined}
               onClick={action.onClick}
               borderColor="border-strong-02"
               _hover={{ borderColor: "primary" }}

@@ -591,8 +591,7 @@ describe("returning to the requested page", () => {
 describe("signed-out notice", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  async function renderSignedOut() {
-    const signedOutUrl = "/login?signed_out=true";
+  async function renderSignedOut(signedOutUrl = "/login?signed_out=true") {
     window.history.replaceState({}, "", signedOutUrl);
     const { href, pathname, search, hash } = new URL(document.URL);
     vi.stubGlobal("location", {
@@ -669,6 +668,101 @@ describe("signed-out notice", () => {
       expect(screen.queryByText(signedOut)).not.toBeInTheDocument();
     },
   );
+
+  describe("after a sign-out the server didn't confirm", () => {
+    const failed =
+      "We couldn't confirm you're signed out. Check your connection, then try again.";
+    const sessionUrl = `${siteOrigin}/_allauth/browser/v1/auth/session`;
+
+    it("says so, and signs out again on request", async () => {
+      document.cookie = "csrftoken=django-csrf; path=/";
+      const attempts = [503, 200].map((status) => ({ status, held: gate() }));
+      let requests = 0;
+      server.use(
+        http.get(sessionUrl, () => HttpResponse.json({}, { status: 401 })),
+        http.post(`${apiBaseUrl}/logout/`, async () => {
+          const attempt = attempts[requests++];
+          await attempt?.held.wait;
+          return HttpResponse.json({}, { status: attempt?.status ?? 500 });
+        }),
+      );
+      const user = userEvent.setup();
+      await renderSignedOut("/login?signed_out=false");
+      await waitFor(() => expectErrorInCard(failed));
+      expect(screen.queryByText(signedOut)).not.toBeInTheDocument();
+      expect(new URL(document.URL).search).toBe("");
+      const { href } = window.location;
+      const again = screen.getByRole("button", { name: "Try again" });
+
+      await user.click(again);
+      await waitFor(() => expectErrorInCard("Signing you out..."));
+      // another press sends nothing more, and signing in waits for the answer
+      expect(again).toHaveAttribute("aria-disabled", "true");
+      await user.click(again);
+      for (const name of ["Login", "Google", "GitHub"])
+        expect(screen.getByRole("button", { name })).toBeDisabled();
+      attempts[0]?.held.release();
+      await waitFor(() => expectErrorInCard(failed));
+      // the page stays, since it might not load without a connection
+      expect(window.location.href).toBe(href);
+      expect(again).toHaveFocus();
+      expect(again).not.toHaveAttribute("aria-disabled");
+      expect(toaster.getVisibleToasts()).toHaveLength(0);
+
+      await user.click(again);
+      attempts[1]?.held.release();
+      await waitFor(() =>
+        expect(window.location.href).toBe("/login?signed_out=true"),
+      );
+      expect(requests).toBe(2);
+      // the next page may be slow to load, and Back may restore this one
+      await waitFor(() => expectNotice(signedOut));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("leaves a dismissed alert closed when the repeat fails", async () => {
+      document.cookie = "csrftoken=django-csrf; path=/";
+      const held = gate();
+      server.use(
+        http.get(sessionUrl, () => HttpResponse.json({}, { status: 401 })),
+        http.post(`${apiBaseUrl}/logout/`, async () => {
+          await held.wait;
+          return HttpResponse.json({}, { status: 503 });
+        }),
+      );
+      const user = userEvent.setup();
+      await renderSignedOut("/login?signed_out=false");
+      await user.click(
+        await screen.findByRole("button", { name: "Try again" }),
+      );
+      await user.click(screen.getByRole("button", { name: "Dismiss" }));
+      held.release();
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Login" })).toBeEnabled(),
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("tells a visitor who is still signed in, as they leave this page", async () => {
+      server.use(
+        http.get(sessionUrl, () =>
+          HttpResponse.json({
+            meta: { is_authenticated: true },
+            data: { user: profile },
+          }),
+        ),
+      );
+      await renderSignedOut("/login?signed_out=false");
+      expect(
+        await screen.findByRole("heading", { name: "Home after sign-in" }),
+      ).toBeVisible();
+      expect(
+        await screen.findByText(
+          "We couldn't sign you out. You're still signed in.",
+        ),
+      ).toBeInTheDocument();
+    });
+  });
 });
 
 describe("the sign-in page heading", () => {

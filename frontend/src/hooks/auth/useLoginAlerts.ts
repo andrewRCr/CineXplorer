@@ -4,6 +4,10 @@ import * as authService from "@/services/authService";
 import { announce } from "@/lib/announcer";
 import { getErrorMessage, hasErrorStatus } from "@/utilities/axiosErrorUtils";
 
+export const SIGNED_OUT = "You've been logged out.";
+const SIGN_OUT_FAILED =
+    "We couldn't confirm you're signed out. Check your connection, then try again.";
+
 // ============================================================================
 // types
 // ============================================================================
@@ -21,6 +25,7 @@ export type LoginAlert =
           /** the last resend failed; the alert keeps its resend action so the visitor can retry */
           failed?: boolean;
       }
+    | { type: "signOutFailed"; message: string }
     | { type: "notice"; status: "success" | "info"; message: string };
 
 // ============================================================================
@@ -33,6 +38,7 @@ export type LoginAlert =
  * consolidates the page's messages into a single discriminated union:
  * - general: auth errors (wrong password, etc.)
  * - emailVerification: email not verified, with a resend action that reports its result in place
+ * - signOutFailed: a sign-out the server didn't confirm, with an action that sends it again
  * - notice: a confirmation or state the visitor arrives with (account created, email verified, signed out, session
  *   expired, password reset).
  */
@@ -42,7 +48,8 @@ export function useLoginAlerts() {
     // screen readers hear each notice and verification message as it shows, through the app's live region; errors
     // announce themselves (role="alert")
     useEffect(() => {
-        if (alert && alert.type !== "general") announce(alert.message);
+        if (alert?.type === "emailVerification" || alert?.type === "notice")
+            announce(alert.message);
     }, [alert]);
 
     // ---------------------------------------------------------------------------
@@ -67,13 +74,35 @@ export function useLoginAlerts() {
         [],
     );
 
+    const showSignOutFailed = useCallback((message = SIGN_OUT_FAILED) => {
+        setAlert({ type: "signOutFailed", message });
+    }, []);
+
+    /** report a repeated sign-out where its alert still shows: the visitor may have typed or dismissed it meanwhile */
+    const settleSignOut = useCallback((confirmed: boolean) => {
+        setAlert((current) => {
+            if (current?.type !== "signOutFailed") return current;
+            // a confirmed one loads the page afresh, but that can take a while, and Back may restore this page
+            return confirmed
+                ? { type: "notice", status: "success", message: SIGNED_OUT }
+                : { type: "signOutFailed", message: SIGN_OUT_FAILED };
+        });
+    }, []);
+
     const clearAlert = useCallback(() => {
         setAlert(null);
     }, []);
 
-    /** clears an error, keeping a notice: notices clear only when the visitor types or dismisses them */
+    /**
+     * clears an error, keeping a notice, which clears only when the visitor types or dismisses it. a failed sign-out
+     * stays too: pressing its button leaves the empty form, whose errors would clear the alert before the press lands.
+     */
     const clearErrorAlert = useCallback(() => {
-        setAlert((current) => (current?.type === "notice" ? current : null));
+        setAlert((current) =>
+            current?.type === "notice" || current?.type === "signOutFailed"
+                ? current
+                : null,
+        );
     }, []);
 
     // ---------------------------------------------------------------------------
@@ -149,6 +178,8 @@ export function useLoginAlerts() {
         showGeneralError,
         showEmailVerificationError,
         showNotice,
+        showSignOutFailed,
+        settleSignOut,
         clearAlert,
         clearErrorAlert,
         handleResendVerification,

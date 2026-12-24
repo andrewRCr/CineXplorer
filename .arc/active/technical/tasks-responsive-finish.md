@@ -952,7 +952,7 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
 They need Phases 1 to 3 done and nothing from Phases 4 to 6, so they can be built while Phase 4 waits for the bar. 7.6
 to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implementation Notes).
 
-- [ ] **7.1 Read what the pages for people leave, at each text size — R20, R47**
+- [x] **7.1 Read what the pages for people leave, at each text size — R20, R47**
 
     **Goal:** A person's page is held to the same text sizes as the rest, and 7.2 to 7.5 build on it as it merged.
 
@@ -967,15 +967,16 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
         - On the merged code the backend's 2,679 tests and the frontend's 5,534 pass, and the whole browser suite but one
           case of 4.6's, which changed its stand-in server's answer before the first save had it. The case now waits
 
-    - [ ] **7.1.b Write the reading, and read a person's page with it**
+    - [x] **7.1.b Write the reading, and read a person's page with it**
         - A script that sets the browser's text size as `text-size.ts` does and lists, for each page and pop-up: what
           leaves the window; what is cut outside R17's limits; text lying over other text; a link or button under 24px
           tall, unrounded, links in lists counted; text the same size at 16px and 24px; and, with touch, a button,
           link, checkbox, menu, or choice in a menu or a list that takes a press over less than 48px, for 8.2
         - It fails on a page that drew nothing, and on a pop-up it was to open that isn't showing
         - It also reads at 16px text with WCAG's text spacing, and at 200% zoom of a 1280px window, for 8.6
-        - It runs against this worktree's own stack (`node scripts/worktree.mjs browse`), never staging, with a
-          visitor's films supplied as the specs supply them, so every run reads the same pages
+        - It is a browser spec copied into a clone and run through `stack-check`, on a stack of its own and never on
+          staging. Every answer the site's reads get is supplied as the specs supply them, so every run reads the
+          same pages
         - What it reads comes two ways, and its result counts each thing read. Some states nothing on a page leads
           to, so the script sets them up, and they are named here: signed-out Home, Home, In theaters and Coming
           soon; Explore with films, with none and with its read failed; Search the same, and its suggestions with a
@@ -1007,6 +1008,12 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
         - It stays out of the repository (R44). Its place goes in the session notes' pointer fields at this task's
           stop, and each handoff carries it on; 8.2, 8.6 and 8.7 run that copy
         - A person's page at 12, 16, 20 and 24px text, at 320px, 390px, 1280px and 1920px wide
+        - The person's page was read twice at every size and width, with text spacing and zoom: 586 readings each, none
+          failed, with the same findings, numbers included. Every other state was read at 16px and 24px text at a
+          width that shows it, 594 readings, none failed. 8.6 takes the rest
+        - Breaks made on purpose, one of each kind, were each listed and gone once taken out, and a page that drew
+          nothing and a pop-up that didn't show each failed it
+        - It also lists a label that passes its own button's edge, which this list doesn't name
 
     - [x] **7.1.c Fix what breaks**
         - One thing broke on a person's page: "More on TMDB", where it stands alone, was 13px tall at 12px text and 16px

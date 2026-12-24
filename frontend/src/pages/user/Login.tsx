@@ -595,6 +595,7 @@ const Login = () => {
               <TextLink
                 to={authPathFor("FORGOT_PASSWORD", returnTo)}
                 fontSize="sm"
+                minH="24px"
               >
                 Forgot password?
               </TextLink>

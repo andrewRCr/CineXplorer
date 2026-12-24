@@ -16,6 +16,7 @@ import { scanPage } from "./axe";
 import { expect } from "./fixtures";
 import { submitLogin } from "./login";
 import {
+    ancestor,
     boxesAtOnce,
     boxOf,
     decorativeImages,
@@ -884,4 +885,106 @@ for (const { size, test } of atTextSizes(16)) {
             expect(await places()).toEqual(before);
             await scanPage(page, info);
         });
+}
+
+// links and buttons outside running text
+
+for (const { size, test } of atTextSizes(12, 14)) {
+    test(`links and place numbers are at least 24px tall at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const link = (name: string) =>
+            page.getByRole("link", { name, exact: true });
+        const expectTall = async (control: Locator, name: string) =>
+            expect
+                .soft((await boxOf(control)).height, `${name}'s height`)
+                .toBeGreaterThanOrEqual(24);
+
+        await page.goto("/login");
+        await expectTall(link("Forgot password?"), "Forgot password?");
+        await scanPage(page, info);
+
+        await page.route("**/auth/password/request", (route) =>
+            route.fulfill({ json: { status: 200 } }),
+        );
+        await page.goto("/forgot-password");
+        await page
+            .getByLabel("Email address", { exact: true })
+            .fill("visitor@example.com");
+        await page
+            .getByRole("button", { name: "Send reset link", exact: true })
+            .click();
+        await expectTall(link("Back to sign in"), "Back to sign in");
+        await scanPage(page, info);
+
+        await serveTopFilm(page);
+        await page.goto("/");
+        await expectTall(link(topFilm), "The top film's title");
+        await expectTall(
+            ancestor(link("Create account")).getByRole("link", {
+                name: "Sign in",
+                exact: true,
+            }),
+            "Home's Sign in",
+        );
+        await scanPage(page, info);
+
+        await page.goto("/browse");
+        for (const name of ["All films", "In theaters", "Coming soon"])
+            await expectTall(link(name), name);
+        await scanPage(page, info);
+
+        let films: MovieListItem[] = [];
+        await serveLists(page, () => films);
+        await signInForWatchlist(page, info);
+        await expectTall(link("Explore films"), "Explore films");
+        await scanPage(page, info);
+
+        await page.route("**/api/user-movie-data/history?*", (route) =>
+            route.fulfill({ json: historyPage([]) }),
+        );
+        await page.goto("/history");
+        await expectTall(link("Explore films"), "History's Explore films");
+        await scanPage(page, info);
+
+        films = [watchlistCard(nextUpFilm, 1, true)];
+        await page.goto("/watchlist");
+        const place = page.getByRole("button", {
+            name: `Place of ${nextUpFilm} in Next Up: 1`,
+            exact: true,
+        });
+        await expectTall(place, "The place number's button");
+        // where the pointer can't hover the button is larger than the number it shows
+        await expectTall(
+            place.getByText("1", { exact: true }),
+            "The place number",
+        );
+        await scanPage(page, info);
+
+        await page.route("**/api/user-movie-data/entries?*", (route) =>
+            route.fulfill({
+                json: {
+                    page: 1,
+                    total_pages: 1,
+                    total_results: 1,
+                    results: [
+                        {
+                            id: 1,
+                            tmdb_id: 2,
+                            title: watchedFilm,
+                            watched_on: "2024-05-05",
+                            release_date: "1995-12-15",
+                            poster_path: null,
+                            rating: 8,
+                            review: null,
+                            rewatch: false,
+                        },
+                    ],
+                } satisfies components["schemas"]["PaginatedResponse_ActivityEntrySchema_"],
+            }),
+        );
+        await page.goto("/");
+        await expectTall(link(watchedFilm), "A film in Recently watched");
+        await scanPage(page, info);
+    });
 }

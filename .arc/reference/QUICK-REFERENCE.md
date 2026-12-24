@@ -316,8 +316,9 @@ mouse, keyboard and touch. It checks the person's page at 1280px, 800px, 390px a
 biography, "Known for" by keyboard and mouse, and a grid of 200 films. `back-steps.spec.ts` checks that "Back" lands on
 the link pressed at each step of a walk between films and people, within 2px of its old height and focused, then returns
 to Explore as it was. Run it once each in WebKit and Firefox before merge. Both skip staging.
-`text-size.spec.ts` starts Chromium with default text sizes from 12px to 24px, locally only: the top bar's breakpoint
-follows them, and in Arrange a film's title keeps its room at 320px and 390px while a drag still moves one place.
+`text-size.spec.ts` starts Chromium with default text sizes from 12px to 24px, locally only. It checks that breakpoints
+and text follow the size, that Arrange's rows, the Library's heading, a card's touch menu, History and the sign-in
+forms hold on a phone, and that links outside running text stay 24px tall.
 Setting `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run; `arc-offload` forwards names with that prefix.
 At 360px, `phone-width.spec.ts` checks page,
 button and sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the

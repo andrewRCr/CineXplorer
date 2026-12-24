@@ -65,7 +65,9 @@ const ForgotPassword = () => {
               If an account exists with that email address, we've sent password
               reset instructions. Check your inbox and spam folder.
             </Text>
-            <TextLink to={loginPath}>Back to sign in</TextLink>
+            <TextLink to={loginPath} minH="24px">
+              Back to sign in
+            </TextLink>
           </VStack>
         </AuthFormCard>
       </Box>

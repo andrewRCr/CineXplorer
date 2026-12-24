@@ -306,17 +306,18 @@ Each later row's case is written first, fails at the size and width R18 names, a
         - `theme/touch-field-text.ts`: the larger of the text size and 16px. A text area's lines keep 20px there
         - Sign in's Google and GitHub buttons ran past their edges at 24px and 320px, and stack where they don't fit
 
-- [ ] **2.7 Links and buttons that wait for nothing are 24px tall at small text — R19**
+- [x] **2.7 Links and buttons that wait for nothing are 24px tall at small text — R19**
 
     **Goal:** At 12px and 14px text every link and button outside running text that this phase can reach is at least
     24px tall.
 
-    - Write the case first in `text-size.spec.ts`, at 12px and 14px text: the title of Home's top film
-      (`HeroCredit.tsx`), "Forgot password?" (`Login.tsx`), the catalog's tabs (`CatalogWindowTabs.tsx`), a film's link
-      in Recently watched (`RecentlyWatched.tsx`), a place number on a poster (`OrderedMovieRow.tsx`), "Explore films"
-      on an empty list (`FilmPageContent.tsx`) and signed-out Home's "Sign in" (`HomeHero.tsx`). Expect it to FAIL
-      initially
-    - Give each a least height of 24px without changing how it looks at 16px
+    - The case in `text-size.spec.ts`, at 12px and 14px text, failed first: the title of Home's top film, "Forgot
+      password?", the catalog's tabs, a film in Recently watched, a place number on a poster, "Explore films" on an
+      empty list and signed-out Home's "Sign in"
+    - Each has a least height of 24px (`HeroCredit.tsx`, `Login.tsx`, `CatalogWindowTabs.tsx`, `RecentlyWatched.tsx`,
+      `OrderedMovieRow.tsx`, `FilmPageContent.tsx`, `HomeHero.tsx`) and looks as it did at 16px
+    - Two more of the same kind take it and are in the case: "Back to sign in" on the password reset card
+      (`ForgotPassword.tsx`) and "Explore films" on an empty History (`LibraryHistory.tsx`)
     - The wide bar's links, "See all", a notice's close button, the footer's links and the site's name wait for their
       merges (4.5, 6.3, 7.7)
 

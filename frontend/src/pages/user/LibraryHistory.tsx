@@ -113,7 +113,9 @@ export default function LibraryHistory() {
           <Box>
             <Text>Your history is empty</Text>
             <HStack gap={3} mt={2}>
-              <TextLink to="/browse">Explore films</TextLink>
+              <TextLink to="/browse" minH="24px">
+                Explore films
+              </TextLink>
               <LibraryLogButton returnFocus={() => heading.current} />
             </HStack>
           </Box>

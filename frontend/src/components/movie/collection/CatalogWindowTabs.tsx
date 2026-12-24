@@ -27,6 +27,7 @@ export default function CatalogWindowTabs() {
           asChild
           key={window.value}
           color="foreground"
+          minH="24px"
           textDecoration={window.value === current ? "underline" : "none"}
           textDecorationColor="tertiary"
           textDecorationThickness="2px"

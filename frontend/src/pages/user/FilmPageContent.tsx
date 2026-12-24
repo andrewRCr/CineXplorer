@@ -104,7 +104,9 @@ export function FilmPageEmpty({
         {children}
       </Text>
       <Flex align="center" gap={3} wrap="wrap" mt={2}>
-        <TextLink to="/browse">Explore films</TextLink>
+        <TextLink to="/browse" minH="24px">
+          Explore films
+        </TextLink>
         {action}
       </Flex>
     </Box>

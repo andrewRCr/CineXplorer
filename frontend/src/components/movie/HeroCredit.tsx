@@ -23,6 +23,7 @@ export function HeroCredit({
         fontFamily="heading"
         fontWeight="semibold"
         fontSize="1.0625rem"
+        minH="24px"
         lineHeight="1.4"
         textTransform="uppercase"
         letterSpacing="0.08em"

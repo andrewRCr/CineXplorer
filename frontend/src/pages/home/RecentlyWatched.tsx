@@ -70,6 +70,7 @@ export function RecentlyWatched({
                   to={`/movie/${viewing.tmdb_id}?from=home`}
                   color="foreground"
                   fontWeight="semibold"
+                  minH="24px"
                 >
                   {viewing.title}
                 </TextLink>

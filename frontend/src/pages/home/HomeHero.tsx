@@ -42,7 +42,7 @@ export function HomeHero() {
           <Button asChild variant="solid">
             <RouterLink to="/register">Create account</RouterLink>
           </Button>
-          <Link asChild color="tertiary">
+          <Link asChild color="tertiary" minH="24px">
             <RouterLink to={signInPathFor("/", "")}>Sign in</RouterLink>
           </Link>
         </Flex>

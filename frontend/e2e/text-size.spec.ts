@@ -13,7 +13,13 @@ import {
     createMockUserMovieData,
 } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
-import { film, openLoggedFilm, signInAt } from "./film-log-fixture";
+import {
+    film,
+    openFilmControls,
+    openLoggedFilm,
+    openRatedFilm,
+    signInAt,
+} from "./film-log-fixture";
 import { expect } from "./fixtures";
 import { submitLogin } from "./login";
 import {
@@ -1267,4 +1273,76 @@ for (const { size, test } of atTextSizes(16)) {
             .soft((box.top + box.bottom) / 2, "centered on the date")
             .toBeCloseTo((field.top + field.bottom) / 2, 0);
     });
+}
+
+for (const { size, test } of atTextSizes(16, 20, 24)) {
+    test(`the film pop-up's marks are whole on a phone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 844 });
+        await openRatedFilm(page);
+        const popUp = await openFilmControls(page, "pop-up");
+        for (const width of [320, 390])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                // the scan waits until the pop-up has finished opening
+                await scanPage(page, info);
+                await expectWholeMarks(popUp, size === 24 && width === 320);
+            });
+    });
+}
+
+/** checks that the pop-up's marks and "Add to Next Up" show whole, the marks in one row or in two of two */
+async function expectWholeMarks(popUp: Locator, twoRows: boolean) {
+    const button = (name: string) =>
+        popUp.getByRole("button", { name, exact: true });
+    const sheet = await edgesOf(popUp);
+    const places: Rect[] = [];
+    const words: Rect[] = [];
+    for (const [name, label] of [
+        ["Watched", "Watched"],
+        ["Like", "Like"],
+        ["Watchlist", "Watchlist"],
+        ["Review or log", "Log"],
+    ]) {
+        const mark = button(name);
+        const place = await edgesOf(mark);
+        expectInside(place, sheet, label);
+        const lines = await textLines(mark.getByText(label, { exact: true }));
+        expect.soft(lines, `${label} on one line`).toHaveLength(1);
+        expectInside(lines[0], sheet, `${label}'s words`);
+        places.push(place);
+        words.push(...lines);
+    }
+    for (const [what, boxes] of Object.entries({ places, words }))
+        for (const [index, box] of boxes.entries())
+            for (const other of boxes.slice(index + 1))
+                expect
+                    .soft(overlaps(box, other), `${what} over each other`)
+                    .toBe(false);
+
+    const tops = places.map(({ top }) => Math.round(top));
+    const [first, , third] = tops;
+    expect
+        .soft(tops, "the marks' rows")
+        .toEqual(
+            twoRows
+                ? [first, first, third, third]
+                : [first, first, first, first],
+        );
+    if (twoRows) expect.soft(third).toBeGreaterThan(first);
+
+    const nextUp = button("Add to Next Up");
+    const row = await edgesOf(nextUp);
+    expectInside(row, sheet, "Add to Next Up");
+    for (const line of await textLines(nextUp))
+        expectInside(line, row, "Add to Next Up's words");
+    const foot = Math.max(...places.map(({ bottom }) => bottom));
+    expect.soft(row.top, "under the marks").toBeGreaterThanOrEqual(foot);
+    expect
+        .soft(row.left, "as wide as the marks' row")
+        .toBeCloseTo(Math.min(...places.map(({ left }) => left)), 0);
+    expect
+        .soft(row.right, "as wide as the marks' row")
+        .toBeCloseTo(Math.max(...places.map(({ right }) => right)), 0);
 }

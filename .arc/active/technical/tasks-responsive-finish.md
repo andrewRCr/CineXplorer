@@ -831,13 +831,14 @@ outlines.
     - The places of 40px by 48px apply where the pointer can't hover. With a mouse the stars stay as they were: 200px
       of stars would leave "Clear rating" no room inside the panel, where `rating-selection.spec.ts` holds it
 
-- [ ] **5.6 The pop-up's four marks wrap to two rows at large text — R18**
+- [x] **5.6 The pop-up's four marks wrap to two rows at large text — R18**
 
     **Goal:** "Watched" and "Watchlist" are never cut in the film pop-up.
 
-    - `text-size.spec.ts` first, at 24px text and 320px: the four marks are whole in two rows, and in one row at 16px;
-      "Add to Next Up"'s button keeps the row under them, whole. Expect it to FAIL initially
-    - `FilmPanel.tsx`'s row of four
+    - `FilmPanel.tsx`: two rows of two where the controls have 13.75rem or less, which is what four labels as wide as
+      "Watchlist" need with their gaps. Of the supported sizes only 24px text at 320px wraps; 20px at 320px and 24px
+      at 390px stay in one row, whole
+    - Cases in `text-size.spec.ts`, with "Add to Next Up"'s button whole on the row under them
 
 - [ ] **5.7 Record how a film's marks look on and off — R45**
 

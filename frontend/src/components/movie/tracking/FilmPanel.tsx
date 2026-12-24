@@ -239,8 +239,18 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         containerType="inline-size"
       >
         <Grid
-          // the marks share the row equally: three in the panel, and four with Log in the pop-up
+          // the marks share the row equally: three in the panel, and four with Log in the pop-up. the longest label
+          // is about 3.5rem wide, so in less than 13.75rem four in a row would meet, and they take two rows
           templateColumns={`repeat(${desktop ? 3 : 4}, minmax(0, 1fr))`}
+          css={
+            desktop
+              ? undefined
+              : {
+                  "@container (max-width: 13.75rem)": {
+                    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                  },
+                }
+          }
           gap={{ base: "2", md: "1" }}
           alignItems="center"
           w="full"

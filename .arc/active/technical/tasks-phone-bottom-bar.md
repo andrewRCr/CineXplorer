@@ -5,7 +5,7 @@
 **Branch:** `technical/phone-bottom-bar`
 **Base Branch:** `main`
 **Status:** Complete
-**Completed:** 2026-12-22
+**Completed:** 2026-12-23
 
 ## Overview
 
@@ -618,7 +618,17 @@ settled.
           sign-out waits for the reloaded page's notice, since the live region still holds the last one's words
         - **The PRD** gives the pill's height at large text and the two limits that hold in a wide window too
 
-- [ ] **5.2 Prove criterion 22 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **5.2 Prove criterion 22 on staging** (after the merge; load `archive-completed.md` § 9)
+    - Checked on an iPhone, all of it met. The two light palettes the code review made more solid look right too
+    - The staging smoke test failed one new check, of the footer's last line above the bar. The check was at fault,
+      not the page: the site's font came just after its one scroll and wrapped the last paragraph again. It now waits
+      for the font, and finds the line by its place (#382)
+    - The next smoke run failed an older check: the filters' tests read the film list more often than staging allows
+      in a minute, and a refused list sends Explore to its top. They now reuse a list the run has read (#384)
+    - A third run hung at a sign-in: refused as the sixth in a minute, it waited as designed, and its second try got no
+      answer, very likely sent just as the idle connection closed. That can happen anywhere on the site and is kept as
+      its own work. Most of the bars' specs now skip staging, since they check layout and focus, which a deploy doesn't
+      change (#386), and the smoke test passes
 
 ## Implementation Notes
 
@@ -679,8 +689,8 @@ settled.
 - In each task the browser checks are written before the code they cover, the sub-task that lands the code ends with
   them passing, and the last sub-task runs the wider set. A case that passes before its code is written is shown to fail
   first, by taking out the narrow part it covers and putting it back
-- `phone-width.spec.ts` also runs on staging: a case that needs the test catalogue skips it, as its cast row does. Put
-  shared steps in `frontend/e2e/phone-shell.ts`
+- Staging runs three of the shell's checks: `phone-width.spec.ts`' film page at 360px, and the two tagged `@staging`
+  (5.2). Put shared steps in `frontend/e2e/phone-shell.ts`
 - After Phase 4 the phone shell's cases were split by what they check, with nothing dropped: `phone-width`,
   `phone-top-bar`, `phone-bottom-bar`, `phone-notices`, `phone-fold` and `phone-fold-holds`. The tasks above name
   `phone-width.spec.ts` for all six
@@ -791,6 +801,7 @@ settled.
 - [~] 17. _Replaced by criterion 22 (PRD amendment of 2026-12-22, folding sooner)._ **On staging after the merge,** on a
   phone: the bar opens each page; the shell folds and comes back on Explore with real posters behind it; Log opens and
   closes; and on a real film's page a short scroll brings "Mark, rate or log" clear of the open bar. (R1, R7, R14)
-- [ ] 22. **On staging after the merge, folding sooner,** on a phone: the bar opens each page; the shell folds and comes
+- [x] 22. **On staging after the merge, folding sooner,** on a phone: the bar opens each page; the shell folds and comes
   back on Explore with real posters behind it; Log opens and closes; and on a real film's page a short scroll brings
   "Mark, rate or log" clear of the bar, open or folded. (R1, R7, R14)
+  _Met: on staging at `252545d3`, 2026-12-23, on an iPhone, signed in._

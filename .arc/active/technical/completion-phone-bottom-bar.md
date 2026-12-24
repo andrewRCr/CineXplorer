@@ -1,6 +1,6 @@
 # Completion: Phone Bottom Bar
 
-**Completed**: 2026-12-22
+**Completed**: 2026-12-23
 **Branch**: technical/phone-bottom-bar
 **Category**: Technical
 **Context**: Put the site's pages in reach of a thumb on phones and tablets, in place of a drawer that hid them.
@@ -59,6 +59,9 @@ both bars.
   a bar. Browser checks wait for the bars to settle, and allow for the second.
 - An address already on the page asked for, or a control that is there but hidden, makes a wait in a browser test pass
   before anything has happened. Wait for what the visitor would see change.
+- A browser test that scrolls once and then measures waits for the site's font first. Chromium keeps its place when text
+  above the screen changes height, not when a paragraph further down the screen does, and which paragraphs do depends
+  on the machine's stand-in font.
 
 ## Related Documentation
 
@@ -69,8 +72,9 @@ both bars.
 
 ## Follow-Up Work
 
-- The check on staging after the merge (criterion 22), on a phone with real posters.
 - Explore's filters laid out for a phone: open, they still take most of its screen, and a value typed in a field sends
   the list to its top while the keyboard is up.
+- On a film's page at 320px wide with 24px text, the "Watched" and "Watchlist" labels are cut off in their tiles, as
+  they were before this work.
 - Left as they are: how smoothly a real Android phone scrolls under two blurred bars is unknown, since none was to hand.
   With TalkBack or VoiceOver, a scroll that folds the bars under the reader's cursor drops the cursor to the page.

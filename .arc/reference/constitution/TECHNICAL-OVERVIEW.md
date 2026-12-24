@@ -324,7 +324,8 @@ The project checks backend behavior, frontend components, and complete browser j
   disables traces/screenshots, and uploads no artifacts. List ordering, tracking, rating, the seven
   card and watchlist specs above and the Search grid check
   also skip staging, as do `person-page.spec.ts`, `back-steps.spec.ts`, the film artwork and scroll navigation cases in
-  `movie-detail.spec.ts` and all of `still-placement.spec.ts`. The cast scrollbar case is the only case in
+  `movie-detail.spec.ts` and all of `still-placement.spec.ts`. The phone shell's six specs run three checks there: the
+  film page at 360px and the two tagged `@staging`. The cast scrollbar case is the only case in
   `page-width.spec.ts` that skips staging. The reload scenario supplies its own catalogue fixtures in both targets;
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB
 - **Command**: `node scripts/stack-check.mjs e2e` from the checkout's root builds a throwaway stack, runs the specs and

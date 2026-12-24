@@ -354,7 +354,7 @@ function PickerField({
   const message = films.isSearching
     ? "Searching…"
     : searching && !films.error && results.length === 0
-      ? `No films match "${text.trim()}".`
+      ? `No films match “${text.trim()}”.`
       : null;
 
   return (

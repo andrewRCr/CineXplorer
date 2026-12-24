@@ -183,7 +183,7 @@ const VirtualizedMovieGrid = () => {
       {!hasMovies && errorState}
 
       {/* empty state */}
-      {isEmpty && !isError && <GridEmptyState />}
+      {isEmpty && !isError && <GridEmptyState searchedFor={query} />}
 
       <CardGrid
         movies={movies}

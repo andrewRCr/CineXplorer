@@ -22,7 +22,7 @@ import {
   isFilterList,
 } from "./holds";
 import { bottomBarTop } from "./bottomBarPlace";
-import { ShellContext, type FilterBar } from "./useShell";
+import { ShellContext, type FilterBar, type SearchFor } from "./useShell";
 
 /**
  * how far from its top a phone's page has to be before a scroll down folds the bars (px). sooner than the filter bar
@@ -87,6 +87,21 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     },
     [open],
   );
+  // called at once, in the visitor's press: a phone brings its keyboard up only for a focus that follows one
+  const barSearches = useRef<Record<"wide" | "narrow", SearchFor | null>>({
+    wide: null,
+    narrow: null,
+  });
+  const setBarSearch = useCallback(
+    (bar: "wide" | "narrow", search: SearchFor | null) => {
+      barSearches.current[bar] = search;
+    },
+    [],
+  );
+  const searchFor = useCallback((words: string) => {
+    const isWide = window.matchMedia("(min-width: 64rem)").matches;
+    barSearches.current[isWide ? "wide" : "narrow"]?.(words);
+  }, []);
   useEffect(() => {
     if (!isPhone) return;
     const observer = new MutationObserver((changes) => {
@@ -180,6 +195,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       openFromButton,
       isSearchOpen,
       setSearchOpen,
+      setBarSearch,
+      searchFor,
       setNarrowRow,
       setFilterBar,
       setFiltersOpen,
@@ -195,6 +212,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       openFromButton,
       isSearchOpen,
       setSearchOpen,
+      setBarSearch,
+      searchFor,
       areLinksCovered,
     ],
   );

@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Box, HStack, IconButton } from "@chakra-ui/react";
 import { FiX } from "react-icons/fi";
 import { LuPen } from "react-icons/lu";
@@ -12,18 +18,20 @@ import SearchField from "./SearchField";
 import AccountControl from "./AccountControl";
 import { logFocusIds, useLogDialog } from "./useLogDialog";
 
-/** the search button's place in the row (px) */
-interface ButtonPlace {
-  start: number;
-  width: number;
+interface PhoneSearch {
+  /** how many times words have been handed to it since it opened */
+  handed: number;
+  words: string;
+  /** the search button's place in the row, where the field grows from (px) */
+  button?: { start: number; width: number };
 }
 
 export default function PhoneNavBar() {
-  const { setNarrowRow, setSearchOpen: tellShell } = useShell();
+  const { setNarrowRow, setSearchOpen: tellShell, setBarSearch } = useShell();
   const auth = useAuthContext();
   const openLog = useLogDialog("phone");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [growsFrom, setGrowsFrom] = useState<ButtonPlace>();
+  const [search, setSearch] = useState<PhoneSearch | null>(null);
+  const searchOpen = search !== null;
   const row = useRef<HTMLDivElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const wasSearching = useRef(false);
@@ -31,17 +39,31 @@ export default function PhoneNavBar() {
     if (wasSearching.current && !searchOpen) searchButton.current?.focus();
     wasSearching.current = searchOpen;
   }, [searchOpen]);
-  const changeSearch = (open: boolean) => {
-    if (open && row.current && searchButton.current) {
-      const button = searchButton.current.getBoundingClientRect();
-      setGrowsFrom({
-        start: button.left - row.current.getBoundingClientRect().left,
-        width: button.width,
-      });
-    }
-    setSearchOpen(open);
-    tellShell(open);
+  const openSearch = useCallback(
+    (words: string) => {
+      const from = searchButton.current?.getBoundingClientRect();
+      const start = row.current?.getBoundingClientRect().left ?? 0;
+      setSearch((open) =>
+        open
+          ? { ...open, handed: open.handed + 1, words }
+          : {
+              handed: 0,
+              words,
+              button: from && { start: from.left - start, width: from.width },
+            },
+      );
+      tellShell(true);
+    },
+    [tellShell],
+  );
+  const closeSearch = () => {
+    setSearch(null);
+    tellShell(false);
   };
+  useEffect(() => {
+    setBarSearch("narrow", openSearch);
+    return () => setBarSearch("narrow", null);
+  }, [setBarSearch, openSearch]);
   return (
     <Box
       ref={setNarrowRow}
@@ -58,7 +80,7 @@ export default function PhoneNavBar() {
           !(isComposing || keyCode === 229)
         ) {
           event.preventDefault();
-          changeSearch(false);
+          closeSearch();
         }
       }}
     >
@@ -92,7 +114,7 @@ export default function PhoneNavBar() {
             color="foreground"
             css={barIconControl}
             ms="auto"
-            onClick={() => changeSearch(true)}
+            onClick={() => openSearch("")}
           >
             <RiSearchLine />
           </IconButton>
@@ -111,17 +133,17 @@ export default function PhoneNavBar() {
         )}
         <AccountControl />
       </HStack>
-      {searchOpen && (
+      {search && (
         <HStack position="absolute" inset="0" gap="1">
           {/* the field takes what room its neighbour leaves, never the neighbour's own */}
           <Box flex="1 1 0" minW="0" maxW="600px">
             <Box
               w="100%"
               style={
-                growsFrom &&
+                search.button &&
                 ({
-                  "--button-start": `${growsFrom.start}px`,
-                  "--button-width": `${growsFrom.width}px`,
+                  "--button-start": `${search.button.start}px`,
+                  "--button-width": `${search.button.width}px`,
                 } as CSSProperties)
               }
               css={{
@@ -133,10 +155,13 @@ export default function PhoneNavBar() {
                 },
               }}
             >
+              {/* a new field each time words are handed to it, over what was typed in the last */}
               <SearchField
+                key={search.handed}
+                startingWords={search.words}
                 id={logFocusIds.phoneSearch}
                 autoFocus
-                onSubmit={() => changeSearch(false)}
+                onSubmit={closeSearch}
               />
             </Box>
           </Box>
@@ -146,7 +171,7 @@ export default function PhoneNavBar() {
             color="foreground"
             css={{ ...barIconControl, ...shellFadeIn }}
             ms="auto"
-            onClick={() => changeSearch(false)}
+            onClick={closeSearch}
           >
             <FiX />
           </IconButton>

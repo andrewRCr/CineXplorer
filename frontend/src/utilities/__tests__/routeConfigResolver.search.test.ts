@@ -223,7 +223,7 @@ describe("routeConfigHelper - search query consistency", () => {
 
             expect(config.title).toEqual({
                 main: "Search results",
-                secondary: ' for "batman"',
+                secondary: " for “batman”",
             });
         });
 

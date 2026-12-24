@@ -40,6 +40,8 @@ interface SearchFieldProps {
   autoFocus?: boolean;
   /** the text field's own id */
   id?: string;
+  /** what the field holds at first, with the caret after it */
+  startingWords?: string;
 }
 
 /** never so tall that the field's border leaves the 65px bar */
@@ -50,8 +52,9 @@ export default function SearchField({
   onSubmit,
   autoFocus,
   id,
+  startingWords = "",
 }: SearchFieldProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(startingWords);
   const [wantsSuggestions, setWantsSuggestions] = useState(false);
   const [highlight, setHighlight] = useState<Suggestion | null>(null);
   const { items } = useMovieSuggestions(query);
@@ -334,7 +337,7 @@ export default function SearchField({
             onPointerMove={highlightOnMouseMove("search")}
             onClick={() => choose("search")}
           >
-            {`Search for "${trimmed}"`}
+            {`Search for “${trimmed}”`}
           </Box>
         </Box>
       )}

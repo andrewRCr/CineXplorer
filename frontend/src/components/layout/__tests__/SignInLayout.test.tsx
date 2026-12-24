@@ -20,11 +20,11 @@ it.each(["/lo%67in", "/regis%74er", "/forgot%2Dpassword"])(
     const field = screen.getByRole("combobox", { name: "Search films" });
     await user.type(field, "al");
     await user.click(
-      await screen.findByRole("option", { name: 'Search for "al"' }),
+      await screen.findByRole("option", { name: "Search for “al”" }),
     );
     await screen.findByRole("heading", {
       level: 1,
-      name: 'Search results for "al"',
+      name: "Search results for “al”",
     });
     expect(screen.getByRole("combobox", { name: "Search films" })).toHaveValue(
       "",

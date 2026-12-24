@@ -62,7 +62,7 @@ it("shows films in answer order followed by the trimmed search text", async () =
       within(list)
         .getAllByRole("option")
         .map((row) => row.textContent),
-    ).toEqual(["Aliens (1986)", "Alien (1979)", 'Search for "al"']);
+    ).toEqual(["Aliens (1986)", "Alien (1979)", "Search for “al”"]);
     expect(within(list).getAllByRole("presentation")[1]).toHaveAttribute(
       "src",
       "https://image.tmdb.org/t/p/w92/alien.jpg",
@@ -87,7 +87,7 @@ it("names film options with directors when present and links only the highlighte
   const second = within(list).getByRole("option", {
     name: /^Alien \(1979\), Ridley Scott$/,
   });
-  const last = within(list).getByRole("option", { name: /^Search for "al"$/ });
+  const last = within(list).getByRole("option", { name: /^Search for “al”$/ });
   for (const row of [first, second, last])
     expect(row).toHaveAttribute("aria-selected", "false");
   expectHighlight(list);
@@ -95,7 +95,7 @@ it("names film options with directors when present and links only the highlighte
     ["ArrowDown", "Aliens 1986"],
     ["ArrowDown", "Alien (1979), Ridley Scott"],
     ["ArrowUp", "Aliens 1986"],
-    ["ArrowUp", 'Search for "al"'],
+    ["ArrowUp", "Search for “al”"],
   ] as const) {
     await user.keyboard(`{${key}}`);
     expectHighlight(list, title);
@@ -140,7 +140,7 @@ it("uses the popover surface and gives only the highlighted row tertiary fill an
   held.release();
   const list = await expectOpen();
   const film = within(list).getByRole("option", { name: "Alien 1979" });
-  const search = within(list).getByRole("option", { name: 'Search for "al"' });
+  const search = within(list).getByRole("option", { name: "Search for “al”" });
   const tokens = styleSystem.tokens.categoryMap.get("colors");
   if (!tokens) throw new Error("The style system must define color tokens");
   const resolvedColors = new Map<string, string>();
@@ -173,7 +173,7 @@ it("uses the popover surface and gives only the highlighted row tertiary fill an
   await user.keyboard("{ArrowDown}");
   for (const [selected, other, title] of [
     [film, search, "Alien 1979"],
-    [search, film, 'Search for "al"'],
+    [search, film, "Search for “al”"],
   ] as const) {
     expectHighlight(list, title);
     expectResolvedColor(

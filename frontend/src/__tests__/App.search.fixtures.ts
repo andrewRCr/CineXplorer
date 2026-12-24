@@ -24,8 +24,8 @@ const choices = [
         address: "/movie/550?from=search&query=al",
     },
     {
-        row: 'Search for "al"',
-        title: 'Search results for "al"',
+        row: "Search for “al”",
+        title: "Search results for “al”",
         address: "/search?query=al",
     },
 ];

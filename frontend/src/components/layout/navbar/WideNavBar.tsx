@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { LuPlus } from "react-icons/lu";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { useShell } from "@/components/layout/shell/useShell";
 import { logFocusIds, useLogDialog } from "./useLogDialog";
 import { Box, Button, HStack } from "@chakra-ui/react";
 import Wordmark from "./Wordmark";
@@ -10,12 +12,25 @@ import AccountControl from "./AccountControl";
 export default function WideNavBar() {
   const auth = useAuthContext();
   const openLog = useLogDialog("wide");
+  const { setBarSearch } = useShell();
+  const [asked, setAsked] = useState({ times: 0, words: "" });
+  useEffect(() => {
+    setBarSearch("wide", (words) =>
+      setAsked(({ times }) => ({ times: times + 1, words })),
+    );
+    return () => setBarSearch("wide", null);
+  }, [setBarSearch]);
   return (
     <HStack w="100%" h="100%" gap="4">
       <Wordmark />
       <MainNavLinks />
       <Box flex="1" minW="0" maxW="300px" ms="auto">
-        <SearchField />
+        {/* a new field each time words are handed to it, over what was typed in the last */}
+        <SearchField
+          key={asked.times}
+          startingWords={asked.words}
+          autoFocus={asked.times > 0}
+        />
       </Box>
       {auth?.status === "authenticated" && (
         <Button

@@ -116,7 +116,7 @@ export const getFetcherAndSource = (
             source: PAGINATED_SOURCES.SEARCH,
             title: {
                 main: "Search results",
-                secondary: query ? ` for "${query}"` : undefined,
+                secondary: query ? ` for “${query}”` : undefined,
             },
         };
     }

@@ -904,30 +904,20 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
         - The place `SearchField.tsx` is in sets its width: 600px at most below `lg`, and 300px in the wide bar as
           before. On a tablet the field stands at the bar's left edge
 
-- [ ] **6.5 A search with no results says so and offers "Search again" — R28**
+- [x] **6.5 A search with no results says so and offers "Search again" — R28**
 
     **Goal:** A failed search names the words that failed and puts the visitor back in the field with them.
 
-    - [ ] **6.5.a Write tests**
-        - A new `frontend/src/components/movie/collection/shared/__tests__/GridEmptyState.test.tsx`: on Search, "No
-          films match “{words}”." over "Check the spelling, or try fewer words.", then a "Search again" button; on
-          Explore, 3.10's message about filters and no button
-        - `search-suggestions.spec.ts`, at 390px, 820px and 1280px: "Search again" puts focus in the top bar's search
-          with the failed words in it, opening that search first below `lg`
-        - Curly quotation marks in the page's heading (`routeConfigResolver.search.test.ts`), the suggestions' last
-          row and the film pickers' "No films match" (`MoviePicker.requests.test.tsx`,
-          `OrderedListPicker.integration.test.tsx`)
-        - The last row is found by its straight marks in the `SearchField.*` tests, `PhoneNavBar.test.tsx`,
-          `SignInLayout.test.tsx`, `App.search.fixtures.ts` and `search-suggestions.spec.ts`: each takes the curly
-          ones (the search for the old words, Running the checks)
-        - Expect tests to FAIL initially
+    - [x] **6.5.a Write tests**
+        - `GridEmptyState.test.tsx` through the Search and Explore pages, a case each in `PhoneNavBar.test.tsx` and
+          `ShellProvider.test.tsx`, and "Search again" in `search-suggestions.spec.ts` at 390px, 820px and 1280px, and
+          from a phone's folded bars
+        - Every line that pinned the straight quotation marks takes the curly ones
 
-    - [ ] **6.5.b Build the message and the way back - tests should now PASS**
-        - `GridEmptyState.tsx` takes the search's words from `VirtualizedMovieGrid.tsx`, which gives it none today
-        - `SearchField.tsx` has no prop for starting words, and `PhoneNavBar.tsx` mounts a new field each time it
-          opens: the shell carries a request to open search with given words (Implementation Notes)
-        - `routeConfigResolver.ts`, `SearchField.tsx`, `MoviePicker.tsx` and `OrderedListPicker.tsx` take the curly
-          marks
+    - [x] **6.5.b Build the message and the way back**
+        - The shell carries the request: each top bar hands over its search with `setBarSearch`, and `searchFor` calls
+          the one that shows, inside the visitor's press. `SearchField.tsx` takes `startingWords`
+        - `routeConfigResolver.ts`, `SearchField.tsx`, `MoviePicker.tsx` and `OrderedListPicker.tsx` use the curly marks
 
 - [ ] **6.6 Every page has one `main` — R29**
 

@@ -172,7 +172,7 @@ it("opens on typing and shows search progress and the no-match message", async (
   await waitFor(() => expect(searchRequests).toEqual(["Ze"]));
   expect(screen.getByText("Searching…")).toBeVisible();
   search.release();
-  expect(await screen.findByText('No films match "Ze".')).toBeVisible();
+  expect(await screen.findByText("No films match “Ze”.")).toBeVisible();
 });
 
 it("keeps searching without offering the previous choices while offline", async () => {

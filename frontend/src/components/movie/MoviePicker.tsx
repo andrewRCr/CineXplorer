@@ -65,7 +65,7 @@ export function MoviePicker({
       : isError
         ? "Search failed. Keep typing to try again."
         : items.length === 0
-          ? `No films match "${text.trim()}".`
+          ? `No films match “${text.trim()}”.`
           : undefined;
   return (
     <Combobox.Root

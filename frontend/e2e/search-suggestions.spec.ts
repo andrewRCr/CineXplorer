@@ -5,7 +5,12 @@ import { createMockMovieSuggestion } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
 import { boxesAtOnce, compositeOpacity, paintsAt } from "./page-geometry";
-import { bottomBar, noteSearchChange } from "./phone-shell";
+import {
+    bottomBar,
+    expectShellOpen,
+    foldShell,
+    noteSearchChange,
+} from "./phone-shell";
 import { expectLongCreditInside, servePosters } from "./suggestion-rows";
 import { target } from "./target";
 import { tabTo } from "./tracking-input";
@@ -34,7 +39,7 @@ const field = (page: Page) =>
 const list = (page: Page) => banner(page).getByRole("listbox");
 const searchRow = (page: Page, text: string) =>
     list(page).getByRole("option", {
-        name: `Search for "${text}"`,
+        name: `Search for “${text}”`,
         exact: true,
     });
 const results = (page: Page) => page.getByText(/^\d[\d,]*\+? results$/);
@@ -127,7 +132,7 @@ async function expectResults(page: Page, text: string) {
     await expect(
         page.getByRole("heading", {
             level: 1,
-            name: `Search results for "${text}"`,
+            name: `Search results for “${text}”`,
             exact: true,
         }),
     ).toBeVisible();
@@ -561,4 +566,72 @@ test("search and its suggestions are 600px wide on a tablet", async ({
         expect(suggestions.left - form.left).toBe(1);
         expect(form.right - suggestions.right).toBe(1);
     }).toPass({ timeout: 5000 });
+});
+
+const failedWords = "alein";
+
+/** a search that finds nothing, for a film whose name is misspelled */
+async function openFailedSearch(page: Page) {
+    await page.route(
+        (url) =>
+            url.origin === new URL(target.baseURL).origin &&
+            url.pathname === "/api/movies/search",
+        (route) =>
+            route.fulfill({
+                json: {
+                    page: 1,
+                    results: [],
+                    total_pages: 0,
+                    total_results: 0,
+                    next_tmdb_page_start: null,
+                } satisfies components["schemas"]["MovieListResponseSchema"],
+            }),
+    );
+    await page.goto(`/search?query=${failedWords}`);
+    await expect(
+        page.getByText(`No films match “${failedWords}”.`, { exact: true }),
+    ).toBeVisible();
+    await expect(
+        banner(page).getByRole("link", { name: "Sign in", exact: true }),
+    ).toBeVisible();
+}
+
+const searchAgain = (page: Page) =>
+    page.getByRole("button", { name: "Search again", exact: true });
+
+for (const width of [390, 820, 1280]) {
+    test(`Search again puts the failed words back in the field in a ${width}px window`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width, height: 800 });
+        await openFailedSearch(page);
+        await scanPage(page, info);
+        if (width < 1024) await expect(field(page)).toHaveCount(0);
+
+        await searchAgain(page).click();
+        await expect(field(page)).toBeFocused();
+        await expect(field(page)).toHaveValue(failedWords);
+        await scanPage(page, info);
+
+        // the caret is after the words, so a visitor can go on from them
+        for (let letter = 0; letter < 3; letter++)
+            await page.keyboard.press("Backspace");
+        await page.keyboard.type("ien");
+        await expect(field(page)).toHaveValue("alien");
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL("/search?query=alien");
+    });
+}
+
+test("Search again brings a phone's folded bars back with its field", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 560 });
+    await openFailedSearch(page);
+    await foldShell(page, 100);
+    await searchAgain(page).click();
+    await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveValue(failedWords);
+    await expectShellOpen(page);
+    await expect(field(page)).toBeInViewport({ ratio: 1 });
 });

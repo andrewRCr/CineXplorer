@@ -1186,19 +1186,27 @@ tall, and fails on no blank page.
 
     **Goal:** Every line of R46's list has a recorded result on an iPhone.
 
-    - [ ] **8.3.a A phone can open this branch's build**
-        - As Task 4.1.a - `tasks-phone-bottom-bar.md` did: this worktree's browsable stack answers on the host's
-          private network, without holding staging
+    - [x] **8.3.a A phone can open this branch's build**
+        - An uncommitted Compose override and Caddyfile copy publish this worktree's browsable stack on the host's
+          private network, at its IP address and a port of its own, as the bottom bar's work did, without holding staging
+        - Signing in, Home and Explore with TMDB's films answered there in a browser at a phone's size. The seeded
+          account has films in Next Up, on the watchlist and in Favorites
 
     - [ ] **8.3.b R46's list, as a table to fill in**
-        - Typing a long review in the log dialog with the on-screen keyboard open: the field and Save can both be
-          reached by scrolling the dialog
-        - Creating an account and signing in, with the phone's password manager offered at each step. This stack
-          sends no mail, so the new account can't be verified: it is made for the manager's offer to save, and the
-          sign-in is made with the seeded account `worktree.mjs` prints
-        - With VoiceOver: a notice raised in Arrange and in the film pop-up, and the way to its button and back; the
-          marks' names and states; the loading Watchlist; a search with no results
+        - This stack sends no mail, so a new account can't be verified: it is made for the manager's offer to save, and
+          the sign-in is made with the seeded account
         - The Owner makes the checks; each result is recorded here
+
+          | Check | What should happen | Result |
+          | --- | --- | --- |
+          | A long review typed in the log dialog, the on-screen keyboard open | The field and Save can both be reached by scrolling the dialog | |
+          | Creating an account | The phone offers a new password, then to save it. The username and email address aren't capitalized or corrected | |
+          | Signing in | The phone offers a saved password | |
+          | VoiceOver: a film removed in Arrange | The notice is read out. Its Undo can be reached and pressed with Arrange still open, and VoiceOver then returns to the list | |
+          | VoiceOver: a mark pressed in the film pop-up | The notice is read out. Its Undo can be reached and pressed, and VoiceOver then returns to the pop-up | |
+          | VoiceOver: the marks | Each is read with its name and whether it is on | |
+          | VoiceOver: the Watchlist as it loads | "Loading films" is read | |
+          | VoiceOver: a search with no results | Its message is read, and "Search again" goes to the field with the words in it | |
 
     - [ ] **8.3.c Settle what a result changes**
         - If the keyboard hides the field or Save, the dialog takes its height from the part of the window the

@@ -561,14 +561,16 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
       8.5
     - `sign-up.spec.ts` passes, with its scan
 
-- [ ] **3.12 Check the fixes of Phases 2 and 3 hold — R18, R23** (`text-size.spec.ts`, `press-areas.spec.ts`,
+- [x] **3.12 Check the fixes of Phases 2 and 3 hold — R18, R23** (`text-size.spec.ts`, `press-areas.spec.ts`,
   `phone-dialogs.spec.ts`, `card-touch.spec.ts`, `library.spec.ts`, `home-watchlist.spec.ts`,
   `home-watchlist-panel.spec.ts`)
 
     **Goal:** The segment's exit criterion is shown in a browser, on the code as it stands.
 
-    - `phone-dialogs.spec.ts` also runs once at 12px and 20px text, for criterion 8; 8.7 repeats it on the final code
-    - Record what ran and the result
+    - On the code as 3.3 left it, the seven specs passed in one run with `tracking-journey.spec.ts`,
+      `retried-log.spec.ts` and `rating-selection.spec.ts`, which the log dialog feeds: 145 of 145
+    - `phone-dialogs.spec.ts` also passed at 12px text (7) and at 20px (10), for criterion 8; 8.7 repeats it on the final
+      code
 
 ### **Phase 4:** A notice fits its window and can be reached by keyboard
 

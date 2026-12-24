@@ -3,7 +3,7 @@
 **Purpose:** The order of the work remaining before launch, and what is in and out of launch scope. Subject to change
 as we learn.
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
 ---
 
@@ -131,6 +131,9 @@ later work unit keeps them green.
 - **Person pages** ✅ (2026-12-22): every name on a film's page opens that person's page, with who they are, what they
   are best known for and their films; "Back" retraces the visitor's steps to the link they pressed.
   Archive: `reference/archive/2026-q4/technical/25_person-pages/`
+- **Phone bottom navigation** ✅ (2026-12-23): below 1024px wide, the site's five pages sit in a floating bar at the foot
+  of the screen, in place of a drawer; on a phone, both bars fold to one button as the page scrolls down.
+  Archive: `reference/archive/2026-q4/technical/26_phone-bottom-bar/`
 - **Core user-movie UIs** ✅ (2026-11-15): watched, liked, rating and review controls on cards and the detail page,
   the Library for watched films, History at `/history` (a private timeline of viewings, reviews and the visitor's
   own changes), and the Watchlist as a poster grid. **Log** is their rating screen: one form for watched, the date,

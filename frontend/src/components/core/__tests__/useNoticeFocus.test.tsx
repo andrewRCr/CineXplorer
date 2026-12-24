@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import { settleToastSubscriptions } from "@tests/helpers/toast";
-import { noticeOrigin, useNoticeFocus } from "../useNoticeFocus";
+import { noticeNext, noticeOrigin, useNoticeFocus } from "../useNoticeFocus";
 
 function Page({ closed = false }) {
   const [opened, setOpen] = useState(false);
@@ -187,4 +187,33 @@ it("goes where closing the dialog puts focus when a notice has it then", async (
   await waitFor(() => expect(button("After")).toHaveFocus());
   expect(notice("only")).toHaveAttribute("data-state", "open");
   expect(noticeOrigin.current).toBeNull();
+});
+
+it("puts a named notice's button between its control and the next one", async () => {
+  const { user } = await openWith(["named", "newest"], "First");
+  noticeNext.current = { control: button("First"), id: "named" };
+  await user.tab();
+  expect(button("Undo named")).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(button("First")).toHaveFocus();
+  await user.tab();
+  expect(button("Undo named")).toHaveFocus();
+  await user.tab();
+  expect(button("Middle")).toHaveFocus();
+
+  // focus has been on another control since
+  await user.tab({ shift: true });
+  await user.tab();
+  expect(button("Middle")).toHaveFocus();
+});
+
+it("passes over a named notice that is on its way out", async () => {
+  const { user } = await openWith(["named"], "First");
+  noticeNext.current = { control: button("First"), id: "named" };
+  act(() => toaster.dismiss("named"));
+  await waitFor(() =>
+    expect(notice("named")).toHaveAttribute("data-state", "closed"),
+  );
+  await user.tab();
+  expect(button("Middle")).toHaveFocus();
 });

@@ -644,43 +644,30 @@ says what gives way if they can't hold in a browser: D10 reopens for that browse
           dialog, one case fails, `movie-detail.spec.ts`'s on Log's fill beside the marks', which 3.5 changed and 5.1
           settles
 
-- [ ] **4.3 After a removal in Arrange, Undo is one Tab away — R8**
+- [x] **4.3 After a removal in Arrange, Undo is one Tab away — R8**
 
     **Goal:** A keyboard user can remove several films in a row and still reach the last removal's Undo in one Tab.
 
-    - [ ] **4.3.a Write the cases in `notice-keyboard.spec.ts`**
-        - Enter on a film's remove button, then Enter again once its row has gone, removes two films, with focus on
-          the next film's remove button each time
-        - Tab from there goes to the second removal's Undo while its notice shows and has a button; Tab from the
-          button goes on to the control that follows the film's, and Shift+Tab goes back to the film's
-        - Once focus has moved to another control, the notice is reached as 4.2 has it
-        - Removing the list's bottom film puts focus on the film above it, whose remove button is the dialog's last
-          control: Tab goes to that removal's Undo, and Tab from the button goes into the notices as 4.2 has them,
-          that notice in its place among them. With an older notice showing too, Tab goes on through that
-          removal's notice and the older one, each once, and then to Arrange's first control: the Undo met in its
-          place sends Tab on, not back to the notices' start
-        - With the list's next read held, but for less than the notice stays, the same holds. Held for longer, the
-          notice has gone when the row does, and Tab goes on to the next control
-        - A notice for another film that arrives between the press and the Tab isn't the one reached. A removal whose
-          notice offers "Don't restore" is reached the same way, and one with no button is passed over
-        - Removing the last film closes Arrange, and its notice is reached as on any page
-        - `useUserMovieState.test.tsx`: a save given an id that the server fails (a 500) shows its own notice under
-          that id and the server's under its own; one the server refuses (a 429) shows its own alone
-        - Expect the cases to FAIL initially
+    - [x] **4.3.a Write the cases in `notice-keyboard.spec.ts`**
+        - Seven cases, each at 390px and 1280px: two removals in a row; Tab and Shift+Tab around the button; focus moved
+          elsewhere; the bottom film with an older notice showing; the list's next read held, for less and for longer
+          than the notice stays; another film's notice arriving in between; "Don't restore", and a notice with no
+          button; the last film's removal
+        - `useUserMovieState.test.tsx`: a save given an id shows its own notice under it. The server's notice keeps its
+          own id when it fails a save (a 500), and a refused save (a 429) shows the save's alone
+        - The last film's notice was reached on the page before the change too, so that case only holds it
 
-    - [ ] **4.3.b Put the removal's notice next in the Tab order - cases should now PASS**
-        - `neighborAfterRemoval` and `useMovieListVisibility` keep moving focus as they do; a press made before the row
-          has gone still acts on the film it was made on
-        - A removal's notice is found by its own id, never as the newest. A save can be given the id its notice takes
-          (`createSaveToastId`); `ArrangeRemoval` gives one, and the hook puts that notice's button next after the
-          next film's control (Implementation Notes)
-        - The id is for the save's own notice. `apiClient` raises the server's notice, under its own id, only for a
-          failure of the server it reports: a removal the server fails shows both, and one it refuses, or whose
-          answer is lost, shows the save's alone
+    - [x] **4.3.b Put the removal's notice next in the Tab order**
+        - `useNoticeFocus` pairs a control with a notice's id (`noticeNext`): Tab from the control goes to that notice's
+          button, and on from there as it would from the control. The notice is looked up by id at the moment of the
+          Tab, so one that has gone, is leaving or has no button is passed over
+        - A save can carry the id its own notice takes (`noticeId`), and `ArrangeRemoval` gives one
+        - Only a removal by keyboard is paired, since a mouse changes nothing (R7)
+        - Removing the next film ends the pairing at once. Until that film's row goes, Tab works as 4.2 has it, so it
+          never reaches the Undo of the film before
 
-    - [ ] **4.3.c Checks:** `notice-keyboard.spec.ts` passes in Chromium, then with `--browser=webkit` and with
-      `--browser=firefox`, before 4.4 to 4.8 build on D10. A failure in one browser is brought to the Owner as § 6
-      has it, before any fix
+    - [x] **4.3.c Checks:** `notice-keyboard.spec.ts` passes in Chromium, WebKit and Firefox, 31 cases each, so D10
+      holds in all three
 
 - [ ] **4.4 A notice reads as one line, and "Undo" names its film — R1, R2**
 

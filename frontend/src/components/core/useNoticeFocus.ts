@@ -14,6 +14,14 @@ const focusable =
  */
 export const noticeOrigin: { current: HTMLElement | null } = { current: null };
 
+/**
+ * a notice, by its id, whose button Tab reaches straight after a control in an open dialog. it holds until focus moves
+ * to another of the dialog's controls
+ */
+export const noticeNext: {
+    current: { control: HTMLElement; id: string } | null;
+} = { current: null };
+
 // what is drawn, read as the focus trap reads it
 const isDrawn = (element: HTMLElement) =>
     element.offsetWidth > 0 ||
@@ -34,6 +42,16 @@ const noticeStops = (notices: Element | null) =>
         notices?.querySelectorAll<HTMLElement>(openNotice) ?? [],
     ).flatMap((notice) => [notice, ...tabStopsIn(notice)]);
 
+/** the button of the notice that comes next after a control, while it shows and has one */
+function buttonAfter(control: Element, notices: Element | null) {
+    const next = noticeNext.current;
+    if (next?.control !== control) return undefined;
+    const notice = document.getElementById(`toast:${next.id}`);
+    return notice?.matches(openNotice) && notices?.contains(notice)
+        ? tabStopsIn(notice)[0]
+        : undefined;
+}
+
 /** the stop before or after an element in the page's order, whether or not the element is a stop itself */
 function stopBeside(stops: HTMLElement[], element: Element, back: boolean) {
     const side = back
@@ -48,9 +66,10 @@ function stopBeside(stops: HTMLElement[], element: Element, back: boolean) {
 /**
  * holds focus in an open dialog and lets the keyboard on into the notices at the window's foot: Tab goes from the
  * dialog's last control to the newest notice and from the last notice to the dialog's first control, and Shift+Tab
- * the same way back. Escape in a notice returns to the control focus came from, and so does the notice's leaving.
- * the dialog's own `trapFocus` lets nothing outside it in, so it has to be off. as the dialog closes, focus in it or in
- * a notice goes to `finalFocusEl`, in place of the dialog's own `restoreFocus`; without one, the caller moves it.
+ * the same way back. Escape in a notice returns to the control focus came from, and so does the notice's leaving. the
+ * button of a notice named in `noticeNext` comes between its control and the one after it. the dialog's own `trapFocus`
+ * lets nothing outside it in, so it has to be off. as the dialog closes, focus in it or in a notice goes to
+ * `finalFocusEl`, in place of the dialog's own `restoreFocus`; without one, the caller moves it.
  */
 export function useNoticeFocus(
     dialog: HTMLElement | null,
@@ -70,6 +89,8 @@ export function useNoticeFocus(
                 ? active
                 : null;
         let stop: HTMLElement | null = null;
+        // whether that part is the button next after a control, reached out of its place among the notices
+        let aside = false;
 
         const leaveFor = (next: HTMLElement | null | undefined) => {
             stop = null;
@@ -82,8 +103,9 @@ export function useNoticeFocus(
         };
         const leaveForOrigin = () => leaveFor(noticeOrigin.current ?? control);
 
-        const enter = (next: HTMLElement) => {
+        const enter = (next: HTMLElement, isAside = false) => {
             stop = next;
+            aside = isAside;
             if (!noticeOrigin.current && control) {
                 noticeOrigin.current = control;
                 // the notices send focus back to what it came straight from whenever it leaves them, so it comes from
@@ -95,12 +117,15 @@ export function useNoticeFocus(
 
         const onKeyDown = (event: KeyboardEvent) => {
             const from = document.activeElement;
-            const inNotices = !!from && !!notices?.contains(from);
-            if (!from || !(inNotices || dialog.contains(from))) return;
-            // ahead of the dialog's own Escape, which closes it, and the notice's, which dismisses it
-            if (event.key === "Escape" && inNotices) {
+            const isInNotice = !!from && !!notices?.contains(from);
+            if (!from || !(isInNotice || dialog.contains(from))) return;
+            const take = () => {
                 event.preventDefault();
                 event.stopImmediatePropagation();
+            };
+            // ahead of the dialog's own Escape, which closes it, and the notice's, which dismisses it
+            if (event.key === "Escape" && isInNotice) {
+                take();
                 leaveForOrigin();
                 return;
             }
@@ -112,20 +137,27 @@ export function useNoticeFocus(
             )
                 return;
             const back = event.shiftKey;
+            const edge = back ? -1 : 0;
             const inDialog = tabStopsIn(dialog);
-            const inNotice = noticeStops(notices);
-            const beside = stopBeside(
-                inNotices ? inNotice : inDialog,
-                from,
-                back,
-            );
-            // the browser moves focus between the dialog's own controls
-            if (beside && !inNotices) return;
-            const across = inNotices || !inNotice.length ? inDialog : inNotice;
-            const next = beside ?? across.at(back ? -1 : 0);
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            if (next && notices?.contains(next)) enter(next);
+            const inNotices = noticeStops(notices);
+            const button =
+                isInNotice || back ? undefined : buttonAfter(from, notices);
+            const origin = aside && isInNotice ? noticeOrigin.current : null;
+            let next = button;
+            if (origin) {
+                // Tab goes on as from the control the button came next after
+                next = back
+                    ? origin
+                    : (stopBeside(inDialog, origin, back) ?? inNotices[0]);
+            } else if (isInNotice) {
+                next = stopBeside(inNotices, from, back) ?? inDialog.at(edge);
+            } else if (!button) {
+                // the browser moves focus between the dialog's own controls
+                if (stopBeside(inDialog, from, back)) return;
+                next = (inNotices.length ? inNotices : inDialog).at(edge);
+            }
+            take();
+            if (next && notices?.contains(next)) enter(next, !!button);
             else leaveFor(next);
         };
 
@@ -138,6 +170,8 @@ export function useNoticeFocus(
                 control = target;
                 stop = null;
                 noticeOrigin.current = null;
+                if (noticeNext.current?.control !== target)
+                    noticeNext.current = null;
             } else if (notices?.contains(target) && target !== stop) {
                 event.stopImmediatePropagation();
                 leaveForOrigin();
@@ -183,6 +217,7 @@ export function useNoticeFocus(
             window.removeEventListener("focusin", onFocusIn, true);
             window.removeEventListener("focusout", onFocusOut, true);
             noticeOrigin.current = null;
+            noticeNext.current = null;
         };
     }, [dialog, open, returnsFocus]);
 

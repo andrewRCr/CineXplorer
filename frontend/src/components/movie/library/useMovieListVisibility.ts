@@ -33,7 +33,8 @@ function sameIds(a: Set<number>, b: Set<number>) {
 /**
  * keep each item in layout and render its extra controls when visible or focused. where a notice can take focus from
  * the list, `noticeOriginRef` holds the control it came from: its item counts as focused meanwhile, and when that item
- * goes, the neighbor's control is named there instead of taking focus
+ * goes, the neighbor's control is named there instead of taking focus. `onTakeOver` hears each time a neighbor's
+ * control takes over, by focus or by name, from an item that left
  */
 export function useMovieListVisibility(
     films: readonly MovieListItem[],
@@ -41,6 +42,7 @@ export function useMovieListVisibility(
     keepFocusVisible?: (element: HTMLElement, index: number) => void,
     emptyFocusEl?: () => HTMLElement | null,
     noticeOriginRef?: RefObject<HTMLElement | null>,
+    onTakeOver?: (leftId: number, control: HTMLElement) => void,
 ) {
     const [visibleIds, setVisibleIds] = useState<Set<number> | null>(null);
     const [focusedId, setFocusedId] = useState<number | null>(null);
@@ -48,6 +50,7 @@ export function useMovieListVisibility(
     const previousIds = useRef<number[]>([]);
     const pendingFocus = useRef<{
         id: number;
+        leftId: number;
         item: Element;
         control: MovieListControl;
     } | null>(null);
@@ -89,6 +92,7 @@ export function useMovieListVisibility(
                     if (next !== undefined && item) {
                         pendingFocus.current = {
                             id: next,
+                            leftId: current.id,
                             item,
                             control: current.control,
                         };
@@ -173,17 +177,17 @@ export function useMovieListVisibility(
         if (!pending || pending.id !== focusedId) return;
         pendingFocus.current = null;
         const element = matchingMovieListControl(pending.item, pending.control);
-        if (!element || !noticeOriginRef?.current) {
-            element?.focus();
-            return;
-        }
-        noticeOriginRef.current = element;
-        focus.current = {
-            id: pending.id,
-            element,
-            control: describeMovieListControl(pending.item, element),
-        };
-    }, [focusedId, noticeOriginRef]);
+        if (!element) return;
+        if (noticeOriginRef?.current) {
+            noticeOriginRef.current = element;
+            focus.current = {
+                id: pending.id,
+                element,
+                control: describeMovieListControl(pending.item, element),
+            };
+        } else element.focus();
+        onTakeOver?.(pending.leftId, element);
+    }, [focusedId, noticeOriginRef, onTakeOver]);
 
     // focus can come back from a notice to a control outside the list, and the item kept for it is let go
     useEffect(() => {

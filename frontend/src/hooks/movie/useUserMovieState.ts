@@ -54,6 +54,9 @@ export type MoviePress = <Field extends MoviePressField>(
     value: UserMovieState[Field],
 ) => void;
 
+const noticeIdFor = ({ noticeId }: SaveVariables) =>
+    noticeId ?? createSaveToastId();
+
 export const saveMutationOptions = (
     tmdbId: number,
 ): UseMutationOptions<
@@ -87,14 +90,17 @@ export const saveMutationOptions = (
             if (variables.undo) {
                 const feedback = undoFeedback(record);
                 if (feedback)
-                    toaster.success({ id: createSaveToastId(), ...feedback });
+                    toaster.success({
+                        id: noticeIdFor(variables),
+                        ...feedback,
+                    });
                 return;
             }
             const isNextUpFull =
                 !record.reversed && record.full_lists.includes("next_up");
             if (isNextUpFull && record.before.user_on_watchlist) {
                 toaster.error({
-                    id: createSaveToastId(),
+                    id: noticeIdFor(variables),
                     ...fullListNotices.next_up,
                 });
                 return;
@@ -109,7 +115,7 @@ export const saveMutationOptions = (
             const changes =
                 "undo" in feedback ? feedback.undo : feedback.discard;
             toaster.success({
-                id: createSaveToastId(),
+                id: noticeIdFor(variables),
                 title,
                 description,
                 duration: changes ? buttonNoticeDuration : undefined,
@@ -151,7 +157,7 @@ export const saveMutationOptions = (
                 conflict && variables.changes.user_watched === false;
             if (variables.undo && !refusedUnmark) {
                 toaster.error({
-                    id: createSaveToastId(),
+                    id: noticeIdFor(variables),
                     title,
                     duration: Infinity,
                     closable: true,
@@ -171,13 +177,13 @@ export const saveMutationOptions = (
             }
             if (conflict && message === "Favorites is full.") {
                 toaster.error({
-                    id: createSaveToastId(),
+                    id: noticeIdFor(variables),
                     ...fullListNotices.favorites,
                 });
                 return;
             }
             toaster.error({
-                id: createSaveToastId(),
+                id: noticeIdFor(variables),
                 title: refusedUnmark ? "Couldn't change Watched." : title,
                 description: refusedUnmark ? message : "Try again.",
             });

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { mockMovieSave, createMockUserMovieData } from "@tests/mocks/movieData";
@@ -11,7 +11,8 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import apiClient from "@/services/apiClient";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import type { UserMovieDataSchema } from "@/services/userMovieDataService";
-import { useUserMovieState } from "../useUserMovieState";
+import { getChangeCount } from "@/lib/session";
+import { saveMutationOptions, useUserMovieState } from "../useUserMovieState";
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -33,6 +34,23 @@ function Probe({ value = payload }: { value?: UserMovieDataSchema | null }) {
       <button onClick={() => save({ user_watched: false })}>Unwatch</button>
       <button onClick={() => save({ user_liked: true })}>Like</button>
     </>
+  );
+}
+function SaveWithNoticeId() {
+  const { mutate } = useMutation(saveMutationOptions(1));
+  return (
+    <button
+      onClick={() =>
+        mutate({
+          kind: "save",
+          changes: { user_next_up: false },
+          noticeId: "given",
+          change: getChangeCount(),
+        })
+      }
+    >
+      Remove
+    </button>
   );
 }
 function Queries() {
@@ -282,6 +300,45 @@ describe("shared movie saves", () => {
         expect(screen.getByText("Something went wrong.")).toBeVisible(),
       );
   });
+  it.each([
+    { answer: "saved", status: 200, reversed: false, ids: ["given"] },
+    { answer: "reversed", status: 200, reversed: true, ids: ["given"] },
+    { answer: "failed", status: 500, ids: ["given", "server-error"] },
+    { answer: "refused", status: 429, ids: ["given"] },
+  ])(
+    "gives a save's own notice the id it was sent with when $answer",
+    async ({ status, reversed = false, ids }) => {
+      server.use(
+        http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
+          status === 200
+            ? HttpResponse.json({
+                ...mockMovieSave(createMockUserMovieData(), {
+                  user_next_up: true,
+                }),
+                reversed,
+              })
+            : HttpResponse.json({}, { status }),
+        ),
+      );
+      const user = userEvent.setup();
+      render(
+        <>
+          <SaveWithNoticeId />
+          <Toaster />
+        </>,
+      );
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await waitFor(() =>
+        expect(
+          toaster
+            .getVisibleToasts()
+            .map(({ id }) => id)
+            .sort(),
+        ).toEqual(ids),
+      );
+      expect(await screen.findAllByRole("status")).toHaveLength(ids.length);
+    },
+  );
   it.each([true, false])(
     "invalidates only the Library on success, including after unmount; success: %s",
     async (success) => {

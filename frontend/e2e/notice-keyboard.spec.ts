@@ -27,6 +27,7 @@ function noticesAt(page: Page) {
     return {
         all: region.getByRole("status"),
         undo: region.getByRole("button", { name: /^Undo/ }),
+        discard: region.getByRole("button", { name: /^Don't restore/ }),
         close: region.getByRole("button", { name: "Dismiss notification" }),
     };
 }
@@ -34,14 +35,22 @@ function noticesAt(page: Page) {
 const holdsFocus = (part: Locator) =>
     part.evaluate((element) => element.contains(document.activeElement));
 
-/** saves a film's marks as the server does, and fails an Undo while `failUndo` is set */
+/**
+ * saves a film's marks as the server does. it fails an Undo while `failUndo` is set, waits for a film's gate in `held`
+ * before saving it, and answers as if a save reversed an earlier one while `reversal` is set, with or without something
+ * else put back
+ */
 async function serveSaves(
     page: Page,
     recordOf: (id: number) => Record,
     keep: (id: number, record: Record) => void,
 ) {
-    const answers = { failUndo: false };
-    await page.route(/\/api\/user-movie-data\/\d+$/, (route) => {
+    const answers = {
+        failUndo: false,
+        reversal: null as "alone" | "with a like" | null,
+        held: new Map<number, Promise<void>>(),
+    };
+    await page.route(/\/api\/user-movie-data\/\d+$/, async (route) => {
         if (route.request().method() !== "PATCH") return route.fallback();
         const id = Number(
             new URL(route.request().url()).pathname.split("/").at(-1),
@@ -58,14 +67,21 @@ async function serveSaves(
         };
         if (undo && answers.failUndo)
             return route.fulfill({ status: 409, json: { detail: "Refused" } });
+        await answers.held.get(id);
         const before = recordOf(id);
         const record = { ...before, ...changes };
         if (changes.user_watched) {
             record.user_on_watchlist = false;
             record.user_next_up = false;
         }
+        if (answers.reversal === "with a like") record.user_liked = true;
         keep(id, record);
-        return route.fulfill({ json: mockMovieSave(record, before) });
+        return route.fulfill({
+            json: {
+                ...mockMovieSave(record, before),
+                reversed: answers.reversal !== null,
+            },
+        });
     });
     return answers;
 }
@@ -108,6 +124,8 @@ async function openArrange(page: Page, count: number) {
     });
     const done = dialog.getByRole("button", { name: "Done", exact: true });
     await expect(done).toBeFocused();
+    const place = (id: number) =>
+        dialog.getByRole("textbox", { name: `Place of Film ${id} in Next Up` });
     const removeButton = (id: number) =>
         dialog.getByRole("button", {
             name: `Move Film ${id} out of Next Up`,
@@ -129,7 +147,7 @@ async function openArrange(page: Page, count: number) {
             reply.release();
         };
     };
-    return { dialog, done, removeButton, remove, holdReads, answers };
+    return { dialog, done, place, removeButton, remove, holdReads, answers };
 }
 
 /** opens a phone's film pop-up on a film in Next Up, and marks it Watched, which shows a notice with Undo */
@@ -337,6 +355,181 @@ for (const { width, height } of [
             await expect(removeButton(2)).toBeVisible();
             await expect(removeButton(3)).toBeFocused();
             await expect(dialog).toBeVisible();
+        });
+
+        test("films go one after another, with the last one's Undo a Tab away", async ({
+            page,
+        }, info) => {
+            const { place, removeButton } = await openArrange(page, 5);
+            const { undo } = noticesAt(page);
+            await removeButton(2).focus();
+            await page.keyboard.press("Enter");
+            await expect(removeButton(2)).toHaveCount(0);
+            await expect(removeButton(3)).toBeFocused();
+            await page.keyboard.press("Enter");
+            await expect(removeButton(3)).toHaveCount(0);
+            await expect(removeButton(4)).toBeFocused();
+            await expect(undo).toHaveCount(2);
+
+            await page.keyboard.press("Tab");
+            await expect(undo.first()).toBeFocused();
+            await scanPage(page, info);
+            await page.keyboard.press("Shift+Tab");
+            await expect(removeButton(4)).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(undo.first()).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(place(5)).toBeFocused();
+
+            // focus has been on another control since
+            await page.keyboard.press("Shift+Tab");
+            await expect(removeButton(4)).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(place(5)).toBeFocused();
+        });
+
+        test("the last removal's Undo puts its film back and returns to the next one", async ({
+            page,
+        }) => {
+            const { place, removeButton, remove } = await openArrange(page, 4);
+            await remove(2);
+            await expect(removeButton(3)).toBeFocused();
+            await page.keyboard.press("Tab");
+            await page.keyboard.press("Enter");
+            await expect(removeButton(2)).toBeVisible();
+            await expect(removeButton(3)).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(place(4)).toBeFocused();
+        });
+
+        test("from the bottom film's removal Tab goes on through every notice", async ({
+            page,
+        }) => {
+            const { done, removeButton, remove } = await openArrange(page, 4);
+            const { all, undo } = noticesAt(page);
+            await remove(1);
+            await remove(4);
+            await expect(removeButton(3)).toBeFocused();
+            await expect(undo).toHaveCount(2);
+            await page.keyboard.press("Tab");
+            await expect(undo.first()).toBeFocused();
+            await page.keyboard.press("Shift+Tab");
+            await expect(removeButton(3)).toBeFocused();
+            for (const stop of [
+                undo.first(),
+                all.nth(0),
+                undo.nth(0),
+                all.nth(1),
+                undo.nth(1),
+                done,
+            ]) {
+                await page.keyboard.press("Tab");
+                await expect(stop).toBeFocused();
+            }
+        });
+
+        test("a slow list keeps the Undo a Tab away while its notice shows", async ({
+            page,
+        }) => {
+            const { place, removeButton, holdReads } = await openArrange(
+                page,
+                5,
+            );
+            const { undo } = noticesAt(page);
+            const removeSlowly = async (
+                id: number,
+                wait: () => Promise<void>,
+            ) => {
+                const release = holdReads();
+                await removeButton(id).focus();
+                await page.keyboard.press("Enter");
+                await expect(undo).toHaveCount(1);
+                await expect(removeButton(id)).toBeFocused();
+                await wait();
+                release();
+                await expect(removeButton(id)).toHaveCount(0);
+                await expect(removeButton(id + 1)).toBeFocused();
+                await page.keyboard.press("Tab");
+            };
+            await removeSlowly(2, async () => {});
+            await expect(undo).toBeFocused();
+            await page.keyboard.press("Enter");
+            await expect(removeButton(2)).toBeVisible();
+            await expect(undo).toHaveCount(0);
+
+            // the notice has gone by the time the row does
+            await removeSlowly(3, () =>
+                expect(undo).toHaveCount(0, { timeout: 12_000 }),
+            );
+            await expect(place(5)).toBeFocused();
+        });
+
+        test("a later notice for another film isn't the one a Tab away", async ({
+            page,
+        }) => {
+            const { removeButton, remove, answers } = await openArrange(
+                page,
+                5,
+            );
+            const { undo } = noticesAt(page);
+            const late = gate();
+            answers.held.set(5, late.wait);
+            await removeButton(5).focus();
+            await page.keyboard.press("Enter");
+            await remove(2);
+            await expect(removeButton(3)).toBeFocused();
+            late.release();
+            await expect(removeButton(5)).toHaveCount(0);
+            await expect(undo).toHaveCount(2);
+            await expect(removeButton(3)).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(undo.nth(1)).toBeFocused();
+        });
+
+        test("a reversal's notice is reached by its button, or passed over without one", async ({
+            page,
+        }) => {
+            const { place, removeButton, remove, answers } = await openArrange(
+                page,
+                5,
+            );
+            const { all, discard } = noticesAt(page);
+            answers.reversal = "with a like";
+            await remove(1);
+            await expect(removeButton(2)).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(discard).toBeFocused();
+
+            answers.reversal = "alone";
+            await remove(3);
+            await expect(removeButton(4)).toBeFocused();
+            await expect(all).toHaveCount(2);
+            await page.keyboard.press("Tab");
+            await expect(place(5)).toBeFocused();
+        });
+
+        test("the last film's notice is reached on the page once Arrange has closed", async ({
+            page,
+        }) => {
+            const { dialog, removeButton, remove } = await openArrange(page, 2);
+            const { all, undo } = noticesAt(page);
+            await remove(1);
+            await expect(removeButton(2)).toBeFocused();
+            await page.keyboard.press("Enter");
+            await expect(dialog).toBeHidden();
+            await expect(
+                page.getByRole("button", { name: "Add a film to Next Up" }),
+            ).toBeFocused();
+            await all.first().focus();
+            await page.keyboard.press("Tab");
+            await expect(undo.first()).toBeFocused();
+            await page.keyboard.press("Enter");
+            await expect(undo).toHaveCount(1);
+            await expect(
+                page
+                    .getByRole("region", { name: "Next Up", exact: true })
+                    .getByRole("article", { name: "Film 2" }),
+            ).toBeVisible();
         });
     });
 

@@ -20,14 +20,18 @@ import {
 } from "@chakra-ui/react";
 import { useMutation } from "@tanstack/react-query";
 import { LuGripHorizontal, LuX } from "react-icons/lu";
-import { noticeOrigin, useNoticeFocus } from "@/components/core/useNoticeFocus";
+import {
+  noticeNext,
+  noticeOrigin,
+  useNoticeFocus,
+} from "@/components/core/useNoticeFocus";
 import {
   useListMove,
   type useOrderedMovieList,
 } from "@/hooks/movie/useListMove";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
-import { getChangeCount } from "@/lib/session";
+import { createSaveToastId, getChangeCount } from "@/lib/session";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import { pressArea } from "@/theme/touch-target";
 import type { MovieListItem } from "@/types/movie";
@@ -56,6 +60,8 @@ const halfway = "max(20px, {sizes.5})";
 const rowControlPress = pressArea({ left: halfway, right: halfway });
 
 type ListRead = ReturnType<typeof useOrderedMovieList>;
+/** hears a removal as it is pressed, with its notice's id where the keyboard pressed it */
+type NoteRemoval = (id: number, keyboardNoticeId: string | null) => void;
 type RevealPlace = (field: HTMLElement, focus: MoviePlaceReveal) => void;
 
 interface ArrangeMovieListDialogProps {
@@ -102,6 +108,7 @@ const ArrangeFilm = memo(function ArrangeFilm({
   handleProps,
   rankedClassName,
   reveal,
+  noteRemoval,
 }: {
   movie: MovieListItem;
   list: OrderedMovieList;
@@ -115,6 +122,7 @@ const ArrangeFilm = memo(function ArrangeFilm({
   handleProps: ReturnType<typeof useDragOrder>["handleProps"];
   rankedClassName: string;
   reveal: RevealPlace;
+  noteRemoval: NoteRemoval;
 }) {
   const id = movie.tmdb_id;
   const [removalStarted, setRemovalStarted] = useState(false);
@@ -192,7 +200,10 @@ const ArrangeFilm = memo(function ArrangeFilm({
               movie={movie}
               list={list}
               visible={whole}
-              onStart={() => setRemovalStarted(true)}
+              onStart={(keyboardNoticeId) => {
+                setRemovalStarted(true);
+                noteRemoval(id, keyboardNoticeId);
+              }}
             />
           )}
           {whole && (
@@ -222,7 +233,7 @@ function ArrangeRemoval({
   movie: MovieListItem;
   list: OrderedMovieList;
   visible: boolean;
-  onStart: () => void;
+  onStart: (keyboardNoticeId: string | null) => void;
 }) {
   const removal = useMutation(saveMutationOptions(movie.tmdb_id));
   if (!visible) return null;
@@ -244,13 +255,16 @@ function ArrangeRemoval({
       disabled={!record}
       aria-disabled={removal.isPending || undefined}
       tabIndex={removal.isPending ? -1 : undefined}
-      onClick={() => {
+      onClick={(event) => {
         if (!record || removal.isPending) return;
-        onStart();
+        const noticeId = createSaveToastId();
+        // a click made by a key counts no presses
+        onStart(event.detail === 0 ? noticeId : null);
         removal.mutate({
           kind: "save",
           changes: nextUp ? { user_next_up: false } : { user_favorite: false },
           ...(nextUp ? {} : { press: true }),
+          noticeId,
           change: getChangeCount(),
         });
       }}
@@ -399,12 +413,25 @@ function ArrangeFilmList({
     (control: HTMLElement) => reveal(control, "focused"),
     [reveal],
   );
+  // the notices of films removed by keyboard, each one Tab from the control that takes over from its film's
+  const removalNotices = useRef(new Map<number, string>());
+  const noteRemoval = useCallback<NoteRemoval>((id, keyboardNoticeId) => {
+    // the control pressed was next to an earlier removal's notice, and now has a removal of its own
+    noticeNext.current = null;
+    if (keyboardNoticeId) removalNotices.current.set(id, keyboardNoticeId);
+    else removalNotices.current.delete(id);
+  }, []);
+  const putNoticeNext = useCallback((leftId: number, control: HTMLElement) => {
+    const id = removalNotices.current.get(leftId);
+    noticeNext.current = id ? { control, id } : null;
+  }, []);
   const { measured, isWhole, focusProps } = useMovieListVisibility(
     films,
     listRef,
     keepFocusVisible,
     undefined,
     noticeOrigin,
+    putNoticeNext,
   );
   const move = useListMove();
   const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);
@@ -447,6 +474,7 @@ function ArrangeFilmList({
               move={move}
               rankedClassName={rankedClassName}
               reveal={reveal}
+              noteRemoval={noteRemoval}
             />
           ))
         }

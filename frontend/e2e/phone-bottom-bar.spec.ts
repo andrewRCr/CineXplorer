@@ -26,6 +26,10 @@ import {
 } from "./phone-shell";
 import { target } from "./target";
 
+test.skip(
+    target.name !== "local",
+    "The bars are checked before a merge, in the local stack",
+);
 test.use({ viewport: { width: 360, height: 800 } });
 
 async function expectBottomBar(page: Page, current: string | null) {
@@ -139,7 +143,6 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
 test("no page is current in the bottom bar on a film's page or a person's", async ({
     page,
 }) => {
-    test.skip(target.name !== "local", "the pages are served locally");
     await serveFilmImages(page);
     const film = fullMovieDetail(1);
     for (const path of [

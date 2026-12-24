@@ -13,6 +13,10 @@ import {
 } from "./phone-shell";
 import { target } from "./target";
 
+test.skip(
+    target.name !== "local",
+    "The bars are checked before a merge, in the local stack",
+);
 test.use({ viewport: { width: 360, height: 800 } });
 
 test("what a visitor has open keeps the bars open, and closing it leaves its button in view", async ({
@@ -130,7 +134,6 @@ test("a list closed as the page scrolls past the fold leaves focus on nothing th
 test("suggestions left open in a wide window don't stop a phone's bars folding", async ({
     page,
 }) => {
-    test.skip(target.name !== "local", "the suggestions are served locally");
     await page.setViewportSize({ width: 1280, height: 800 });
     await openExplore(page);
     const search = page

@@ -8,6 +8,7 @@ import {
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router";
 import { ROUTES } from "@/constants/routes";
+import { pressArea } from "@/theme/touch-target";
 
 const Forbidden = () => {
   const navigate = useNavigate();
@@ -41,8 +42,13 @@ const Forbidden = () => {
           account that has the required permissions.
         </Text>
 
-        <VStack gap={4}>
-          <Button onClick={() => void navigate(ROUTES.HOME)} size="lg">
+        {/* at small text the buttons keep their centers 48px apart, for a finger */}
+        <VStack gap="max({spacing.4}, calc(48px - ({sizes.11} + {sizes.10}) / 2))">
+          <Button
+            onClick={() => void navigate(ROUTES.HOME)}
+            size="lg"
+            css={pressArea()}
+          >
             Go to Home
           </Button>
 
@@ -50,6 +56,7 @@ const Forbidden = () => {
             onClick={() => void navigate(ROUTES.LOGIN)}
             variant="ghost"
             size="md"
+            css={pressArea()}
           >
             Sign in
           </Button>

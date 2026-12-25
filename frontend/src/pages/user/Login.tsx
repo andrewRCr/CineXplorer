@@ -655,6 +655,7 @@ const Login = () => {
             <Checkbox.Root
               mt={3}
               id="rememberMe"
+              css={pressArea()}
               name="rememberMe"
               checked={formik.values.rememberMe}
               onCheckedChange={(details) => {
@@ -684,6 +685,7 @@ const Login = () => {
             <Button
               mt={3}
               type="submit"
+              css={pressArea()}
               width="full"
               fontSize="md"
               loading={formik.isSubmitting}
@@ -726,6 +728,7 @@ const Login = () => {
                 px={1.5}
                 variant="outline"
                 fontSize="md"
+                css={pressArea()}
                 disabled={isSigningOut}
                 onClick={() => void handleGoogleLogin()}
               >
@@ -738,6 +741,7 @@ const Login = () => {
                 px={1.5}
                 variant="outline"
                 fontSize="md"
+                css={pressArea()}
                 disabled={isSigningOut}
                 onClick={() => void handleGithubLogin()}
               >

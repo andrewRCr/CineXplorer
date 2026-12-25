@@ -7,6 +7,7 @@ import { useFormik } from "formik";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { pressArea } from "@/theme/touch-target";
 import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
 
 const Register = () => {
@@ -150,6 +151,7 @@ const Register = () => {
 
             <Button
               type="submit"
+              css={pressArea()}
               width="full"
               fontSize="md"
               loading={formik.isSubmitting}

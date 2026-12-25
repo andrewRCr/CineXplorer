@@ -17,6 +17,7 @@ import {
 } from "@/hooks/movie/useUserMovieState";
 import { movieEntriesQuery } from "@/lib/queries";
 import { createSaveToastId, getChangeCount } from "@/lib/session";
+import { pressArea } from "@/theme/touch-target";
 import { toaster } from "@/components/core/chakra/toaster";
 import type { MoviePickerItem } from "@/types/movie";
 import { EntryFormFields } from "./EntryFormFields";
@@ -66,6 +67,11 @@ export interface EntryFormProps extends EntryDialogOptions {
   onReviewDirtyChange: (dirty: boolean) => void;
   onSavingChange: (saving: boolean) => void;
 }
+
+/** "Liked" takes a press 18px down from its middle and the buttons under it one 24px up, so at small text they part */
+const underLiked =
+  "max(0px, calc(42px - {sizes.5} / 2 - {spacing.4} - {sizes.10} / 2))";
+
 export function EntryForm({
   film: initialFilm,
   dateOn,
@@ -390,6 +396,7 @@ export function EntryForm({
                 <Button
                   type="button"
                   variant="ghost"
+                  css={pressArea()}
                   disabled={formState.isSubmitting}
                   onClick={() => choose(undefined)}
                 >
@@ -425,12 +432,18 @@ export function EntryForm({
         {needsEntryContent && (
           <Text role="alert">An entry needs a date or a review.</Text>
         )}
-        <HStack justify="end" wrap="wrap">
-          <Button type="button" variant="secondary" onClick={onCancel}>
+        <HStack justify="end" wrap="wrap" mt={underLiked}>
+          <Button
+            type="button"
+            variant="secondary"
+            css={pressArea()}
+            onClick={onCancel}
+          >
             Cancel
           </Button>
           <Button
             type="submit"
+            css={pressArea()}
             disabled={!canSave}
             loading={formState.isSubmitting}
             loadingText="Saving…"

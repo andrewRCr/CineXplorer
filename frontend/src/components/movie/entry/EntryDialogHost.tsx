@@ -27,6 +27,7 @@ import { showEntryFeedback } from "./entryDialogFeedback";
 import { ROUTES } from "@/constants/routes";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { getChangeCount, getSaveSignal } from "@/lib/session";
+import { pressArea } from "@/theme/touch-target";
 import { normalizesLocation } from "@/utilities/urlNormalization";
 import { returnPathFrom, signInRoute } from "@/utilities/returnPath";
 
@@ -251,7 +252,13 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
             )}
           </Dialog.Body>
           <Dialog.CloseTrigger asChild>
-            <IconButton aria-label="Close" variant="ghost">
+            <IconButton
+              aria-label="Close"
+              variant="ghost"
+              // the press area alone would make it `relative`, out of the corner
+              position="absolute"
+              css={pressArea()}
+            >
               <LuX />
             </IconButton>
           </Dialog.CloseTrigger>
@@ -278,6 +285,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
           <Dialog.Footer>
             <Button
               variant="secondary"
+              css={pressArea()}
               onClick={() => {
                 if (owns(request)) setDiscardOpen(false);
               }}
@@ -285,6 +293,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
               {question.stay}
             </Button>
             <Button
+              css={pressArea()}
               onClick={() => {
                 if (!owns(request)) return;
                 setDiscardOpen(false);

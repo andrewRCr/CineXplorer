@@ -7,6 +7,7 @@ import {
   Dialog,
 } from "@chakra-ui/react";
 import { DialogFrame } from "@/components/core/DialogFrame";
+import { pressArea } from "@/theme/touch-target";
 
 /**
  * EmailVerificationDialog
@@ -90,6 +91,7 @@ export const EmailVerificationDialog = ({
                 onClick={onVerify}
                 w="full"
                 size="lg"
+                css={pressArea()}
               >
                 Complete verification
               </Button>
@@ -123,7 +125,7 @@ export const EmailVerificationDialog = ({
         {(verificationState === "pending" || verificationState === "error") && (
           <Dialog.Footer>
             <Dialog.ActionTrigger asChild>
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" css={pressArea()}>
                 {verificationState === "error" ? "Close" : "Cancel"}
               </Button>
             </Dialog.ActionTrigger>

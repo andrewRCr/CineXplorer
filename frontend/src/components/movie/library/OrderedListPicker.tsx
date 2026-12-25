@@ -37,6 +37,7 @@ import type { MovieListItem } from "@/types/movie";
 import { hideableFocusRing, hideFocusRing } from "./hideableFocusRing";
 import { OrderedListPickerRow } from "./OrderedListPickerRow";
 import type { FieldFill } from "@/theme/field-fill";
+import { touchTarget } from "@/theme/touch-target";
 
 type FilmChoice = {
   value: string;
@@ -464,6 +465,7 @@ function PickerField({
                   item={choice}
                   aria-label={choice.label}
                   cursor="pointer"
+                  css={touchTarget}
                 >
                   <Combobox.ItemText textDecoration="underline">
                     Retry

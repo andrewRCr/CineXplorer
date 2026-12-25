@@ -9,6 +9,7 @@ import {
   CloseButton,
 } from "@chakra-ui/react";
 import { DialogFrame } from "@/components/core/DialogFrame";
+import { pressArea } from "@/theme/touch-target";
 import { FormField } from "./FormField";
 
 /**
@@ -179,6 +180,9 @@ export const PasswordResetDialog = ({
                 onClick={() => void handleSubmit()}
                 w="full"
                 size="lg"
+                // at small text its press reaches further up, and keeps clear of the message under the field
+                mt="max(0px, calc(24px - {spacing.6}))"
+                css={pressArea()}
               >
                 Reset password
               </Button>
@@ -217,7 +221,7 @@ export const PasswordResetDialog = ({
         {(resetState === "form" || resetState === "error") && (
           <Dialog.Footer>
             <Dialog.ActionTrigger asChild>
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" css={pressArea()}>
                 Cancel
               </Button>
             </Dialog.ActionTrigger>
@@ -226,7 +230,13 @@ export const PasswordResetDialog = ({
         {/* close button for error state */}
         {resetState === "error" && (
           <Dialog.CloseTrigger asChild>
-            <CloseButton size="sm" position="absolute" top={2} right={2} />
+            <CloseButton
+              size="sm"
+              position="absolute"
+              top={2}
+              right={2}
+              css={pressArea()}
+            />
           </Dialog.CloseTrigger>
         )}
       </DialogFrame>

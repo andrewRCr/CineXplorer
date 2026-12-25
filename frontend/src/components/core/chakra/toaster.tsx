@@ -17,6 +17,7 @@ import {
   useNoticeObstacle,
 } from "@/components/core/noticePlacement";
 import { bottomBarTop } from "@/components/layout/shell/bottomBarPlace";
+import { pressArea } from "@/theme/touch-target";
 import { tokenPixels } from "@/utilities/tokenPixels";
 
 /**
@@ -127,6 +128,11 @@ const statusStyles: Record<
   loading: { accentColor: "info", titleColor: "info" },
 };
 
+// a press area reaches 24px from its button's center, so at small text the button under the text and the close button
+// each keep further from it than their usual gap
+const aboveAction = "max({spacing.2}, calc(24px - {sizes.4}))";
+const besideClose = "max(0px, calc(12px - {spacing.3}))";
+
 /**
  * shared toast renderer for consistent styling across both toaster instances
  */
@@ -170,7 +176,7 @@ const renderToast = (toast: {
         wrap="wrap"
         align="center"
         columnGap="3"
-        rowGap="2"
+        rowGap={aboveAction}
       >
         {/* the title and the description run on as one line of text */}
         <Box
@@ -200,6 +206,7 @@ const renderToast = (toast: {
             fontWeight="medium"
             fontSize="sm"
             _hover={{ color: "tertiary-hover" }}
+            css={pressArea()}
           >
             {toast.action.label}
           </Toast.ActionTrigger>
@@ -208,9 +215,14 @@ const renderToast = (toast: {
       {toast.closable && (
         <Toast.CloseTrigger
           // in the corner, in a column of its own beside the text
-          position="static"
+          top="0"
+          insetEnd="0"
           mt="-3"
           me="-3"
+          ms={besideClose}
+          // its press area passes the notice's edge, where the strip that joins two notices would lie over it
+          zIndex="1"
+          css={pressArea()}
           minW="24px"
           minH="24px"
           color="on-muted"

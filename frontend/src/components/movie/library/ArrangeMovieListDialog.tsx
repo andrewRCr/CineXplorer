@@ -10,6 +10,7 @@ import {
 import {
   Box,
   Button,
+  defineStyle,
   Dialog,
   Drawer,
   IconButton,
@@ -58,6 +59,16 @@ const narrowList = "@container (max-width: 15rem)";
 const handleOffset = "max(0px, calc(40px - {sizes.10}))";
 const halfway = "max(20px, {sizes.5})";
 const rowControlPress = pressArea({ left: halfway, right: halfway });
+
+// at small text a field's press reaches past the gap beside it, so what follows keeps further off
+const besideField = "max(0px, calc(24px - {sizes.11} / 2 - {spacing.2}))";
+
+/** the press area around a place's field, which stays on top so a tap inside it can still move the caret */
+const placePress = defineStyle({
+  ...pressArea(),
+  isolation: "isolate",
+  "& > input": { position: "relative", zIndex: "1" },
+});
 
 type ListRead = ReturnType<typeof useOrderedMovieList>;
 /** hears a removal as it is pressed, with its notice's id where the keyboard pressed it */
@@ -154,15 +165,18 @@ const ArrangeFilm = memo(function ArrangeFilm({
     <li {...itemProps(index, moveFilm)} {...focusProps(id)}>
       {measured && (
         <>
-          <MoviePlaceInput
-            ref={field}
-            title={movie.title}
-            listName={listNames[list]}
-            position={index + 1}
-            maxPosition={count}
-            rankedClassName={rankedClassName}
-            onPlace={onPlace}
-          />
+          {/* a field draws no layer of its own, so its label carries the press area and passes a press on to it */}
+          <Box as="label" display="flex" me={besideField} css={placePress}>
+            <MoviePlaceInput
+              ref={field}
+              title={movie.title}
+              listName={listNames[list]}
+              position={index + 1}
+              maxPosition={count}
+              rankedClassName={rankedClassName}
+              onPlace={onPlace}
+            />
+          </Box>
           {movie.poster_path && (
             <Image
               src={`https://image.tmdb.org/t/p/w92${movie.poster_path}`}
@@ -335,6 +349,7 @@ export function ArrangeMovieListDialog({
             <Button
               variant="solid"
               size="sm"
+              css={pressArea()}
               onClick={() => onOpenChange(false)}
             >
               Done

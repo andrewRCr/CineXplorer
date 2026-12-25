@@ -1181,6 +1181,12 @@ tall, and fails on no blank page.
     - [ ] **8.2.c Give each 3.1's style - cases should now PASS**
         - The control keeps its look. An item in a menu grows to 48px itself, and so does a choice in a list that
           opens; the film rows of the picker and of search's suggestions stay as they are (R21)
+        - Done in the dialogs, the forms, the 404 and forbidden pages, alerts and notices, with 12 cases seen to fail
+          first. At 12px text some gaps grow so that no area covers text or a neighbor; at 16px the only change is 2px
+          beside an alert's "Dismiss"
+        - A field draws no layer of its own, so a label around Arrange's number field carries the area and passes the
+          press on (`ArrangeMovieListDialog.tsx`)
+        - "Retry" in "Add a film" is 48px tall itself
 
 - [ ] **8.3 The hand checks on an iPhone — R24, R46**
 

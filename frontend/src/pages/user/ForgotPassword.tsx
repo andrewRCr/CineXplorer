@@ -5,6 +5,7 @@ import { useFormik } from "formik";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import * as authService from "@/services/authService";
+import { pressArea } from "@/theme/touch-target";
 import { getErrorMessage, hasErrorStatus } from "@/utilities/axiosErrorUtils";
 import { loginPathFor } from "@/utilities/returnPath";
 
@@ -115,6 +116,7 @@ const ForgotPassword = () => {
 
             <Button
               type="submit"
+              css={pressArea()}
               variant="solid"
               bg="primary"
               color="on-primary"

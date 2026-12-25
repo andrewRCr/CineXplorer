@@ -1,5 +1,6 @@
 import { Button, Dialog } from "@chakra-ui/react";
 import { DialogFrame } from "@/components/core/DialogFrame";
+import { pressArea } from "@/theme/touch-target";
 
 interface DeleteEntryConfirmationProps {
   open: boolean;
@@ -43,11 +44,17 @@ export function DeleteEntryConfirmation({
           </Dialog.Description>
         </Dialog.Body>
         <Dialog.Footer>
-          <Button variant="outline" disabled={busy} onClick={onCancel}>
+          <Button
+            variant="outline"
+            css={pressArea()}
+            disabled={busy}
+            onClick={onCancel}
+          >
             Cancel
           </Button>
           <Button
             variant="solid"
+            css={pressArea()}
             loading={busy}
             disabled={busy}
             onClick={onConfirm}

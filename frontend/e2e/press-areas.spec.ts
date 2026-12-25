@@ -586,3 +586,340 @@ for (const { size, test: sized } of atTextSizes(12, 24)) {
         },
     );
 }
+
+// the forms, the dialogs, the 404 and forbidden pages and the notices
+
+for (const { size, test: sized } of atTextSizes(12, 16)) {
+    // a dialog's corner on a narrow phone lies in the strip a desktop window keeps for its scrollbar
+    const test = sized.extend({ hasTouch: true, isMobile: true });
+
+    const button = (scope: Page | Locator, name: string) =>
+        scope.getByRole("button", { name, exact: true });
+
+    /**
+     * checks at a phone's widths that each control takes a press 48px each way, that none takes one on the text given,
+     * and that the dialog given has nothing to scroll sideways
+     */
+    async function expect48pxPresses(
+        page: Page,
+        controls: Record<string, Locator>,
+        { text, dialog }: { text?: Locator; dialog?: Locator } = {},
+    ) {
+        for (const width of [390, 320])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                for (const [name, control] of Object.entries(controls)) {
+                    await expect(control).toBeVisible();
+                    await control.evaluate((element) =>
+                        element.scrollIntoView({
+                            block: "center",
+                            behavior: "instant",
+                        }),
+                    );
+                    // a list or a notice is placed again a moment after the window changes
+                    await expect(async () => {
+                        const before = await boxOf(control);
+                        await page.evaluate(
+                            () =>
+                                new Promise((resolve) =>
+                                    requestAnimationFrame(() =>
+                                        requestAnimationFrame(resolve),
+                                    ),
+                                ),
+                        );
+                        expect(await boxOf(control)).toEqual(before);
+                    }).toPass();
+                    await expectPressArea(control, `${name} at ${width}px`, {
+                        across: 48,
+                        down: 48,
+                    });
+                    if (!text) continue;
+                    const words = await boxOf(text);
+                    const right = words.x + words.width;
+                    const foot = words.y + words.height;
+                    for (const x of [
+                        words.x + 2,
+                        words.x / 2 + right / 2,
+                        right - 2,
+                    ])
+                        for (const y of [words.y + 1, foot - 1])
+                            expect
+                                .soft(
+                                    await paintsAt(control, { x, y }),
+                                    `${name} at ${width}px: over the text at ${x}, ${y}`,
+                                )
+                                .toBe(false);
+                }
+                // a corner's area may pass the dialog's own edge, but gives the box around it nothing to scroll to
+                if (dialog)
+                    expect
+                        .soft(
+                            await hiddenSideways(ancestor(dialog)),
+                            "to scroll to sideways",
+                        )
+                        .toBe(0);
+            });
+    }
+
+    test(`the forms' and the error pages' controls take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const main = page.getByRole("main");
+        for (const [path, names] of [
+            ["/login", ["Sign in", "Google", "GitHub"]],
+            ["/register", ["Create account"]],
+            ["/forgot-password", ["Send reset link"]],
+            ["/no-such-page", ["Go to Home", "Go back"]],
+            ["/forbidden", ["Go to Home", "Sign in"]],
+        ] as const)
+            await test.step(path, async () => {
+                await page.goto(path);
+                const controls: Record<string, Locator> = Object.fromEntries(
+                    names.map((name) => [name, button(main, name)]),
+                );
+                if (path === "/login")
+                    controls["Remember me"] = ancestor(
+                        main.getByText("Remember me", { exact: true }),
+                    );
+                await expect(button(main, names[0])).toBeVisible();
+                await scanPage(page, info);
+                await expect48pxPresses(page, controls);
+            });
+    });
+
+    test(`an alert's buttons take a finger and leave its message alone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.route("**/api/token/", (route) =>
+            route.fulfill({
+                status: 403,
+                json: {
+                    error: "Please verify your email address before logging in.",
+                    email: "v***@example.com",
+                    resend_token: "a".repeat(64),
+                },
+            }),
+        );
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("/login");
+        const main = page.getByRole("main");
+        await main
+            .getByLabel("Username or email address", { exact: true })
+            .fill("visitor");
+        await main
+            .getByLabel("Password", { exact: true })
+            .fill("Not-a-real-password!");
+        await button(main, "Sign in").tap();
+        const resend = button(main, "Resend verification");
+        await expect(resend).toBeVisible();
+        await scanPage(page, info);
+        await expect48pxPresses(
+            page,
+            { Dismiss: button(main, "Dismiss"), Resend: resend },
+            { text: main.getByText(/^We've sent a verification link/) },
+        );
+    });
+
+    test(`the email and password dialogs' buttons take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const dialog = page.getByRole("dialog");
+        await page.route("**/api/verify-email/", (route) =>
+            route.fulfill({
+                status: 400,
+                json: { error: "This verification link is invalid." },
+            }),
+        );
+        await page.route(
+            "**/_allauth/browser/v1/auth/password/reset",
+            (route) => route.fulfill({ status: 400, json: {} }),
+        );
+        await page.setViewportSize({ width: 390, height: 844 });
+
+        await page.goto("/login?verify=a-key");
+        const verify = button(dialog, "Complete verification");
+        await expect(verify).toBeVisible();
+        await scanPage(page, info);
+        await expect48pxPresses(
+            page,
+            { verify, Cancel: button(dialog, "Cancel") },
+            { dialog },
+        );
+        await verify.tap();
+        await expect(dialog).toHaveAccessibleName("Verification failed");
+        await scanPage(page, info);
+        await expect48pxPresses(
+            page,
+            { Close: button(dialog, "Close") },
+            { dialog },
+        );
+
+        await page.goto("/login?reset=a-key");
+        const reset = button(dialog, "Reset password");
+        await reset.tap();
+        const message = dialog.getByText("Please confirm your password");
+        await expect(message).toBeVisible();
+        await scanPage(page, info);
+        await expect48pxPresses(
+            page,
+            { reset, Cancel: button(dialog, "Cancel") },
+            { dialog, text: message },
+        );
+        for (const label of ["New password", "Confirm password"])
+            await dialog
+                .getByLabel(label, { exact: true })
+                .fill("Not-a-real-password!");
+        await reset.tap();
+        await expect(dialog).toHaveAccessibleName("Reset failed");
+        await scanPage(page, info);
+        await expect48pxPresses(
+            page,
+            {
+                Cancel: button(dialog, "Cancel"),
+                Close: button(dialog, "Close"),
+            },
+            { dialog, text: dialog.getByRole("heading") },
+        );
+    });
+
+    test(`the log dialog's buttons and its questions' take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openLoggedFilm(page);
+        const expectButtons = async (dialog: Locator, ...names: string[]) => {
+            await expect(button(dialog, names[0])).toBeVisible();
+            await scanPage(page, info);
+            await expect48pxPresses(
+                page,
+                Object.fromEntries(
+                    names.map((name) => [name, button(dialog, name)]),
+                ),
+                { dialog, text: dialog.getByRole("heading") },
+            );
+        };
+
+        const question = page.getByRole("alertdialog");
+        await button(page, "Delete entry 1, May 4, 2024").tap();
+        await expectButtons(question, "Cancel", "Delete");
+        await button(question, "Cancel").tap();
+        await expect(question).toBeHidden();
+
+        // on a film's page the dialog opens with that film chosen
+        await button(page.getByRole("banner"), "Log a film").tap();
+        const log = page.getByRole("dialog", { name: "Review or log" });
+        await expectButtons(log, "Change", "Cancel", "Close");
+        await button(log, "Close").tap();
+        await expect(log).toBeHidden();
+
+        // the save is never answered
+        await page.route(
+            `**/api/user-movie-data/${filmId}/entries/*`,
+            () => {},
+        );
+        await button(page, "Edit entry 1, May 4, 2024").tap();
+        const edit = page.getByRole("dialog", { name: "Edit entry" });
+        const review = edit.getByRole("textbox", { name: "Review" });
+        await expect(review).toBeEnabled();
+        await review.fill("Better than I remembered.");
+        await expectButtons(edit, "Save", "Cancel");
+        await button(edit, "Cancel").tap();
+        await expect(question).toHaveAccessibleName("Discard your review?");
+        await expectButtons(question, "Keep editing", "Discard");
+        await button(question, "Keep editing").tap();
+        await button(edit, "Save").tap();
+        await button(edit, "Close").tap();
+        await expect(question).toHaveAccessibleName("Still saving your review");
+        await expectButtons(question, "Keep open", "Close");
+    });
+
+    test(`Arrange's "Done" and number fields and the picker's "Retry" take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const { films } = await serveNextUp(page);
+        // the picker's own read asks for ten films
+        await page.route("**/api/user-movie-data/movies?*", (route) =>
+            new URL(route.request().url()).searchParams.get("page_size") ===
+            "10"
+                ? route.fulfill({ status: 400, json: { detail: "Refused" } })
+                : route.fallback(),
+        );
+        await page.setViewportSize({ width: 390, height: 844 });
+        await signInForWatchlist(page, info);
+        await button(
+            page.getByRole("region", { name: "Next Up", exact: true }),
+            "Arrange",
+        ).tap();
+        const dialog = page.getByRole("dialog", { name: "Arrange Next Up" });
+        const field = dialog.getByRole("textbox", {
+            name: `Place of ${films[1].title} in Next Up`,
+            exact: true,
+        });
+        await expect(field).toBeVisible();
+        await scanPage(page, info);
+        await expect48pxPresses(
+            page,
+            // a press beside the field lands on its label
+            { Done: button(dialog, "Done"), "a place": ancestor(field) },
+            { dialog, text: dialog.getByText(films[1].title, { exact: true }) },
+        );
+        expect
+            .soft(await paintsAt(field, await centerOf(field)), "the field")
+            .toBe(true);
+        // just left of the field as drawn. near a row's top or foot Chromium may give the tap to the next row's field.
+        const { x, y } = await centerOf(field);
+        await page.touchscreen.tap(x - 24 + inside, y);
+        await expect.soft(field).toBeFocused();
+
+        await button(dialog, "Done").tap();
+        await expect(dialog).toBeHidden();
+        await button(page, "Add a film to Next Up").tap();
+        const retry = page.getByRole("option", {
+            name: "Retry loading films",
+            exact: true,
+        });
+        await menuOpened(page.getByRole("listbox"));
+        // axe refuses a status inside a listbox, as this list's message is, so the open list goes without a scan
+        await expect48pxPresses(page, { retry });
+        expect
+            .soft((await boxOf(retry)).height, "Retry's height")
+            .toBeCloseTo(48, 1);
+    });
+
+    test(`a notice's buttons take a finger and leave its text alone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openRatedFilm(page);
+        const popUp = await openFilmControls(page, "pop-up");
+        // a notice that has settled is scanned last, since it leaves by itself
+        const expectButtons = async (words: string, ...names: string[]) => {
+            const notice = page.getByRole("status", { name: words });
+            await expect(notice).toBeVisible();
+            await menuOpened(notice);
+            await expect48pxPresses(
+                page,
+                Object.fromEntries(
+                    names.map((name) => [name, button(notice, name)]),
+                ),
+                { text: ancestor(notice.getByText(words, { exact: true })) },
+            );
+            await scanPage(page, info);
+            return notice;
+        };
+        await button(popUp, "Watchlist").tap();
+        await button(popUp, "Close").tap();
+        await expect(popUp).toBeHidden();
+        const undoName = `Undo, ${movieDetail(filmId).title}`;
+        const done = await expectButtons("Added to watchlist.", undoName);
+        await page.route(`**/api/user-movie-data/${filmId}`, (route) =>
+            route.fulfill({ status: 409, json: { detail: "Refused" } }),
+        );
+        await button(done, undoName).tap();
+        await expectButtons(
+            "Couldn't update your watchlist.",
+            "Try again",
+            "Dismiss notification",
+        );
+    });
+}

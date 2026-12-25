@@ -1,6 +1,7 @@
 import { Alert, Box, Button, IconButton } from "@chakra-ui/react";
 import { FiX } from "react-icons/fi";
 import type { ReactNode } from "react";
+import { pressArea } from "@/theme/touch-target";
 
 /**
  * floating alert component
@@ -39,6 +40,11 @@ import type { ReactNode } from "react";
  * )}
  * ```
  */
+
+// a press area reaches 24px from its button's center, so at small text the message keeps further off than its usual
+// room: beside the dismiss button, and above the action
+const besideDismiss = "max({spacing.8}, calc(24px + {spacing.2.5}))";
+const underMessage = "max({spacing.2}, calc(24px - {sizes.4.5}))";
 
 type AlertStatus = "error" | "success" | "warning" | "info";
 
@@ -88,6 +94,7 @@ export const FloatingAlert = ({
           position="absolute"
           top={2}
           right={2}
+          css={pressArea()}
         >
           <FiX size={16} />
         </IconButton>
@@ -95,13 +102,14 @@ export const FloatingAlert = ({
       <Alert.Indicator />
       {/* the column keeps to its width beside the dismiss button: the message breaks where it must, and the action's
           words wrap */}
-      <Box flex="1" minW="0" pr={onDismiss ? 8 : 0}>
+      <Box flex="1" minW="0" pr={onDismiss ? besideDismiss : 0}>
         <Alert.Description overflowWrap="anywhere">
           {children}
         </Alert.Description>
         {action && (
-          <Box mt={2}>
+          <Box mt={underMessage}>
             <Button
+              css={pressArea()}
               size="sm"
               variant="outline"
               h="auto"

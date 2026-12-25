@@ -1218,20 +1218,20 @@ tall, and fails on no blank page.
     - [x] **8.4.c Give ADR-056 its dated correction**
         - It says only the grid waits for the ranked list, which can show above the loading cards
 
-- [ ] **8.5 The strategies, references and roadmap describe what was built — R45**
+- [x] **8.5 The strategies, references and roadmap describe what was built — R45**
 
     **Goal:** A search of the current strategies and references finds no passage describing the padlock, the tiles, a
     notice's description of each effect or the footer's room under a notice.
 
-    - `strategy-component-styling.md` (the notices' places and times, the marks, the filters, the stars, the dialogs,
-      and Register's alert in its card, where it describes a floating one),
-      `strategy-color-tokens.md` (gold for marks and filters; the 48px press), `strategy-layout-tokens.md` (text
-      sizes, the press area, the dialogs' room), `strategy-testing-methodology.md` (the new specs, the text-size
-      helper, the three-browser run; the passages on tiles and the locked Watched)
-    - `TECHNICAL-OVERVIEW.md` and `QUICK-REFERENCE.md`: the browser specs' descriptions
-    - `ROADMAP.md` lists page titles and link previews apart from this work, as work still due before launch, and the
-      icon with them unless the wordmark and logo work delivered it
-    - Run criterion 14's search, and record what it finds
+    - `strategy-component-styling.md`: the notices' words, times, places and the keyboard's way to them, the marks, the
+      filters, the stars, the small dialogs, and Register's alert in its card
+    - `strategy-color-tokens.md`: gold for marks and filters that are on, the 48px press, and 72 tokens, without the two
+      selected-button ones. `strategy-layout-tokens.md`: text sizes, the press-area helpers and the small dialogs' room
+    - `strategy-testing-methodology.md`: the new specs, the text-size helper and which specs run in three browsers.
+      `TECHNICAL-OVERVIEW.md` and `QUICK-REFERENCE.md`: the browser specs' descriptions
+    - `ROADMAP.md` lists page titles, link previews and the icon apart from this work, as shipped
+    - Criterion 14's search, by those words and their likely others, finds four lines about the footer or a notice in
+      the current strategies and references, and each describes what is built
 
 - [ ] **8.6 Read every page and pop-up at each text size, and fix what breaks — R17, R20, R44**
 

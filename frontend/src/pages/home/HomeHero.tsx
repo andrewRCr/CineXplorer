@@ -3,6 +3,7 @@ import { useSearchParams, Link as RouterLink } from "react-router";
 import { Box, Button, Flex, Heading, Link, Text } from "@chakra-ui/react";
 import { featuredFilmQuery } from "@/lib/queries";
 import { FilmHero } from "@/components/movie/FilmHero";
+import { pressArea } from "@/theme/touch-target";
 import { homeFilmPath } from "@/utilities/filmLinks";
 import { signInPathFor } from "@/utilities/returnPath";
 
@@ -39,10 +40,10 @@ export function HomeHero() {
       }
       actions={
         <Flex gap={5} align="center" flexWrap="wrap">
-          <Button asChild variant="solid">
+          <Button asChild variant="solid" css={pressArea()}>
             <RouterLink to="/register">Create account</RouterLink>
           </Button>
-          <Link asChild color="tertiary" minH="24px">
+          <Link asChild color="tertiary" minH="24px" css={pressArea()}>
             <RouterLink to={signInPathFor("/", "")}>Sign in</RouterLink>
           </Link>
         </Flex>

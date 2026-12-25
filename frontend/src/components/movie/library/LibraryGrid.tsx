@@ -240,7 +240,8 @@ export default function LibraryGrid({
           flexWrap="wrap"
           justify="flex-end"
           columnGap={{ base: 1, sm: 2 }}
-          rowGap={2}
+          // a filter and the sort menu under it keep 48px between their middles
+          rowGap="max({spacing.2}, 48px - ({sizes.9} + 32px) / 2)"
           mb={4}
           minH="9"
         >

@@ -30,6 +30,7 @@ import {
 } from "@/components/movie/sections/usePosterScroll";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
+import { pressRoom } from "@/theme/touch-target";
 import {
   hideableFocusRing,
   hideFocusRing,
@@ -387,7 +388,12 @@ export function OrderedMovieRow({
   );
   return (
     <Box as="section" aria-labelledby={headingId}>
-      <HStack mb={3} minH="8" flexWrap="wrap">
+      <HStack
+        // the row of films reaches up past its first poster, over a press area that comes that far
+        mb={`max({spacing.3}, ${pressRoom("{sizes.9}")} + ${posterFocusSpace})`}
+        minH="8"
+        flexWrap="wrap"
+      >
         <Heading as="h2" size={{ base: "lg", lg: "xl" }} id={headingId}>
           {title}
         </Heading>

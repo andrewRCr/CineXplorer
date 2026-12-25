@@ -1,6 +1,7 @@
 import { Link as ChakraLink } from "@chakra-ui/react";
 import { Link } from "react-router";
 import { CineXplorerMark, CineXplorerName } from "@/assets/CineXplorerLogo";
+import { wideBarPress } from "./barControl";
 
 // a hair under the name's 7.75rem on a narrow bar, so a width the browser rounds down still shows it
 const nameFits = "@container wordmark (min-width: 7.7rem)";
@@ -12,6 +13,7 @@ export default function Wordmark() {
       aria-label="CineXplorer"
       color="foreground"
       textDecoration="none"
+      css={wideBarPress}
       // sized here, since a size container takes no width from what it holds
       containerType="inline-size"
       containerName="wordmark"

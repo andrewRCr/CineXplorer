@@ -3,6 +3,7 @@
 import { useThemeSelect } from "@/hooks/useThemeSelect";
 import { Button, Menu, Portal, ClientOnly, Skeleton } from "@chakra-ui/react";
 import { themeRegistry, type ThemeName } from "@/theme";
+import { pressArea, touchTarget } from "@/theme/touch-target";
 
 /**
  * theme metadata for display in selector
@@ -50,7 +51,7 @@ export function ThemeSelector() {
     <ClientOnly fallback={<Skeleton height="10" width="32" />}>
       <Menu.Root positioning={{ placement: "top-start", gutter: 8 }}>
         <Menu.Trigger asChild>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" css={pressArea()}>
             {displayLabel}
           </Button>
         </Menu.Trigger>
@@ -71,7 +72,11 @@ export function ThemeSelector() {
                 }}
               >
                 {THEME_OPTIONS.map((option) => (
-                  <Menu.RadioItem key={option.value} value={option.value}>
+                  <Menu.RadioItem
+                    key={option.value}
+                    value={option.value}
+                    css={touchTarget}
+                  >
                     {option.label}
                     <Menu.ItemIndicator />
                   </Menu.RadioItem>

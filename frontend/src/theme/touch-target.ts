@@ -1,16 +1,18 @@
-import { defineStyle } from "@chakra-ui/react";
+import { defineStyle, type SystemStyleObject } from "@chakra-ui/react";
 
 /** a touch target's least size, in pixels so that it holds at every text size */
 export const touchSize = defineStyle({ minW: "48px", minH: "48px" });
 
+/** styles for where a finger is likely to press: below `lg`, and at any width where the main pointer can't hover */
+export function onTouch(style: SystemStyleObject) {
+    return defineStyle({ lgDown: style, "@media (hover: none)": style });
+}
+
 /**
- * a control at least 48px wide and 48px tall where a finger is likely to press it: below `lg`, and at any width where
- * the main pointer can't hover. elsewhere the control keeps its recipe's size.
+ * a control at least 48px wide and 48px tall where a finger is likely to press it. elsewhere the control keeps its
+ * recipe's size.
  */
-export const touchTarget = defineStyle({
-    lgDown: touchSize,
-    "@media (hover: none)": touchSize,
-});
+export const touchTarget = onTouch(touchSize);
 
 type Side = "top" | "right" | "bottom" | "left";
 
@@ -32,9 +34,15 @@ export function pressArea(reach: Partial<Record<Side, string>> = {}) {
         bottom: inset("bottom"),
         left: inset("left"),
     });
-    return defineStyle({
-        position: "relative",
-        lgDown: { _after: layer },
-        "@media (hover: none)": { _after: layer },
-    });
+    return defineStyle({ position: "relative", ...onTouch({ _after: layer }) });
+}
+
+/**
+ * how far a press area passes the top and the foot of a control this tall: the room to leave between the control and
+ * text or another control, so that the area covers neither
+ *
+ *     mt={`max({spacing.2}, ${pressRoom("{sizes.9}")})`}
+ */
+export function pressRoom(height: string) {
+    return `max(0px, 24px - ${height} / 2)`;
 }

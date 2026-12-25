@@ -11,8 +11,12 @@ import {
   useBackStepLink,
 } from "@/components/navigation/useBackStepLink";
 import { detailLinkQuery } from "@/lib/detailLinkQuery";
+import { onTouch, pressArea } from "@/theme/touch-target";
 import type { PersonDetail } from "@/types/movie";
 import { biographyLinks } from "./biographyLinks";
+
+/** a link on its own, with room for its press area under the text above, which is at least 4px clear of it */
+const linkAlone = [pressArea(), onTouch({ my: "calc(12px - {spacing.1})" })];
 
 interface CreditLinkProps {
   href: string;
@@ -32,6 +36,7 @@ function CreditLink({
     <Link
       display={alone ? "inline-flex" : "inline"}
       minH={alone ? "24px" : undefined}
+      css={alone ? linkAlone : undefined}
       variant="underline"
       color="on-muted"
       href={href}

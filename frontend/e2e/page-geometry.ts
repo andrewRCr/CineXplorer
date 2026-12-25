@@ -470,3 +470,69 @@ export function hiddenSideways(scope: Locator) {
         ),
     );
 }
+
+/**
+ * what a found control's press area lies over, within 24px of its center: text it isn't named by, and other controls
+ * where they are drawn. a press there would reach the control instead.
+ */
+export function coveredBy(control: Locator) {
+    return control.evaluate((target) => {
+        const own = target.getBoundingClientRect();
+        const x = own.left + own.width / 2;
+        const y = own.top + own.height / 2;
+        const area = {
+            left: Math.min(own.left, x - 24),
+            right: Math.max(own.right, x + 24),
+            top: Math.min(own.top, y - 24),
+            bottom: Math.max(own.bottom, y + 24),
+        };
+        const isCovered = (element: Element | null, box: DOMRect) => {
+            const left = Math.max(box.left, area.left);
+            const right = Math.min(box.right, area.right);
+            const top = Math.max(box.top, area.top);
+            const bottom = Math.min(box.bottom, area.bottom);
+            // boxes that meet at a fraction of a pixel don't share a press
+            if (right - left < 1 || bottom - top < 1) return false;
+            // hidden or cut off, it isn't among the elements a press could reach there
+            const reached = document.elementsFromPoint(
+                (left + right) / 2,
+                (top + bottom) / 2,
+            );
+            return (
+                target.contains(reached[0] ?? null) &&
+                element !== null &&
+                reached.includes(element)
+            );
+        };
+        const covered: string[] = [];
+        const range = document.createRange();
+        const walker = document.createTreeWalker(
+            document.body,
+            NodeFilter.SHOW_TEXT,
+        );
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent?.trim() || target.contains(node)) continue;
+            range.selectNodeContents(node);
+            if (
+                Array.from(range.getClientRects()).some((line) =>
+                    isCovered(node.parentElement, line),
+                )
+            )
+                covered.push(node.textContent.trim());
+        }
+        for (const other of Array.from(
+            document.querySelectorAll("a[href], button, input"),
+        ))
+            if (
+                !target.contains(other) &&
+                !other.contains(target) &&
+                isCovered(other, other.getBoundingClientRect())
+            )
+                covered.push(
+                    other.getAttribute("aria-label") ??
+                        other.textContent?.trim() ??
+                        other.tagName,
+                );
+        return covered;
+    });
+}

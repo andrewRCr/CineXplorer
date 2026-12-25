@@ -21,6 +21,7 @@ import type {
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
+import { pressArea } from "@/theme/touch-target";
 import type { MovieListResponse } from "@/types/movie";
 
 export type FilmQuery<Key extends QueryKey> = UseQueryOptions<
@@ -81,8 +82,10 @@ export function FilmSection<TData>({
       <Flex
         align="center"
         justify="space-between"
-        gap={3}
-        mb={4}
+        columnGap={3}
+        // room for the press area of "See all" under the title it wraps below, and over the row of films
+        rowGap="max({spacing.3}, 12px)"
+        mb="max({spacing.4}, 16px)"
         flexWrap="wrap"
       >
         <Heading
@@ -96,7 +99,7 @@ export function FilmSection<TData>({
           {title}
         </Heading>
         {seeAll && (
-          <Link asChild color="tertiary" minH="24px">
+          <Link asChild color="tertiary" minH="24px" css={pressArea()}>
             <RouterLink to={seeAll}>See all</RouterLink>
           </Link>
         )}

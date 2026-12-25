@@ -9,6 +9,7 @@ import {
 import type { ReactNode, Ref } from "react";
 import { useSearchParams } from "react-router";
 import { BackToCollectionLink } from "@/components/navigation";
+import { pressArea } from "@/theme/touch-target";
 import { pageContainerProps } from "./pageContainer";
 
 interface DetailPageStateProps {
@@ -59,7 +60,7 @@ export function DetailLoadError({
       <Heading as="h1" size="xl" mb={4}>
         Couldn't load this {kind}.
       </Heading>
-      <Button ref={retryRef} size="sm" onClick={onRetry}>
+      <Button ref={retryRef} size="sm" css={pressArea()} onClick={onRetry}>
         Try again
       </Button>
     </>

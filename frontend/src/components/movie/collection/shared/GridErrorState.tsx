@@ -5,6 +5,7 @@
  */
 
 import { Text, Button, Box } from "@chakra-ui/react";
+import { pressArea, pressRoom } from "@/theme/touch-target";
 
 interface GridErrorStateProps {
   /** callback to retry the failed request (optional for display-only errors) */
@@ -20,11 +21,14 @@ interface GridErrorStateProps {
 export const GridErrorState = ({ onRetry }: GridErrorStateProps) => {
   return (
     <Box textAlign="center" mb={4} p={4} bg="layer-01" borderRadius="md">
-      <Text color="destructive" mb={2}>
+      <Text
+        color="destructive"
+        mb={`max({spacing.2}, ${pressRoom("{sizes.9}")})`}
+      >
         Couldn't load these films.
       </Text>
       {onRetry && (
-        <Button size="sm" onClick={onRetry}>
+        <Button size="sm" css={pressArea()} onClick={onRetry}>
           Try again
         </Button>
       )}

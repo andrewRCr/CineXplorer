@@ -14,7 +14,7 @@ import { CloseMenuOnScroll } from "@/components/movie/CloseMenuOnScroll";
 import { CloseMenuOnTapOutside } from "@/components/movie/CloseMenuOnTapOutside";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { signInPathFor } from "@/utilities/returnPath";
-import { barControl, barIconControl } from "./barControl";
+import { barControl, barIconControl, wideBarPress } from "./barControl";
 
 export default function AccountControl() {
   const layout = useBreakpointValue(
@@ -35,7 +35,7 @@ export default function AccountControl() {
         whiteSpace="nowrap"
         px={{ base: "3", lg: "0" }}
         justifyContent="center"
-        css={barControl}
+        css={[barControl, wideBarPress]}
         _focusVisible={{
           outlineWidth: "2px",
           outlineStyle: "solid",
@@ -60,7 +60,7 @@ export default function AccountControl() {
           ref={trigger}
           size="sm"
           bg={{ base: "transparent", lg: "layer-01" }}
-          css={barIconControl}
+          css={[barIconControl, wideBarPress]}
           color="foreground"
           aria-label={user?.username ?? "Account"}
           _hover={{ bg: "layer-hover-01" }}

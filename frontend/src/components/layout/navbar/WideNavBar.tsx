@@ -4,6 +4,7 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useShell } from "@/components/layout/shell/useShell";
 import { logFocusIds, useLogDialog } from "./useLogDialog";
 import { Box, Button, HStack } from "@chakra-ui/react";
+import { pressArea } from "@/theme/touch-target";
 import Wordmark from "./Wordmark";
 import MainNavLinks from "./MainNavLinks";
 import SearchField from "./SearchField";
@@ -36,6 +37,7 @@ export default function WideNavBar() {
         <Button
           id={logFocusIds.wide}
           size="sm"
+          css={pressArea()}
           flexShrink="0"
           onClick={openLog}
         >

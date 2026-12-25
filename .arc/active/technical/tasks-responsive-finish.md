@@ -1137,56 +1137,38 @@ tall, and fails on no blank page.
     - The phone's bars and back to top keep their 3rem, and never used `touchTarget`
     - The cases are in `press-areas.spec.ts`, seen to fail first
 
-- [ ] **8.2 Every small control on the pages, in the pop-ups and in the notices takes a press over 48px — R21**
+- [x] **8.2 Every small control on the pages, in the pop-ups and in the notices takes a press over 48px — R21**
 
     **Goal:** With touch, a press 23px from the center of any small control reaches it, or its nearer neighbor past
     the halfway line.
 
-    - [ ] **8.2.a Find every small control**
-        - The rule is R21's, and the sweep carries it out: 7.1's script lists, by kind and by where it found it,
-          every button, link, checkbox and menu, and every choice in a menu or a list (a role that begins
-          `menuitem`, or `option`), that takes a press over less than 48px with touch, on each page, pop-up and
-          notice
-        - It reads at 390px and at 1600px, and the tablet's film pop-up at 50rem (7.1.b). `lg` is 64rem, 1536px at
-          24px text, so 1600px shows the wide bar at every text size
-        - What R21 leaves out stays out: R22's controls, a card's hover bar and the action at its corner with a
-          mouse, Explore's filters, film titles in a list, the film rows of the picker and of search's suggestions
-          among them, links in running text, the forms' text fields, and what sits in the phone's bars
-        - The phone's bars are left out as bars. The same search and account buttons in the wide bar count, and so
-          does the last row of search's suggestions at any width: it is a choice in a pop-up
-        - 8.2.b's lists are the least the sweep finds. A kind it finds that they don't name gets a case there, at
-          the width where it was found
-        - What the sweep finds with touch in 7.1.b's states at those widths, with 8.2.b's presses, is the whole of
-          the check (R21). A small control outside them that is found while building is brought to the Owner, never
-          met with a new rule. A "Retry" after a failed read that neither 7.1.b nor 8.2.b names is one
+    - [x] **8.2.a Find every small control**
+        - The whole read of 8.6.a lists 113 small presses, by kind and by where each was found. Read again over the
+          pages with the presses in place, 62 kinds came down to 12: seven are a row's arrows, which are 7.3's; four
+          were Arrange's, done with the dialogs; and one is the last choice of the Library's sort list at 12px text,
+          48px tall but cut until the list is scrolled
+        - What R21 leaves out stays out
+        - 7.1's script takes a press on the label around a field as the field's, as it does a checkbox's
 
-    - [ ] **8.2.b Write the cases in `press-areas.spec.ts`**
-        - With touch at 390px and 320px, at 12px and 16px text, a press 23px up, down, left and right of the center of
-          one of each kind: the Library's and the Watchlist's sort menus; Liked and Rated; a person's roles;
-          "See all"; the catalog's tabs; "Arrange"; "Add a film"; Arrange's "Done" and a number field; an entry's edit
-          and delete; the forms' buttons and "Remember me"; the 404 page's buttons; the footer's links and controls;
-          a notice's button and its close button; and each kind 8.2.a added
-        - With touch at 1600px, at 12px and 16px text, the same press on what the wide bar holds: one of its links,
-          its search button with a query typed, Log, the account button, and each kind 8.2.a found there
-        - A choice in a menu or a list is itself 48px tall, and takes the same four presses at 390px and 320px: "Add
-          to Next Up" and its like in a card's touch menu, a sort menu's choices, the footer's theme menu's, "Retry"
-          in "Add a film" after a failed read (`OrderedListPicker.tsx`), and the last row of search's suggestions,
-          at 1600px as well
-        - Two buttons are named, and take the same four presses at 390px and 320px: "Resend verification" in Sign
-          in's alert, a state 7.1.b sets up (`Login.tsx`), and "Retry" under "Your log" on a film's page after the
-          log's read fails, which the case sets up itself (`FilmLog.tsx`)
-        - Two controls side by side each get 48px only with their centers 48px apart
-        - Expect the cases to FAIL initially
+    - [x] **8.2.b Write the cases in `press-areas.spec.ts`**
+        - 32 cases with touch, at 12px and 16px text, at 390px and 320px, with the wide bar at 1600px: each kind of
+          control on the pages, in the bars' menus, the footer, the dialogs, the forms, the 404 and forbidden pages,
+          alerts and notices. Each was seen to fail first, or, where the code was already right, with its 48px taken out
+        - They also check that a press area lies over no text and no other control (`coveredBy` in `page-geometry.ts`)
 
-    - [ ] **8.2.c Give each 3.1's style - cases should now PASS**
-        - The control keeps its look. An item in a menu grows to 48px itself, and so does a choice in a list that
-          opens; the film rows of the picker and of search's suggestions stay as they are (R21)
-        - Done in the dialogs, the forms, the 404 and forbidden pages, alerts and notices, with 12 cases seen to fail
-          first. At 12px text some gaps grow so that no area covers text or a neighbor; at 16px the only change is 2px
-          beside an alert's "Dismiss"
-        - A field draws no layer of its own, so a label around Arrange's number field carries the area and passes the
-          press on (`ArrangeMovieListDialog.tsx`)
-        - "Retry" in "Add a film" is 48px tall itself
+    - [x] **8.2.c Give each 3.1's style - cases should now PASS**
+        - Each control keeps its look and takes `pressArea()`. An item in a menu and a choice in a list that opens are
+          48px tall themselves, the last row of search's suggestions and "Retry" in "Add a film" among them; the film
+          rows stay as they are
+        - `touch-target.ts` gains `onTouch`, styles for where a finger is likely to press, and `pressRoom`, the room a
+          press area needs above and below a control
+        - A field draws no layer of its own, so a label around Arrange's number field carries the area
+          (`ArrangeMovieListDialog.tsx`). With touch, the wide bar's search button is 48px wide itself, since a layer
+          would lie over the words typed
+        - Some gaps grow, so that no area covers text or a neighbor. At 16px text, where touch sizes apply: Explore's
+          tabs stand 10px lower, the sort row on a phone 6px, and the footer is 18px taller. The rest grow only at
+          smaller text
+        - The sort lists can be as tall as their room, up to 70% of the window
 
 - [ ] **8.3 The hand checks on an iPhone — R24, R46**
 

@@ -2,10 +2,19 @@ import { useSyncExternalStore } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { historyChangesQuery } from "@/lib/queries";
-import { Box, Button, HStack, Image, Spinner, Text } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  defineStyle,
+  HStack,
+  Image,
+  Spinner,
+  Text,
+} from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { TextLink } from "@/components/common";
 import { RatingStars } from "@/components/movie/RatingStars";
+import { pressArea, pressRoom } from "@/theme/touch-target";
 import type {
   HistoryChanges,
   HistoryChangeFilm,
@@ -16,6 +25,12 @@ import {
   setHistoryGroupExpanded,
 } from "./libraryScrollMemory";
 import { calendarDate } from "./calendarDate";
+
+/** the button that opens or closes a group, clear of the last film above it */
+const groupButton = defineStyle({
+  ...pressArea(),
+  mt: `max(0px, ${pressRoom("{sizes.9}")} - {spacing.2})`,
+});
 
 const labels = {
   watchlist: "Added to your watchlist",
@@ -149,7 +164,9 @@ export default function HistoryChangesRow({
           <Box
             role="group"
             aria-label={`${groupLabels[changes.field](changes.count)}: ${calendarDate(changes.day, { month: "short", day: "numeric", year: "numeric" })}`}
-            py={2}
+            pt={2}
+            // the next row is drawn over whatever passes this one's foot
+            pb={`max({spacing.2}, ${pressRoom("{sizes.9}")})`}
           >
             <Text color="on-muted" fontSize="sm">
               {groupLabels[changes.field](changes.count)}
@@ -193,6 +210,7 @@ export default function HistoryChangesRow({
                 <Button
                   variant="ghost"
                   size="sm"
+                  css={groupButton}
                   aria-expanded={true}
                   onClick={() => setExpanded(false)}
                 >
@@ -203,6 +221,7 @@ export default function HistoryChangesRow({
               <Button
                 variant="ghost"
                 size="sm"
+                css={groupButton}
                 aria-expanded={false}
                 onClick={() => setExpanded(true)}
               >

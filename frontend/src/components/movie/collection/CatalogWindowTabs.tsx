@@ -2,6 +2,7 @@ import { Flex, Link as ChakraLink } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router";
 import { catalogWindow } from "@/utilities/catalogWindow";
 import { ROUTES } from "@/constants/routes";
+import { onTouch, pressArea } from "@/theme/touch-target";
 
 const windows = [
   { value: "browse", path: ROUTES.BROWSE, label: "All films" },
@@ -17,10 +18,14 @@ export default function CatalogWindowTabs() {
     <Flex
       as="nav"
       aria-label="Release windows"
-      gap="4"
+      columnGap="4"
+      // two rows of links keep 48px between their middles
+      rowGap="24px"
       flexWrap="wrap"
       w="100%"
       mt="2"
+      // clear of the title's descenders, which pass the foot of its own line
+      css={onTouch({ mt: "18px" })}
     >
       {windows.map((window) => (
         <ChakraLink
@@ -28,6 +33,7 @@ export default function CatalogWindowTabs() {
           key={window.value}
           color="foreground"
           minH="24px"
+          css={pressArea()}
           textDecoration={window.value === current ? "underline" : "none"}
           textDecorationColor="tertiary"
           textDecorationThickness="2px"

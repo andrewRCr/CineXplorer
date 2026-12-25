@@ -1,7 +1,21 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
-import { createMockMoviePage } from "../tests/mocks/movieData";
+import type { components } from "@/types/api";
+import type { MovieListItem } from "@/types/movie";
+import {
+    historyChanges,
+    historyPage,
+    type HistoryPage,
+} from "../tests/helpers/history";
+import {
+    createMockMoviePage,
+    createMockUserMovieData,
+} from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
-import { movieDetail } from "./catalogue";
+import {
+    createCatalogueResponse,
+    fullMovieDetail,
+    movieDetail,
+} from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import {
     film as filmId,
@@ -10,10 +24,12 @@ import {
     openRatedFilm,
     signInAt,
 } from "./film-log-fixture";
-import { expect } from "./fixtures";
+import { expect, test } from "./fixtures";
 import {
     ancestor,
     boxOf,
+    centerInWindow,
+    coveredBy,
     dragHandle,
     drawnStar,
     hiddenSideways,
@@ -72,8 +88,8 @@ async function dragByFinger(page: Page, from: Point, to: Point) {
     await session.detach();
 }
 
-/** serves a ranked Next Up, and keeps each move */
-async function serveNextUp(page: Page) {
+/** serves a ranked Next Up, and the same films as Favorites, with any others the lists hold, and keeps each move */
+async function serveNextUp(page: Page, others: MovieListItem[] = []) {
     const films = ["Heat", "Ran", "Alien"].map((title, index) =>
         watchlistCard(title, index + 1, true),
     );
@@ -82,7 +98,7 @@ async function serveNextUp(page: Page) {
         const { searchParams } = new URL(route.request().url());
         return route.fulfill({
             json: createMockMoviePage(
-                searchParams.get("sort") === "place" ? films : [],
+                searchParams.get("sort") === "place" ? films : others,
             ),
         });
     });
@@ -100,6 +116,70 @@ async function serveNextUp(page: Page) {
         return route.fulfill({ json: film.user_movie_data });
     });
     return { films, moves };
+}
+
+const finger = { across: 48, down: 48 };
+
+/** checks that each control takes a press 48px each way, and that its area lies over no text and no other control */
+async function expectFingerPresses(controls: Record<string, Locator>) {
+    for (const [name, control] of Object.entries(controls)) {
+        await expect(control, name).toBeVisible();
+        await centerInWindow(control);
+        await expectPressArea(control, name, finger);
+        expect.soft(await coveredBy(control), `${name}: lies over`).toEqual([]);
+    }
+}
+
+/** the same at a phone's widths */
+async function expectFingerPressesOnPhones(
+    page: Page,
+    controls: Record<string, Locator>,
+) {
+    for (const width of [390, 320])
+        await test.step(`${width}px wide`, async () => {
+            await page.setViewportSize({ width, height: 844 });
+            await expectFingerPresses(controls);
+        });
+}
+
+/** checks that each choice of an open menu or list is itself 48px tall, and takes a press on its edges */
+async function expectTallChoices(choices: Locator) {
+    for (const choice of await choices.all()) {
+        const name = (await choice.textContent()) ?? "";
+        await choice.scrollIntoViewIfNeeded();
+        expect
+            .soft((await boxOf(choice)).height, `${name}: height`)
+            .toBeGreaterThanOrEqual(47.9);
+        await expectPressArea(choice, name, finger);
+    }
+}
+
+/** keeps a visitor signed in from page to page, with these answers for the visitor's own films */
+async function serveSession(page: Page) {
+    const viewer = {
+        id: 123,
+        username: "browser-viewer",
+        email_verified: true,
+    };
+    await page.route("**/_allauth/browser/v1/auth/session", (route) =>
+        route.fulfill({
+            json: {
+                status: 200,
+                data: { user: viewer },
+                meta: { is_authenticated: true },
+            },
+        }),
+    );
+    await page.route("**/api/profile/", (route) =>
+        route.fulfill({ json: viewer }),
+    );
+}
+
+/** answers a read with a refusal, which isn't tried again */
+async function refuse(page: Page, path: string) {
+    await page.route(`**${path}`, (route) =>
+        route.fulfill({ status: 400, json: { detail: "Unavailable" } }),
+    );
 }
 
 for (const { size, test: sized } of atTextSizes(12, 16)) {
@@ -921,5 +1001,425 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
             "Try again",
             "Dismiss notification",
         );
+    });
+}
+
+// Home, Explore, Search, the film and person pages, the visitor's lists, the footer and the wide bar
+
+for (const { size, test: sized } of atTextSizes(12, 16)) {
+    const test = sized.extend({ hasTouch: true });
+    const link = (scope: Page | Locator, name: string) =>
+        scope.getByRole("link", { name, exact: true });
+    const button = (scope: Page | Locator, name: string | RegExp) =>
+        scope.getByRole("button", { name, exact: true });
+    const region = (page: Page, name: string) =>
+        page.getByRole("region", { name, exact: true });
+
+    test(`Home's links and the footer's controls take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("/");
+        const rows = ["Popular in theaters", "Most anticipated"];
+        for (const row of rows)
+            await expect(
+                region(page, row).getByRole("listitem").first(),
+            ).toBeVisible();
+        await scanPage(page, info);
+        const footer = page.getByRole("contentinfo");
+        const theme = button(footer, "Marquee");
+        const colorMode = button(footer, "Toggle color mode");
+        await expectFingerPressesOnPhones(page, {
+            "Create account": link(page.getByRole("main"), "Create account"),
+            "Sign in": link(page.getByRole("main"), "Sign in"),
+            ...Object.fromEntries(
+                rows.map((row) => [
+                    `See all, ${row}`,
+                    link(region(page, row), "See all"),
+                ]),
+            ),
+            theme,
+            "color mode": colorMode,
+            ...Object.fromEntries(
+                [
+                    "Privacy Policy",
+                    "Terms of Service",
+                    "TMDB API Documentation",
+                ].map((name) => [name, link(footer, name)]),
+            ),
+        });
+
+        const menu = page.getByRole("menu");
+        for (const width of [390, 320])
+            await test.step(`the themes, ${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await theme.tap();
+                await menuOpened(menu);
+                await scanPage(page, info);
+                await expectTallChoices(menu.getByRole("menuitemradio"));
+                await page.keyboard.press("Escape");
+                await expect(menu).toBeHidden();
+            });
+    });
+
+    test(`Explore's tabs and each page's "Try again" take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await refuse(page, "/api/movies/browse?*");
+        await refuse(page, "/api/movies/search?*");
+        await refuse(page, "/api/movies/1");
+        await refuse(page, "/api/people/1");
+        const again = button(page.getByRole("main"), "Try again");
+        const tabs = page.getByRole("navigation", {
+            name: "Release windows",
+            exact: true,
+        });
+        for (const path of [
+            "/browse",
+            "/search?query=movie",
+            "/movie/1",
+            "/person/1",
+        ]) {
+            await page.goto(path);
+            await expect(again).toBeVisible();
+            await scanPage(page, info);
+            await expectFingerPressesOnPhones(page, {
+                [`Try again on ${path}`]: again,
+                ...(path === "/browse" &&
+                    Object.fromEntries(
+                        ["All films", "In theaters", "Coming soon"].map(
+                            (name) => [name, link(tabs, name)],
+                        ),
+                    )),
+            });
+        }
+    });
+
+    test(`a person's roles, biography and links take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await serveFilmImages(page);
+        const roles = page.getByRole("group", { name: "Role", exact: true });
+        const tmdb = link(page, "More on TMDB, opens TMDB in a new tab");
+        await page.goto("/person/1");
+        await expect(button(roles, "All")).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, {
+            "Read more": button(page, "Read more"),
+            All: button(roles, "All"),
+            Actor: button(roles, /^Actor/),
+            Director: button(roles, /^Director/),
+        });
+        // a biography from TMDB alone, and none at all
+        for (const path of ["/person/101", "/person/201"]) {
+            await page.goto(path);
+            await expect(tmdb).toBeVisible();
+            await scanPage(page, info);
+            await expectFingerPressesOnPhones(page, {
+                [`More on TMDB on ${path}`]: tmdb,
+            });
+        }
+        // a biography short enough to show whole
+        await page.route("**/api/people/101", async (route) => {
+            const person = createCatalogueResponse()(
+                new URL(route.request().url()),
+            );
+            await route.fulfill({
+                json: { ...person, biography: "He made films by the sea." },
+            });
+        });
+        await page.goto("/person/101");
+        await expect(page.getByText("He made films by the sea.")).toBeVisible();
+        await expectFingerPressesOnPhones(page, {
+            "More on TMDB under a short biography": tmdb,
+        });
+    });
+
+    test(`the controls over the Watchlist and the Library take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await serveSession(page);
+        await serveNextUp(page, [watchlistCard("Pool film", 9)]);
+        for (const { path, ranked, films } of [
+            {
+                path: "/watchlist",
+                ranked: "Next Up",
+                films: "Rest of your watchlist",
+            },
+            { path: "/library", ranked: "Favorites", films: "Films" },
+        ]) {
+            await page.goto(path);
+            const row = region(page, ranked);
+            const grid = region(page, films);
+            await expect(row.getByRole("listitem")).toHaveCount(3);
+            await expect(grid.getByRole("article")).toBeVisible();
+            await scanPage(page, info);
+            const sort = grid.getByRole("combobox", {
+                name: "Sort by",
+                exact: true,
+            });
+            await expectFingerPressesOnPhones(page, {
+                [`Arrange ${ranked}`]: button(row, "Arrange"),
+                [`Add a film to ${ranked}`]: button(
+                    row,
+                    `Add a film to ${ranked}`,
+                ),
+                ...(path === "/library" && {
+                    Liked: button(grid, "Liked"),
+                    Rated: button(grid, "Rated"),
+                }),
+                [`Sort ${films}`]: sort,
+            });
+
+            const list = page.getByRole("listbox", { name: "Sort by" });
+            for (const width of [390, 320])
+                await test.step(`the ways to sort ${path}, ${width}px wide`, async () => {
+                    await page.setViewportSize({ width, height: 844 });
+                    await sort.tap();
+                    await menuOpened(list);
+                    await scanPage(page, info);
+                    await expectTallChoices(list.getByRole("option"));
+                    await page.keyboard.press("Escape");
+                    await expect(list).toBeHidden();
+                });
+        }
+    });
+
+    test(`a card's touch menu takes a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await serveSession(page);
+        await serveNextUp(page, [watchlistCard("Pool film", 9)]);
+        await page.goto("/watchlist");
+        const menu = page.getByRole("menu");
+        for (const width of [390, 320])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                const actions = button(page, "Actions for Pool film");
+                await expect(actions).toBeVisible();
+                await centerInWindow(actions);
+                await actions.tap();
+                await menuOpened(menu);
+                await scanPage(page, info);
+                await expect(
+                    menu.getByRole("menuitem", {
+                        name: "Add to Next Up",
+                        exact: true,
+                    }),
+                ).toBeVisible();
+                await expectTallChoices(
+                    menu
+                        .getByRole("menuitem")
+                        .or(menu.getByRole("menuitemcheckbox")),
+                );
+                await page.keyboard.press("Escape");
+                await expect(menu).toBeHidden();
+            });
+    });
+
+    test(`an empty list's links and buttons take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await serveSession(page);
+        await page.route("**/api/user-movie-data/movies?*", (route) =>
+            route.fulfill({ json: createMockMoviePage([]) }),
+        );
+        await page.route("**/api/user-movie-data/history?*", (route) =>
+            route.fulfill({ json: historyPage([]) }),
+        );
+        const main = page.getByRole("main");
+        for (const path of ["/watchlist", "/library", "/history"]) {
+            await page.goto(path);
+            const explore = link(main, "Explore films");
+            await expect(explore).toBeVisible();
+            await scanPage(page, info);
+            await expectFingerPressesOnPhones(page, {
+                [`Explore films on ${path}`]: explore,
+                ...(path !== "/watchlist" && {
+                    [`Log a film on ${path}`]: button(main, "Log a film"),
+                }),
+            });
+        }
+    });
+
+    test(`History's "Show all" and "Show fewer" take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await serveSession(page);
+        const liked = historyChanges("liked", [11, 12, 13, 14, 15]);
+        await page.route("**/api/user-movie-data/history?*", (route) =>
+            route.fulfill({
+                json: historyPage([
+                    liked,
+                    // the row under it, whose words the button stands over
+                    historyChanges("rating", [21], "2026-11-14"),
+                ]),
+            }),
+        );
+        await page.route("**/api/user-movie-data/history/changes?*", (route) =>
+            route.fulfill({
+                json: {
+                    page: 1,
+                    total_pages: 1,
+                    total_results: liked.count,
+                    results: liked.films,
+                } satisfies Omit<HistoryPage, "results"> & {
+                    results: typeof liked.films;
+                },
+            }),
+        );
+        await page.goto("/history");
+        const all = button(page, "Show all 5");
+        await expect(all).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, { "Show all": all });
+        await all.tap();
+        await expect(link(page, "Film 15")).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, {
+            "Show fewer": button(page, "Show fewer"),
+        });
+    });
+
+    test(`the controls of a film's page and log take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await serveFilmImages(page);
+        await serveSession(page);
+        const record = createMockUserMovieData({
+            tmdb_id: filmId,
+            user_watched: true,
+            has_entries: true,
+        });
+        await page.route(`**/api/movies/${filmId}`, (route) =>
+            route.fulfill({
+                json: { ...fullMovieDetail(filmId), user_movie_data: record },
+            }),
+        );
+        const sentence = "The last twenty minutes are worth the wait. ";
+        let isReadable = true;
+        await page.route(`**/api/user-movie-data/${filmId}/entries`, (route) =>
+            isReadable
+                ? route.fulfill({
+                      json: {
+                          record,
+                          entries: [
+                              sentence.repeat(8),
+                              sentence,
+                              null,
+                              null,
+                          ].map((review, index) => ({
+                              id: index + 1,
+                              tmdb_id: filmId,
+                              watched_on: `2024-05-0${9 - index}`,
+                              rating: 8,
+                              review,
+                              rewatch: false,
+                          })),
+                      } satisfies components["schemas"]["MovieEntriesSchema"],
+                  })
+                : route.fulfill({
+                      status: 400,
+                      json: { detail: "Unavailable" },
+                  }),
+        );
+        await page.goto(`/movie/${filmId}`);
+        const log = region(page, "Your log");
+        const all = button(log, "Show all (4)");
+        await expect(all).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, {
+            "the synopsis's Read more": button(
+                page.getByRole("main"),
+                "Read more",
+            ).first(),
+            "Read more": button(log, "Read more"),
+            // under a long review, a short one and none
+            "edit 1": button(log, /^Edit entry 1,/),
+            "delete 1": button(log, /^Delete entry 1,/),
+            "edit 2": button(log, /^Edit entry 2,/),
+            "delete 2": button(log, /^Delete entry 2,/),
+            "edit 3": button(log, /^Edit entry 3,/),
+            "delete 3": button(log, /^Delete entry 3,/),
+            "Show all": all,
+        });
+        await button(log, "Read more").tap();
+        await expectFingerPressesOnPhones(page, {
+            "Show less": button(log, "Show less"),
+        });
+
+        isReadable = false;
+        await page.reload();
+        const retry = button(log, "Retry");
+        await expect(retry).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, { Retry: retry });
+    });
+
+    test(`the last row of search's suggestions takes a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("/browse");
+        const banner = page.getByRole("banner");
+        const field = banner.getByRole("combobox", {
+            name: "Search films",
+            exact: true,
+        });
+        const last = banner.getByRole("option", {
+            name: "Search for “movie”",
+            exact: true,
+        });
+        for (const width of [390, 320, 1600])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                if (width === 390) await button(banner, "Search films").tap();
+                await field.fill("");
+                await field.fill("movie");
+                await expect(last).toBeVisible();
+                await scanPage(page, info);
+                await expectTallChoices(last);
+            });
+    });
+
+    test(`the wide bar's links and controls take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 1600, height: 900 });
+        const banner = page.getByRole("banner");
+        await page.goto("/privacy");
+        await expect(link(banner, "Sign in")).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPresses({ "Sign in": link(banner, "Sign in") });
+
+        await serveSession(page);
+        await page.reload();
+        await expect(link(banner, "Watchlist")).toBeVisible();
+        await banner
+            .getByRole("combobox", { name: "Search films", exact: true })
+            // long enough to run under the button if the field gave it no room
+            .fill("a film about a lighthouse keeper and the sea");
+        await scanPage(page, info);
+        await expectFingerPresses({
+            ...Object.fromEntries(
+                [
+                    "CineXplorer",
+                    "Explore",
+                    "Watchlist",
+                    "Library",
+                    "History",
+                ].map((name) => [name, link(banner, name)]),
+            ),
+            Search: button(banner, "Search"),
+            Log: button(banner, "Log"),
+            account: button(banner, "browser-viewer"),
+        });
     });
 }

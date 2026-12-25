@@ -4,6 +4,7 @@ import {
   browseSelectTriggerProps,
   BROWSE_SELECT_TRIGGER_CSS,
 } from "@/components/movie/browse/selectStyles";
+import { pressArea, touchTarget } from "@/theme/touch-target";
 import type { LibrarySortOption } from "./librarySort";
 
 interface Props {
@@ -52,7 +53,7 @@ export default function LibrarySortSelect({ options, value, onChange }: Props) {
       <Select.Trigger
         // the sort select sits on the page
         {...browseSelectTriggerProps("field-01")}
-        css={BROWSE_SELECT_TRIGGER_CSS}
+        css={[BROWSE_SELECT_TRIGGER_CSS, pressArea()]}
         // follows the browser's text size, unlike Explore's selects
         fontSize="sm"
         w="auto"
@@ -63,11 +64,15 @@ export default function LibrarySortSelect({ options, value, onChange }: Props) {
         <Select.Indicator flexShrink={0} />
       </Select.Trigger>
       <Select.Positioner>
-        <Select.Content minW="min(var(--chakra-sizes-52), var(--available-width, 100vw))">
+        <Select.Content
+          minW="min(var(--chakra-sizes-52), var(--available-width, 100vw))"
+          // shows every choice at a finger's size where the window has room
+          maxH="min(var(--available-height), 70dvh)"
+        >
           {/* keep the trigger's listbox target and preserve the closing animation */}
           {hasOpened &&
             collection.items.map((item) => (
-              <Select.Item key={item.value} item={item}>
+              <Select.Item key={item.value} item={item} css={touchTarget}>
                 {item.label}
                 <Select.ItemIndicator />
               </Select.Item>

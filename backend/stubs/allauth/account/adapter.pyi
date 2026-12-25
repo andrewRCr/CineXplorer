@@ -34,6 +34,9 @@ class DefaultAccountAdapter:
 
     def __init__(self, request: HttpRequest | None = None) -> None: ...
     def get_client_ip(self, request: HttpRequest) -> str: ...
+    def authenticate(
+        self, request: HttpRequest, *, username: str, password: str
+    ) -> AbstractBaseUser | None: ...
     def render_mail(
         self,
         template_prefix: str,

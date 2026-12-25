@@ -126,9 +126,19 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
           }
         },
-        "description": "Obtain JWT access and refresh tokens (login) for hybrid authentication.\n\nHybrid Authentication Architecture:\n- Authenticates user with username/email and password\n- Returns access token in response body (frontend stores in localStorage)\n- Sets refresh token as HTTP-only cookie (XSS-proof, secure)\n- Access token has 5-minute lifetime (short-lived, reduces XSS risk)\n- Refresh token has 14-day lifetime (long-lived, stored securely)\n\nArgs:\n    request: HTTP request object\n    response: HTTP response object (for setting refresh token cookie)\n    payload: Login credentials (login, password)\n\nReturns:\n    Status: the status code and response data\n        - 200: Authentication successful, access token in body, refresh token in cookie\n        - 400: Missing credentials\n        - 401: Invalid credentials\n        - 403: Email not verified\n\nResponse body includes:\n    - access_token: JWT access token for browser storage (frontend manages)\n    - user_id: Authenticated user's ID\n    - email_verified: Email verification status\n\nCookie attributes (refresh token only):\n    - httponly: True (prevents JavaScript access)\n    - secure: True (HTTPS only)\n    - samesite: Lax (CSRF protection)",
+        "description": "Obtain JWT access and refresh tokens (login) for hybrid authentication.\n\nHybrid Authentication Architecture:\n- Authenticates user with username/email and password\n- Returns access token in response body (frontend stores in localStorage)\n- Sets refresh token as HTTP-only cookie (XSS-proof, secure)\n- Access token has 5-minute lifetime (short-lived, reduces XSS risk)\n- Refresh token has 14-day lifetime (long-lived, stored securely)\n\nArgs:\n    request: HTTP request object\n    response: HTTP response object (for setting refresh token cookie)\n    payload: Login credentials (login, password)\n\nReturns:\n    Status: the status code and response data\n        - 200: Authentication successful, access token in body, refresh token in cookie\n        - 400: Missing credentials\n        - 401: Invalid credentials\n        - 403: Email not verified\n        - 429: Too many wrong passwords for the name, or too many requests\n\nResponse body includes:\n    - access_token: JWT access token for browser storage (frontend manages)\n    - user_id: Authenticated user's ID\n    - email_verified: Email verification status\n\nCookie attributes (refresh token only):\n    - httponly: True (prevents JavaScript access)\n    - secure: True (HTTPS only)\n    - samesite: Lax (CSRF protection)",
         "tags": [
           "Authentication"
         ],

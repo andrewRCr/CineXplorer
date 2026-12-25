@@ -80,6 +80,7 @@ export interface paths {
          *             - 400: Missing credentials
          *             - 401: Invalid credentials
          *             - 403: Email not verified
+         *             - 429: Too many wrong passwords for the name, or too many requests
          *
          *     Response body includes:
          *         - access_token: JWT access token for browser storage (frontend manages)
@@ -2589,6 +2590,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
                 };
             };
         };

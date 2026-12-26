@@ -1238,7 +1238,7 @@ tall, and fails on no blank page.
     - Criterion 14's search, by those words and their likely others, finds four lines about the footer or a notice in
       the current strategies and references, and each describes what is built
 
-- [ ] **8.6 Read every page and pop-up at each text size, and fix what breaks — R17, R20, R44**
+- [x] **8.6 Read every page and pop-up at each text size, and fix what breaks — R17, R20, R44**
 
     **Goal:** Nothing on the site leaves its window, is cut or stays small at any text size from 12px to 24px.
 
@@ -1249,7 +1249,7 @@ tall, and fails on no blank page.
         - It lists 162 things, 113 of them small presses, which are 8.2's
         - Explore's filter row and its panel are left out
 
-    - [ ] **8.6.b Fix what breaks, in the ways R18 uses**
+    - [x] **8.6.b Fix what breaks, in the ways R18 uses**
         - A long word in a recently watched title ran off a phone's window and made Home scroll sideways. It breaks, as
           in History (`RecentlyWatched.tsx`)
         - The wide bar's "Sign in" and a film page's "More on TMDB" and "Full cast and crew" were 18px tall at 12px
@@ -1260,8 +1260,9 @@ tall, and fails on no blank page.
         - With WCAG's text spacing, a title in Arrange was pushed up out of its row, over the year above, by the room
           the spacing adds under paragraphs. A title and a year aren't paragraphs, so they are plain boxes now
           (`ArrangeMovieListDialog.tsx`)
-        - Open: "Search for a film", the hint in the empty field that adds to Next Up or Favorites, is cut on a phone at
-          20px and 24px text. The earlier design chose those words, so shorter ones are a question for the design
+        - "Search for a film", the hint in the empty field that adds to Next Up or Favorites, was cut on a phone at 20px
+          and 24px text. It says "Find a film", which is cut only beside a list's heading at 320px and 24px text
+          (`OrderedListPicker.tsx`)
         - The TMDB logo in the footer, about 10px tall on a phone, stays as it is
         - Read and left, as no break: the sort menu's choices past the window's foot, which the page scrolls to; the
           film pop-up's "Close" at 200% zoom, where only its empty edge passes, by the room kept for a scrollbar; and

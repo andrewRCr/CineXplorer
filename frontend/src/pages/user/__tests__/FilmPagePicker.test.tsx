@@ -164,7 +164,7 @@ for (const page of pages) {
           : await header(page);
       if (location === "empty page") {
         const input = within(target).getByRole("combobox", add(page));
-        expect(input).toHaveAttribute("placeholder", "Search for a film");
+        expect(input).toHaveAttribute("placeholder", "Find a film");
         expect(input).toHaveAttribute("aria-expanded", "false");
         expect(screen.queryByRole("button", add(page))).not.toBeInTheDocument();
       } else {

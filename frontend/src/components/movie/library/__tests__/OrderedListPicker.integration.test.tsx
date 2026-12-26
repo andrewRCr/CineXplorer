@@ -22,7 +22,7 @@ it("waits for Down to open the focused field and read the visitor's watchlist", 
   const { libraryRequests, searchRequests } = pickerServer();
   const { user } = renderPicker(undefined, true);
   const input = field();
-  expect(input).toHaveAttribute("placeholder", "Search for a film");
+  expect(input).toHaveAttribute("placeholder", "Find a film");
   await user.tab();
   expect(input).toHaveFocus();
   expect(input).toHaveAttribute("aria-expanded", "false");

@@ -422,7 +422,7 @@ function PickerField({
           <Combobox.Input asChild>
             <Input
               ref={ref}
-              placeholder="Search for a film"
+              placeholder="Find a film"
               size="sm"
               bg={fill}
               borderColor="border-strong-01"

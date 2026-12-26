@@ -1735,3 +1735,50 @@ for (const { size, test } of atTextSizes(16)) {
             });
     });
 }
+
+// the hint in the field that adds a film to a ranked list
+
+for (const { size, test } of atTextSizes(20, 24)) {
+    test(`the hint in the field beside Favorites shows whole on a phone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveLibrary(page);
+        await signInForWatchlist(page, info);
+        // at 24px text the narrowest phone has no room for it beside the heading
+        await page.setViewportSize({
+            width: size === 20 ? 320 : 390,
+            height: 844,
+        });
+        await page.goto("/library");
+        const name = "Add a film to Favorites";
+        await page.getByRole("button", { name, exact: true }).click();
+        const field = page.getByRole("combobox", { name, exact: true });
+        await expect(field).toBeFocused();
+        await scanPage(page, info);
+        await expect(async () => {
+            const { hint, room } = await field.evaluate(
+                (input: HTMLInputElement) => {
+                    const style = getComputedStyle(input);
+                    const words = document.createElement("span");
+                    words.textContent = input.placeholder;
+                    words.style.position = "absolute";
+                    words.style.whiteSpace = "nowrap";
+                    words.style.font = style.font;
+                    words.style.letterSpacing = style.letterSpacing;
+                    document.body.append(words);
+                    const hint = words.getBoundingClientRect().width;
+                    words.remove();
+                    return {
+                        hint,
+                        room:
+                            input.clientWidth -
+                            parseFloat(style.paddingLeft) -
+                            parseFloat(style.paddingRight),
+                    };
+                },
+            );
+            expect(hint).toBeGreaterThan(0);
+            expect(hint).toBeLessThanOrEqual(room);
+        }).toPass({ timeout: 5000 });
+    });
+}

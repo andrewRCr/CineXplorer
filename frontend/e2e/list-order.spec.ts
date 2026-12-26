@@ -487,7 +487,7 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
                         document.activeElement?.getAttribute("role") ===
                             "combobox" &&
                         document.activeElement.getAttribute("placeholder") ===
-                            "Search for a film",
+                            "Find a film",
                 ),
             ).toBe(true);
             await expect(search).toHaveValue("");
@@ -1225,7 +1225,7 @@ async function expectFieldRevealsFilm(
             () =>
                 document.activeElement?.getAttribute("role") === "combobox" &&
                 document.activeElement.getAttribute("placeholder") ===
-                    "Search for a film",
+                    "Find a film",
         ),
     ).toBe(true);
 

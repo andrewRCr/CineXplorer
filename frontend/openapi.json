@@ -4531,6 +4531,54 @@
         "title": "TokenResponseSchema",
         "type": "object"
       },
+      "ErrorCode": {
+        "description": "Standardized error codes for API responses.\n\nThese codes are auto-generated to TypeScript via OpenAPI for type-safe\nerror handling across the frontend/backend boundary.",
+        "enum": [
+          "email_not_verified",
+          "invalid_credentials",
+          "account_disabled",
+          "account_locked",
+          "invalid_authorization",
+          "invalid_refresh_token",
+          "username_exists",
+          "email_exists",
+          "invalid_username",
+          "weak_password",
+          "movie_not_found",
+          "invalid_rating",
+          "duplicate_rating",
+          "validation_error",
+          "permission_denied",
+          "resource_not_found",
+          "rate_limited"
+        ],
+        "title": "ErrorCode",
+        "type": "string"
+      },
+      "ErrorResponseSchema": {
+        "description": "The error response sent by shared handlers.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponseSchema",
+        "type": "object"
+      },
       "TokenObtainInputSchema": {
         "description": "Schema for JWT token obtain (login) input.\n\nSupports authentication with either username or email.\nField name follows django-allauth convention (allauth.account.forms.LoginForm).",
         "properties": {
@@ -5060,30 +5108,6 @@
           "api_general"
         ],
         "title": "ErrorCategory",
-        "type": "string"
-      },
-      "ErrorCode": {
-        "description": "Standardized error codes for API responses.\n\nThese codes are auto-generated to TypeScript via OpenAPI for type-safe\nerror handling across the frontend/backend boundary.",
-        "enum": [
-          "email_not_verified",
-          "invalid_credentials",
-          "account_disabled",
-          "account_locked",
-          "invalid_authorization",
-          "invalid_refresh_token",
-          "username_exists",
-          "email_exists",
-          "invalid_username",
-          "weak_password",
-          "movie_not_found",
-          "invalid_rating",
-          "duplicate_rating",
-          "validation_error",
-          "permission_denied",
-          "resource_not_found",
-          "rate_limited"
-        ],
-        "title": "ErrorCode",
         "type": "string"
       },
       "LogHealthCheckResponse": {
@@ -7048,30 +7072,6 @@
           }
         },
         "title": "LibraryQuerySchema",
-        "type": "object"
-      },
-      "ErrorResponseSchema": {
-        "description": "The error response sent by shared handlers.",
-        "properties": {
-          "detail": {
-            "title": "Detail",
-            "type": "string"
-          },
-          "code": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ErrorCode"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "detail"
-        ],
-        "title": "ErrorResponseSchema",
         "type": "object"
       },
       "ActivityQuerySchema": {

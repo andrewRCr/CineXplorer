@@ -2,6 +2,7 @@ import {
     useLayoutEffect,
     useRef,
     type FocusEvent,
+    type MouseEvent,
     type RefObject,
 } from "react";
 
@@ -40,17 +41,21 @@ export function useRowItemFocus(
     listRef: RefObject<HTMLUListElement | null>,
     findLink: (item: Element) => HTMLAnchorElement | null,
 ) {
-    const focusedArrow = useRef<HTMLButtonElement | null>(null);
+    const focusedArrow = useRef<{
+        button: HTMLButtonElement;
+        keyboard: boolean;
+        pageOffset: number;
+    } | null>(null);
 
     useLayoutEffect(() => {
         const row = listRef.current;
         const arrow = focusedArrow.current;
         if (!row) focusedArrow.current = null;
-        if (!row || !arrow || isReachable(arrow)) return;
+        if (!row || !arrow || isReachable(arrow.button)) return;
 
         const document = row.ownerDocument;
         const active = document.activeElement;
-        if (active && active !== arrow && active !== document.body) {
+        if (active && active !== arrow.button && active !== document.body) {
             focusedArrow.current = null;
             return;
         }
@@ -88,7 +93,12 @@ export function useRowItemFocus(
             const link = firstWholeItem ? findLink(firstWholeItem) : null;
             if (!link) return;
             link.focus({ preventScroll: true });
-            revealInWindow(link);
+            // leave a blocked pointer click under the fading arrow, and respect a newer page scroll
+            if (
+                arrow.keyboard &&
+                Math.abs(window.scrollY - arrow.pageOffset) <= 1
+            )
+                revealInWindow(link);
         };
 
         document.addEventListener("focusin", cancel);
@@ -98,7 +108,17 @@ export function useRowItemFocus(
 
     return {
         onFocus(event: FocusEvent<HTMLButtonElement>) {
-            focusedArrow.current = event.currentTarget;
+            focusedArrow.current = {
+                button: event.currentTarget,
+                keyboard: event.currentTarget.matches(":focus-visible"),
+                pageOffset: window.scrollY,
+            };
+        },
+        rememberActivation: (event: MouseEvent<HTMLButtonElement>) => {
+            const arrow = focusedArrow.current;
+            if (arrow?.button !== event.currentTarget) return;
+            arrow.keyboard = event.detail === 0;
+            arrow.pageOffset = window.scrollY;
         },
         onBlur(event: FocusEvent<HTMLButtonElement>) {
             // a blur without a new target can come from the arrow being hidden

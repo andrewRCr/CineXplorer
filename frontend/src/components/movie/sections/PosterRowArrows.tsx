@@ -1,7 +1,7 @@
 import { Box, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { ReactNode, RefObject } from "react";
-import { isWholeRowItemVisible, useRowItemFocus } from "./useRowItemFocus";
+import { useRowItemFocus } from "./useRowItemFocus";
 import { rowArrowPlace, rowArrowProps } from "./rowArrowProps";
 import type { usePosterScroll } from "./usePosterScroll";
 
@@ -29,7 +29,10 @@ export function PosterRowArrows({
   arrowTop?: string;
   findLink?: (item: Element) => HTMLAnchorElement | null;
 }) {
-  const arrowFocus = useRowItemFocus(listRef, findLink);
+  const { rememberActivation, ...arrowFocus } = useRowItemFocus(
+    listRef,
+    findLink,
+  );
   return (
     <Box
       position="relative"
@@ -42,10 +45,10 @@ export function PosterRowArrows({
           !item ||
           item.parentElement !== row ||
           // a press on an item at the row's edge would move it from under the pointer
-          !target.matches(":focus-visible") ||
-          isWholeRowItemVisible(item, row.getBoundingClientRect())
+          !target.matches(":focus-visible")
         )
           return;
+        // reveal can also stop a prior scroll when the new keyboard target is already whole
         reveal(
           Array.from(row.children).indexOf(item),
           () => row.ownerDocument.activeElement === target,
@@ -59,7 +62,10 @@ export function PosterRowArrows({
               aria-label={`Previous ${label}`}
               {...rowArrowProps(atStart)}
               {...arrowFocus}
-              onClick={previous}
+              onClick={(event) => {
+                rememberActivation(event);
+                previous();
+              }}
             >
               <LuChevronLeft />
             </IconButton>
@@ -69,7 +75,10 @@ export function PosterRowArrows({
               aria-label={`Next ${label}`}
               {...rowArrowProps(atEnd)}
               {...arrowFocus}
-              onClick={next}
+              onClick={(event) => {
+                rememberActivation(event);
+                next();
+              }}
             >
               <LuChevronRight />
             </IconButton>

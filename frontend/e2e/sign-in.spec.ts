@@ -408,8 +408,11 @@ test("a sign-in whose session can't be read retires its refresh cookie", async (
             new URL(response.url()).pathname === "/api/token/" &&
             response.status() === 200,
     );
-    await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+    await submitLogin(
+        page,
+        info,
+        () => page.getByRole("button", { name: "Login", exact: true }).click(),
+        { formStays: true },
     );
     const issued = (await (await signedIn).headerValues("set-cookie"))
         .map((header) => /^refresh_token=([^;]+)/.exec(header)?.[1])

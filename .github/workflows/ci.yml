@@ -286,6 +286,40 @@ jobs:
           push: true
           cache-from: type=gha,scope=web
 
+  deploy-tests:
+    name: Deploy tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the installed operations tests archive an older commit for their fixture
+          fetch-depth: 0
+          persist-credentials: false
+
+      # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead
+      - name: Fall back to anonymous Docker Hub pulls if the runner's sign-in is refused
+        run: docker pull --quiet moby/buildkit:buildx-stable-1 || docker logout
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the deploy test fixture
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./infrastructure/deploy/tests
+          file: ./infrastructure/deploy/tests/Dockerfile.bootstrap
+          tags: cinexplorer-bootstrap:launch-readiness-test
+          load: true
+          push: false
+          cache-from: type=gha,scope=deploy-test-fixture
+          cache-to: type=gha,scope=deploy-test-fixture,mode=max
+
+      - name: Test bootstrap, deployment and scheduled maintenance
+        working-directory: infrastructure/deploy/tests
+        run: python3 -m unittest -v test_bootstrap test_deploy test_entrypoint test_installed_operations test_nightly
+
   markdown:
     name: Docs
     uses: ./.github/workflows/docs.yml
@@ -631,7 +665,8 @@ jobs:
     needs: [ci-ok]
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # the operations lock can take 30 minutes; allow another 15 minutes for the deploy and its result
+    timeout-minutes: 45
     environment: staging
     permissions:
       contents: read
@@ -700,7 +735,7 @@ jobs:
   # the one required check: passes only when every required pre-deploy job succeeded
   ci-ok:
     name: ci-ok
-    needs: [backend, backend-checks, images, markdown, frontend, type-generation, e2e]
+    needs: [backend, backend-checks, images, deploy-tests, markdown, frontend, type-generation, e2e]
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10

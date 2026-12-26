@@ -115,10 +115,20 @@ export function usePosterScroll(
         // read before removing the padding that holds the old scroll range
         const offset = element.scrollLeft;
         const measured = measuredRange.current;
+        // the responsive gap can change and move snap offsets before the cards are resized
+        const gap = Number.parseFloat(getComputedStyle(element).columnGap);
+        const scrollLayout =
+            previous && Number.isFinite(gap)
+                ? { ...previous, stride: previous.cardWidth + gap }
+                : previous;
+        const measuredLastStop =
+            previous && scrollLayout
+                ? (measured.lastStop / previous.stride) * scrollLayout.stride
+                : measured.lastStop;
         // only a row already at the end can keep that page when its old range is clamped
         const lastStop = measured.onLastPage
-            ? Math.min(measured.lastStop, lastScrollStop(element, previous))
-            : measured.lastStop;
+            ? Math.min(measuredLastStop, lastScrollStop(element, scrollLayout))
+            : measuredLastStop;
         const wasOnLastPage = offset > 1 && offset >= lastStop - 1;
         element.style.paddingInlineEnd = originalEndPadding.current;
         const width = rowContentWidth(element);
@@ -134,10 +144,10 @@ export function usePosterScroll(
             );
             layout.current = next;
             setCount(next.count);
-            if (layoutChanged) {
+            if (layoutChanged && scrollLayout) {
                 let first = wasOnLastPage
                     ? lastStart(element, next)
-                    : Math.round(offset / previous.stride);
+                    : Math.round(offset / scrollLayout.stride);
                 const focused = keepsFocusInView ? focusedIndex(element) : -1;
                 // a card the visitor scrolled out of view stays out of it
                 if (

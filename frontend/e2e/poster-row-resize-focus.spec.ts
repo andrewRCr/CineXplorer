@@ -85,3 +85,69 @@ for (const { row, arrow, from, to } of cases) {
         await scanPage(page, info);
     });
 }
+
+for (const { from, to, castSize, leaveEnd } of [
+    { from: 767, to: 768, castSize: 20, leaveEnd: true },
+    { from: 768, to: 390, castSize: 14, leaveEnd: false },
+]) {
+    test(`keeps the Cast paging position when the gap changes at ${from}px to ${to}px`, async ({
+        page,
+    }) => {
+        const film = fullMovieDetail(1);
+        await serveFilmImages(page);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.setViewportSize({ width: from, height: 800 });
+        await page.route(
+            (url) =>
+                url.pathname.replace(/\/$/, "") ===
+                `/api/movies/${film.tmdb_id}`,
+            (route) =>
+                route.fulfill({
+                    json: { ...film, cast: film.cast?.slice(0, castSize) },
+                }),
+        );
+        await page.goto(`/movie/${film.tmdb_id}`);
+
+        const region = page.getByRole("region", { name: "Cast", exact: true });
+        const list = region.getByRole("list");
+        const items = list.getByRole("listitem");
+        const last = items.last();
+        const end = async () => {
+            const [port, card] = await Promise.all([boxOf(list), boxOf(last)]);
+            return card.x + card.width <= port.x + port.width + 1;
+        };
+        await expect(items).toHaveCount(castSize);
+        await expect
+            .poll(async () => (await boxOf(items.first())).width)
+            .toBeGreaterThan(80);
+        await list.evaluate((element) =>
+            element.scrollTo({ left: element.scrollWidth }),
+        );
+        await expect.poll(end).toBe(true);
+        if (leaveEnd) {
+            await list.evaluate((element) => {
+                const [first, second] = Array.from(element.children);
+                if (!first || !second)
+                    throw new Error("Expected two Cast cards");
+                const stride =
+                    second.getBoundingClientRect().x -
+                    first.getBoundingClientRect().x;
+                element.scrollBy({ left: -stride });
+            });
+            await expect.poll(end).toBe(false);
+        }
+        await expect(last.getByRole("link")).not.toBeFocused();
+
+        const oldWidth = (await boxOf(last)).width;
+        await page.setViewportSize({ width: to, height: 800 });
+        await expect
+            .poll(async () => Math.abs((await boxOf(last)).width - oldWidth))
+            .toBeGreaterThan(1);
+        await expect.poll(end).toBe(!leaveEnd);
+        if (leaveEnd) {
+            await expect(
+                region.getByRole("button", { name: "Next cast", exact: true }),
+            ).toBeVisible();
+        }
+    });
+}

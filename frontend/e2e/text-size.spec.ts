@@ -1678,3 +1678,60 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
             ).toBeVisible();
         });
 }
+
+// a film's title and year in Arrange with a reader's own spacing
+
+for (const { size, test } of atTextSizes(16)) {
+    test(`a film's title and year stay in their row in Arrange with wide text spacing at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const { ranked } = await serveRankedFilms(page);
+        await signInForWatchlist(page, info);
+        await page.addStyleTag({
+            content:
+                "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }",
+        });
+        for (const width of [320, 390, 1280])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await page
+                    .getByRole("region", { name: "Next Up", exact: true })
+                    .getByRole("button", { name: "Arrange", exact: true })
+                    .click();
+                const dialog = page.getByRole("dialog", {
+                    name: "Arrange Next Up",
+                    exact: true,
+                });
+                const rows = dialog.getByRole("listitem");
+                await expect(rows).toHaveCount(ranked.length);
+                await scanPage(page, info);
+                const heights = new Set<number>();
+                for (const [
+                    index,
+                    { title, release_date },
+                ] of ranked.entries()) {
+                    const row = await edgesOf(rows.nth(index));
+                    heights.add(Math.round(row.bottom - row.top));
+                    const name = await edgesOf(
+                        rows.nth(index).getByText(title, { exact: true }),
+                    );
+                    expectInside(name, row, title);
+                    if (!release_date) continue;
+                    const year = await edgesOf(
+                        rows.nth(index).getByText(release_date.slice(0, 4), {
+                            exact: true,
+                        }),
+                    );
+                    expectInside(year, row, `${title}'s year`);
+                    expect
+                        .soft(year.top, `${title}'s year under it`)
+                        .toBeGreaterThanOrEqual(name.bottom - 1);
+                }
+                expect.soft(heights.size, "the rows' heights").toBe(1);
+                await dialog
+                    .getByRole("button", { name: "Done", exact: true })
+                    .click();
+                await expect(dialog).toBeHidden();
+            });
+    });
+}

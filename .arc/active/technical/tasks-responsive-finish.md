@@ -1257,9 +1257,12 @@ tall, and fails on no blank page.
         - The last films the log dialog suggests couldn't be reached at 20px and 24px text or at 200% zoom. The list is
           no taller than its room in the window, and scrolls (`MoviePicker.tsx`)
         - Each has its case in `text-size.spec.ts`, seen to fail first
-        - Open: with WCAG's text spacing, a title in Arrange is pushed up out of its row, over the year above. The
-          spacing adds room under paragraphs, and none of R18's ways fits rows of one height, so it is a question for
-          the design
+        - With WCAG's text spacing, a title in Arrange was pushed up out of its row, over the year above, by the room
+          the spacing adds under paragraphs. A title and a year aren't paragraphs, so they are plain boxes now
+          (`ArrangeMovieListDialog.tsx`)
+        - Open: "Search for a film", the hint in the empty field that adds to Next Up or Favorites, is cut on a phone at
+          20px and 24px text. The earlier design chose those words, so shorter ones are a question for the design
+        - The TMDB logo in the footer, about 10px tall on a phone, stays as it is
         - Read and left, as no break: the sort menu's choices past the window's foot, which the page scrolls to; the
           film pop-up's "Close" at 200% zoom, where only its empty edge passes, by the room kept for a scrollbar; and
           "Watched" and "Watchlist", wider than their own buttons but clear of each other

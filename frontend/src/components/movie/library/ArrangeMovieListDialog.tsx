@@ -203,10 +203,19 @@ const ArrangeFilm = memo(function ArrangeFilm({
               },
             }}
           >
-            <Text fontWeight="semibold" lineClamp={2} title={movie.title}>
+            <Text
+              as="div"
+              fontWeight="semibold"
+              lineClamp={2}
+              title={movie.title}
+            >
               {movie.title}
             </Text>
-            {whole && year && <Text color="on-muted">{year}</Text>}
+            {whole && year && (
+              <Text as="div" color="on-muted">
+                {year}
+              </Text>
+            )}
           </Box>
           {/* keep a started removal's pending state if the row scrolls away */}
           {(whole || removalStarted) && (

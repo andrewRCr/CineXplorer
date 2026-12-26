@@ -859,7 +859,9 @@ the backend image reference from the rendered Compose model without printing the
 revision label on the local image. Stop if Compose selects a different image, the image is missing, or its
 revision differs. Resolve the deployment selection before continuing. Separately, `compose config --quiet`
 validates the full Compose configuration, including the backend environment file, without printing the rendered
-model. Require that check to pass before stopping backend and immediately before either schema replacement.
+model. Before stopping backend and before either schema replacement, also run Django's system check in the
+selected image. It loads application settings without starting the backend service or running migrations.
+The check uses no database alias. [Django's system check documentation](https://docs.djangoproject.com/en/5.2/ref/django-admin/#check)
 
 ```sh
 restore_revision='VERIFIED_FULL_BACKEND_COMMIT_SHA'
@@ -909,6 +911,7 @@ After recording the backend identity and state, capture the copy:
 ```sh
 umask 077
 compose config --quiet &&
+    compose run --rm -T --no-deps --pull never backend python manage.py check &&
     compose stop backend &&
     safety_copy=$(mktemp "/opt/cinexplorer/backups/before-restore-$(date -u +%Y%m%dT%H%M%SZ).XXXXXX.dump") &&
     compose exec -T db sh -c \
@@ -940,6 +943,8 @@ If the replacement may have started and fails, establish its outcome before choo
     [ "$verified_restore_archive" = "$archive_path" ] &&
     verified_restore_archive= &&
     compose config --quiet &&
+    verify_restore_image &&
+    compose run --rm -T --no-deps --pull never backend python manage.py check &&
     compose exec -T db sh -c \
     'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
@@ -972,7 +977,11 @@ have settled. If backend may have served requests after the restore, reconcile w
 backend stays stopped. Stop if their disposition is uncertain.
 
 ```sh
-compose config --quiet && compose stop backend && compose ps --all backend
+compose config --quiet &&
+    verify_restore_image &&
+    compose run --rm -T --no-deps --pull never backend python manage.py check &&
+    compose stop backend &&
+    compose ps --all backend
 ```
 
 Only after confirming quiescence and reconciling those writes, recheck the verified image and the original recovery
@@ -993,6 +1002,8 @@ the blacklist, sets the deployment's Site and restarts backend.
     [ "$verified_restore_archive" = "$safety_copy" ] &&
     verified_restore_archive= &&
     compose config --quiet &&
+    verify_restore_image &&
+    compose run --rm -T --no-deps --pull never backend python manage.py check &&
     compose exec -T db sh -c \
         'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
@@ -1040,8 +1051,10 @@ last possible stage below.
   may have served requests, follow [Recover from a failed restore](#recover-from-a-failed-restore) before any further
   schema replacement. Establish what completed and reconcile writes while backend stays stopped.
 - **During verification or cleanup.** Verify health, sign-in and the intended watchlist again if completion is
-  uncertain. If cleanup already removed the archive files after successful verification, continue with maintenance
-  when safe. If a maintenance command may still be active, let it finish before deciding whether to repeat it.
+  uncertain. Check the recorded maintenance outcome. If maintenance succeeded or an exception was recorded,
+  continue with the remaining cleanup and timer steps. If an invocation might still be active, let it finish
+  and establish its outcome first. If maintenance is still due, use the block below to reload the operations
+  environment and run it.
 
 ### Verify and finish
 
@@ -1049,11 +1062,20 @@ Verify the intended account and watchlist in the browser. Keep both files while 
 deletes still aims more than four months old and refreshes the oldest cards. It fails on a failed delete or while
 a card is more than seven days old or was never refreshed.
 
+The maintenance block loads the operations environment in a subshell so it also works after reconnecting. Stop
+if the environment load fails.
+
 ```sh
-bash /opt/cinexplorer/operations/maintenance.sh
+(
+    set -a
+    . /opt/cinexplorer/ops.env &&
+        set +a &&
+        bash /opt/cinexplorer/operations/maintenance.sh
+)
 ```
 
-Once health and browser verification pass, record the maintenance outcome. If maintenance fails, follow
+After health and browser verification pass, record the maintenance outcome before removing either archive.
+If maintenance fails, follow
 [Nightly jobs and monitoring](#nightly-jobs-and-monitoring). Retry after fixing a correctable failure. For a verified
 restore with a confirmed persistent freshness alert, such as a removed film with user records, record the affected
 IDs, preserve those records and keep monitoring the maintenance journal.

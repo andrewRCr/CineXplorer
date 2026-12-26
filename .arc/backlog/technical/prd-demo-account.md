@@ -6,13 +6,6 @@
 **Status:** Ready for Implementation
 **Created:** 2026-12-26
 
-**Related Work** (what waits for it is in § 6):
-
-- ⏳ Depends on, in part: the responsive finish (`technical/responsive-finish`), which changes the pages this work adds
-  to
-- ⏳ Depends on, in part: page loading and the footer (`technical/loading-and-footer`), which changes how those pages
-  open, and merges after the responsive finish
-
 ---
 
 ## 1. Introduction/Overview

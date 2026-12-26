@@ -12,13 +12,18 @@ export async function submitLogin(
     submit: () => Promise<void>,
 ): Promise<void> {
     for (let attempt = 0; attempt < 2; attempt++) {
-        const answer = page.waitForResponse(
-            (response) =>
-                new URL(response.url()).pathname === "/api/token/" &&
-                response.request().method() === "POST",
+        const sent = page.waitForRequest(
+            (request) =>
+                new URL(request.url()).pathname === "/api/token/" &&
+                request.method() === "POST",
         );
         await submit();
-        const response = await answer;
+        const request = await sent;
+        const response = await request.response();
+        if (!response)
+            throw new Error(
+                `Sign-in got no answer: ${request.failure()?.errorText}`,
+            );
         if (response.status() !== 429) {
             expect(response.ok()).toBe(true);
             return;

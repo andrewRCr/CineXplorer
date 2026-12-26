@@ -1,4 +1,9 @@
 {
+	servers {
+		# leave HTTP/3 off. Chrome closes an idle HTTP/3 connection after about 30 seconds, and a request sent just
+		# before that fails without a second try, so a visitor's sign-in or change is lost.
+		protocols h1 h2
+	}
 	log {
 		format filter {
 			wrap json

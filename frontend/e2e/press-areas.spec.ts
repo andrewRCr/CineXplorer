@@ -358,9 +358,14 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
             ["checkbox", "Liked"],
         ] as const) {
             const label = ancestor(log.getByText(name, { exact: true }));
+            // the form is taller than the window at large text
+            await label.evaluate((element) =>
+                element.scrollIntoView({ block: "center" }),
+            );
             const { x, width } = await boxOf(label);
             const middle = (await centerOf(label)).y;
-            centers.push(middle);
+            // from the field over them, since the form may have scrolled between two
+            centers.push(middle - (await boxOf(review)).y);
             for (const across of [
                 x + inside,
                 x + width / 2,
@@ -400,9 +405,11 @@ for (const { size, test } of atTextSizes(16)) {
             name: "Forgot password?",
             exact: true,
         });
+        // the bar is wide from 64rem
+        const wide = 64 * size;
         for (const [width, larger] of [
-            [1024, false],
-            [1023, true],
+            [wide, false],
+            [wide - 1, true],
         ] as const) {
             await page.setViewportSize({ width, height: 844 });
             await expect(link).toBeVisible();
@@ -701,6 +708,13 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
     ) {
         for (const width of [390, 320])
             await test.step(`${width}px wide`, async () => {
+                // a development build's footer has a row of debug links that is wider than the narrowest window, and a
+                // phone zooms out to show a page that wide whole. an open dialog takes the footer's role away
+                await ancestor(
+                    page.locator("footer").getByText("Debug:", { exact: true }),
+                ).evaluateAll((rows) => {
+                    for (const row of rows) row.style.display = "none";
+                });
                 await page.setViewportSize({ width, height: 844 });
                 for (const [name, control] of Object.entries(controls)) {
                     await expect(control).toBeVisible();
@@ -879,6 +893,8 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
     test(`the log dialog's buttons and its questions' take a finger at ${size}px default text`, async ({
         page,
     }, info) => {
+        // five dialogs, each scanned and pressed at two widths
+        test.setTimeout(60000);
         await page.setViewportSize({ width: 390, height: 844 });
         await openLoggedFilm(page);
         const expectButtons = async (dialog: Locator, ...names: string[]) => {

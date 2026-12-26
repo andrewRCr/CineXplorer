@@ -1278,17 +1278,28 @@ tall, and fails on no blank page.
           "Watched" and "Watchlist", wider than their own buttons but clear of each other
         - A cut the design already sets at every text size stays, as R17 lists them
 
-- [ ] **8.7 Check the last reading is clean — R17, R19, R20, R44** (7.1's script, over the whole site)
+- [x] **8.7 Check the last reading is clean — R17, R19, R20, R44** (7.1's script, over the whole site)
 
     **Goal:** The segment's exit criterion is shown on the final code.
 
-    - Run it again on the final code and record its result here: the sizes and widths read, the tablet pop-up's among
-      them, the pages counted against 7.1.b's list, what it opened beyond that list, and what it listed
-    - `press-areas.spec.ts` also runs once at 20px and 24px text, for criterion 7; its wide cases are at 1600px, which
-      still shows the wide bar there
-    - Later tasks changed what three earlier readings read, so each is taken again on the final code:
-      `notice-fit.spec.ts` and `phone-dialogs.spec.ts` at 12px and 20px text (criteria 2 and 8), and the ranked row's
-      first draw as 3.4.c measured it (criterion 9)
+    - All 69 of 7.1.b's states were read again, none left out: 4,701 readings, 2,978 of them of something a control
+      opened, at the sizes and widths of 8.6.a, the tablet's film pop-up among them. Three pages didn't load in time and
+      were read on their own after
+    - It lists 29 things where 8.6.a listed 162. No text lies over other text, and no control is under 24px tall. What
+      is left was read and accepted before: the film pop-up's "Close" at 200% zoom, words a little wider than their own
+      button, the policy's cookie table, which scrolls inside itself, what a visitor typed being longer than its field,
+      "Find a film" beside a list's heading at 24px text and 320px, and the limits R17 lists
+    - Six small presses are left, each a control of 40px or more that its list or dialog cuts until it is scrolled. A
+      row's arrows are no longer among them
+    - `press-areas.spec.ts` passes at 20px and 24px text. Four of its cases took a smaller size for granted: the width
+      the top bar turns wide at, a form that fits its window, a page no wider than a phone though a development build's
+      footer is, and the time they take
+    - `notice-fit.spec.ts` and `phone-dialogs.spec.ts` pass at 12px and 20px text
+    - The ranked row's first draw has a median of 945ms (926, 1,025, 1,045, 945 and 881), and 912ms in a second five,
+      under the 1,100ms of criterion 9, measured as 3.4.c did
+    - Sign in's alert for too many wrong passwords, which `main` brought last, is whole and inside its card from 320px
+      up at every size. At 24px and 320px it breaks every few letters and is very tall, the narrow layout § 5 of the PRD
+      leaves until after launch
 
 ### **Phase 9:** Verification
 

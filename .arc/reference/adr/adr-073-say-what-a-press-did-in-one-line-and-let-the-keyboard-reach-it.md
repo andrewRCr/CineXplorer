@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-26)
 
 Supersedes [ADR-048](adr-048-expose-film-tracking-through-shared-controls.md) in part (a description of every further
 effect), [ADR-054](adr-054-order-next-up-and-favorites-on-the-film-record.md) in part (naming each list a save takes a

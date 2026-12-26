@@ -4,7 +4,7 @@
 **Created:** 2026-12-22
 **Branch:** `technical/responsive-finish`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
 
 ## Overview
 
@@ -1303,15 +1303,21 @@ tall, and fails on no blank page.
 
 ### **Phase 9:** Verification
 
-- [ ] **9.1 Verify the work** (load `archive-completed.md` § 1; criterion 15 is proven after the merge)
+- [x] **9.1 Verify the work** (load `archive-completed.md` § 1; criterion 15 is proven after the merge)
 
-    - ADR-071, ADR-072 and ADR-073 are set `Accepted` with their date
-    - `notice-keyboard.spec.ts` runs once each in WebKit and Firefox on the final code, with every spec
-      `strategy-testing-methodology.md` asks for in those browsers before a merge, as it reads then: the pages for
-      people add `back-steps.spec.ts` to today's four. Its other runs before a merge are made too
-    - `node scripts/worktree.mjs overlap` runs before the merge on `frontend/src/components/core/chakra/toaster.tsx`,
-      `frontend/src/theme/recipes/button.ts`, `frontend/src/theme/touch-target.ts` and
-      `frontend/src/components/layout/BaseLayout.tsx`
+    - ADR-071, ADR-072 and ADR-073 are accepted. Each criterion but 15 is met, with its evidence under it
+    - On the final code the backend's 2,708 tests, the frontend's 5,702 and the 703 browser cases in Chromium pass, with
+      the types, the contrast check and the production build. The content security policy's case is skipped there, since
+      it needs the built site
+    - `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts`, `card-placeholder.spec.ts`,
+      `back-steps.spec.ts` and `notice-keyboard.spec.ts` pass in WebKit (92, 8 skipped) and in Firefox (88, 12 skipped).
+      Those skipped are touch cases that don't run in that browser
+    - Three browser cases failed on the first run, in `home-watchlist-panel.spec.ts`, `phone-top-bar.spec.ts` and
+      `sign-out-tabs.spec.ts`, each at a wait of 5 seconds, on a machine short of memory. None of the three failed in 12
+      repeats, and both quarters of the suite they were in then passed whole. The machine's load is the suspected cause,
+      not a proven one
+    - No other branch had changed `toaster.tsx`, `button.ts`, `touch-target.ts` or `BaseLayout.tsx`.
+      `node scripts/worktree.mjs overlap` runs on the four once more before the merge
 
 - [ ] **9.2 Prove criterion 15 on staging** (after the merge; load `archive-completed.md` § 9)
 
@@ -1409,52 +1415,77 @@ the Owner before it is built.
 
 ### Implemented
 
-- [ ] 1. **What notices say.** Component tests show each of R2's examples, each kind of failure and each word for what
+- [x] 1. **What notices say.** Component tests show each of R2's examples, each kind of failure and each word for what
   else changed. At 16px text from 360px wide, a notice's text takes at most two lines for a press with one further
   effect or none, and three for anything longer, or for one that ends in advice or the server's reason. (R1 to R3)
-- [ ] 2. **Notices fit.** At 12, 16, 20 and 24px text, the newest notice shows whole in windows of 320×640, 390×844,
+  _Met: `useUserMovieState.feedback.test.tsx`, `useUserMovieState.press.test.tsx` and `saveFeedback.test.ts` hold the
+  words, each kind of failure and each further effect; `notice-fit.spec.ts` counts the lines at 360px._
+- [x] 2. **Notices fit.** At 12, 16, 20 and 24px text, the newest notice shows whole in windows of 320×640, 390×844,
   844×390, 1280×800 and 1920×1080, however many arrive, and none runs past the window's side from 320px to 1920px wide.
   One with a button and an error each stay 8 seconds and any other 4, counted as R4 says, and a film's failed Undo stays
   until it is closed. (R3 to R6)
-- [ ] 3. **Undo by keyboard.** In Arrange, at 390px and 1280px, and in the film pop-up at 390px, an Undo is reached and
+  _Met: `notice-fit.spec.ts` in the five windows, at 12, 16, 20 and 24px text; the feedback tests hold each notice's
+  time._
+- [x] 3. **Undo by keyboard.** In Arrange, at 390px and 1280px, and in the film pop-up at 390px, an Undo is reached and
   pressed by keyboard with the dialog still open, and focus then returns to the control it came from. In Arrange, two
   presses of Enter, the second once the first film's row has gone, remove two films, and Tab then reaches the second
   one's Undo while its notice still shows. Escape in a notice leaves the dialog open. It passes in Chromium, WebKit and
   Firefox, and with a list that is slow to read again. (R7 to R9)
-- [ ] 4. **On stands out.** The contrast check passes R16's pairs in all ten palettes and modes. In each, a mark or a
+  _Met: `notice-keyboard.spec.ts` in Chromium, WebKit and Firefox on the final code, the slow list included._
+- [x] 4. **On stands out.** The contrast check passes R16's pairs in all ten palettes and modes. In each, a mark or a
   filter that is off has no fill stronger than 6% of the text color at rest, and one that is on is gold. No padlock is
   left on a film's marks, the film pop-up's button shows its marks in gold, and a signed-out visitor's stars are at full
   strength. (R10 to R16)
-- [ ] 5. **Every text size.** At 12, 16, 20 and 24px text, at 320px, 390px, 1280px and 1920px wide, each row of R18's
+  _Met: the contrast check, all 1,909 pairs, with the fills read from `mark-fills.ts`; `movie-detail.spec.ts` and
+  `card-layout.spec.ts` for the marks, `library.spec.ts` for the filters, and `MovieDetail.controls.test.tsx` for a
+  signed-out visitor's stars._
+- [x] 5. **Every text size.** At 12, 16, 20 and 24px text, at 320px, 390px, 1280px and 1920px wide, each row of R18's
   table holds, every link and button outside running text is at least 24px tall, all text but R17's exceptions is larger
   at 24px than at 16px, and the pages R20 names pass the same readings, on a `main` that has the changes in § 6. (R17 to
   R20, R44, R47)
-- [ ] 6. **Text spacing and zoom.** With WCAG's text spacing at 16px, and at 200% zoom of a 1280px window, nothing R17
+  _Met: `text-size.spec.ts` holds R18's rows, and 8.7's reading of all 69 states lists no control under 24px and
+  nothing else R17 doesn't allow or 8.6 didn't read and accept. R47's changes are on the `main` this is built on._
+- [x] 6. **Text spacing and zoom.** With WCAG's text spacing at 16px, and at 200% zoom of a 1280px window, nothing R17
   covers runs off or is cut. (R17)
-- [ ] 7. **A finger's press.** At each of those text sizes at 390px and 320px, with touch, a press 23px from the center
+  _Met: 8.7's reading, which takes every state at both. At 200% zoom only the empty edge of the film pop-up's "Close"
+  passes the pop-up (8.6.b); its words and its press are whole._
+- [x] 7. **A finger's press.** At each of those text sizes at 390px and 320px, with touch, a press 23px from the center
   of each kind of control R21 covers, up, down, left and right, reaches that control, or its nearer neighbor past the
   halfway line. Each control in R22 takes a press over the size given there. The film panel's stars, both halves of
   each, are pressed at 1600px, a row's arrows at 1180px, and "Clear rating" on a rated film with a mouse at 320px, where
   nothing in the pop-up passes its edge. (R21, R22)
-- [ ] 8. **Dialogs.** At each of those text sizes at 320×640 and 390×844, each dialog R23 names, in each of its states,
+  _Met: `press-areas.spec.ts` at 12, 16, 20 and 24px text, with the stars at 1600px, the arrows at 1180px and "Clear
+  rating" with a mouse at 320px._
+- [x] 8. **Dialogs.** At each of those text sizes at 320×640 and 390×844, each dialog R23 names, in each of its states,
   keeps 16px from the window's sides, top and foot, nothing passes its edge, every control in it can be reached by
   scrolling, one that fits is no taller than what it holds, and none moves its top edge as what it holds changes, as
   when "Watched on" is turned off or a password is sent, except to keep clear of the window's foot. (R23)
-- [ ] 9. **Loading.** With the ranked list's first read held, the Watchlist and the Library show "Loading films" and the
+  _Met: `phone-dialogs.spec.ts` at 12, 16, 20 and 24px text, in both windows and each state._
+- [x] 9. **Loading.** With the ranked list's first read held, the Watchlist and the Library show "Loading films" and the
   loading cards. With the grid's read held in its place, the ranked row shows above the loading cards. The ranked row's
   first draw, measured as R25 says, is within 1,100ms. (R25)
-- [ ] 10. **Search.** At 390px and 820px, search opens with its motion and with focus in the field, and at once with
+  _Met: `LibraryGrid.test.tsx`, `Watchlist.test.tsx` and `LibraryFilms.test.tsx` for the loading cards; the first
+  draw's median is 945ms (8.7)._
+- [x] 10. **Search.** At 390px and 820px, search opens with its motion and with focus in the field, and at once with
   reduced motion. At 820px the field is 600px wide. A search with no results shows its own message, and "Search again"
   puts focus in the field with the words in it, at 390px, 820px and 1280px. (R26 to R28)
-- [ ] 11. **Landmarks and scans.** Every page has exactly one `main`, and the browser specs' accessibility scans pass
+  _Met: `search-suggestions.spec.ts` for the motion, reduced motion, the 600px field and "Search again";
+  `GridEmptyState.test.tsx` for the message._
+- [x] 11. **Landmarks and scans.** Every page has exactly one `main`, and the browser specs' accessibility scans pass
   with no new exception. (R29)
-- [ ] 12. **The small flaws.** At the widths each was seen at, and for R31 at 1600px with touch as well, none of the
+  _Met: `scanPage` expects exactly one `main` on every page it scans, and `axe-baseline.ts` is still empty._
+- [x] 12. **The small flaws.** At the widths each was seen at, and for R31 at 1600px with touch as well, none of the
   flaws R30 to R43 describe shows, each shown by a browser or component test or by a before and after picture. (R30 to
   R43)
-- [ ] 13. **By hand.** R46's list is done on an iPhone and each result recorded. (R24, R41, R46)
-- [ ] 14. **Documents.** ADR-071 to ADR-073 are accepted, the status lines of ADR-012, 042, 048, 054, 056, 060, 061, 062
+  _Met: a browser or component test for each: R30 in 7.3, R31 in 6.7, R32 in 3.6, R33 in 2.5, R34 in 3.3, R35 and R41
+  in 3.7, R36 and R37 in 3.8, R38 in 6.8, R39 in 7.7, R40 and R42 in 3.9 and 7.4, R43 in 3.10 and 7.4._
+- [x] 13. **By hand.** R46's list is done on an iPhone and each result recorded. (R24, R41, R46)
+  _Met: 8.3.b's table: every check passed._
+- [x] 14. **Documents.** ADR-071 to ADR-073 are accepted, the status lines of ADR-012, 042, 048, 054, 056, 060, 061, 062
   and 068 name what is replaced, and a search of the current strategies and references finds no passage describing the
   padlock, the tiles, a notice's description of each effect or the footer's room under a notice. (R45)
+  _Met: the three records are accepted, `check-adr-records.mjs` passes, the nine status lines each name their
+  successor, and 8.5's search, made again, finds no such passage._
 
 ### Proven live
 

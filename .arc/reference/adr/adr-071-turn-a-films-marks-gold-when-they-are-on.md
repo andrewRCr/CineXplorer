@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-26)
 
 Supersedes [ADR-061](adr-061-show-films-as-posters-with-one-line-under-them.md) in part (the lock icon, and the touch
 menu's one row of marks, which wraps to two at large text),

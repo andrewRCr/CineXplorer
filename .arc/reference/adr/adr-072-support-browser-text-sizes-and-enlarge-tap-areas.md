@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-26)
 
 Supersedes [ADR-056](adr-056-rank-films-in-rows-on-the-personal-pages.md) in part (the grid's heading and count on
 its sort line on a phone) and [ADR-062](adr-062-lead-homes-watchlist-with-the-films-still.md) in part (the large

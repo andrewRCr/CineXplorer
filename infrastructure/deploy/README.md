@@ -775,10 +775,11 @@ recorded migration history from a known compatible schema, including manual roll
 If the history leaves doubt, compare both copies against the selected image in an isolated rehearsal before any
 schema replacement. Restore each into a fresh database in turn. Use the
 [rollback migration comparison](#roll-back-code-and-compare-schema) to check its applied migration inventory
-and reconcile the archive's schema with the selected image's definitions. Run the selected image's migrations and
-verify the restored service there. A full archive read only establishes readability. A revision label or a successful
-health check cannot establish schema compatibility. Stop if the evidence leaves any migration or schema difference
-unexplained.
+and reconcile the archive's schema with the selected image's definitions. For each copy, run the same sequence
+as the live restore with the selected image. Run `migrate --noinput`, then `sync_blacklist`, then `configure_site`.
+Stop on any failure. Start and verify the isolated service only after all three succeed. A full archive read
+establishes readability. Establish schema compatibility from the migration and schema evidence, and stop on
+any unexplained difference.
 
 ### Lock operations and validate the download
 
@@ -856,7 +857,9 @@ locked shell, set `restore_revision` and `recorded_backend_image` to the verifie
 reference. Keep the reference fixed throughout the restore and recovery. The check uses Python 3 to read
 the backend image reference from the rendered Compose model without printing the model. It then reads the
 revision label on the local image. Stop if Compose selects a different image, the image is missing, or its
-revision differs. Resolve the deployment selection before continuing.
+revision differs. Resolve the deployment selection before continuing. Separately, `compose config --quiet`
+validates the full Compose configuration, including the backend environment file, without printing the rendered
+model. Require that check to pass before stopping backend and immediately before either schema replacement.
 
 ```sh
 restore_revision='VERIFIED_FULL_BACKEND_COMMIT_SHA'
@@ -905,7 +908,8 @@ After recording the backend identity and state, capture the copy:
 
 ```sh
 umask 077
-compose stop backend &&
+compose config --quiet &&
+    compose stop backend &&
     safety_copy=$(mktemp "/opt/cinexplorer/backups/before-restore-$(date -u +%Y%m%dT%H%M%SZ).XXXXXX.dump") &&
     compose exec -T db sh -c \
         'exec pg_dump --format=custom --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' > "$safety_copy" &&
@@ -935,6 +939,7 @@ If the replacement may have started and fails, establish its outcome before choo
 [ -n "${verified_restore_archive:-}" ] &&
     [ "$verified_restore_archive" = "$archive_path" ] &&
     verified_restore_archive= &&
+    compose config --quiet &&
     compose exec -T db sh -c \
     'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
@@ -967,7 +972,7 @@ have settled. If backend may have served requests after the restore, reconcile w
 backend stays stopped. Stop if their disposition is uncertain.
 
 ```sh
-compose stop backend && compose ps --all backend
+compose config --quiet && compose stop backend && compose ps --all backend
 ```
 
 Only after confirming quiescence and reconciling those writes, recheck the verified image and the original recovery
@@ -987,6 +992,7 @@ the blacklist, sets the deployment's Site and restarts backend.
 [ -n "${verified_restore_archive:-}" ] &&
     [ "$verified_restore_archive" = "$safety_copy" ] &&
     verified_restore_archive= &&
+    compose config --quiet &&
     compose exec -T db sh -c \
         'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
@@ -1003,9 +1009,9 @@ the blacklist, sets the deployment's Site and restarts backend.
 Keep the operations pause in effect. Wait for a new locked shell before continuing. Check the timers, service units,
 queued jobs and pending deploy workers again. Confirm the timers are still disabled and inactive. If the server
 rebooted or the pause may have been lifted, review the service journals for the gap and account for any jobs that
-ran. Treat any dump from a partial restore as unusable. Reload the helpers and set the paths and image variables
-from the recorded values. Run `verify_restore_image` again. Check service state, deployment history and command
-outcomes. A disconnected terminal may have left a command active, or a worker may have acquired the lock in the gap.
+ran. Treat any dump from a partial restore as unusable. Reload the Compose helper and check service state,
+deployment history and command outcomes. A disconnected terminal may have left a command active, or a worker
+may have acquired the lock in the gap.
 Inspect active database sessions before repeating a database command:
 
 ```sh
@@ -1014,25 +1020,28 @@ compose exec -T db sh -c \
     'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="SELECT pid, application_name, state FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid();"'
 ```
 
-Confirm that earlier database commands and deploy workers are settled and that no unexpected writes occurred. Stop
-if the image, archive identity, schema state or recovery copy cannot be established.
+Confirm earlier database commands and workers have settled. Establish whether the schema replacement could have
+begun and account for any writes. Stop if you cannot establish the schema state. Use the requirements for the
+last possible stage below.
 
-- **While downloading or capturing the copy.** Confirm the schema replacement was never started. Repeat an
-  interrupted download from the verified R2 key and validate it. If capture was interrupted, stop backend and take a
-  fresh, uniquely named copy. Keep the validated original recovery copy if one already exists. If stopping here,
-  use the cancellation path.
-- **While emptying or restoring the schema.** Confirm backend stayed stopped, no other worker changed the database,
-  and the original recovery copy still passes the full read. With those prerequisites, restart the chosen restore
-  from schema replacement or use the recovery path. If schema replacement might have started, a new dump of the
-  current database cannot stand in for the pre-restore copy.
+- **While downloading or capturing the copy.** Confirm the original schema is untouched. You can cancel using the
+  recorded backend state at this stage even if no recovery copy exists. To continue, reload the download or
+  capture helpers as needed. Repeat an interrupted download from the verified R2 key and validate it. If capture
+  was interrupted, take a fresh, uniquely named copy using the capture steps. Keep the validated original recovery
+  copy if one already exists.
+- **While emptying or restoring the schema.** Confirm backend stayed stopped and no other worker changed the
+  database. Reload the recorded archive paths and image settings, run `verify_restore_image` and require the
+  original recovery copy to pass the full read. Then repeat the chosen path's prechecks before a replacement.
+  Keep the original pre-restore copy and stop if you cannot establish its identity and readability.
 - **While migrating, syncing, configuring the Site or restarting.** Check the recorded image, applied migrations and
-  whether backend started serving. If the archive restore is confirmed complete and no unexpected writes occurred,
-  finish migration, blacklist sync and `configure_site` while backend is stopped, then restart and verify. If backend
+  whether backend started serving. Reload the recorded image settings and run `verify_restore_image`. If the archive
+  restore is confirmed complete and no unexpected writes occurred, validate Compose and finish migration, blacklist
+  sync and `configure_site` while backend is stopped, then restart and verify. If backend
   may have served requests, follow [Recover from a failed restore](#recover-from-a-failed-restore) before any further
   schema replacement. Establish what completed and reconcile writes while backend stays stopped.
 - **During verification or cleanup.** Verify health, sign-in and the intended watchlist again if completion is
-  uncertain. If the archive files were already removed after successful verification, continue with maintenance when
-  safe. If a maintenance command may still be active, let it finish before deciding whether to repeat it.
+  uncertain. If cleanup already removed the archive files after successful verification, continue with maintenance
+  when safe. If a maintenance command may still be active, let it finish before deciding whether to repeat it.
 
 ### Verify and finish
 

@@ -294,6 +294,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # the installed operations tests archive an older commit for their fixture
+          fetch-depth: 0
           persist-credentials: false
 
       # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead

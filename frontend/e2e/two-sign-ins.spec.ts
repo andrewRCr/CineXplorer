@@ -284,7 +284,13 @@ for (const { theirs, now } of [
             await other.goto("/login");
             await page.goto("/login");
             await enter(page, tracking, theirs);
+            // making the second person's session blocks this process, and a read of the log held up meanwhile would
+            // leave with their cookie
+            const logRead = page.waitForResponse(
+                `**/api/user-movie-data/${tracking.id}/entries`,
+            );
             await page.goto(`/movie/${tracking.id}`);
+            await logRead;
             await expect(shows(page, tracking)).toBeVisible();
             const watchlist = watchlistIn(page);
             await expect(watchlist).toHaveAttribute("aria-pressed", "false");

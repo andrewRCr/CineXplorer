@@ -850,48 +850,105 @@ r2 copyto "r2:$R2_BUCKET/${R2_PREFIX%/}/$archive" "/data/$archive" &&
     check_archive "$archive_path"
 ```
 
-### Verify the restore image
+### Verify the deployed release and database
 
-A failed deploy can leave the old backend container in place while Compose selects the attempted release. In the
-locked shell, set `restore_revision` and `recorded_backend_image` to the verified full revision and complete image
-reference. Keep the reference fixed throughout the restore and recovery. The check uses Python 3 to read
-the backend image reference from the rendered Compose model without printing the model. It then reads the
-revision label on the local image. Stop if Compose selects a different image, the image is missing, or its
-revision differs. Resolve the deployment selection before continuing. Separately, `compose config --quiet`
-validates the full Compose configuration, including the backend environment file, without printing the rendered
-model. Before stopping backend and before either schema replacement, also run Django's system check in the
-selected image. It loads application settings without starting the backend service or running migrations.
-The check uses no database alias. [Django's system check documentation](https://docs.djangoproject.com/en/5.2/ref/django-admin/#check)
+A failed deploy can leave the previous containers in place while Compose selects the attempted release. Record the
+full commit and both complete image references from a confirmed deployment. Record the Compose project and the
+intended database name and role. If you need to switch releases, complete the deployment and verify its outcome
+before restoring. A restore uses that deployed web and backend pair.
+
+The image check compares the configured image references, local image revisions and deployed container image IDs.
+It requires Python 3 and prints no Compose configuration. The backend container can be stopped during the restore.
+Keep the image references fixed until verification finishes.
 
 ```sh
-restore_revision='VERIFIED_FULL_BACKEND_COMMIT_SHA'
+restore_revision='VERIFIED_FULL_COMMIT_SHA'
 recorded_backend_image='VERIFIED_COMPLETE_BACKEND_IMAGE_REFERENCE'
-verify_restore_image() (
+recorded_web_image='VERIFIED_COMPLETE_WEB_IMAGE_REFERENCE'
+restore_project='VERIFIED_COMPOSE_PROJECT'
+restore_db_name='INTENDED_DATABASE'
+restore_db_role='INTENDED_DATABASE_ROLE'
+
+verify_restore_images() (
     set -o pipefail
-    [[ ${restore_revision:-} =~ ^[0-9a-f]{40}$ && -n ${recorded_backend_image:-} ]] || exit 1
-    image=$(compose config --no-env-resolution --format json backend |
-        python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["backend"]["image"])') || exit 1
-    [ "$image" = "$recorded_backend_image" ] || exit 1
-    revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") ||
-        exit 1
-    [ "$revision" = "$restore_revision" ] || exit 1
-    printf '%s\n' "Verified restore image $image at $revision."
+    [[ ${restore_revision:-} =~ ^[0-9a-f]{40}$ && -n ${restore_project:-} ]] || exit 1
+    project=$(compose config --no-env-resolution --format json |
+        python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])') || exit 1
+    [ "$project" = "$restore_project" ] || exit 1
+    for service in backend web; do
+        case "$service" in
+            backend) expected=$recorded_backend_image ;;
+            web) expected=$recorded_web_image ;;
+        esac
+        image=$(compose config --no-env-resolution --format json "$service" |
+            python3 -c 'import json, sys; print(json.load(sys.stdin)["services"][sys.argv[1]]["image"])' "$service") || exit 1
+        [ -n "$expected" ] && [ "$image" = "$expected" ] || exit 1
+        revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") || exit 1
+        [ "$revision" = "$restore_revision" ] || exit 1
+        image_id=$(docker image inspect --format '{{.Id}}' "$image") || exit 1
+        container=$(compose ps --all --quiet "$service") || exit 1
+        [ -n "$container" ] || exit 1
+        [ "$(docker inspect --format '{{.Image}}' "$container")" = "$image_id" ] || exit 1
+        if [ "$service" = web ]; then
+            [ "$(docker inspect --format '{{.State.Running}}' "$container")" = true ] || exit 1
+        fi
+    done
+)
+```
+
+Validate the full Compose configuration and run the selected backend's Django and Gunicorn checks before stopping
+backend and before either replacement. The one-off checks use the deployment settings without serving traffic or
+running migrations. Then use the selected backend to query PostgreSQL. Compare the database, role, schema and
+server identity with the connection used for the copy and replacement. Require the intended database and role,
+the `public` schema and a writable server. The check needs permission to read PostgreSQL's control data. Stop on
+any verification failure and resolve it before proceeding.
+[PostgreSQL session and control functions](https://www.postgresql.org/docs/17/functions-info.html)
+
+```sh
+verify_restore_target() (
+    compose config --quiet || exit 1
+    verify_restore_images || exit 1
+    compose run --rm -T --no-deps --pull never backend python manage.py check || exit 1
+    compose run --rm -T --no-deps --pull never backend gunicorn --check-config config.wsgi:application || exit 1
+
+    query='SELECT json_build_array(current_database(), current_user, current_schema(), system_identifier::text,
+        extract(epoch FROM pg_postmaster_start_time()), pg_is_in_recovery(),
+        current_setting($$transaction_read_only$$))::text FROM pg_control_system()'
+    db_identity=$(compose exec -T db sh -c \
+        'exec psql -X -At --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="$1"' \
+        sh "$query") || exit 1
+    app_identity=$(compose run --rm -T --no-deps --pull never -e "RESTORE_IDENTITY_QUERY=$query" backend \
+        python manage.py shell --no-imports -c '
+import os
+from django.db import connection
+with connection.cursor() as cursor:
+    cursor.execute(os.environ["RESTORE_IDENTITY_QUERY"])
+    print(cursor.fetchone()[0])
+') || exit 1
+    [ "$db_identity" = "$app_identity" ] || exit 1
+    python3 -c '
+import json, sys
+identity = json.loads(sys.argv[1])
+sys.exit(0 if identity[:3] == [sys.argv[2], sys.argv[3], "public"] and identity[5:] == [False, "off"] else 1)
+' "$db_identity" "$restore_db_name" "$restore_db_role" || exit 1
+    printf '%s\n' 'Verified deployed images, backend settings and the PostgreSQL target.'
 )
 restore_health() (
     set -o pipefail
+    verify_restore_images || exit 1
     site_address=$(compose config --environment | sed -n 's/^SITE_ADDRESS=//p') || exit 1
     [ -n "$site_address" ] || exit 1
     curl --fail --silent --show-error "https://$site_address/api/health-check/"
 )
-verify_restore_image
+verify_restore_target
 ```
 
 ### Capture a recovery copy
 
-Record the backend container ID and running state before stopping it. Stop backend, copy the live database and
-verify that copy before emptying anything. Stop on failure. The backup service waits for the lock held by this shell,
-so take the copy in this shell. Record the exact archive and recovery copy paths, verified backend image reference,
-full revision and last completed step somewhere available after a disconnect.
+For a restore, require `verify_restore_target` to succeed before recording the backend container ID and running
+state and stopping it. Stop backend, copy the live database and verify the copy before emptying anything. Stop on
+failure. The backup service waits for the lock held by this shell, so take the copy in this shell. Keep the recorded
+project, database and role, image pair and revision, archive paths and last completed step available after reconnecting.
 
 If you arrived from the rollback procedure, define these helpers in its locked shell:
 
@@ -927,7 +984,7 @@ fails and the live schema is intact, use [Cancel before replacing the schema](#c
 
 ```sh
 verified_restore_archive=
-verify_restore_image &&
+verify_restore_target &&
     check_archive "$archive_path" &&
     check_archive "$safety_copy" &&
     verified_restore_archive="$archive_path"
@@ -942,9 +999,7 @@ If the replacement may have started and fails, establish its outcome before choo
 [ -n "${verified_restore_archive:-}" ] &&
     [ "$verified_restore_archive" = "$archive_path" ] &&
     verified_restore_archive= &&
-    compose config --quiet &&
-    verify_restore_image &&
-    compose run --rm -T --no-deps --pull never backend python manage.py check &&
+    verify_restore_target &&
     compose exec -T db sh -c \
     'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
@@ -971,25 +1026,34 @@ Record the cancellation. Check for waiting workers, leave the locked shell and
 ### Recover from a failed restore
 
 Use this path only if the original schema was replaced or needs recovery. Schema emptying is outside the restore
-transaction. Stop backend before deciding whether to abandon a failed restore.
-Confirm the service is stopped, no backend process can write to the database, and any in-flight database operations
-have settled. If backend may have served requests after the restore, reconcile writes made during that period while
-backend stays stopped. Stop if their disposition is uncertain.
+transaction. If backend may be serving, stop the actual writer before checking the candidate image or settings.
+Use `compose stop backend` outside any validation chain if Compose can load. If it cannot, identify the backend
+by the recorded project and service labels, then confirm its identity before stopping it directly. Account for
+any one-off processes still using the database.
 
 ```sh
-compose config --quiet &&
-    verify_restore_image &&
-    compose run --rm -T --no-deps --pull never backend python manage.py check &&
-    compose stop backend &&
-    compose ps --all backend
+docker ps --all --filter "label=com.docker.compose.project=$restore_project" \
+    --filter 'label=com.docker.compose.service=backend' --format '{{.ID}} {{.Names}} {{.Status}}'
 ```
+
+After inspection, set the actual serving container's ID and stop it. Proceed only after verifying the service
+stopped and no other writer or in-flight operation can change the database.
+
+```sh
+recovery_backend_id='CONFIRMED_BACKEND_CONTAINER_ID'
+docker stop "$recovery_backend_id" &&
+    docker inspect --format '{{.State.Status}}' "$recovery_backend_id"
+```
+
+If backend may have served requests after the restore, reconcile writes made during that period while it stays
+stopped. Stop if their disposition is uncertain.
 
 Only after confirming quiescence and reconciling those writes, recheck the verified image and the original recovery
 copy. Confirm that its schema is compatible with the chosen image. Stop if a precheck fails and keep the original copy.
 
 ```sh
 verified_restore_archive=
-verify_restore_image &&
+verify_restore_target &&
     check_archive "$safety_copy" &&
     verified_restore_archive="$safety_copy"
 ```
@@ -1001,9 +1065,7 @@ the blacklist, sets the deployment's Site and restarts backend.
 [ -n "${verified_restore_archive:-}" ] &&
     [ "$verified_restore_archive" = "$safety_copy" ] &&
     verified_restore_archive= &&
-    compose config --quiet &&
-    verify_restore_image &&
-    compose run --rm -T --no-deps --pull never backend python manage.py check &&
+    verify_restore_target &&
     compose exec -T db sh -c \
         'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
@@ -1041,11 +1103,11 @@ last possible stage below.
   was interrupted, take a fresh, uniquely named copy using the capture steps. Keep the validated original recovery
   copy if one already exists.
 - **While emptying or restoring the schema.** Confirm backend stayed stopped and no other worker changed the
-  database. Reload the recorded archive paths and image settings, run `verify_restore_image` and require the
+  database. Reload the recorded archive paths and image settings, run `verify_restore_target` and require the
   original recovery copy to pass the full read. Then repeat the chosen path's prechecks before a replacement.
   Keep the original pre-restore copy and stop if you cannot establish its identity and readability.
 - **While migrating, syncing, configuring the Site or restarting.** Check the recorded image, applied migrations and
-  whether backend started serving. Reload the recorded image settings and run `verify_restore_image`. If the archive
+  whether backend started serving. Reload the recorded image settings and run `verify_restore_target`. If the archive
   restore is confirmed complete and no unexpected writes occurred, validate Compose and finish migration, blacklist
   sync and `configure_site` while backend is stopped, then restart and verify. If backend
   may have served requests, follow [Recover from a failed restore](#recover-from-a-failed-restore) before any further
@@ -1074,7 +1136,7 @@ if the environment load fails.
 )
 ```
 
-After health and browser verification pass, record the maintenance outcome before removing either archive.
+After the deployed image pair, health and browser checks pass, record the maintenance outcome before removing either archive.
 If maintenance fails, follow
 [Nightly jobs and monitoring](#nightly-jobs-and-monitoring). Retry after fixing a correctable failure. For a verified
 restore with a confirmed persistent freshness alert, such as a removed film with user records, record the affected

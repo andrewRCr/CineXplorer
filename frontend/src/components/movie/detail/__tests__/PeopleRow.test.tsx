@@ -223,14 +223,21 @@ it.each([
 
 /** records what each resize and child-list observer watches, and the scroll handlers each element holds */
 function watchObservers() {
-  const watching = new Map<object, Node>();
+  const watching = new Map<object, Set<Node>>();
+  const observe = (observer: object, target: Node) => {
+    const targets = watching.get(observer) ?? new Set<Node>();
+    targets.add(target);
+    watching.set(observer, targets);
+  };
   vi.stubGlobal(
     "ResizeObserver",
     class {
       observe(target: Element) {
-        watching.set(this, target);
+        observe(this, target);
       }
-      unobserve() {}
+      unobserve(target: Element) {
+        watching.get(this)?.delete(target);
+      }
       disconnect() {
         watching.delete(this);
       }
@@ -240,7 +247,7 @@ function watchObservers() {
     "MutationObserver",
     class extends MutationObserver {
       override observe(target: Node, options?: MutationObserverInit) {
-        watching.set(this, target);
+        observe(this, target);
         super.observe(target, options);
       }
       override disconnect() {
@@ -257,8 +264,10 @@ function watchObservers() {
     ).length;
   return {
     watching,
-    watchingList: (list: Node) =>
-      [...watching.values()].filter((target) => target === list).length,
+    watchingTarget: (target: Node) =>
+      [...watching.values()].filter((targets) => targets.has(target)).length,
+    uniqueTargets: () =>
+      new Set([...watching.values()].flatMap((targets) => [...targets])),
     scrollHandlers: (list: Node) =>
       scrollCalls(added, list) - scrollCalls(removed, list),
   };
@@ -272,16 +281,20 @@ it("keeps its scrolling list out of the Tab order, which Firefox would add it to
 
 it("lets go of the list's observers each time the list goes, and watches the next one", () => {
   mockViewport(1280, 800);
-  const { watching, watchingList } = watchObservers();
+  const { watching, watchingTarget, uniqueTargets } = watchObservers();
 
   const view = render(<PeopleRow title="Cast" label="cast" people={people} />);
   const first = screen.getByRole("list");
-  expect(watchingList(first)).toBe(2);
+  expect(watchingTarget(first)).toBe(2);
+  expect(uniqueTargets().size).toBe(2);
   // with nobody to show the row lets its list go, and builds another when people return
   view.rerender(<PeopleRow title="Cast" label="cast" people={[]} />);
-  expect(watchingList(first)).toBe(0);
+  expect(watchingTarget(first)).toBe(0);
+  expect(watching.size).toBe(0);
   view.rerender(<PeopleRow title="Cast" label="cast" people={people} />);
-  expect(watchingList(screen.getByRole("list"))).toBe(2);
+  const next = screen.getByRole("list");
+  expect(watchingTarget(next)).toBe(2);
+  expect(uniqueTargets().size).toBe(2);
 
   view.unmount();
   expect(watching.size).toBe(0);
@@ -289,14 +302,16 @@ it("lets go of the list's observers each time the list goes, and watches the nex
 
 it("watches its list once through StrictMode's second attach, and lets all of it go with the list", () => {
   mockViewport(1280, 800);
-  const { watching, watchingList, scrollHandlers } = watchObservers();
+  const { watching, watchingTarget, uniqueTargets, scrollHandlers } =
+    watchObservers();
 
   // StrictMode at the root, as the app runs, attaches the list, lets it go and attaches it again
   const view = render(<PeopleRow title="Cast" label="cast" people={people} />, {
     reactStrictMode: true,
   });
   const list = screen.getByRole("list");
-  expect(watchingList(list)).toBe(2);
+  expect(watchingTarget(list)).toBe(2);
+  expect(uniqueTargets().size).toBe(2);
   expect(scrollHandlers(list)).toBe(1);
 
   view.unmount();

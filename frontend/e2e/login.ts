@@ -1,7 +1,16 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import {
+    expect,
+    type Page,
+    type Request,
+    type TestInfo,
+} from "@playwright/test";
 import { menuOpened } from "./page-geometry";
 import { target } from "./target";
+
+const isSignIn = (request: Request) =>
+    new URL(request.url()).pathname === "/api/token/" &&
+    request.method() === "POST";
 
 // every sign-in through the form shares the backend's IP-based login window (five per minute) with the other specs
 // and with manual checks, and a fast host can run more than five inside a minute. a throttled sign-in waits out the
@@ -12,18 +21,17 @@ export async function submitLogin(
     submit: () => Promise<void>,
 ): Promise<void> {
     for (let attempt = 0; attempt < 2; attempt++) {
-        const sent = page.waitForRequest(
-            (request) =>
-                new URL(request.url()).pathname === "/api/token/" &&
-                request.method() === "POST",
-        );
-        await submit();
-        const request = await sent;
-        const response = await request.response();
-        if (!response)
-            throw new Error(
-                `Sign-in got no answer: ${request.failure()?.errorText}`,
-            );
+        const [response] = await Promise.all([
+            Promise.race([
+                page.waitForResponse((answer) => isSignIn(answer.request())),
+                page.waitForEvent("requestfailed", isSignIn).then((request) => {
+                    throw new Error(
+                        `Sign-in got no answer: ${request.failure()?.errorText}`,
+                    );
+                }),
+            ]),
+            submit(),
+        ]);
         if (response.status() !== 429) {
             expect(response.ok()).toBe(true);
             return;

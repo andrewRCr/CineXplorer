@@ -15,6 +15,7 @@ import {
     baseFacts,
     watchlistFilm,
     supplyWatchlist,
+    serveStill,
     signIn,
     lead,
     expectStill,
@@ -25,6 +26,7 @@ import {
 } from "./home-watchlist-fixture";
 import { ancestor, boxOf, decorativeImages, paintsAt } from "./page-geometry";
 import { expectSettledBelowTheBar, withRing } from "./settled-focus";
+import { firstWholeRowItem } from "./row-focus-geometry";
 import { target } from "./target";
 
 test.skip(target.name !== "local", "Uses a controlled watchlist and still");
@@ -579,16 +581,21 @@ test("keeps Home still while a film below the watchlist is marked, and catches u
     await expect(watchlist).toBeHidden();
 });
 
-test("pages Home's desktop row by whole cards and leaves the whole list ring when Next reaches the end", async ({
+test("pages Home's desktop row by whole cards and keeps the first whole poster focused when Next reaches the end", async ({
     page,
 }, info) => {
-    await page.setViewportSize({ width: 1280, height: 844 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     const films = Array.from({ length: 13 }, (_, index) => ({
         ...watchlistFilm(`Card ${index + 1}`, false, id + index),
         backdrop_path: null,
     }));
-    await supplyWatchlist(page, () => films);
+    await serveStill(page);
+    await supplyWatchlist(page, () => [
+        watchlistFilm("Featured film", false, id - 1),
+        ...films,
+    ]);
     await signIn(page, info);
+    await expect(lead(page, "Featured film")).toBeVisible();
     const region = page.getByRole("region", {
         name: "Your watchlist",
         exact: true,
@@ -629,25 +636,26 @@ test("pages Home's desktop row by whole cards and leaves the whole list ring whe
     await expect(next).toBeVisible();
     expect((await boxOf(previous)).x - row.x).toBeCloseTo(nextInset, 0);
 
-    // reach Next by keyboard: Firefox rings the list only when the arrow it takes focus from had a ring
     await previous.focus();
     await page.keyboard.press("Tab");
     await expect(next).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(next).toHaveCount(0);
     await expect(previous).toBeVisible();
-    await expect(list).toBeFocused();
+    const item = await firstWholeRowItem(list);
+    const link = item.getByRole("link").first();
+    await expect(link).toBeFocused();
     await expect(list).toHaveAccessibleName("Your watchlist");
-    await expect(list).toHaveCSS("outline-style", "solid");
-    await expect(list).toHaveCSS("outline-width", "2px");
-    await expect(list).toHaveCSS("outline-offset", "2px");
+    await expect(link).toHaveCSS("outline-style", "solid");
+    await expect(link).toHaveCSS("outline-width", "2px");
+    await expect(link).toHaveCSS("outline-offset", "2px");
     await expectSettledBelowTheBar(
         page,
-        list,
-        844,
-        "the list and its focus ring fit below the bar",
+        link,
+        800,
+        "the poster and its focus ring fit below the bar",
     );
-    const ring = await withRing(list);
+    const ring = await withRing(link);
     expect(ring.left).toBeGreaterThanOrEqual(0);
     expect(ring.right).toBeLessThanOrEqual(1280);
     await scanPage(page, info);

@@ -1,49 +1,74 @@
 import { Box, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { ReactNode, RefObject } from "react";
-import { useRowArrowFocus } from "@/hooks/movie/useRowArrowFocus";
+import { isWholeRowItemVisible, useRowItemFocus } from "./useRowItemFocus";
 import { rowArrowPlace, rowArrowProps } from "./rowArrowProps";
 import type { usePosterScroll } from "./usePosterScroll";
 
+function posterLink(item: Element) {
+  return item.querySelector<HTMLAnchorElement>("a[data-card-title]");
+}
+
 export function PosterRowArrows({
   desktop,
-  scroll: { atStart, atEnd, previous, next },
+  scroll: { atStart, atEnd, previous, next, reveal },
   listRef,
   children,
+  label = "films",
+  arrowTop = "50%",
+  findLink = posterLink,
 }: {
   desktop: boolean;
   scroll: Pick<
     ReturnType<typeof usePosterScroll>,
-    "atStart" | "atEnd" | "previous" | "next"
+    "atStart" | "atEnd" | "previous" | "next" | "reveal"
   >;
   listRef: RefObject<HTMLUListElement | null>;
   children: ReactNode;
+  label?: string;
+  arrowTop?: string;
+  findLink?: (item: Element) => HTMLAnchorElement | null;
 }) {
-  const arrowFocus = useRowArrowFocus({
-    desktop,
-    atStart,
-    atEnd,
-    target: listRef,
-  });
+  const arrowFocus = useRowItemFocus(listRef, findLink);
   return (
-    <Box position="relative" isolation="isolate">
+    <Box
+      position="relative"
+      isolation="isolate"
+      onFocus={({ target }) => {
+        const row = listRef.current;
+        const item = target.closest("li");
+        if (
+          !row ||
+          !item ||
+          item.parentElement !== row ||
+          // a press on an item at the row's edge would move it from under the pointer
+          !target.matches(":focus-visible") ||
+          isWholeRowItemVisible(item, row.getBoundingClientRect())
+        )
+          return;
+        reveal(
+          Array.from(row.children).indexOf(item),
+          () => row.ownerDocument.activeElement === target,
+        );
+      }}
+    >
       {desktop && (
         <>
-          <Box {...rowArrowPlace(atStart)} insetInlineStart={2}>
+          <Box {...rowArrowPlace(atStart)} top={arrowTop} insetInlineStart={2}>
             <IconButton
-              aria-label="Previous films"
+              aria-label={`Previous ${label}`}
               {...rowArrowProps(atStart)}
-              {...arrowFocus.previous}
+              {...arrowFocus}
               onClick={previous}
             >
               <LuChevronLeft />
             </IconButton>
           </Box>
-          <Box {...rowArrowPlace(atEnd)} insetInlineEnd={2}>
+          <Box {...rowArrowPlace(atEnd)} top={arrowTop} insetInlineEnd={2}>
             <IconButton
-              aria-label="Next films"
+              aria-label={`Next ${label}`}
               {...rowArrowProps(atEnd)}
-              {...arrowFocus.next}
+              {...arrowFocus}
               onClick={next}
             >
               <LuChevronRight />

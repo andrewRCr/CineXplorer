@@ -2,7 +2,8 @@ import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { expect, test } from "./fixtures";
-import { boxOf } from "./page-geometry";
+import { ancestor, boxOf } from "./page-geometry";
+import { firstWholeRowItem, isWholeRowItem } from "./row-focus-geometry";
 import { target } from "./target";
 import { tabTo } from "./tracking-input";
 
@@ -124,17 +125,23 @@ for (const { from, to, castSize, leaveEnd } of [
             element.scrollTo({ left: element.scrollWidth }),
         );
         await expect.poll(end).toBe(true);
+        let firstPerson: string | null = null;
         if (leaveEnd) {
-            await list.evaluate((element) => {
-                const [first, second] = Array.from(element.children);
-                if (!first || !second)
-                    throw new Error("Expected two Cast cards");
-                const stride =
-                    second.getBoundingClientRect().x -
-                    first.getBoundingClientRect().x;
-                element.scrollBy({ left: -stride });
-            });
+            const [first, second] = await Promise.all([
+                boxOf(items.nth(0)),
+                boxOf(items.nth(1)),
+            ]);
+            await list.evaluate(
+                (element, stride) => element.scrollBy({ left: -stride }),
+                second.x - first.x,
+            );
             await expect.poll(end).toBe(false);
+            firstPerson = await (
+                await firstWholeRowItem(list)
+            )
+                .getByRole("link")
+                .getAttribute("href");
+            expect(firstPerson).toBeTruthy();
         }
         await expect(last.getByRole("link")).not.toBeFocused();
 
@@ -145,9 +152,54 @@ for (const { from, to, castSize, leaveEnd } of [
             .toBeGreaterThan(1);
         await expect.poll(end).toBe(!leaveEnd);
         if (leaveEnd) {
+            await expect
+                .poll(async () =>
+                    (await firstWholeRowItem(list))
+                        .getByRole("link")
+                        .getAttribute("href"),
+                )
+                .toBe(firstPerson);
             await expect(
                 region.getByRole("button", { name: "Next cast", exact: true }),
             ).toBeVisible();
         }
     });
 }
+
+test("keeps a scroll away from the focused Known for film when the row widens in the same frame", async ({
+    page,
+}, info) => {
+    await serveFilmImages(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto("/person/1");
+    const region = page.getByRole("region", { name: "Known for", exact: true });
+    const list = region.getByRole("list");
+    const first = list.getByRole("listitem").first();
+    const link = list.getByRole("listitem").nth(5).getByRole("link").first();
+    const next = region.getByRole("button", {
+        name: "Next films",
+        exact: true,
+    });
+    await tabTo(page, next);
+    await page.keyboard.press("Enter");
+    await expect(next).toHaveCount(0);
+    await expect(link).toBeFocused();
+    await expect.poll(() => isWholeRowItem(list, first)).toBe(false);
+
+    const originalWidth = (await boxOf(first)).width;
+    await ancestor(list).evaluate(
+        (wrapper, row) => {
+            row.scrollLeft = 0;
+            wrapper.style.width = `${wrapper.getBoundingClientRect().width + 100}px`;
+        },
+        await list.elementHandle(),
+    );
+
+    await expect
+        .poll(async () => Math.abs((await boxOf(first)).width - originalWidth))
+        .toBeGreaterThan(1);
+    await expect.poll(() => isWholeRowItem(list, first)).toBe(true);
+    await expect(link).toBeFocused();
+    await scanPage(page, info);
+});

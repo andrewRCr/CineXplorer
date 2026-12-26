@@ -79,6 +79,7 @@ it("shows a named desktop arrow only on an edge with more films", async () => {
 });
 
 function renderFocusRow() {
+  supplyListGeometry({ x: 720 }, { stride: 184, itemSize: 168 });
   const viewport = supplyRowGeometry(768, 720, 9 * 184 - 16);
   render(
     <OrderedMovieRow
@@ -92,7 +93,7 @@ function renderFocusRow() {
 }
 
 it.each(["Next", "Previous"])(
-  "focuses the list when the %s films arrow pages to its edge",
+  "focuses the first whole film when the %s films arrow pages to its edge",
   async (direction) => {
     const { list, user } = renderFocusRow();
     const name = `${direction} films`;
@@ -101,12 +102,15 @@ it.each(["Next", "Previous"])(
     arrow.focus();
     await user.keyboard("{Enter}{Enter}");
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-    expect(list).toHaveFocus();
+    const title = direction === "Next" ? "Film 6" : "Film 1";
+    await waitFor(() =>
+      expect(within(list).getByRole("link", { name: title })).toHaveFocus(),
+    );
     expect(list.scrollLeft).toBe(direction === "Next" ? 920 : 0);
   },
 );
 
-it("focuses the list when a focused arrow disappears below md", async () => {
+it("focuses the first film when a focused arrow disappears below md", async () => {
   const { viewport, list } = renderFocusRow();
   (await screen.findByRole("button", { name: "Next films" })).focus();
 
@@ -114,7 +118,9 @@ it("focuses the list when a focused arrow disappears below md", async () => {
   expect(
     screen.queryByRole("button", { name: "Next films" }),
   ).not.toBeInTheDocument();
-  expect(list).toHaveFocus();
+  await waitFor(() =>
+    expect(within(list).getByRole("link", { name: "Film 1" })).toHaveFocus(),
+  );
 });
 
 it("leaves focus on the page after a blank click before an arrow reaches its edge", async () => {

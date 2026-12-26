@@ -1,26 +1,45 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import {
+    expect,
+    type Page,
+    type Request,
+    type TestInfo,
+} from "@playwright/test";
 import { menuOpened } from "./page-geometry";
 import { target } from "./target";
 
+const isSignIn = (request: Request) =>
+    new URL(request.url()).pathname === "/api/token/" &&
+    request.method() === "POST";
+
 // every sign-in through the form shares the backend's IP-based login window (five per minute) with the other specs
 // and with manual checks, and a fast host can run more than five inside a minute. a throttled sign-in waits out the
-// window once, and the test's timeout grows by that wait.
+// window once, and the test's timeout grows by that wait. it returns once the next page has replaced the form, since
+// the top bar is rebuilt then and a menu opened before is lost. pass formStays when the sign-in is meant to fail later.
 export async function submitLogin(
     page: Page,
     info: TestInfo,
     submit: () => Promise<void>,
+    { formStays = false } = {},
 ): Promise<void> {
     for (let attempt = 0; attempt < 2; attempt++) {
-        const answer = page.waitForResponse(
-            (response) =>
-                new URL(response.url()).pathname === "/api/token/" &&
-                response.request().method() === "POST",
-        );
-        await submit();
-        const response = await answer;
+        const [response] = await Promise.all([
+            Promise.race([
+                page.waitForResponse((answer) => isSignIn(answer.request())),
+                page.waitForEvent("requestfailed", isSignIn).then((request) => {
+                    throw new Error(
+                        `Sign-in got no answer: ${request.failure()?.errorText}`,
+                    );
+                }),
+            ]),
+            submit(),
+        ]);
         if (response.status() !== 429) {
             expect(response.ok()).toBe(true);
+            if (!formStays)
+                await expect(
+                    page.getByLabel("Password", { exact: true }),
+                ).toHaveCount(0, { timeout: 15000 });
             return;
         }
         const seconds = Number(response.headers()["retry-after"] ?? 60);

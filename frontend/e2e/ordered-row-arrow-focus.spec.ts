@@ -1,9 +1,10 @@
 import { moviePage } from "./catalogue";
 import { test, expect } from "./fixtures";
+import { firstWholeRowItem } from "./row-focus-geometry";
 import { signInForWatchlist } from "./watchlist-cards-fixture";
 import { createMockUserMovieData } from "../tests/mocks/movieData";
 
-test("hands keyboard focus to the Next Up list when its arrow reaches the end", async ({
+test("hands keyboard focus to the first whole Next Up poster when its arrow reaches the end", async ({
     page,
 }, info) => {
     await page.setViewportSize({ width: 900, height: 800 });
@@ -38,9 +39,6 @@ test("hands keyboard focus to the Next Up list when its arrow reaches the end", 
     await page.keyboard.press("Enter");
 
     await expect(next).toHaveCount(0);
-    await expect(list).toBeFocused();
-    await expect(list).toHaveCSS("outline-width", "2px");
-    await expect(list).toHaveCSS("outline-offset", "2px");
     await expect
         .poll(() =>
             list.evaluate((element) =>
@@ -52,4 +50,6 @@ test("hands keyboard focus to the Next Up list when its arrow reaches the end", 
             ),
         )
         .toBeLessThanOrEqual(2);
+    const item = await firstWholeRowItem(list);
+    await expect(item.getByRole("link").first()).toBeFocused();
 });

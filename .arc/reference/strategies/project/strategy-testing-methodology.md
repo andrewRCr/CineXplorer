@@ -955,7 +955,7 @@ row; a refresh that gives the first film its still brings a focused film it push
 and Home's greeting or hidden heading shows clear of the header as it takes keyboard focus from the last film.
 After scrolling to the end, the narrow row stays on its last page as the window widens from 376px to 490px and
 narrows back. At 1280px, the arrows appear on edges with more films, page by whole cards, and hand keyboard focus
-to the list with its full ring when Next reaches the end. `home-watchlist-panel.spec.ts` covers
+to the first whole poster with its focus ring in view when Next reaches the end. `home-watchlist-panel.spec.ts` covers
 balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link name when long titles
 clip; after a resize across 1024px that keeps the card's width, the panel matches a fresh load. These seven specs use
 the local target.

@@ -88,6 +88,9 @@ class EmailAddressManager(Manager[EmailAddress]):
     def get_primary(self, user: AbstractBaseUser) -> EmailAddress | None:
         """Get primary email address for user."""
 
+    def get_primary_email(self, user: AbstractBaseUser) -> str | None:
+        """get a user's primary email address, or the user's own email without one"""
+
     def get_verified(self, user: AbstractBaseUser) -> EmailAddress | None:
         """Get verified email address for user."""
 

@@ -925,25 +925,27 @@ backend and before either replacement. The one-off checks use the deployment set
 running migrations. Then use the selected backend to query PostgreSQL. Compare the database, role, schema and
 server identity with the connection used for the copy and replacement. Require the recorded database, role and
 cluster identifier, the `public` schema and a writable server. Compare the current server start time between the
-two connections. The check needs permission to read PostgreSQL's control data. Stop on any verification failure
-and resolve it before proceeding.
+two connections. After restart, verify the connection from the running backend that maintenance will use. The
+checks need permission to read PostgreSQL's control data. Stop on any verification failure and resolve it before
+proceeding.
 [PostgreSQL session and control functions](https://www.postgresql.org/docs/17/functions-info.html)
 
 ```sh
 restore_db_system_id='RECORDED_POSTGRESQL_SYSTEM_IDENTIFIER'
 
-verify_restore_target() (
+verify_restore_database() (
     [[ ${restore_db_system_id:-} =~ ^[0-9]+$ ]] || exit 1
-    compose config --quiet || exit 1
-    verify_restore_deployment || exit 1
-    compose run --rm -T --no-deps --pull never backend python manage.py check || exit 1
-    compose run --rm -T --no-deps --pull never backend gunicorn --check-config config.wsgi:application || exit 1
+    case "$1" in
+        candidate) backend_command=(run --rm -T --no-deps --pull never) ;;
+        running) backend_command=(exec -T) ;;
+        *) exit 1 ;;
+    esac
 
     query='SELECT json_build_array(current_database(), current_user, current_schema(), system_identifier::text,
         extract(epoch FROM pg_postmaster_start_time()), pg_is_in_recovery(),
         current_setting($$transaction_read_only$$))::text FROM pg_control_system()'
     db_identity=$(restore_db_query "$query") || exit 1
-    app_identity=$(compose run --rm -T --no-deps --pull never -e "RESTORE_IDENTITY_QUERY=$query" backend \
+    app_identity=$(compose "${backend_command[@]}" -e "RESTORE_IDENTITY_QUERY=$query" backend \
         python manage.py shell --no-imports -c '
 import os
 from django.db import connection
@@ -957,11 +959,23 @@ import json, sys
 identity = json.loads(sys.argv[1])
 expected = [sys.argv[2], sys.argv[3], "public", sys.argv[4]]
 sys.exit(0 if identity[:4] == expected and identity[5:] == [False, "off"] else 1)
-' "$db_identity" "$restore_db_name" "$restore_db_role" "$restore_db_system_id" || exit 1
+' "$db_identity" "$restore_db_name" "$restore_db_role" "$restore_db_system_id"
+)
+verify_restore_target() (
+    compose config --quiet || exit 1
+    verify_restore_deployment || exit 1
+    compose run --rm -T --no-deps --pull never backend python manage.py check || exit 1
+    compose run --rm -T --no-deps --pull never backend gunicorn --check-config config.wsgi:application || exit 1
+    verify_restore_database candidate || exit 1
     printf '%s\n' 'Verified deployed images, backend settings and the PostgreSQL target.'
 )
+verify_restore_running_target() (
+    compose config --quiet &&
+        verify_restore_deployment &&
+        verify_restore_database running
+)
 restore_health() (
-    verify_restore_deployment || exit 1
+    verify_restore_running_target || exit 1
     curl --fail --silent --show-error "https://$restore_site/api/health-check/"
 )
 verify_restore_target
@@ -1159,47 +1173,57 @@ last possible stage below.
   database. Reload the recorded target, cluster identifier and archive paths. Run `verify_restore_target` and
   require the original recovery copy to pass the full read. Then repeat the chosen path's prechecks before a replacement.
   Keep the original pre-restore copy and stop if you cannot establish its identity and readability.
-- **While migrating, syncing, configuring the Site or restarting.** Check the recorded target, applied migrations
-  and whether backend started serving. Reload the recorded target and cluster identifier and run
-  `verify_restore_target`. If the archive restore is confirmed complete and no unexpected writes occurred, finish
-  migration, blacklist sync and `configure_site` while backend is stopped. Once all three succeed, set
-  `restored_archive` to the verified loaded archive's path and repeat
-  [the deletion check before restarting](#verify-account-deletions-before-restarting). If backend
-  may have served requests, follow [Recover from a failed restore](#recover-from-a-failed-restore) before any further
-  schema replacement. Establish what completed and reconcile writes while backend stays stopped.
-- **During verification or cleanup.** Verify health, sign-in and the intended watchlist again if completion is
-  uncertain. Check the recorded maintenance outcome. If maintenance succeeded,
-  continue with the remaining cleanup and timer steps. If an invocation might still be active, let it finish
-  and establish its outcome first. If maintenance is still due, use the block below to reload the operations
-  environment and run it.
+- **While migrating, syncing, configuring the Site or restarting.** Find out whether the restart completed and
+  whether backend served requests. If the restart and all offline steps are confirmed complete, continue with
+  verification. If the restart failed or is uncertain and backend may have served requests, use the
+  [writer identification and stop steps](#recover-from-a-failed-restore) first, including the direct container
+  stop if Compose cannot load. Establish what completed and reconcile intervening writes with backend stopped.
+  After confirming quiescence, reload the recorded target and cluster identifier and run `verify_restore_target`.
+  If the archive restore is confirmed complete, finish migration, blacklist sync and `configure_site` while backend
+  is stopped. Once all three succeed, set `restored_archive` to the verified loaded archive's path and repeat
+  [the deletion check before restarting](#verify-account-deletions-before-restarting).
+- **During verification or cleanup.** Let any maintenance invocation still active finish and establish its
+  outcome. Reload the recorded target, original cluster identifier, archive paths and verification helpers.
+  Require `verify_restore_running_target` before resuming maintenance or relying on a recorded success to
+  clean up and restore timer states. On failure, keep the operations pause and review the recorded target before
+  proceeding. Verify health, sign-in and the intended watchlist again if completion is uncertain. If maintenance
+  is still due, use the block below to reload the operations environment and run it.
 
 ### Verify and finish
 
-Verify the intended account and watchlist in the browser. Keep both files while checking nightly maintenance. It
-deletes still aims more than four months old and refreshes the oldest cards. It fails on a failed delete or while
-a card is more than seven days old or was never refreshed.
+Verify the intended account and watchlist in the browser. With the restore verified and
+`verify_restore_running_target` successful, remove the two recorded local archive paths once they are no longer
+needed for recovery. This can happen before maintenance succeeds. Keep the lock and timers paused until the
+maintenance run succeeds.
 
-The maintenance block loads the operations environment in a subshell so it also works after reconnecting. Stop
-if the environment load fails.
+While backup is paused, account for the local copies that the nightly job would expire. Check their original file
+timestamps, including the timestamp retained on the downloaded archive. Under the lock, remove unneeded local
+copies when they reach 30 days, including those left by an interruption. Escalate before expiry if a copy is
+still essential to recovery.
+
+Nightly maintenance deletes still aims more than four months old and refreshes the oldest cards. It fails on a
+failed delete or while a card is more than seven days old or was never refreshed.
+
+The maintenance block loads the operations environment in a subshell so it also works after reconnecting. Verify
+the running target after loading that environment. Stop if either check fails.
 
 ```sh
 (
     set -a
     . /opt/cinexplorer/ops.env &&
         set +a &&
+        verify_restore_running_target &&
         bash /opt/cinexplorer/operations/maintenance.sh
 )
 ```
 
-After the deployed image pair, health and browser checks pass, record the maintenance outcome before removing
-either archive. If maintenance fails, keep the operations lock and leave both timers paused. Follow
+Record the maintenance outcome. If maintenance fails, keep the operations lock and leave both timers paused. Follow
 [Nightly jobs and monitoring](#nightly-jobs-and-monitoring) and retry after fixing a correctable failure. If a
 freshness alert persists because a film with user records was removed upstream, preserve those records and bring
 the alert and affected film IDs to the operator responsible for the restore.
 
-After a successful maintenance run, check that no deploy workers or nightly jobs
-are waiting. Remove only the two recorded archive paths when the operator has finished with them. Copies left by an
-interrupted procedure are eligible for cleanup after 30 days. Leave the locked shell before restoring timer states.
+After a successful maintenance run, require `verify_restore_running_target` and check that no deploy workers or
+nightly jobs are waiting. Leave the locked shell before restoring timer states.
 
 ### Restore the previous timer states
 

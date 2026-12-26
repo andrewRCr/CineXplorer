@@ -42,7 +42,7 @@ it("updates the page background variable when the color mode changes", async () 
     await screen.findByRole("button", { name: "Toggle color mode" }),
   );
   await waitFor(() => {
-    expect(localStorage.getItem("cinexplorer-bg")).toBe("#FBF6E9");
+    expect(localStorage.getItem("cinexplorer-bg")).toBe("#FBF6E9 #110E0A");
     expect(
       getComputedStyle(document.documentElement).getPropertyValue("--app-bg"),
     ).toBe("#FBF6E9");
@@ -62,7 +62,7 @@ it("updates the page background variable when the palette changes", async () => 
     within(menu).getByRole("menuitemradio", { name: "GitHub Primer" }),
   );
   await waitFor(() => {
-    expect(localStorage.getItem("cinexplorer-bg")).toBe("#0d1117");
+    expect(localStorage.getItem("cinexplorer-bg")).toBe("#ffffff #0d1117");
     expect(
       getComputedStyle(document.documentElement).getPropertyValue("--app-bg"),
     ).toBe("#0d1117");

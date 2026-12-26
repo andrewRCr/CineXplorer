@@ -82,47 +82,47 @@ export const test = base.extend({
 
 export { expect };
 
-export async function prepareStartupBackground(
-    page: Page,
-    saved: string | null,
-): Promise<void> {
-    await page.addInitScript(
-        ({ saved }) => {
-            localStorage.clear();
-            if (saved !== null) {
-                localStorage.setItem("cinexplorer-bg", saved);
-                localStorage.setItem("theme", "dark");
-            }
-            const capture = () => {
-                if (!document.getElementById("root")) return;
-                observer.disconnect();
-                requestAnimationFrame(() => {
-                    document.documentElement.dataset.startupFrame =
-                        JSON.stringify(
-                            ["html", "body", "#root", "#preload-overlay"].map(
-                                (selector) => {
-                                    const element =
-                                        document.querySelector(selector);
-                                    return element
-                                        ? getComputedStyle(element)
-                                              .backgroundColor
-                                        : null;
-                                },
-                            ),
-                        );
-                });
-            };
-            const observer = new MutationObserver(capture);
-            observer.observe(document, { childList: true, subtree: true });
-            capture();
-        },
-        { saved },
-    );
+/** keep React from loading, and note the colors of the first frame drawn without it */
+export async function captureStartupFrame(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        const capture = () => {
+            if (!document.getElementById("root")) return;
+            observer.disconnect();
+            requestAnimationFrame(() => {
+                document.documentElement.dataset.startupFrame = JSON.stringify(
+                    ["html", "body", "#root", "#preload-overlay"].map(
+                        (selector) => {
+                            const element = document.querySelector(selector);
+                            return element
+                                ? getComputedStyle(element).backgroundColor
+                                : null;
+                        },
+                    ),
+                );
+            });
+        };
+        const observer = new MutationObserver(capture);
+        observer.observe(document, { childList: true, subtree: true });
+        capture();
+    });
     await page.route("**/*", (route) =>
         route.request().resourceType() === "script"
             ? route.abort()
             : route.fallback(),
     );
+}
+
+/** open with only what an earlier visit saved: the palette's colors, and the mode if one was picked by hand */
+export async function prepareStartupBackground(
+    page: Page,
+    saved: { colors?: string; mode?: "light" | "dark" },
+): Promise<void> {
+    await page.addInitScript(({ colors, mode }) => {
+        localStorage.clear();
+        if (colors) localStorage.setItem("cinexplorer-bg", colors);
+        if (mode) localStorage.setItem("theme", mode);
+    }, saved);
+    await captureStartupFrame(page);
 }
 
 export async function expectStartupBackground(

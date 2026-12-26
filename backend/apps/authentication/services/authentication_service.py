@@ -9,6 +9,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Protocol, cast
 
+from allauth.account.adapter import get_adapter
 from allauth.account.internal.flows.email_verification import (
     send_verification_email_to_address,
 )
@@ -18,9 +19,10 @@ from allauth.account.models import (
     EmailConfirmationHMAC,
 )
 from django.conf import settings
-from django.contrib.auth import SESSION_KEY, authenticate, get_user_model
+from django.contrib.auth import SESSION_KEY, get_user_model
 from django.contrib.auth import logout as end_session
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -41,7 +43,13 @@ from apps.authentication.schemas import (
     TokenResponseSchema,
     UserProfileSchema,
 )
-from apps.authentication.tokens import SignInToken
+from apps.authentication.tokens import (
+    SIGN_IN_CLAIM,
+    SignInToken,
+    current_sign_in,
+    end_sign_in,
+    has_ended,
+)
 from apps.authentication.utils import (
     JWTSettings,
     blacklist_token,
@@ -50,7 +58,12 @@ from apps.authentication.utils import (
     get_jwt_settings,
     set_auth_cookie,
 )
-from apps.core.exceptions import InvalidInputError, ServiceUnavailableError, UpstreamError
+from apps.core.exceptions import (
+    InvalidInputError,
+    ServiceUnavailableError,
+    TooManyRequestsError,
+    UpstreamError,
+)
 from apps.core.services.email_service import UserEmailProtocol, send_welcome_email
 from apps.core.utils import build_error_response, get_client_info
 from middleware.logging import get_correlation_id
@@ -128,6 +141,22 @@ RESEND_VERIFICATION_CACHE_PREFIX = "resend_verification_token:"
 RESEND_LINK_EXPIRED_MESSAGE = "This resend link has expired. Sign in again to get a new one."
 
 
+def authenticate_counting_failures(
+    request: HttpRequest, username: str, password: str
+) -> AbstractBaseUser | None:
+    """check a password, counting a wrong one against the username or email address typed.
+
+    Raises:
+        ValidationError: that name has had too many, so this password wasn't checked
+    """
+    user = cast(
+        AbstractUser | None,
+        get_adapter().authenticate(request, username=username, password=password),
+    )
+    # allauth returns a deactivated account too, for its own pages to explain
+    return cast(AbstractBaseUser, user) if user and user.is_active else None
+
+
 class AuthenticationService:
     """service layer for authentication operations with DI support"""
 
@@ -158,7 +187,7 @@ class AuthenticationService:
         self._email_address_model = email_address_model or EmailAddress
         self._email_confirmation_model = email_confirmation_model or EmailConfirmation
         self._email_confirmation_hmac = email_confirmation_hmac or EmailConfirmationHMAC
-        self._authenticate_fn = authenticate_fn or authenticate
+        self._authenticate_fn = authenticate_fn or authenticate_counting_failures
         self._validate_password_fn = validate_password_fn or validate_password
         self._refresh_token_cls = refresh_token_cls or SignInToken
         self._jwt_settings_provider = jwt_settings_provider or get_jwt_settings
@@ -353,11 +382,21 @@ class AuthenticationService:
         if not login or not password:
             return 400, {"error": "Username/email and password are required."}
 
-        authenticated_user = self._authenticate_fn(
-            request=request,
-            username=login,
-            password=password,
-        )
+        try:
+            authenticated_user = self._authenticate_fn(
+                request=request,
+                username=login,
+                password=password,
+            )
+        except ValidationError:
+            self._logger.warning(
+                f"Login refused: Too many wrong passwords | cid={correlation_id}",
+                extra=log_context,
+            )
+            raise TooManyRequestsError(
+                "Too many wrong passwords. Wait up to 15 minutes, or reset your password "
+                "and sign in with your email address."
+            ) from None
 
         if not authenticated_user:
             self._logger.warning(
@@ -388,11 +427,15 @@ class AuthenticationService:
                 "resend_token": resend_token,
             }
 
-        refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, authenticated_user))
+        jwt_settings = self._jwt_settings_provider()
+        # one sign-out ends every password sign-in a browser made, so a new one joins the last
+        refresh = self._refresh_token_cls.for_user(
+            authenticated_user,
+            current_sign_in(request.COOKIES.get(jwt_settings.refresh_token_name, "")),
+        )
         refresh.payload["remember_me"] = payload.remember_me
         access_token = str(refresh.access_token)
         refresh_token = str(refresh)
-        jwt_settings = self._jwt_settings_provider()
 
         self._set_cookie(
             response,
@@ -456,27 +499,32 @@ class AuthenticationService:
                 return 401, {"error": "This account is inactive."}
 
             account = cast(AbstractBaseUser, user)
-            if not old_refresh.matches_password_of(account):
+            signed_out = has_ended(old_refresh.payload)
+            if signed_out:
+                # from here on the refusal doesn't depend on the record in Redis
+                self._blacklist_token_fn(old_refresh)
+            if signed_out or not old_refresh.matches_password_of(account):
                 correlation_id = get_correlation_id(request) or "unknown"
+                reason = "signed out" if signed_out else "issued under an earlier password"
                 self._logger.warning(
-                    "Refresh refused: issued under an earlier password | "
-                    f"user_id={user_id} | cid={correlation_id}",
+                    f"Refresh refused: {reason} | user_id={user_id} | cid={correlation_id}",
                     extra={"correlation_id": correlation_id},
                 )
                 return 401, {"error": "This sign-in has ended. Please sign in again."}
 
-            body: dict[str, object] = {
-                "access_token": str(old_refresh.access_token),
-                "expires_in": int(jwt_settings.access_lifetime.total_seconds()),
-                "issued_at": datetime.now(UTC).isoformat(),
-            }
             remember_me = old_refresh.payload.get("remember_me") is True
             # issue the new token only if the old one is revoked, so the old one can't renew too
             with transaction.atomic():
-                new_refresh = self._refresh_token_cls.for_user(account)
+                sign_in = cast(str | None, old_refresh.payload.get(SIGN_IN_CLAIM))
+                new_refresh = self._refresh_token_cls.for_user(account, sign_in)
                 self._blacklist_token_fn(old_refresh)
             new_refresh.payload["remember_me"] = remember_me
             new_refresh_token = str(new_refresh)
+            body: dict[str, object] = {
+                "access_token": str(new_refresh.access_token),
+                "expires_in": int(jwt_settings.access_lifetime.total_seconds()),
+                "issued_at": datetime.now(UTC).isoformat(),
+            }
 
             self._set_cookie(
                 response,
@@ -528,6 +576,7 @@ class AuthenticationService:
         jwt_settings = self._jwt_settings_provider()
         refresh_token_value = request.COOKIES.get(jwt_settings.refresh_token_name)
         if refresh_token_value:
+            end_sign_in(refresh_token_value)
             try:
                 refresh = self._refresh_token_cls(refresh_token_value)
             except TokenError:

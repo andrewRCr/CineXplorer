@@ -414,6 +414,27 @@ const apiClient = axios.create({
 3. React automatically escapes JSX
 4. No `dangerouslySetInnerHTML` without sanitization
 
+### Password Sign-In Limits
+
+Two limits guard `/api/token/`. `LoginThrottle` takes five attempts a minute from one IP address. allauth's
+`login_failed` limit, set in `ACCOUNT_RATE_LIMITS`, takes ten wrong passwords in 15 minutes for one username or email
+address, from anywhere. allauth applies it only in its own sign-in, which is closed here, so
+`authenticate_counting_failures` applies it in ours. At the limit, sign-in answers `429` without checking the password,
+and alike for a name with no account. A right password neither counts nor clears the wrong ones; the wait ends as the
+oldest of the ten turns 15 minutes old.
+
+Anyone who knows a name can keep it refused this way, so the count is by the name typed, not by account: the account's
+other name still works, unless the two differ only in capital letters or not at all, and a refusal doesn't show which
+email address belongs to a username. Sign-ins already made go on, and a Google or GitHub sign-in isn't counted.
+
+A password reset clears the count for the account's email address, as allauth does by itself, and the username waits
+out the 15 minutes. Clearing it too would open a way round the limit: a username can be someone else's username in
+other capitals, or their email address, and resetting its account would clear their count. What is left of that is a
+username that is someone else's email address: their own reset clears it.
+
+Redis holds the counts, so one starts again if Redis restarts or, when full, drops it as long unused. `LoginThrottle`
+refuses sign-in while Redis is unavailable.
+
 ### User Isolation
 
 **Database level**:
@@ -602,9 +623,9 @@ Session writers cancel any in-flight session read before replacing it:
   user a tab already shows, and the read retries.
 
   A page the browser holds in memory can miss both messages, so one that Back restores (`pageshow` with `persisted`)
-  reads its session again too, or reloads when the person it shows is no longer signed in here. A sign-in kept for one
-  tab alone outlives a sign-out that tab misses, or one made while either tab was still reading its profile, until its
-  access token expires or its renewal is refused.
+  reads its session again too, or reloads when the person it shows is no longer signed in here. The server refuses a
+  sign-in kept for one tab alone from the sign-out on, so a tab that missed both messages, or was still reading its
+  profile, shows nobody once it next asks.
 - Refused idle renewal reloads the page, which then shows nobody, or someone else whose sign-in is left, only while its
   original authentication version and user ownership remain current, checked before and after canceling the session
   read. An older renewal cannot clear a provider session that landed while it was pending.
@@ -628,12 +649,15 @@ server, so settlement and feedback still compare the original count. Unmounting 
 do not abort the generation. The server-error feedback predicate remains separate from request cancellation.
 
 Sign-out ends the browser's session if it holds a sign-in, a deactivated account's included, and blacklists a valid
-refresh token before expiring its HttpOnly cookie, so a copy cannot renew credentials afterward. An access token already
-issued, including one kept by a tab with someone else's password sign-in, works until it expires, at most five minutes
-later. A session that holds no sign-in stays, since a provider sign-in under way in another tab may be using it.
-Missing, expired, malformed or already revoked refresh cookies still receive a successful sign-out and cookie deletion.
-The endpoint requires CSRF protection, but no authenticated session. A blacklist write failure follows the API's
-standard server-error response rather than reporting successful sign-out; the session has ended by then.
+refresh token before expiring its HttpOnly cookie, so a copy cannot renew credentials afterward. It also ends every
+password sign-in the browser made, someone else's in a tab of their own included: each carries a random ID (`sid`),
+which renewals keep and a new password sign-in in the same browser joins, and the server refuses a token whose ID has
+ended. Redis keeps an ended ID for 14 days. If it loses one, an access token already issued works until it expires, at
+most five minutes later. Refusing a renewal for an ended ID also blacklists its refresh token, so that refusal no
+longer depends on Redis. A session that holds no sign-in stays, since a provider sign-in under way in another tab may
+be using it. Missing, expired, malformed or already revoked refresh cookies still receive a successful sign-out and
+cookie deletion. The endpoint requires CSRF protection, but no authenticated session. A blacklist write failure follows
+the API's standard server-error response rather than reporting successful sign-out; the session has ended by then.
 
 **API Client Configuration** (`frontend/src/services/apiClient.ts`):
 
@@ -870,6 +894,18 @@ users without verifying them.
    - A password reset, or any other change to the password, ends each password sign-in made before it; other account
      changes don't
    - Neither an access token nor the server's records hold what renews a sign-in
+
+8. **Ended Sign-In Tests** (`backend/apps/authentication/tests/integration/test_ended_sign_ins.py`):
+   - A sign-out ends every password sign-in its browser made, a renewal answered just before it included, and no other
+     browser's
+   - A sign-in made before the IDs gets one when it renews
+   - While Redis is unavailable, access tokens still work and signing out still revokes the refresh token it receives
+
+9. **Wrong Password Limit Tests** (`backend/apps/authentication/tests/integration/test_wrong_password_limit.py`):
+   - A name refuses every password after ten wrong ones, whatever addresses they came from, and alike without an account
+   - The account's other name, a sign-in already made and a provider sign-in still let its owner in
+   - After a password reset the email address works at once, and the username once its 15 minutes are up
+   - A deactivated account is refused like a wrong password
 
 **Test Helpers** (`backend/apps/core/tests/test_helpers.py`):
 

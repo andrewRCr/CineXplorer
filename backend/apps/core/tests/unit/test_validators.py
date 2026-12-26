@@ -79,6 +79,30 @@ def test_validators_do_not_echo_upstream_status_or_text(
 @pytest.mark.parametrize(
     ("validate", "is_list"),
     [
+        (validate_tmdb_response, True),
+        (validate_tmdb_list_response, False),
+        (validate_tmdb_paginated_response, True),
+    ],
+)
+def test_unexpected_shape_reports_the_type_only_in_logs(
+    validate: Callable[[ApiResponse, type[Item]], object],
+    is_list: bool,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    response = ApiResponse(200, data=[{"id": 550}] if is_list else {"id": 550})
+
+    with pytest.raises(UpstreamError) as exc_info:
+        validate(response, Item)
+
+    assert exc_info.value.status_code == 502
+    assert exc_info.value.detail == "TMDB returned an unexpected response format"
+    assert ("list" if is_list else "dict") in caplog.text
+    assert "550" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("validate", "is_list"),
+    [
         (validate_tmdb_response, False),
         (validate_tmdb_list_response, True),
         (validate_tmdb_paginated_response, False),

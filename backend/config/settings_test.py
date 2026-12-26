@@ -24,8 +24,9 @@ ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = EMAIL_VERIFICATION_EXPIRY_DAYS  # pyrig
 # which causes test failures when the same test runs multiple times
 # because rate limit state persists in Redis between test runs.
 # setting to empty string disables the rate limit for this action.
-ACCOUNT_RATE_LIMITS = {
+ACCOUNT_RATE_LIMITS = {  # pyright: ignore[reportConstantRedefinition]
     "confirm_email": "",  # disable rate limiting for email confirmation in tests
+    "login_failed": "",  # a test of this limit turns it on, with a cache of its own
     "reset_password": "",  # password-request tests also reuse addresses across runs
 }
 FRONTEND_URL = "http://testserver"  # pyright: ignore[reportConstantRedefinition]

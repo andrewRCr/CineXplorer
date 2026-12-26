@@ -85,7 +85,7 @@ def test_neither_the_database_nor_the_page_gets_what_renews(verified_user: User)
     assert renewed.status_code == HTTPStatus.OK
     for token in (access, renewed.json()["access_token"]):
         claims = jwt.decode(token, options={"verify_signature": False})
-        assert set(claims) == {"token_type", "exp", "iat", "jti", "user_id", "remember_me"}
+        assert set(claims) == {"token_type", "exp", "iat", "jti", "user_id", "remember_me", "sid"}
     rows = OutstandingToken.objects.filter(user=verified_user)
     assert [row.token for row in rows] == ["", ""]
 

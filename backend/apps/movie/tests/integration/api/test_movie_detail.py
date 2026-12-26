@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 import pytest
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.test import Client
+from django.test.utils import override_settings
 
 from apps.core.models import Movie
 from apps.core.services.api_response import ApiResponse
@@ -261,6 +262,22 @@ def test_detail_rejects_invalid_appended_credits_and_preserves_stored_card(
 
     assert response.status_code == 502
     assert Movie.objects.values().get(tmdb_id=78) == before
+
+
+@patch("requests.Session.get")
+@override_settings(TMDB_READ_ACCESS_TOKEN="test-token")
+def test_detail_returns_bad_gateway_for_scalar_tmdb_json(get: Mock, api_client: Client) -> None:
+    create_movie_stub(78, title="Stored title")
+    before = Movie.objects.values().get(tmdb_id=78)
+    response = Mock(status_code=200, headers={}, content=b"null")
+    response.json.return_value = None
+    get.return_value = response
+
+    result = api_client.get(movie_detail_url(78))
+
+    assert result.status_code == 502
+    assert Movie.objects.values().get(tmdb_id=78) == before
+    get.assert_called_once()
 
 
 @patch(TMDB_CLIENT_GET_MOVIE_DETAILS)

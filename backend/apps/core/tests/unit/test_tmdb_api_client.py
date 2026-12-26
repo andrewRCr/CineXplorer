@@ -9,6 +9,8 @@ error processing, and metadata extraction.
 
 from unittest.mock import Mock, patch
 
+import pytest
+
 from apps.core.services.api_response import ApiResponse
 from apps.core.services.tmdb_api_client import TMDBApiClient
 
@@ -265,6 +267,33 @@ class TestTMDBApiClientConvenienceMethods:
 
 class TestTMDBApiClientResponseProcessing:
     """tests for TMDB response processing"""
+
+    @pytest.mark.parametrize("data", [None, 42, True, "private-payload-sample"])
+    def test_success_with_scalar_json_returns_bad_gateway(
+        self, data: object, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        client = TMDBApiClient()
+        response = Mock(status_code=200, headers={}, content=b"")
+        response.json.return_value = data
+
+        result = client.process_successful_response(response, "test-123", "movie/550", 100)
+
+        assert result.status_code == 502
+        assert result.data is None
+        assert result.error_message == "TMDB returned an unexpected response format"
+        assert type(data).__name__ in caplog.text
+        assert "private-payload-sample" not in caplog.text
+
+    @pytest.mark.parametrize("data", [[{"id": 550}], ["page", "id", "results"]])
+    def test_success_with_array_json_preserves_the_array(self, data: list[object]) -> None:
+        client = TMDBApiClient()
+        response = Mock(status_code=200, headers={}, content=b"")
+        response.json.return_value = data
+
+        result = client.process_successful_response(response, "test-123", "movie/550", 100)
+
+        assert result.status_code == 200
+        assert result.data == data
 
     def test_process_successful_response_handles_invalid_json(self) -> None:
         client = TMDBApiClient()

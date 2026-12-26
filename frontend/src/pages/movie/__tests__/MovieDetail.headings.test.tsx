@@ -83,3 +83,27 @@ it("frames the back link and spinner without a heading while the film loads", as
     await screen.findByRole("heading", { name: "Fight Club" }),
   ).toBeVisible();
 });
+
+it.each(["no-such-number", "0x1", "1e2", "-1", "90071992547409930"])(
+  "says the film isn't there without making a read for the ID %s",
+  async (id) => {
+    let reads = 0;
+    server.use(
+      http.get(`${apiBaseUrl}/movies/:id`, () => {
+        reads++;
+        return HttpResponse.json(movie);
+      }),
+    );
+    renderWithRoute(ROUTES.MOVIE_DETAIL, <MovieDetail />, {
+      initialRoute: `/movie/${id}`,
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Film not found", level: 1 }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Try again" }),
+    ).not.toBeInTheDocument();
+    expect(document.title).toBe("Film not found | CineXplorer");
+    expect(reads).toBe(0);
+  },
+);

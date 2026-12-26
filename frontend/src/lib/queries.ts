@@ -64,8 +64,15 @@ function readWithSignal<T>(
 export const movieDetailQuery = (tmdbId: number) =>
     queryOptions({
         queryKey: ["movies", "detail", tmdbId] as const,
-        queryFn: ({ signal }) =>
-            readWithSignal(signal, fetchMovieDetail().get<MovieDetail>(tmdbId)),
+        queryFn: async ({ signal }) => {
+            if (!Number.isSafeInteger(tmdbId)) {
+                throw new Error("Invalid film ID");
+            }
+            return readWithSignal(
+                signal,
+                fetchMovieDetail().get<MovieDetail>(tmdbId),
+            );
+        },
     });
 
 export const personDetailQuery = (tmdbId: number) =>

@@ -13,10 +13,11 @@ import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import { movieDetailQuery } from "@/lib/queries";
 import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { filmPageTitles } from "@/utilities/pageTitle";
+import { tmdbIdFrom } from "@/utilities/tmdbId";
 
 export default function MovieDetail() {
   const { id } = useParams<{ id: string }>();
-  const filmId = Number(id);
+  const filmId = tmdbIdFrom(id);
   const detail = useQuery(movieDetailQuery(filmId));
   const { data: movie, error, isPending: isLoading } = detail;
   const { backLinkRef, retryRef, onRetry } = useDetailPageState(filmId, detail);
@@ -31,10 +32,11 @@ export default function MovieDetail() {
     );
   }
 
-  // check for non-404 errors first (actual errors)
-  const is404 = getErrorStatus(error) === 404;
+  // an ID that isn't a number is never read
+  const isNotFound =
+    !Number.isSafeInteger(filmId) || getErrorStatus(error) === 404;
 
-  if (error && !is404) {
+  if (error && !isNotFound) {
     return (
       <PageTitle title={filmPageTitles.error}>
         <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
@@ -44,8 +46,7 @@ export default function MovieDetail() {
     );
   }
 
-  // 404 or no film data - show not found
-  if (is404 || !movie) {
+  if (isNotFound || !movie) {
     return (
       <PageTitle title={filmPageTitles.notFound}>
         <DetailPageState minH="40vh" backLinkRef={backLinkRef}>

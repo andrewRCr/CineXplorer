@@ -10,11 +10,11 @@ import { PersonPage } from "@/components/person/PersonPage";
 import { personDetailQuery } from "@/lib/queries";
 import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { personPageTitles } from "@/utilities/pageTitle";
+import { tmdbIdFrom } from "@/utilities/tmdbId";
 
 export default function PersonDetail() {
   const { id } = useParams<{ id: string }>();
-  // Number would read other forms, such as "0x1" or a blank, as somebody's ID
-  const personId = /^\d+$/.test(id ?? "") ? Number(id) : NaN;
+  const personId = tmdbIdFrom(id);
   const detail = useQuery(personDetailQuery(personId));
   const filmGrid = useRef<CardGridHandle>(null);
   const biography = useRef<CollapsibleTextHandle>(null);

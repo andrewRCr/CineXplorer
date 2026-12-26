@@ -346,9 +346,8 @@ export function OrderedMovieRow({
         role="list"
         ref={attachList}
         aria-labelledby={headingId}
+        // Firefox adds its own Tab stop to scrolling lists
         tabIndex={-1}
-        focusVisibleRing="outside"
-        focusRingColor="ring"
         display="flex"
         gap={`${GAP}px`}
         overflowX="auto"

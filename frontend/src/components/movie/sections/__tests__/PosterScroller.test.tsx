@@ -5,8 +5,10 @@ import {
   render,
   screen,
   fireEvent,
+  waitFor,
 } from "@tests/helpers/test-renderer";
 import { mockViewport } from "@tests/helpers/viewport";
+import { supplyListGeometry } from "@tests/helpers/list-geometry";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
@@ -105,23 +107,29 @@ it("shows no arrows below md with films in both directions", async () => {
   expect(screen.queryByRole("button", nextFilms)).not.toBeInTheDocument();
 });
 
-it("hands keyboard focus to the named list when Next reaches the end", async () => {
+it("hands keyboard focus to the first whole film when Next reaches the end", async () => {
+  supplyListGeometry({ x: 720 }, { stride: 184, itemSize: 168 });
   renderDesktopPagingRow();
   const list = await screen.findByRole("list");
   screen.getByRole("button", nextFilms).focus();
   await userEvent.setup().keyboard("{Enter}{Enter}");
-  expect(list).toHaveFocus();
+  await waitFor(() =>
+    expect(within(list).getByRole("link", { name: "Film 5" })).toHaveFocus(),
+  );
   expect(list).toHaveAccessibleName("Films");
   expect(list.scrollLeft).toBe(920);
   expect(screen.queryByRole("button", nextFilms)).not.toBeInTheDocument();
 });
 
-it("hands focus to the list when its focused arrow disappears below md", async () => {
+it("hands focus to the first film when its focused arrow disappears below md", async () => {
+  supplyListGeometry({ x: 720 }, { stride: 184, itemSize: 168 });
   const { viewport } = renderDesktopPagingRow();
   const list = await screen.findByRole("list");
   screen.getByRole("button", nextFilms).focus();
   viewport.resize(767, 800);
-  expect(list).toHaveFocus();
+  await waitFor(() =>
+    expect(within(list).getByRole("link", { name: "Film 0" })).toHaveFocus(),
+  );
   expect(screen.queryByRole("button", nextFilms)).not.toBeInTheDocument();
 });
 

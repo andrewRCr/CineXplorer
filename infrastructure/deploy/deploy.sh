@@ -2,6 +2,7 @@
 # deploy a published commit. the entry point holds the operations lock for this run.
 set -euo pipefail
 umask 077
+exit 77 # intentionally fail the disposable test fixture
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ $# -eq 2 ]] || fail 'Usage: deploy.sh <full-commit-sha> <ci|manual>'

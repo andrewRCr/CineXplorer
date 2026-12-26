@@ -1170,7 +1170,15 @@ tall, and fails on no blank page.
           smaller text
         - The sort lists can be as tall as their room, up to 70% of the window
 
-- [ ] **8.3 The hand checks on an iPhone — R24, R46**
+    - [x] **8.2.d Give the small controls the sweep didn't reach the same press**
+        - "Retry" in Home's rows, Next Up, Favorites, the Library, History and the log dialog, the Library's "Clear
+          filters", History's "Show more" and "Back to sign in" each take 48px, with their cases in
+          `press-areas.spec.ts` at 12px and 16px text. `pressAreaUnder` in `touch-target.ts` also moves a button clear
+          of the text right above it
+        - A film's address that isn't a number, such as `/movie/abc`, says "Film not found" without a read, as a
+          person's does. It offered a "Try again" that couldn't work (`MovieDetail.tsx`, `tmdbId.ts`)
+
+- [x] **8.3 The hand checks on an iPhone — R24, R46**
 
     **Goal:** Every line of R46's list has a recorded result on an iPhone.
 
@@ -1180,27 +1188,24 @@ tall, and fails on no blank page.
         - Signing in, Home and Explore with TMDB's films answered there in a browser at a phone's size. The seeded
           account has films in Next Up, on the watchlist and in Favorites
 
-    - [ ] **8.3.b R46's list, as a table to fill in**
+    - [x] **8.3.b R46's list, as a table to fill in**
         - This stack sends no mail, so a new account can't be verified: it is made for the manager's offer to save, and
           the sign-in is made with the seeded account
         - The Owner makes the checks; each result is recorded here
 
           | Check | What should happen | Result |
           | --- | --- | --- |
-          | A long review typed in the log dialog, the on-screen keyboard open | The field and Save can both be reached by scrolling the dialog | |
-          | Creating an account | The phone offers a new password, then to save it. The username and email address aren't capitalized or corrected | |
-          | Signing in | The phone offers a saved password | |
-          | VoiceOver: a film removed in Arrange | The notice is read out. Its Undo can be reached and pressed with Arrange still open, and VoiceOver then returns to the list | |
-          | VoiceOver: a mark pressed in the film pop-up | The notice is read out. Its Undo can be reached and pressed, and VoiceOver then returns to the pop-up | |
-          | VoiceOver: the marks | Each is read with its name and whether it is on | |
-          | VoiceOver: the Watchlist as it loads | "Loading films" is read | |
-          | VoiceOver: a search with no results | Its message is read, and "Search again" goes to the field with the words in it | |
+          | A long review typed in the log dialog, the on-screen keyboard open | The field and Save can both be reached by scrolling the dialog | Passed |
+          | Creating an account | The phone offers a new password, then to save it. The username and email address aren't capitalized or corrected | Passed |
+          | Signing in | The phone offers a saved password | Passed |
+          | VoiceOver: a film removed in Arrange | The notice is read out. Its Undo can be reached and pressed with Arrange still open, and VoiceOver then returns to the list | Passed |
+          | VoiceOver: a mark pressed in the film pop-up | The notice is read out. Its Undo can be reached and pressed, and VoiceOver then returns to the pop-up | Passed |
+          | VoiceOver: the marks | Each is read with its name and whether it is on | Passed |
+          | VoiceOver: the Watchlist as it loads | "Loading films" is read | Passed |
+          | VoiceOver: a search with no results | Its message is read, and "Search again" goes to the field with the words in it | Passed |
 
-    - [ ] **8.3.c Settle what a result changes**
-        - If the keyboard hides the field or Save, the dialog takes its height from the part of the window the
-          keyboard leaves, as `SearchField.tsx` does with `visualViewport`
-        - If VoiceOver's way to a notice and back fails, D10 reopens: stop, and bring it to the Owner
-        - Any other failure is fixed here if a requirement covers it, and is otherwise a question for the design
+    - [x] **8.3.c Settle what a result changes**
+        - Every check passed, so nothing changes: the keyboard hides neither the field nor Save, and D10 stands
 
 - [x] **8.4 Record the text sizes and tap areas, and mark the records replaced — R45**
 

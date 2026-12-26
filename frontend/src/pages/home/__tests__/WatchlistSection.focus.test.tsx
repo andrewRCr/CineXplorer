@@ -13,6 +13,7 @@ import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { gate } from "@tests/helpers/web-locks";
 import { mockViewport } from "@tests/helpers/viewport";
+import { supplyListGeometry } from "@tests/helpers/list-geometry";
 import {
   createMockCatalogueFilm,
   createMockMoviePage,
@@ -281,7 +282,8 @@ function markWatched(id: number, saved: () => void | Promise<void>) {
   );
 }
 
-it("hands arrow focus to the named watchlist row and still moves film focus after a removal", async () => {
+it("hands arrow focus to the first whole watchlist film and still moves film focus after a removal", async () => {
+  supplyListGeometry({ x: 720 }, { stride: 184, itemSize: 168 });
   mockViewport(768, 800, false);
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(720);
   vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(1640);
@@ -302,7 +304,7 @@ it("hands arrow focus to the named watchlist row and still moves film focus afte
   const next = { name: "Next films" };
   within(region).getByRole("button", next).focus();
   await home.user.keyboard("{Enter}{Enter}");
-  expect(list).toHaveFocus();
+  await waitFor(() => expect(filmLink(region, 6)).toHaveFocus());
   expect(list).toHaveAccessibleName("Your watchlist");
   expect(within(region).queryByRole("button", next)).not.toBeInTheDocument();
   expect(

@@ -281,10 +281,10 @@ selection by width and density, a focused poster's whole focus ring in Home's ro
 focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a late reorder and a first
 film gaining its still, Home's greeting or hidden heading shown as it takes keyboard focus, and the columns of Home's
 recent viewings and opening weeks at 820px and 1280px. The narrow row stays on its last page after scrolling to the end
-and resizing. At 1280px, arrows appear on edges with more films, page by whole cards, hand focus to the list with its
-full ring when Next reaches the end, and keep a quick second click there from opening the film beneath.
-`home-watchlist-panel.spec.ts` checks panel sizing, including after a resize across 1024px, whole genres and long
-titles.
+and resizing. At 1280px, arrows appear on edges with more films, page by whole cards, hand keyboard focus to the first
+whole poster with its ring in view when Next reaches the end, and keep a quick second click there from opening or
+changing the film beneath. `home-watchlist-panel.spec.ts` checks panel sizing, including after a resize across 1024px,
+whole genres and long titles.
 The local-only `phone-dialogs.spec.ts` walks the log, delete, email and password dialogs through their states at 16px and
 24px default text in Chromium. It checks the dialogs' room and held top edge, their wider layouts at 820px, the
 review box's growth and scrolling, and the backdrops for the small dialogs, Arrange and the film pop-up.

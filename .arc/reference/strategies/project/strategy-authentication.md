@@ -414,6 +414,27 @@ const apiClient = axios.create({
 3. React automatically escapes JSX
 4. No `dangerouslySetInnerHTML` without sanitization
 
+### Password Sign-In Limits
+
+Two limits guard `/api/token/`. `LoginThrottle` takes five attempts a minute from one IP address. allauth's
+`login_failed` limit, set in `ACCOUNT_RATE_LIMITS`, takes ten wrong passwords in 15 minutes for one username or email
+address, from anywhere. allauth applies it only in its own sign-in, which is closed here, so
+`authenticate_counting_failures` applies it in ours. At the limit, sign-in answers `429` without checking the password,
+and alike for a name with no account. A right password neither counts nor clears the wrong ones; the wait ends as the
+oldest of the ten turns 15 minutes old.
+
+Anyone who knows a name can keep it refused this way, so the count is by the name typed, not by account: the account's
+other name still works, unless the two differ only in capital letters or not at all, and a refusal doesn't show which
+email address belongs to a username. Sign-ins already made go on, and a Google or GitHub sign-in isn't counted.
+
+A password reset clears the count for the account's email address, as allauth does by itself, and the username waits
+out the 15 minutes. Clearing it too would open a way round the limit: a username can be someone else's username in
+other capitals, or their email address, and resetting its account would clear their count. What is left of that is a
+username that is someone else's email address: their own reset clears it.
+
+Redis holds the counts, so one starts again if Redis restarts or, when full, drops it as long unused. `LoginThrottle`
+refuses sign-in while Redis is unavailable.
+
 ### User Isolation
 
 **Database level**:
@@ -879,6 +900,12 @@ users without verifying them.
      browser's
    - A sign-in made before the IDs gets one when it renews
    - While Redis is unavailable, access tokens still work and signing out still revokes the refresh token it receives
+
+9. **Wrong Password Limit Tests** (`backend/apps/authentication/tests/integration/test_wrong_password_limit.py`):
+   - A name refuses every password after ten wrong ones, whatever addresses they came from, and alike without an account
+   - The account's other name, a sign-in already made and a provider sign-in still let its owner in
+   - After a password reset the email address works at once, and the username once its 15 minutes are up
+   - A deactivated account is refused like a wrong password
 
 **Test Helpers** (`backend/apps/core/tests/test_helpers.py`):
 

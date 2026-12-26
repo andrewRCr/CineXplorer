@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 24, 2026"
+      effectiveDate="December 26, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -249,19 +249,21 @@ export default function PrivacyPolicy() {
           the server briefly keeps counts of recent requests. It counts
           sign-ups, sign-ins, verification email resends, password resets and
           error reports by IP address. For sign-ups and password reset requests
-          it also counts by a scrambled form of the email address you enter. It
-          uses a scrambled form of the address Google supplies to limit the
-          existing-account notice described under Email. The attempt counts even
-          if delivery fails. It counts saves to your lists, and moves within
-          Next Up and Favorites, by account. It counts requests for film
-          suggestions, film searches, film pages, film lists (browse, now
-          playing and upcoming), the featured film, genres, keyword listings and
-          searches, people listings and searches, and person pages. It counts
-          these by account when you're signed in and by IP address when you're
-          signed out. For password session renewal, the server counts by the
-          account tied to a valid signed-in session cookie when one is present,
-          and by IP address otherwise. Each count ends within a minute to a day
-          of the last request it counted, depending on the limit.
+          it also counts by a scrambled form of the email address you enter, and
+          for password sign-ins by a scrambled form of the username or email
+          address you enter. It uses a scrambled form of the address Google
+          supplies to limit the existing-account notice described under Email.
+          The attempt counts even if delivery fails. It counts saves to your
+          lists, and moves within Next Up and Favorites, by account. It counts
+          requests for film suggestions, film searches, film pages, film lists
+          (browse, now playing and upcoming), the featured film, genres, keyword
+          listings and searches, people listings and searches, and person pages.
+          It counts these by account when you're signed in and by IP address
+          when you're signed out. For password session renewal, the server
+          counts by the account tied to a valid signed-in session cookie when
+          one is present, and by IP address otherwise. Each count ends within a
+          minute to a day of the last request it counted, depending on the
+          limit.
         </List.Item>
       </List.Root>
       <LegalHeading as="h3">Email</LegalHeading>

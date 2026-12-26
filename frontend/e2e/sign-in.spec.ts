@@ -101,18 +101,24 @@ async function alertLayout(page: Page, alert: Locator) {
     };
 }
 
-for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 768, height: 1024 },
-    { width: 1280, height: 800 },
+const rejected = "Unable to authenticate with provided credentials.";
+const limited =
+    "Too many wrong passwords. Wait up to 15 minutes, or reset your password and sign in with your email address.";
+for (const { width, height, status, message } of [
+    { width: 390, height: 844, status: 401, message: rejected },
+    { width: 768, height: 1024, status: 401, message: rejected },
+    { width: 1280, height: 800, status: 401, message: rejected },
+    { width: 390, height: 844, status: 429, message: limited },
 ]) {
-    test(`rejected credentials fit above the form at ${viewport.width}px`, async ({
+    test(`a sign-in refused with ${status} is explained above the form at ${width}px`, async ({
         page,
     }) => {
-        const message = "Unable to authenticate with provided credentials.";
-        await page.setViewportSize(viewport);
+        await page.setViewportSize({ width, height });
         await page.route("**/api/token/", (route) =>
-            route.fulfill({ status: 401, json: { error: message } }),
+            route.fulfill({
+                status,
+                json: { [status === 429 ? "detail" : "error"]: message },
+            }),
         );
         await page.goto("/login");
         await page

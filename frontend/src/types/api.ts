@@ -80,6 +80,7 @@ export interface paths {
          *             - 400: Missing credentials
          *             - 401: Invalid credentials
          *             - 403: Email not verified
+         *             - 429: Too many wrong passwords for the name, or too many requests
          *
          *     Response body includes:
          *         - access_token: JWT access token for browser storage (frontend manages)
@@ -1094,6 +1095,24 @@ export interface components {
             email_verified: boolean;
         };
         /**
+         * ErrorCode
+         * @description Standardized error codes for API responses.
+         *
+         *     These codes are auto-generated to TypeScript via OpenAPI for type-safe
+         *     error handling across the frontend/backend boundary.
+         * @enum {string}
+         */
+        ErrorCode: "email_not_verified" | "invalid_credentials" | "account_disabled" | "account_locked" | "invalid_authorization" | "invalid_refresh_token" | "username_exists" | "email_exists" | "invalid_username" | "weak_password" | "movie_not_found" | "invalid_rating" | "duplicate_rating" | "validation_error" | "permission_denied" | "resource_not_found" | "rate_limited";
+        /**
+         * ErrorResponseSchema
+         * @description The error response sent by shared handlers.
+         */
+        ErrorResponseSchema: {
+            /** Detail */
+            detail: string;
+            code?: components["schemas"]["ErrorCode"] | null;
+        };
+        /**
          * TokenObtainInputSchema
          * @description Schema for JWT token obtain (login) input.
          *
@@ -1373,15 +1392,6 @@ export interface components {
          * @enum {string}
          */
         ErrorCategory: "authentication" | "user_management" | "movie_data" | "api_general";
-        /**
-         * ErrorCode
-         * @description Standardized error codes for API responses.
-         *
-         *     These codes are auto-generated to TypeScript via OpenAPI for type-safe
-         *     error handling across the frontend/backend boundary.
-         * @enum {string}
-         */
-        ErrorCode: "email_not_verified" | "invalid_credentials" | "account_disabled" | "account_locked" | "invalid_authorization" | "invalid_refresh_token" | "username_exists" | "email_exists" | "invalid_username" | "weak_password" | "movie_not_found" | "invalid_rating" | "duplicate_rating" | "validation_error" | "permission_denied" | "resource_not_found" | "rate_limited";
         /**
          * LogHealthCheckResponse
          * @description Response for logging system health check.
@@ -2054,15 +2064,6 @@ export interface components {
              */
             page_size: number;
         };
-        /**
-         * ErrorResponseSchema
-         * @description The error response sent by shared handlers.
-         */
-        ErrorResponseSchema: {
-            /** Detail */
-            detail: string;
-            code?: components["schemas"]["ErrorCode"] | null;
-        };
         /** ActivityQuerySchema */
         ActivityQuerySchema: {
             /**
@@ -2589,6 +2590,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
                 };
             };
         };

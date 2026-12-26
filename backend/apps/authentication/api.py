@@ -33,6 +33,7 @@ from apps.authentication.throttles import (
     RegistrationThrottle,
     ResendVerificationThrottle,
 )
+from apps.core.schemas import ErrorResponseSchema
 
 # create authentication router
 auth_router = Router(tags=["Authentication"])
@@ -92,6 +93,7 @@ def register_user(
         400: dict[str, object],
         401: dict[str, object],
         403: dict[str, object],
+        429: ErrorResponseSchema,
     },
     throttle=[LoginThrottle("5/m")],
 )
@@ -118,6 +120,7 @@ def obtain_token(
             - 400: Missing credentials
             - 401: Invalid credentials
             - 403: Email not verified
+            - 429: Too many wrong passwords for the name, or too many requests
 
     Response body includes:
         - access_token: JWT access token for browser storage (frontend manages)

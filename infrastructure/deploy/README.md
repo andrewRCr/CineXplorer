@@ -746,20 +746,87 @@ confirmed absent on `main`. A rollback never promises automatic schema recovery.
 
 ## Restore the database from R2
 
-A restore discards all changes made after the dump. Establish its source version using its UTC timestamp and the
-deployment history/private logs, including failed migrations. Never restore a dump from a version newer than the
-deployed one; deploy its version first. Keep the current database copy until health, sign-in and watchlists pass.
+A restore discards changes made after the dump, including completed account deletions. Before replacing the
+schema, use records that will survive the restore to establish which deletions were completed after the chosen
+archive was made. Keep that evidence private and available after reconnecting. Stop if you cannot establish
+which deletions must be reapplied. Keep the recovery copy until health, sign-in and the intended watchlist pass.
 
-Reuse an existing operations shell, or open one with the first command below. Export only the dedicated
-operations file for the rclone wrapper; keep deployment env files under Compose's parser. This uses the same
-pinned image and environment remote as the backup job:
+### Identify the archive's release
+
+Use the dump name's UTC timestamp and this environment's deployment history and private logs, including failed
+migrations. Record the dump's full source commit and the full backend revision you will use. Deploy a compatible
+release first if the dump is newer than the running release. Verify the backend revision before starting the restore.
+Use a compatible release that provides `sync_blacklist`, `configure_site` and the current maintenance commands.
+
+If the server's history is lost, open the deployment jobs for **this environment** in GitHub Actions. On staging,
+these are the **Deploy staging** jobs on `main`. Use the run's full commit SHA and the UTC times on the deployment
+markers. `6 Record successful deployment` followed by a successful deploy identifies a completed release.
+
+- For a nightly dump, find the release serving at the dump's timestamp, then trace schema changes from the last
+  known compatible database state through the dump. A successful retry with older code can leave newer migrations
+  applied, so include attempts before that retry.
+- A pre-deploy dump is made during `3 Pull images and migrate` before the new release's migrations. If the dump
+  timestamp identifies that job's backup unambiguously, use the verified preceding database release.
+- Account for manual deploys and missing, failed or timed-out jobs. A detached deploy can continue after GitHub
+  reports a timeout. A run that reached migrations may have changed the schema before it reached the success marker.
+  Treat unresolved deploys, missing log intervals and timestamps close to phase boundaries as ambiguous. Stop until
+  you can confirm the dump's source version from the deployment or schema evidence.
+
+Establish schema compatibility for the downloaded archive and the database you'll capture for recovery. Use the
+recorded migration history from a known compatible schema, including manual rollbacks and unsuccessful attempts.
+If the history leaves doubt, compare both copies against the selected image in an isolated rehearsal before any
+schema replacement. Restore each into a fresh database in turn. Use the
+[rollback migration comparison](#roll-back-code-and-compare-schema) to check its applied migration inventory
+and reconcile the archive's schema with the selected image's definitions. For each copy, run the same sequence
+as the live restore with the selected image. Run `migrate --noinput`, then `sync_blacklist`, then `configure_site`.
+Stop on any failure. Start and verify the isolated service only after all three succeed. A full archive read
+establishes readability. Establish schema compatibility from the migration and schema evidence, and stop on
+any unexplained difference.
+
+### Lock operations and validate the download
+
+Coordinate a pause for CI and manual deploys, ad hoc backups and maintenance, and image publishing that could
+replace the chosen tag. Record the enablement and active state of both timers. Disable and stop both so the
+pause survives a reboot. Keep other operators from starting the services or enabling the timers until resumption.
+
+```sh
+systemctl show --property=Id,UnitFileState,ActiveState cinexplorer-backup.timer cinexplorer-maintenance.timer
+```
+
+Record both entries before changing either timer. Then run the pause and check the service units and queued jobs:
+
+```sh
+sudo systemctl disable --now cinexplorer-backup.timer cinexplorer-maintenance.timer &&
+    systemctl show --property=Id,UnitFileState,ActiveState cinexplorer-backup.timer cinexplorer-maintenance.timer &&
+    systemctl list-units --all cinexplorer-backup.service cinexplorer-maintenance.service &&
+    systemctl list-jobs cinexplorer-backup.service cinexplorer-maintenance.service
+```
+
+Confirm both timers are disabled and inactive. Investigate any different result before continuing.
+
+Before opening the lock, let an already started job finish or have the operator cancel it and confirm it stopped.
+A service in `activating` may be waiting on the lock even with its timer stopped. Before replacing the schema,
+confirm both services are inactive or failed with no jobs queued. Review any failed job and account for what it
+did. Use the [rollback pending-worker scan](#roll-back-code-and-compare-schema) for CI and manual deploys after
+acquiring the lock. Repeat both checks after reconnecting and before releasing the lock. Keep the pause in place
+through verification.
+
+If you are outside the operations shell, open it first and wait for its prompt:
 
 ```sh
 flock /opt/cinexplorer/ops.lock env CINEXPLORER_OPS_LOCK=held bash
+```
+
+From that locked shell, load the operations environment before defining the helpers. Keep deployment environment
+files under Compose's parser. Stop if the directory change or environment load fails. This uses the backup
+job's pinned rclone image and remote.
+
+```sh
 cd /opt/cinexplorer/repo/infrastructure
 set -a
 . /opt/cinexplorer/ops.env
 set +a
+compose() { docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env "$@"; }
 r2() {
     docker run --rm --user "$(id -u):$(id -g)" \
         --env RCLONE_CONFIG_R2_TYPE --env RCLONE_CONFIG_R2_PROVIDER \
@@ -769,77 +836,411 @@ r2() {
         --volume /opt/cinexplorer/backups:/data \
         rclone/rclone:1.75.2 --config /dev/null "$@"
 }
+check_archive() { compose exec -T db pg_restore --file=/dev/null < "$1"; }
 r2 lsf "r2:$R2_BUCKET/${R2_PREFIX%/}/"
+```
+
+Set `archive` to the exact verified name. Wait for the download and full archive read to succeed before continuing.
+[PostgreSQL's `pg_restore` documentation](https://www.postgresql.org/docs/17/app-pgrestore.html) describes script
+output. Sending it to `/dev/null` makes PostgreSQL read the archive's data without connecting to a database or
+keeping the generated SQL.
+
+```sh
 archive='cinexplorer-UTC_TIMESTAMP.dump'
-r2 copyto "r2:$R2_BUCKET/${R2_PREFIX%/}/$archive" "/data/$archive"
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env exec -T db pg_restore --list < "/opt/cinexplorer/backups/$archive"
+archive_path="/opt/cinexplorer/backups/$archive"
+r2 copyto "r2:$R2_BUCKET/${R2_PREFIX%/}/$archive" "/data/$archive" &&
+    check_archive "$archive_path"
+```
+
+### Verify the deployed release and database
+
+A failed deploy can leave the previous containers in place while Compose selects the attempted release. Record
+the restore target from a confirmed deployment: the full commit, both complete image references, the serving
+hostname, the Compose project and the intended database name and role. If you need to switch releases, complete
+the deployment and verify its outcome before restoring. Use the same recorded target throughout the operation.
+
+The deployment check compares the configured image references, local image revisions, deployed container image
+IDs and the hostname from both Compose and the running web container. It requires Python 3 and prints no
+Compose configuration. The backend container can be stopped during the restore. Keep the image references fixed
+until verification finishes.
+
+```sh
+restore_revision='VERIFIED_FULL_COMMIT_SHA'
+recorded_backend_image='VERIFIED_COMPLETE_BACKEND_IMAGE_REFERENCE'
+recorded_web_image='VERIFIED_COMPLETE_WEB_IMAGE_REFERENCE'
+restore_project='VERIFIED_COMPOSE_PROJECT'
+restore_site='VERIFIED_BARE_SITE_HOSTNAME'
+restore_db_name='INTENDED_DATABASE'
+restore_db_role='INTENDED_DATABASE_ROLE'
+
+verify_restore_deployment() (
+    set -o pipefail
+    [[ ${restore_revision:-} =~ ^[0-9a-f]{40}$ && -n ${restore_project:-} ]] || exit 1
+    [[ ${restore_site:-} =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || exit 1
+    project=$(compose config --no-env-resolution --format json |
+        python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])') || exit 1
+    [ "$project" = "$restore_project" ] || exit 1
+    configured_site=$(compose config --environment | sed -n 's/^SITE_ADDRESS=//p') || exit 1
+    [ "$configured_site" = "$restore_site" ] || exit 1
+    for service in backend web; do
+        case "$service" in
+            backend) expected=$recorded_backend_image ;;
+            web) expected=$recorded_web_image ;;
+        esac
+        image=$(compose config --no-env-resolution --format json "$service" |
+            python3 -c 'import json, sys; print(json.load(sys.stdin)["services"][sys.argv[1]]["image"])' "$service") || exit 1
+        [ -n "$expected" ] && [ "$image" = "$expected" ] || exit 1
+        revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") || exit 1
+        [ "$revision" = "$restore_revision" ] || exit 1
+        image_id=$(docker image inspect --format '{{.Id}}' "$image") || exit 1
+        container=$(compose ps --all --quiet "$service") || exit 1
+        [ -n "$container" ] || exit 1
+        [ "$(docker inspect --format '{{.Image}}' "$container")" = "$image_id" ] || exit 1
+        if [ "$service" = web ]; then
+            [ "$(docker inspect --format '{{.State.Running}}' "$container")" = true ] || exit 1
+            running_site=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$container" |
+                sed -n 's/^SITE_ADDRESS=//p') || exit 1
+            [ "$running_site" = "$restore_site" ] || exit 1
+        fi
+    done
+)
+restore_db_query() {
+    compose exec -T db sh -c \
+        'exec psql -X -At --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="$1"' \
+        sh "$1"
+}
+```
+
+Before taking the recovery copy, verify the deployment and record the original PostgreSQL cluster identifier.
+Record that identifier with the recovery copy's path. After reconnecting, use the value from the record.
+Stop if the identifier is missing or different. A restart of the original cluster preserves the identifier.
+
+```sh
+verify_restore_deployment &&
+    restore_db_query 'SELECT system_identifier::text FROM pg_control_system()'
+```
+
+Validate the full Compose configuration and run the selected backend's Django and Gunicorn checks before stopping
+backend and before either replacement. The one-off checks use the deployment settings without serving traffic or
+running migrations. Then use the selected backend to query PostgreSQL. Compare the database, role, schema and
+server identity with the connection used for the copy and replacement. Require the recorded database, role and
+cluster identifier, the `public` schema and a writable server. Compare the current server start time between the
+two connections. After restart, verify the connection from the running backend that maintenance will use. The
+checks need permission to read PostgreSQL's control data. Stop on any verification failure and resolve it before
+proceeding.
+[PostgreSQL session and control functions](https://www.postgresql.org/docs/17/functions-info.html)
+
+```sh
+restore_db_system_id='RECORDED_POSTGRESQL_SYSTEM_IDENTIFIER'
+
+verify_restore_database() (
+    [[ ${restore_db_system_id:-} =~ ^[0-9]+$ ]] || exit 1
+    case "$1" in
+        candidate) backend_command=(run --rm -T --no-deps --pull never) ;;
+        running) backend_command=(exec -T) ;;
+        *) exit 1 ;;
+    esac
+
+    query='SELECT json_build_array(current_database(), current_user, current_schema(), system_identifier::text,
+        extract(epoch FROM pg_postmaster_start_time()), pg_is_in_recovery(),
+        current_setting($$transaction_read_only$$))::text FROM pg_control_system()'
+    db_identity=$(restore_db_query "$query") || exit 1
+    app_identity=$(compose "${backend_command[@]}" -e "RESTORE_IDENTITY_QUERY=$query" backend \
+        python manage.py shell --no-imports -c '
+import os
+from django.db import connection
+with connection.cursor() as cursor:
+    cursor.execute(os.environ["RESTORE_IDENTITY_QUERY"])
+    print(cursor.fetchone()[0])
+') || exit 1
+    [ "$db_identity" = "$app_identity" ] || exit 1
+    python3 -c '
+import json, sys
+identity = json.loads(sys.argv[1])
+expected = [sys.argv[2], sys.argv[3], "public", sys.argv[4]]
+sys.exit(0 if identity[:4] == expected and identity[5:] == [False, "off"] else 1)
+' "$db_identity" "$restore_db_name" "$restore_db_role" "$restore_db_system_id"
+)
+verify_restore_target() (
+    compose config --quiet || exit 1
+    verify_restore_deployment || exit 1
+    compose run --rm -T --no-deps --pull never backend python manage.py check || exit 1
+    compose run --rm -T --no-deps --pull never backend gunicorn --check-config config.wsgi:application || exit 1
+    verify_restore_database candidate || exit 1
+    printf '%s\n' 'Verified deployed images, backend settings and the PostgreSQL target.'
+)
+verify_restore_running_target() (
+    compose config --quiet &&
+        verify_restore_deployment &&
+        verify_restore_database running
+)
+restore_health() (
+    verify_restore_running_target || exit 1
+    curl --fail --silent --show-error "https://$restore_site/api/health-check/"
+)
+verify_restore_target
 ```
 
 ### Capture a recovery copy
 
-Stop on any failed command. Stop backend, copy the live database and verify that copy before emptying anything.
-Do not start the backup service for this copy: it waits for the lock already held by this shell.
+For a restore, require `verify_restore_target` to succeed before recording the backend container ID and running
+state and stopping it. Stop backend, copy the live database and verify the copy before emptying anything. Stop
+on failure. The backup service waits for the lock held by this shell, so take the copy in this shell. Keep the
+recorded restore target, cluster identifier, archive paths and last completed step available after reconnecting.
+
+If you arrived from the rollback procedure, define these helpers in its locked shell. The shared copy step
+uses the running database and does not start a backend image. Keep following the rollback procedure's separate
+checks for the images there.
 
 ```sh
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env stop backend
-safety_copy="/opt/cinexplorer/backups/before-restore-$(date -u +%Y%m%dT%H%M%SZ).dump"
-umask 077
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env exec -T db sh -c \
-    'exec pg_dump --format=custom --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' > "$safety_copy"
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env exec -T db pg_restore --list < "$safety_copy"
+cd /opt/cinexplorer/repo/infrastructure
+compose() { docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env "$@"; }
+check_archive() { compose exec -T db pg_restore --file=/dev/null < "$1"; }
 ```
+
+```sh
+compose ps --all backend
+compose ps --all --quiet backend
+```
+
+After recording the backend identity and state, capture the copy:
+
+```sh
+umask 077
+compose stop backend &&
+    safety_copy=$(mktemp "/opt/cinexplorer/backups/before-restore-$(date -u +%Y%m%dT%H%M%SZ).XXXXXX.dump") &&
+    compose exec -T db sh -c \
+        'exec pg_dump --format=custom --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' > "$safety_copy" &&
+    check_archive "$safety_copy"
+```
+
+For a restore, run `verify_restore_target` again after the full read succeeds. Record this recovery copy's path
+with the same cluster identifier before continuing. For a rollback, return to the rollback procedure.
 
 ### Replace the schema and restore
 
-Empty the schema, then restore the chosen archive with a single restore transaction. Apply newer migrations and restart:
+Confirm that backend is stopped and no other database writer can run. Establish schema compatibility for both
+copies as described above. Run these prechecks separately and continue only when all three succeed. If a precheck
+fails and the live schema is intact, use [Cancel before replacing the schema](#cancel-before-replacing-the-schema).
 
 ```sh
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env exec -T db sh -c \
-    'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env exec -T db sh -c \
-    'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "/opt/cinexplorer/backups/$archive"
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py migrate --noinput
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env up -d --wait backend
-curl --fail --silent --show-error https://staging.cinexplorer.andrewcreekmore.dev/api/health-check/
+verified_restore_archive=
+verify_restore_target &&
+    check_archive "$archive_path" &&
+    check_archive "$safety_copy" &&
+    verified_restore_archive="$archive_path"
 ```
 
-Schema emptying is outside the restore transaction. If restore or migrations fail, keep backend stopped, empty
-`public` again using the same command, then restore the safety copy and migrate/start/check with the current image:
+With the prechecks complete in this locked shell, record that schema replacement is starting before running the
+next block. If the shell has changed, rerun the prechecks first. Empty the schema, restore the archive in one
+transaction, and use the verified local image to migrate, sync the blacklist and set the deployment's Site.
+If the replacement may have started and fails, establish its outcome before choosing recovery.
 
 ```sh
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env exec -T db sh -c \
-    'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env exec -T db sh -c \
-    'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "$safety_copy"
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py migrate --noinput
-docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env up -d --wait backend
-curl --fail --silent --show-error https://staging.cinexplorer.andrewcreekmore.dev/api/health-check/
+restored_archive=
+[ -n "${verified_restore_archive:-}" ] &&
+    [ "$verified_restore_archive" = "$archive_path" ] &&
+    verified_restore_archive= &&
+    verify_restore_target &&
+    compose exec -T db sh -c \
+    'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
+    compose exec -T db sh -c \
+        'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "$archive_path" &&
+    compose run --rm --pull never backend python manage.py migrate --noinput &&
+    compose run --rm --pull never backend python manage.py sync_blacklist &&
+    compose run --rm --pull never backend python manage.py configure_site &&
+    restored_archive="$archive_path"
 ```
 
-Verify the intended account and watchlist in the browser. Only after success, remove the downloaded archive and the
-safety copy, and run the nightly maintenance. It deletes still aims more than four months old, then refreshes the
-oldest film cards. It fails if that delete fails, or, naming the films, while any card is more than seven days old or
-was never refreshed:
+Continue to [verify account deletions before restarting](#verify-account-deletions-before-restarting).
+
+### Cancel before replacing the schema
+
+Use this path for a failed download, copy or precheck when you can confirm that no schema replacement began.
+Confirm the original database is still intact and there are no commands or workers in flight. If this procedure
+stopped a backend that was serving, confirm it is the recorded container, start that same container with
+`compose start backend`, and verify health, sign-in and the watchlist. Leave it stopped if it was already stopped.
+If the original state is unclear or a previous stage may have changed the schema, use the reconnect checks before
+starting services or resuming jobs.
+
+Record the cancellation. Check for waiting workers, leave the locked shell and
+[restore the previous timer states](#restore-the-previous-timer-states).
+
+### Recover from a failed restore
+
+Use this path only if the original schema was replaced or needs recovery. Schema emptying is outside the restore
+transaction. If backend may be serving, stop the actual writer before checking the candidate image or settings.
+Use `compose stop backend` outside any validation chain if Compose can load. If Compose cannot load, stop the
+container directly. Reload the recorded Compose project, identify the backend by project and service labels, then
+confirm its identity before stopping it. Account for any one-off processes still using the database.
 
 ```sh
-rm "/opt/cinexplorer/backups/$archive" "$safety_copy"
-bash /opt/cinexplorer/operations/maintenance.sh
+docker ps --all --filter "label=com.docker.compose.project=${restore_project:?Reload the recorded Compose project}" \
+    --filter 'label=com.docker.compose.service=backend' --format '{{.ID}} {{.Names}} {{.Status}}'
 ```
 
-Leave the locked shell only after maintenance succeeds: leaving lets the next backup run and upload the restored cards.
-If it fails, settle the failed delete or the films it names as
-[Nightly jobs and monitoring](#nightly-jobs-and-monitoring) describes, and run it again. On the previous published
-version, which has no card refresh, maintenance always fails with `Unknown command: 'refresh_movie_cards'` after
-cleaning tokens and sessions: leave the shell then, and deploy a version with the refresh as soon as the restore
-allows. A copy left behind by steps that stopped early goes with the next backup once it's 30 days old.
+After inspection, set the actual serving container's ID and stop it. Proceed only after verifying the service
+stopped and no other writer or in-flight operation can change the database.
 
 ```sh
-exit
+recovery_backend_id='CONFIRMED_BACKEND_CONTAINER_ID'
+docker stop "$recovery_backend_id" &&
+    docker inspect --format '{{.State.Status}}' "$recovery_backend_id"
 ```
 
-Rehearse this procedure against a separate local production stack and an R2 dump before relying on it. Keep that
-stack's project, ports, volumes and env files isolated, preserve the production memory limits, and check the host
-memory policy before starting it.
+If backend may have served requests after the restore, reconcile writes made during that period while it stays
+stopped. Establish which account deletions were completed since the recovery copy was made. Stop if their
+disposition is uncertain.
+
+Only after confirming quiescence and reconciling those writes, recheck the verified image and the original recovery
+copy. Confirm that its schema is compatible with the chosen image. Stop if a precheck fails and keep the original copy.
+
+```sh
+verified_restore_archive=
+verify_restore_target &&
+    check_archive "$safety_copy" &&
+    verified_restore_archive="$safety_copy"
+```
+
+Record that recovery is starting before running the next block. It restores the recovery copy, migrates, syncs
+the blacklist and sets the deployment's Site.
+
+```sh
+restored_archive=
+[ -n "${verified_restore_archive:-}" ] &&
+    [ "$verified_restore_archive" = "$safety_copy" ] &&
+    verified_restore_archive= &&
+    verify_restore_target &&
+    compose exec -T db sh -c \
+        'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
+    compose exec -T db sh -c \
+        'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "$safety_copy" &&
+    compose run --rm --pull never backend python manage.py migrate --noinput &&
+    compose run --rm --pull never backend python manage.py sync_blacklist &&
+    compose run --rm --pull never backend python manage.py configure_site &&
+    restored_archive="$safety_copy"
+```
+
+Continue to [verify account deletions before restarting](#verify-account-deletions-before-restarting).
+
+### Verify account deletions before restarting
+
+Follow this step after either archive has been restored and the offline commands have succeeded. Keep backend
+stopped. Check the private deletion records for the interval since the archive actually loaded, including any
+deletions completed while backend briefly served after a failed restore. Reapply any completed deletions that
+the archive reinstated and verify the accounts and their movie lists are absent before reopening traffic.
+Stop and keep the archives if the records are incomplete, the result is uncertain, or reconciliation fails.
+
+Only after verifying that no completed deletions remain to reapply, set the confirmation to the exact loaded
+archive path. Use the same locked shell.
+
+```sh
+verified_deletions_for='EXACT_LOADED_ARCHIVE_PATH'
+[ -n "${restored_archive:-}" ] &&
+    [ "$verified_deletions_for" = "$restored_archive" ] &&
+    verified_deletions_for= &&
+    verify_restore_target &&
+    compose up -d --wait --pull never backend &&
+    restore_health
+```
+
+### Reconnect after an interruption
+
+Keep the operations pause in effect. Wait for a new locked shell before continuing. Check the timers, service units,
+queued jobs and pending deploy workers again. Confirm the timers are still disabled and inactive. If the server
+rebooted or the pause may have been lifted, review the service journals for the gap and account for any jobs that
+ran. Treat any dump from a partial restore as unusable. A disconnected terminal may have left a command active,
+or a worker may have acquired the lock in the gap.
+
+Reload the recorded Compose project and use the saved steps and command outcomes to establish whether backend
+could have started serving. If a restart failed or its outcome is uncertain and backend could be serving, use the
+[direct container identification and stop steps](#recover-from-a-failed-restore) now, before inspecting with Compose
+or querying the database. Confirm the identified writer is stopped before continuing. Keep the operations pause
+in effect if the writer cannot be identified or stopped.
+
+Then reload the Compose helper and check service state and deployment history. Inspect active database sessions
+before repeating a database command:
+
+```sh
+compose ps --all
+compose exec -T db sh -c \
+    'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="SELECT pid, application_name, state FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid();"'
+```
+
+Confirm earlier database commands and workers have settled. Establish whether the schema replacement could have
+begun and account for any writes. Stop if you cannot establish the schema state. Use the requirements for the
+last possible stage below.
+
+- **While downloading or capturing the copy.** Confirm the original schema is untouched. You can cancel using the
+  recorded backend state at this stage even if no recovery copy exists. To continue, reload the download or
+  capture helpers as needed. Repeat an interrupted download from the verified R2 key and validate it. If capture
+  was interrupted, take a fresh, uniquely named copy using the capture steps. Keep the validated original recovery
+  copy if one already exists.
+- **While emptying or restoring the schema.** Confirm backend stayed stopped and no other worker changed the
+  database. Reload the recorded target, cluster identifier and archive paths. Run `verify_restore_target` and
+  require the original recovery copy to pass the full read. Then repeat the chosen path's prechecks before a replacement.
+  Keep the original pre-restore copy and stop if you cannot establish its identity and readability.
+- **While migrating, syncing, configuring the Site or restarting.** Find out whether the restart completed and
+  whether backend served requests. If the restart and all offline steps are confirmed complete, continue with
+  verification. For a failed or uncertain restart, confirm that any possible writer was stopped as described above.
+  Establish what completed and reconcile intervening writes with backend stopped.
+  After confirming quiescence, reload the recorded target and cluster identifier and run `verify_restore_target`.
+  If the archive restore is confirmed complete, finish migration, blacklist sync and `configure_site` while backend
+  is stopped. Once all three succeed, set `restored_archive` to the verified loaded archive's path and repeat
+  [the deletion check before restarting](#verify-account-deletions-before-restarting).
+- **During verification or cleanup.** Let any maintenance invocation still active finish and establish its
+  outcome. Reload the recorded target, original cluster identifier, archive paths and verification helpers.
+  Require `verify_restore_running_target` before resuming maintenance or relying on a recorded success to
+  clean up and restore timer states. On failure, keep the operations pause and review the recorded target before
+  proceeding. Verify health, sign-in and the intended watchlist again if completion is uncertain. If maintenance
+  is still due, use the block below to reload the operations environment and run it.
+
+### Verify and finish
+
+Verify the intended account and watchlist in the browser. With the restore verified and
+`verify_restore_running_target` successful, remove the two recorded local archive paths once they are no longer
+needed for recovery. This can happen before maintenance succeeds. Keep the lock and timers paused until the
+maintenance run succeeds.
+
+While backup is paused, account for the local copies that the nightly job would expire. Check their original file
+timestamps, including the timestamp retained on the downloaded archive. Under the lock, remove unneeded local
+copies when they reach 30 days, including those left by an interruption. Escalate before expiry if a copy is
+still essential to recovery.
+
+Nightly maintenance deletes still aims more than four months old and refreshes the oldest cards. It fails on a
+failed delete or while a card is more than seven days old or was never refreshed.
+
+The maintenance block loads the operations environment in a subshell so it also works after reconnecting. Verify
+the running target after loading that environment. Stop if either check fails.
+
+```sh
+(
+    set -a
+    . /opt/cinexplorer/ops.env &&
+        set +a &&
+        verify_restore_running_target &&
+        bash /opt/cinexplorer/operations/maintenance.sh
+)
+```
+
+Record the maintenance outcome. If maintenance fails, keep the operations lock and leave both timers paused. Follow
+[Nightly jobs and monitoring](#nightly-jobs-and-monitoring) and retry after fixing a correctable failure. If a
+freshness alert persists because a film with user records was removed upstream, preserve those records and bring
+the alert and affected film IDs to the operator responsible for the restore.
+
+After a successful maintenance run, require `verify_restore_running_target` and check that no deploy workers or
+nightly jobs are waiting. Leave the locked shell before restoring timer states.
+
+### Restore the previous timer states
+
+After successful maintenance or a safe cancellation, restore the recorded enablement and active state of each timer
+independently. Re-enable a previously enabled timer with `sudo systemctl enable <timer>`. Start a previously active
+timer with `sudo systemctl start <timer>`. Leave previously disabled timers disabled and previously inactive timers
+stopped. Check both timers with `systemctl show` as above. Resume deploys in coordination with the operator.
+
+Rehearse the procedure against a separate local production stack and a representative dump before relying on it.
+Keep the stack's project, ports, volumes and environment files isolated. Preserve the production memory limits and
+check the host memory policy before starting it.
 
 ## Nightly jobs and monitoring
 

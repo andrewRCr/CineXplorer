@@ -754,15 +754,15 @@ watchlist pass.
 Use the dump name's UTC timestamp and this environment's deployment history and private logs, including failed
 migrations. Record the dump's full source commit and the full backend revision you will use. Deploy a compatible
 release first if the dump is newer than the running release. Verify the backend revision before starting the restore.
-Use a compatible image that provides `sync_blacklist`. If an older image lacks that command, establish a compatible
-release before starting.
+Use a compatible release that provides `sync_blacklist`, `configure_site` and the current maintenance commands.
 
 If the server's history is lost, open the deployment jobs for **this environment** in GitHub Actions. On staging,
 these are the **Deploy staging** jobs on `main`. Use the run's full commit SHA and the UTC times on the deployment
 markers. `6 Record successful deployment` followed by a successful deploy identifies a completed release.
 
-- A nightly dump made after a confirmed deployment completed and before the next deploy reached migrations belongs
-  to that completed release, if the history in that interval is complete.
+- For a nightly dump, find the release serving at the dump's timestamp, then trace schema changes from the last
+  known compatible database state through the dump. A successful retry with older code can leave newer migrations
+  applied, so include attempts before that retry.
 - A pre-deploy dump is made during `3 Pull images and migrate` before the new release's migrations. If the dump
   timestamp identifies that job's backup unambiguously, use the verified preceding database release.
 - Account for manual deploys and missing, failed or timed-out jobs. A detached deploy can continue after GitHub
@@ -770,16 +770,36 @@ markers. `6 Record successful deployment` followed by a successful deploy identi
   Treat unresolved deploys, missing log intervals and timestamps close to phase boundaries as ambiguous. Stop until
   you can confirm the dump's source version from the deployment or schema evidence.
 
+Establish schema compatibility for the downloaded archive and the database you'll capture for recovery. Use the
+recorded migration history from a known compatible schema, including manual rollbacks and unsuccessful attempts.
+If the history leaves doubt, compare both copies against the selected image in an isolated rehearsal before any
+schema replacement. Restore each into a fresh database in turn. Use the
+[rollback migration comparison](#roll-back-code-and-compare-schema) to check its applied migration inventory
+and reconcile the archive's schema with the selected image's definitions. Run the selected image's migrations and
+verify the restored service there. A full archive read only establishes readability. A revision label or a successful
+health check cannot establish schema compatibility. Stop if the evidence leaves any migration or schema difference
+unexplained.
+
 ### Lock operations and validate the download
 
 Coordinate a pause for CI and manual deploys, ad hoc backups and maintenance, and image publishing that could
-replace the chosen tag. Stop the timers and inspect both service units and queued systemd jobs:
+replace the chosen tag. Record the enablement and active state of both timers. Disable and stop both so the
+pause survives a reboot. Keep other operators from starting the services or enabling the timers until resumption.
 
 ```sh
-sudo systemctl stop cinexplorer-backup.timer cinexplorer-maintenance.timer &&
+systemctl show --property=Id,UnitFileState,ActiveState cinexplorer-backup.timer cinexplorer-maintenance.timer
+```
+
+Record both entries before changing either timer. Then run the pause and check the service units and queued jobs:
+
+```sh
+sudo systemctl disable --now cinexplorer-backup.timer cinexplorer-maintenance.timer &&
+    systemctl show --property=Id,UnitFileState,ActiveState cinexplorer-backup.timer cinexplorer-maintenance.timer &&
     systemctl list-units --all cinexplorer-backup.service cinexplorer-maintenance.service &&
     systemctl list-jobs cinexplorer-backup.service cinexplorer-maintenance.service
 ```
+
+Confirm both timers are disabled and inactive. Investigate any different result before continuing.
 
 Before opening the lock, let an already started job finish or have the operator cancel it and confirm it stopped.
 A service in `activating` may be waiting on the lock even with its timer stopped. Before replacing the schema,
@@ -863,10 +883,10 @@ verify_restore_image
 
 ### Capture a recovery copy
 
-Stop backend, copy the live database and verify that copy before emptying anything. Stop on failure. The backup
-service waits for the lock held by this shell, so take the copy in this shell. Record the exact archive and recovery
-copy paths, verified backend image reference, full revision and last completed step somewhere available after
-a disconnect.
+Record the backend container ID and running state before stopping it. Stop backend, copy the live database and
+verify that copy before emptying anything. Stop on failure. The backup service waits for the lock held by this shell,
+so take the copy in this shell. Record the exact archive and recovery copy paths, verified backend image reference,
+full revision and last completed step somewhere available after a disconnect.
 
 If you arrived from the rollback procedure, define these helpers in its locked shell:
 
@@ -875,6 +895,13 @@ cd /opt/cinexplorer/repo/infrastructure
 compose() { docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env "$@"; }
 check_archive() { compose exec -T db pg_restore --file=/dev/null < "$1"; }
 ```
+
+```sh
+compose ps --all backend
+compose ps --all --quiet backend
+```
+
+After recording the backend identity and state, capture the copy:
 
 ```sh
 umask 077
@@ -887,27 +914,54 @@ compose stop backend &&
 
 ### Replace the schema and restore
 
-Confirm that backend is stopped and that no other database writer can run. Verify the effective image again before
-replacing the schema. Empty the schema before restoring the archive in one transaction, then migrate and sync the
-blacklist using the verified local image. If a command fails, stop here and follow the recovery instructions below.
+Confirm that backend is stopped and no other database writer can run. Establish schema compatibility for both
+copies as described above. Run these prechecks separately and continue only when all three succeed. If a precheck
+fails and the live schema is intact, use [Cancel before replacing the schema](#cancel-before-replacing-the-schema).
 
 ```sh
+verified_restore_archive=
 verify_restore_image &&
     check_archive "$archive_path" &&
     check_archive "$safety_copy" &&
+    verified_restore_archive="$archive_path"
+```
+
+With the prechecks complete in this locked shell, record that schema replacement is starting before running the
+next block. If the shell has changed, rerun the prechecks first. Empty the schema, restore the archive in one
+transaction, and use the verified local image to migrate, sync the blacklist and set the deployment's Site.
+If the replacement may have started and fails, establish its outcome before choosing recovery.
+
+```sh
+[ -n "${verified_restore_archive:-}" ] &&
+    [ "$verified_restore_archive" = "$archive_path" ] &&
+    verified_restore_archive= &&
     compose exec -T db sh -c \
     'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
         'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "$archive_path" &&
     compose run --rm --pull never backend python manage.py migrate --noinput &&
     compose run --rm --pull never backend python manage.py sync_blacklist &&
+    compose run --rm --pull never backend python manage.py configure_site &&
     compose up -d --wait --pull never backend &&
     restore_health
 ```
 
+### Cancel before replacing the schema
+
+Use this path for a failed download, copy or precheck when you can confirm that no schema replacement began.
+Confirm the original database is still intact and there are no commands or workers in flight. If this procedure
+stopped a backend that was serving, confirm it is the recorded container, start that same container with
+`compose start backend`, and verify health, sign-in and the watchlist. Leave it stopped if it was already stopped.
+If the original state is unclear or a previous stage may have changed the schema, use the reconnect checks before
+starting services or resuming jobs.
+
+Record the cancellation. Check for waiting workers, leave the locked shell and
+[restore the previous timer states](#restore-the-previous-timer-states).
+
 ### Recover from a failed restore
 
-Schema emptying is outside the restore transaction. Stop backend before deciding whether to abandon a failed restore.
+Use this path only if the original schema was replaced or needs recovery. Schema emptying is outside the restore
+transaction. Stop backend before deciding whether to abandon a failed restore.
 Confirm the service is stopped, no backend process can write to the database, and any in-flight database operations
 have settled. If backend may have served requests after the restore, reconcile writes made during that period while
 backend stays stopped. Stop if their disposition is uncertain.
@@ -917,17 +971,29 @@ compose stop backend && compose ps --all backend
 ```
 
 Only after confirming quiescence and reconciling those writes, recheck the verified image and the original recovery
-copy. Restore that copy, migrate, sync the blacklist and restart.
+copy. Confirm that its schema is compatible with the chosen image. Stop if a precheck fails and keep the original copy.
 
 ```sh
+verified_restore_archive=
 verify_restore_image &&
     check_archive "$safety_copy" &&
+    verified_restore_archive="$safety_copy"
+```
+
+Record that recovery is starting before running the next block. It restores the recovery copy, migrates, syncs
+the blacklist, sets the deployment's Site and restarts backend.
+
+```sh
+[ -n "${verified_restore_archive:-}" ] &&
+    [ "$verified_restore_archive" = "$safety_copy" ] &&
+    verified_restore_archive= &&
     compose exec -T db sh -c \
         'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
         'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "$safety_copy" &&
     compose run --rm --pull never backend python manage.py migrate --noinput &&
     compose run --rm --pull never backend python manage.py sync_blacklist &&
+    compose run --rm --pull never backend python manage.py configure_site &&
     compose up -d --wait --pull never backend &&
     restore_health
 ```
@@ -935,9 +1001,11 @@ verify_restore_image &&
 ### Reconnect after an interruption
 
 Keep the operations pause in effect. Wait for a new locked shell before continuing. Check the timers, service units,
-queued jobs and pending deploy workers again. Reload the helpers and set the paths and image variables from the
-recorded values. Run `verify_restore_image` again. Check service state, deployment history and command outcomes. A
-disconnected terminal may have left a command active, or another worker may have acquired the lock in the gap.
+queued jobs and pending deploy workers again. Confirm the timers are still disabled and inactive. If the server
+rebooted or the pause may have been lifted, review the service journals for the gap and account for any jobs that
+ran. Treat any dump from a partial restore as unusable. Reload the helpers and set the paths and image variables
+from the recorded values. Run `verify_restore_image` again. Check service state, deployment history and command
+outcomes. A disconnected terminal may have left a command active, or a worker may have acquired the lock in the gap.
 Inspect active database sessions before repeating a database command:
 
 ```sh
@@ -951,16 +1019,17 @@ if the image, archive identity, schema state or recovery copy cannot be establis
 
 - **While downloading or capturing the copy.** Confirm the schema replacement was never started. Repeat an
   interrupted download from the verified R2 key and validate it. If capture was interrupted, stop backend and take a
-  fresh, uniquely named copy. Keep the validated original recovery copy if one already exists.
+  fresh, uniquely named copy. Keep the validated original recovery copy if one already exists. If stopping here,
+  use the cancellation path.
 - **While emptying or restoring the schema.** Confirm backend stayed stopped, no other worker changed the database,
   and the original recovery copy still passes the full read. With those prerequisites, restart the chosen restore
   from schema replacement or use the recovery path. If schema replacement might have started, a new dump of the
   current database cannot stand in for the pre-restore copy.
-- **While migrating, syncing or restarting.** Check the recorded image, applied migrations and whether backend started
-  serving. If the archive restore is confirmed complete and no unexpected writes occurred, complete migration and
-  blacklist sync while backend is stopped, then restart and verify. If backend may have served requests, follow
-  the stop and reconciliation steps in [Recover from a failed restore](#recover-from-a-failed-restore) before any
-  further schema replacement. Establish what completed and reconcile writes while backend stays stopped.
+- **While migrating, syncing, configuring the Site or restarting.** Check the recorded image, applied migrations and
+  whether backend started serving. If the archive restore is confirmed complete and no unexpected writes occurred,
+  finish migration, blacklist sync and `configure_site` while backend is stopped, then restart and verify. If backend
+  may have served requests, follow [Recover from a failed restore](#recover-from-a-failed-restore) before any further
+  schema replacement. Establish what completed and reconcile writes while backend stays stopped.
 - **During verification or cleanup.** Verify health, sign-in and the intended watchlist again if completion is
   uncertain. If the archive files were already removed after successful verification, continue with maintenance when
   safe. If a maintenance command may still be active, let it finish before deciding whether to repeat it.
@@ -978,24 +1047,20 @@ bash /opt/cinexplorer/operations/maintenance.sh
 Once health and browser verification pass, record the maintenance outcome. If maintenance fails, follow
 [Nightly jobs and monitoring](#nightly-jobs-and-monitoring). Retry after fixing a correctable failure. For a verified
 restore with a confirmed persistent freshness alert, such as a removed film with user records, record the affected
-IDs, preserve those records and keep monitoring the maintenance journal. On the previous published version without
-card refresh, record the confirmed `Unknown command: 'refresh_movie_cards'` result and schedule the compatible deploy.
+IDs, preserve those records and keep monitoring the maintenance journal.
 
 After a successful maintenance run or a documented exception above, check that no deploy workers or nightly jobs
 are waiting. Remove only the two recorded archive paths when the operator has finished with them. Copies left by an
-interrupted procedure are eligible for cleanup after 30 days. Leave the locked shell, then resume backups even if
-a maintenance freshness alert persists.
+interrupted procedure are eligible for cleanup after 30 days. Leave the locked shell before restoring timer states.
 
-```sh
-sudo systemctl start cinexplorer-backup.timer
-```
+### Restore the previous timer states
 
-On a release that supports maintenance, resume its timer and keep its alerts and journal under review.
+After verification or a safe cancellation, restore the recorded enablement and active state of each timer
+independently. Re-enable a previously enabled timer with `sudo systemctl enable <timer>`. Start a previously active
+timer with `sudo systemctl start <timer>`. Leave previously disabled timers disabled and previously inactive timers
+stopped. Check both timers with `systemctl show` as above. Resume the previously scheduled backups after a verified
+restore even if a known maintenance freshness alert persists. Keep reviewing the maintenance alerts and journal.
 Resume deploys in coordination with the operator.
-
-```sh
-sudo systemctl start cinexplorer-maintenance.timer
-```
 
 Rehearse the procedure against a separate local production stack and a representative dump before relying on it.
 Keep the stack's project, ports, volumes and environment files isolated. Preserve the production memory limits and

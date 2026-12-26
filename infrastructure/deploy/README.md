@@ -1070,12 +1070,12 @@ Record the cancellation. Check for waiting workers, leave the locked shell and
 
 Use this path only if the original schema was replaced or needs recovery. Schema emptying is outside the restore
 transaction. If backend may be serving, stop the actual writer before checking the candidate image or settings.
-Use `compose stop backend` outside any validation chain if Compose can load. If it cannot, identify the backend
-by the recorded project and service labels, then confirm its identity before stopping it directly. Account for
-any one-off processes still using the database.
+Use `compose stop backend` outside any validation chain if Compose can load. If Compose cannot load, stop the
+container directly. Reload the recorded Compose project, identify the backend by project and service labels, then
+confirm its identity before stopping it. Account for any one-off processes still using the database.
 
 ```sh
-docker ps --all --filter "label=com.docker.compose.project=$restore_project" \
+docker ps --all --filter "label=com.docker.compose.project=${restore_project:?Reload the recorded Compose project}" \
     --filter 'label=com.docker.compose.service=backend' --format '{{.ID}} {{.Names}} {{.Status}}'
 ```
 
@@ -1149,10 +1149,17 @@ verified_deletions_for='EXACT_LOADED_ARCHIVE_PATH'
 Keep the operations pause in effect. Wait for a new locked shell before continuing. Check the timers, service units,
 queued jobs and pending deploy workers again. Confirm the timers are still disabled and inactive. If the server
 rebooted or the pause may have been lifted, review the service journals for the gap and account for any jobs that
-ran. Treat any dump from a partial restore as unusable. Reload the Compose helper and check service state,
-deployment history and command outcomes. A disconnected terminal may have left a command active, or a worker
-may have acquired the lock in the gap.
-Inspect active database sessions before repeating a database command:
+ran. Treat any dump from a partial restore as unusable. A disconnected terminal may have left a command active,
+or a worker may have acquired the lock in the gap.
+
+Reload the recorded Compose project and use the saved steps and command outcomes to establish whether backend
+could have started serving. If a restart failed or its outcome is uncertain and backend could be serving, use the
+[direct container identification and stop steps](#recover-from-a-failed-restore) now, before inspecting with Compose
+or querying the database. Confirm the identified writer is stopped before continuing. Keep the operations pause
+in effect if the writer cannot be identified or stopped.
+
+Then reload the Compose helper and check service state and deployment history. Inspect active database sessions
+before repeating a database command:
 
 ```sh
 compose ps --all
@@ -1175,9 +1182,8 @@ last possible stage below.
   Keep the original pre-restore copy and stop if you cannot establish its identity and readability.
 - **While migrating, syncing, configuring the Site or restarting.** Find out whether the restart completed and
   whether backend served requests. If the restart and all offline steps are confirmed complete, continue with
-  verification. If the restart failed or is uncertain and backend may have served requests, use the
-  [writer identification and stop steps](#recover-from-a-failed-restore) first, including the direct container
-  stop if Compose cannot load. Establish what completed and reconcile intervening writes with backend stopped.
+  verification. For a failed or uncertain restart, confirm that any possible writer was stopped as described above.
+  Establish what completed and reconcile intervening writes with backend stopped.
   After confirming quiescence, reload the recorded target and cluster identifier and run `verify_restore_target`.
   If the archive restore is confirmed complete, finish migration, blacklist sync and `configure_site` while backend
   is stopped. Once all three succeed, set `restored_archive` to the verified loaded archive's path and repeat

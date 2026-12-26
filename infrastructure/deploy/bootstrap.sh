@@ -107,8 +107,22 @@ fi
 ensure_dir /home/deploy/.ssh 700 deploy deploy
 cat /root/.ssh/authorized_keys > "$scratch/authorized_keys"
 if [[ -f /opt/cinexplorer/ci-deploy.pub ]]; then
-    printf '\nrestrict,command="/usr/local/bin/cinexplorer-deploy --from-ci" %s\n' \
-        "$(cat /opt/cinexplorer/ci-deploy.pub)" >> "$scratch/authorized_keys"
+    line_number=0
+    separator=$'\n'
+    while IFS= read -r ci_key || [[ -n $ci_key ]]; do
+        ((++line_number))
+        ci_key=${ci_key%$'\r'}
+        read -r key_type key_blob _ <<< "$ci_key"
+        if [[ -z $key_type || $key_type == \#* ]]; then
+            continue
+        fi
+        printf '%s %s\n' "$key_type" "$key_blob" > "$scratch/ci-deploy-key"
+        ssh-keygen -l -f "$scratch/ci-deploy-key" >/dev/null 2>&1 ||
+            fail "Invalid public key in /opt/cinexplorer/ci-deploy.pub at line $line_number."
+        printf '%srestrict,command="/usr/local/bin/cinexplorer-deploy --from-ci" %s\n' \
+            "$separator" "$ci_key" >> "$scratch/authorized_keys"
+        separator=''
+    done < /opt/cinexplorer/ci-deploy.pub
 fi
 write_file /home/deploy/.ssh/authorized_keys 600 deploy deploy < "$scratch/authorized_keys"
 printf 'deploy ALL=(ALL) NOPASSWD: ALL\n' > "$scratch/sudoers"

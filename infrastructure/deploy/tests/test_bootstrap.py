@@ -84,6 +84,44 @@ class BootstrapTests(unittest.TestCase):
                     fixture.read("/fixture-state/service-actions"), actions
                 )
 
+    def test_writes_each_ci_key_on_its_own_line(self) -> None:
+        prefix = 'restrict,command="/usr/local/bin/cinexplorer-deploy --from-ci" '
+        for comments in (False, True):
+            with self.subTest(comments=comments), UbuntuFixture() as fixture:
+                fixture.shell(
+                    "mkdir -p /opt/cinexplorer; "
+                    "ssh-keygen -q -t ed25519 -N '' -f /root/fixture-old; "
+                    "ssh-keygen -q -t ed25519 -N '' -f /root/fixture-new"
+                )
+                first = fixture.read("/root/fixture-old.pub").rstrip("\n")
+                second = fixture.read("/root/fixture-new.pub").rstrip("\n")
+                separator = "\n  \n\t# replacement key\n" if comments else "\n"
+                fixture.write(
+                    "/opt/cinexplorer/ci-deploy.pub", first + separator + second
+                )
+
+                fixture.bootstrap()
+
+                keys = fixture.read("/home/deploy/.ssh/authorized_keys")
+                owner = fixture.read("/root/.ssh/authorized_keys")
+                self.assertEqual(keys, f"{owner}\n{prefix}{first}\n{prefix}{second}\n")
+
+    def test_invalid_ci_key_leaves_installed_keys_intact(self) -> None:
+        with UbuntuFixture() as fixture:
+            fixture.bootstrap()
+            installed = fixture.read("/home/deploy/.ssh/authorized_keys")
+            fixture.write("/opt/cinexplorer/ci-deploy.pub", "not a public key\n")
+
+            result = fixture.run(["bash", "/source/bootstrap.sh"], check=False)
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(
+                "Invalid public key in /opt/cinexplorer/ci-deploy.pub", result.stderr
+            )
+            self.assertEqual(
+                fixture.read("/home/deploy/.ssh/authorized_keys"), installed
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -248,9 +248,10 @@ gh secret set DEPLOY_KNOWN_HOSTS --repo andrewRCr/CineXplorer --env staging < "$
 gh variable set DEPLOY_HOST --repo andrewRCr/CineXplorer --env staging --body "$server_ip"
 ```
 
-The CI key has a different role from the server's read-only GitHub key. Bootstrap appends its public half to
-`deploy`'s owner keys with `restrict,command="/usr/local/bin/cinexplorer-deploy --from-ci"`. It authorizes only
-full-SHA deployments reachable from `origin/main`, with stale-target refusal; it provides no shell or forwarding.
+The CI key has a different role from the server's read-only GitHub key. Bootstrap appends each public key in
+`ci-deploy.pub` on its own line with `restrict,command="/usr/local/bin/cinexplorer-deploy --from-ci"`.
+Blank lines and comments are skipped. These keys authorize only full-SHA deployments reachable from `origin/main`,
+with stale-target refusal; they provide no shell or forwarding.
 The maintainer's regular key retains the server shell.
 
 Inspect the environment configuration without reading secret values:

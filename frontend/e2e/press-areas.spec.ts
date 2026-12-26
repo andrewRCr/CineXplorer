@@ -1512,6 +1512,40 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
             });
     });
 
+    test(`the arrows of a row take a finger at ${size}px default text`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1180, height: 820 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await serveFilmImages(page);
+        for (const { path, rows } of [
+            {
+                path: "/movie/1",
+                rows: [
+                    ["Cast", "cast"],
+                    ["Crew", "crew"],
+                ],
+            },
+            { path: "/person/1", rows: [["Known for", "films"]] },
+        ]) {
+            await page.goto(path);
+            for (const [name, label] of rows) {
+                const row = region(page, name);
+                await centerInWindow(row);
+                for (const direction of ["Next", "Previous"]) {
+                    const arrow = button(row, `${direction} ${label}`);
+                    await expect(arrow).toBeVisible();
+                    await expectPressArea(
+                        arrow,
+                        `${direction} ${label}`,
+                        finger,
+                    );
+                    await arrow.tap();
+                }
+            }
+        }
+    });
+
     test(`the wide bar's links and controls take a finger at ${size}px default text`, async ({
         page,
     }, info) => {

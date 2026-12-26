@@ -1031,25 +1031,34 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
     - A case in `person-page.spec.ts` shows a role on, off and under the pointer, everything around it in the same place
       either way. It fails with `selected` taken out
 
-- [ ] **7.3 A row of people keeps its arrows off faces and its names whole — R21, R30**
+- [x] **7.3 A row of people keeps its arrows off faces and its names whole — R21, R30**
 
     **Goal:** On a film's page no arrow covers a face, no name or job is cut, and "Cinematography" breaks where it
     should.
 
-    - [ ] **7.3.a Change the cases**
-        - `movie-detail.spec.ts`, with `people-rows.ts`: at 1280px and 820px an arrow lies beside the portraits and
-          over none; names and jobs show whole, a character's name stays at two lines; at 390px "Cinematography"
-          breaks as "Cinematog-raphy", and three people still show across
+    - [x] **7.3.a Change the cases**
+        - `main` came in again first, with the sign-in limits, the sign-out of tabs left on another site, the last page
+          of Home's row, the rows' keyboard focus (#397) and the email after a password reset. The rows of people draw
+          their arrows through `PosterRowArrows.tsx` there, which this builds on and leaves alone
+        - `movie-detail.spec.ts`, with `people-rows.ts`: at 1280px and 820px each arrow lies beside the portraits and
+          over none, at every stop as the row pages to its end; names and jobs show whole, and a character's name takes
+          two lines at most; at 390px "Cinematography" breaks as "Cinematog-raphy", and three people still show across
+        - A row with room for everyone has no arrows and starts at the page's edge
         - `peopleRowLayout.test.ts`: a card is never narrower than 5.75rem on a phone or 7rem from `md` up, nor than
-          today's 92px and 112px
-        - `press-areas.spec.ts`: with touch at 1180px, at 12px and 16px text, each of a row's arrows takes a press
-          over 48px
-        - Expect the cases to FAIL initially
+          92px and 112px
+        - `press-areas.spec.ts`: with touch at 1180px, at 12px and 16px text, each arrow of the cast, crew and "Known
+          for" rows takes a press over 48px
+        - Four cases failed on the old code: an arrow lay over 37px of a face at both widths, the word broke
+          near its end with no hyphen, and the arrows were 36px at 12px text
 
-    - [ ] **7.3.b Fix the rows - cases should now PASS**
-        - `PeopleRow.tsx`, `PersonCard.tsx` and `peopleRowLayout.ts`; `rowArrowProps.ts` is 48px at every text size,
-          for `PosterRowArrows.tsx` too
-        - `PeopleRow.test.tsx`, `PersonCard.test.tsx` and `ordered-row-arrow-focus.spec.ts` stay green
+    - [x] **7.3.b Fix the rows - cases now PASS**
+        - The list stands in from both arrows by 48px and 8px more while the row has any (`PeopleRow.tsx`), so one person
+          fewer can show across a wide window
+        - A card's least width follows the page's text size (`peopleRowLayout.ts`), and a soft hyphen marks the word's
+          break (`PersonCard.tsx`)
+        - `rowArrowProps.ts` is 48px at every text size, for the rows of films too
+        - Eight people fit at 1280px where nine did, so `poster-row-resize-focus.spec.ts` gives its Cast one person fewer
+          and still ends on the person it names
 
 - [x] **7.4 A film's or a person's page that fails says so, in the site's words — R42, R43**
 

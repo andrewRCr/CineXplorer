@@ -897,7 +897,8 @@ The top bar's and the bottom bar's also check 320px widths and enlarged text. Fi
 for responsive layout and feedback:
 
 - `text-size.spec.ts` checks breakpoints, wrapping, text spacing and control sizes across browser text sizes.
-- `press-areas.spec.ts` presses the enlarged hit areas and checks that neighboring controls remain reachable.
+- `press-areas.spec.ts` presses the enlarged hit areas and checks that neighboring controls remain reachable. At 1180px
+  with touch it also presses the arrows of the cast, crew and "Known for" rows.
 - `phone-dialogs.spec.ts` checks space around small dialogs, scrolling inside them and their wider layouts.
   It also checks Arrange and the phone's film pop-up backdrops.
 - `notice-fit.spec.ts` checks copy wrapping, action placement, stack height, dismissal and short-window placement.
@@ -1022,6 +1023,9 @@ fail the still request. The local film cases cover these behaviors:
   and its explanation for a rated film, and empty stars as outlines. The pop-up opener shows active marks in gold.
 - At 390px a tagline of one long unbroken word leaves the page no wider than its body, and a tagline and overview of
   spaces leave no row above the controls button.
+- At 820px and 1280px, each arrow of the cast and crew rows lies beside the portraits and over none as the row pages to
+  its end, and names and jobs show whole. A row with room for everyone has no arrows and keeps no space for them. At
+  390px "Cinematography" breaks with a hyphen.
 - At 1280px with touch input enabled, film controls and the people rows' arrows meet the 48px minimum width and height.
   At the same width, opening a film from scrolled Browse or switching to a cached film resets the page to the top. The
   switch also resets both people rows. Choosing the same film again preserves the page position.

@@ -15,7 +15,12 @@ import {
     paintsAt,
     shapesOf,
 } from "./page-geometry";
-import { expectThreePeopleAndPart } from "./people-rows";
+import {
+    expectArrowsBesidePortraits,
+    expectThreePeopleAndPart,
+    expectWholeCredits,
+    shownLines,
+} from "./people-rows";
 import { expectInRoom } from "./phone-shell";
 import { expectSecondClickIgnored } from "./row-arrows";
 import { expectSettledBelowTheBar, withRing } from "./settled-focus";
@@ -805,6 +810,52 @@ async function expectWordmarkAlignment(
         )
         .toBe(left);
 }
+
+test.describe("rows of people", () => {
+    for (const width of [1280, 820])
+        test(`the arrows lie beside the faces at ${width}px`, async ({
+            page,
+        }) => {
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await page.setViewportSize({ width, height: 900 });
+            await serveFilmImages(page);
+            await openFilm(page);
+            for (const name of ["Cast", "Crew"])
+                await expectArrowsBesidePortraits(page, name);
+            await expectWholeCredits(page);
+        });
+
+    test("a row with room for everyone starts at the page's edge", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
+            route.fulfill({ json: { ...film, crew: film.crew?.slice(0, 3) } }),
+        );
+        await openFilm(page);
+        const row = page.getByRole("region", { name: "Crew", exact: true });
+        await expect(row.getByRole("button")).toHaveCount(0);
+        const list = row.getByRole("list");
+        await expect(list.getByRole("listitem")).toHaveCount(3);
+        const [region, people] = [await bounds(row), await bounds(list)];
+        expect(Math.abs(people.left - region.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(people.right - region.right)).toBeLessThanOrEqual(1);
+    });
+
+    test("a phone breaks a long job with a hyphen", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await serveFilmImages(page);
+        await openFilm(page);
+        const job = page
+            .getByRole("region", { name: "Crew", exact: true })
+            .getByRole("listitem")
+            .filter({ hasText: "Ari Chen" })
+            .getByRole("paragraph", { includeHidden: true });
+        expect(await shownLines(job)).toEqual(["Cinematog-", "raphy"]);
+        await expectWholeCredits(page);
+        await expectThreePeopleAndPart(page);
+    });
+});
 
 test.describe("film artwork", () => {
     test.skip(target.name !== "local", "Uses the local film catalogue");

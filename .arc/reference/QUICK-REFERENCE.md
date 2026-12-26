@@ -298,7 +298,8 @@ held or failed still. Desktop checks at 1280px cover reserved still space and ed
 the panel under the poster, the credit line between the title and the year, facts to the right, whole credit names as
 links, the longest crew name in full, each person in the cast and crew rows as one Tab stop, the panel's three
 equal-width mark buttons with circles over labels, and Review or log's mouse height. Axe scans run in both color
-modes, the band grows at 1600px and 2560px, and a failed still leaves the back link first.
+modes, the band grows at 1600px and 2560px, and a failed still leaves the back link first. At 820px and 1280px the
+arrows of the cast and crew rows lie beside the portraits, and at 390px "Cinematography" breaks with a hyphen.
 At 390px and 3× scale, the spec checks the cropped `w1280` band, the back link over it and poster overlapping it,
 wrapping genres, the credit line under the title, overview expansion and collapse, touch targets, cast snapping and
 the longest crew name in full. The button under the overview opens a sheet resting on the window's foot at full
@@ -330,7 +331,7 @@ and text follow the size, that Arrange's rows, the Library's heading, a card's t
 and the log dialog hold on a phone, and that links outside running text stay at least 24px tall.
 Setting `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run; `arc-offload` forwards names with that prefix.
 `press-areas.spec.ts` presses just outside small controls locally in Chromium. It checks the expanded hit areas
-and their clearance from surrounding controls, including in Arrange, forms, dialogs and notices.
+and their clearance from surrounding controls, including in Arrange, forms, dialogs, notices and the arrows of a row.
 `notice-fit.spec.ts` checks notice wrapping, actions, stack height and placement locally in Chromium.
 `notice-keyboard.spec.ts` checks focus travel and Undo in Arrange and the phone's film pop-up locally in Chromium,
 WebKit and Firefox.

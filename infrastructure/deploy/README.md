@@ -752,8 +752,8 @@ watchlist pass.
 ### Identify the archive's release
 
 Use the dump name's UTC timestamp and this environment's deployment history and private logs, including failed
-migrations. Record the full source commit and the image revision you will use. Deploy a compatible release first if
-the dump is newer than the running release. Verify the resulting backend revision before starting the restore.
+migrations. Record the dump's full source commit and the full backend revision you will use. Deploy a compatible
+release first if the dump is newer than the running release. Verify the backend revision before starting the restore.
 Use a compatible image that provides `sync_blacklist`. If an older image lacks that command, establish a compatible
 release before starting.
 
@@ -772,10 +772,21 @@ markers. `6 Record successful deployment` followed by a successful deploy identi
 
 ### Lock operations and validate the download
 
-Coordinate a pause for deploys and scheduled backup and maintenance on this environment. Account for in-flight CI
-and manual deploys as described in [Roll back code and compare schema](#roll-back-code-and-compare-schema). Use its
-pending-worker scan after acquiring the lock and again before releasing it. Keep the pause in place through
-verification so a connection loss does not give another job a chance to act on a partly restored database.
+Coordinate a pause for CI and manual deploys, ad hoc backups and maintenance, and image publishing that could
+replace the chosen tag. Stop the timers and inspect both service units and queued systemd jobs:
+
+```sh
+sudo systemctl stop cinexplorer-backup.timer cinexplorer-maintenance.timer &&
+    systemctl list-units --all cinexplorer-backup.service cinexplorer-maintenance.service &&
+    systemctl list-jobs cinexplorer-backup.service cinexplorer-maintenance.service
+```
+
+Before opening the lock, let an already started job finish or have the operator cancel it and confirm it stopped.
+A service in `activating` may be waiting on the lock even with its timer stopped. Before replacing the schema,
+confirm both services are inactive or failed with no jobs queued. Review any failed job and account for what it
+did. Use the [rollback pending-worker scan](#roll-back-code-and-compare-schema) for CI and manual deploys after
+acquiring the lock. Repeat both checks after reconnecting and before releasing the lock. Keep the pause in place
+through verification.
 
 If you are outside the operations shell, open it first and wait for its prompt:
 
@@ -818,11 +829,44 @@ r2 copyto "r2:$R2_BUCKET/${R2_PREFIX%/}/$archive" "/data/$archive" &&
     check_archive "$archive_path"
 ```
 
+### Verify the restore image
+
+A failed deploy can leave the old backend container in place while Compose selects the attempted release. In the
+locked shell, set `restore_revision` and `recorded_backend_image` to the verified full revision and complete image
+reference. Keep the reference fixed throughout the restore and recovery. The check uses Python 3 to read
+the backend image reference from the rendered Compose model without printing the model. It then reads the
+revision label on the local image. Stop if Compose selects a different image, the image is missing, or its
+revision differs. Resolve the deployment selection before continuing.
+
+```sh
+restore_revision='VERIFIED_FULL_BACKEND_COMMIT_SHA'
+recorded_backend_image='VERIFIED_COMPLETE_BACKEND_IMAGE_REFERENCE'
+verify_restore_image() (
+    set -o pipefail
+    [[ ${restore_revision:-} =~ ^[0-9a-f]{40}$ && -n ${recorded_backend_image:-} ]] || exit 1
+    image=$(compose config --no-env-resolution --format json backend |
+        python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["backend"]["image"])') || exit 1
+    [ "$image" = "$recorded_backend_image" ] || exit 1
+    revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") ||
+        exit 1
+    [ "$revision" = "$restore_revision" ] || exit 1
+    printf '%s\n' "Verified restore image $image at $revision."
+)
+restore_health() (
+    set -o pipefail
+    site_address=$(compose config --environment | sed -n 's/^SITE_ADDRESS=//p') || exit 1
+    [ -n "$site_address" ] || exit 1
+    curl --fail --silent --show-error "https://$site_address/api/health-check/"
+)
+verify_restore_image
+```
+
 ### Capture a recovery copy
 
 Stop backend, copy the live database and verify that copy before emptying anything. Stop on failure. The backup
 service waits for the lock held by this shell, so take the copy in this shell. Record the exact archive and recovery
-copy paths, full backend revision and last completed step somewhere available after a disconnect.
+copy paths, verified backend image reference, full revision and last completed step somewhere available after
+a disconnect.
 
 If you arrived from the rollback procedure, define these helpers in its locked shell:
 
@@ -843,49 +887,58 @@ compose stop backend &&
 
 ### Replace the schema and restore
 
-Confirm that backend is stopped, the chosen archive and recovery copy both passed the full read, and the recorded
-backend image is in use. If a command fails, keep backend stopped and choose recovery below. Empty the schema before
-restoring the archive in one transaction. After migration, sync the blacklist from the same image, as a deployment does.
+Confirm that backend is stopped and that no other database writer can run. Verify the effective image again before
+replacing the schema. Empty the schema before restoring the archive in one transaction, then migrate and sync the
+blacklist using the verified local image. If a command fails, stop here and follow the recovery instructions below.
 
 ```sh
-check_archive "$archive_path" &&
+verify_restore_image &&
+    check_archive "$archive_path" &&
     check_archive "$safety_copy" &&
     compose exec -T db sh -c \
     'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
         'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "$archive_path" &&
-    compose run --rm backend python manage.py migrate --noinput &&
-    compose run --rm backend python manage.py sync_blacklist &&
-    compose up -d --wait backend &&
-    curl --fail --silent --show-error https://staging.cinexplorer.andrewcreekmore.dev/api/health-check/
+    compose run --rm --pull never backend python manage.py migrate --noinput &&
+    compose run --rm --pull never backend python manage.py sync_blacklist &&
+    compose up -d --wait --pull never backend &&
+    restore_health
 ```
 
 ### Recover from a failed restore
 
-Schema emptying is outside the restore transaction. To abandon a failed restore, confirm the recorded image still
-matches. If backend started serving after the restore, reconcile any writes before deciding to replace the database
-again. Stop backend and recheck the original recovery copy before dropping the schema again. Restore it, migrate,
-sync the blacklist and restart using that image.
+Schema emptying is outside the restore transaction. Stop backend before deciding whether to abandon a failed restore.
+Confirm the service is stopped, no backend process can write to the database, and any in-flight database operations
+have settled. If backend may have served requests after the restore, reconcile writes made during that period while
+backend stays stopped. Stop if their disposition is uncertain.
 
 ```sh
-compose stop backend &&
+compose stop backend && compose ps --all backend
+```
+
+Only after confirming quiescence and reconciling those writes, recheck the verified image and the original recovery
+copy. Restore that copy, migrate, sync the blacklist and restart.
+
+```sh
+verify_restore_image &&
     check_archive "$safety_copy" &&
     compose exec -T db sh -c \
         'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --command="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"' &&
     compose exec -T db sh -c \
         'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "$safety_copy" &&
-    compose run --rm backend python manage.py migrate --noinput &&
-    compose run --rm backend python manage.py sync_blacklist &&
-    compose up -d --wait backend &&
-    curl --fail --silent --show-error https://staging.cinexplorer.andrewcreekmore.dev/api/health-check/
+    compose run --rm --pull never backend python manage.py migrate --noinput &&
+    compose run --rm --pull never backend python manage.py sync_blacklist &&
+    compose up -d --wait --pull never backend &&
+    restore_health
 ```
 
 ### Reconnect after an interruption
 
-Keep the operations pause in effect. Wait for a new locked shell before continuing, rerun the pending-worker scan,
-reload the helpers and set the paths from the recorded values. Check the current image, service state, deployment
-history and command outcomes. A disconnected terminal may have left a command active, or another worker may have
-acquired the lock in the gap. Inspect active database sessions before repeating a database command:
+Keep the operations pause in effect. Wait for a new locked shell before continuing. Check the timers, service units,
+queued jobs and pending deploy workers again. Reload the helpers and set the paths and image variables from the
+recorded values. Run `verify_restore_image` again. Check service state, deployment history and command outcomes. A
+disconnected terminal may have left a command active, or another worker may have acquired the lock in the gap.
+Inspect active database sessions before repeating a database command:
 
 ```sh
 compose ps --all
@@ -905,33 +958,43 @@ if the image, archive identity, schema state or recovery copy cannot be establis
   current database cannot stand in for the pre-restore copy.
 - **While migrating, syncing or restarting.** Check the recorded image, applied migrations and whether backend started
   serving. If the archive restore is confirmed complete and no unexpected writes occurred, complete migration and
-  blacklist sync while backend is stopped, then restart and verify. If backend is already serving or the restore
-  outcome is uncertain, establish what completed and what writes occurred before deciding to repeat any destructive step.
+  blacklist sync while backend is stopped, then restart and verify. If backend may have served requests, follow
+  the stop and reconciliation steps in [Recover from a failed restore](#recover-from-a-failed-restore) before any
+  further schema replacement. Establish what completed and reconcile writes while backend stays stopped.
 - **During verification or cleanup.** Verify health, sign-in and the intended watchlist again if completion is
   uncertain. If the archive files were already removed after successful verification, continue with maintenance when
   safe. If a maintenance command may still be active, let it finish before deciding whether to repeat it.
 
 ### Verify and finish
 
-Verify the intended account and watchlist in the browser. Keep both files until verification passes. Then remove
-the two recorded files and run nightly maintenance. It deletes still aims more than four months old and refreshes
-the oldest cards. It fails on a failed delete or while a card is more than seven days old or was never refreshed.
+Verify the intended account and watchlist in the browser. Keep both files while checking nightly maintenance. It
+deletes still aims more than four months old and refreshes the oldest cards. It fails on a failed delete or while
+a card is more than seven days old or was never refreshed.
 
 ```sh
-rm "$archive_path" "$safety_copy" &&
-    bash /opt/cinexplorer/operations/maintenance.sh
+bash /opt/cinexplorer/operations/maintenance.sh
 ```
 
-Leave the locked shell only after maintenance succeeds and the pending-worker scan is clear. Then resume normal
-deploy and job scheduling. If maintenance fails, settle the failed delete or films named in
-[Nightly jobs and monitoring](#nightly-jobs-and-monitoring) and run it again. On the previous published version
-without card refresh, maintenance always fails with `Unknown command: 'refresh_movie_cards'` after cleaning tokens
-and sessions. For that known error, verify the restored service and clear the pending-worker scan, then leave the
-locked shell so you can deploy a version with refresh support. Resume normal scheduling once maintenance can run
-successfully. Copies left by an interrupted procedure are eligible for cleanup after 30 days.
+Once health and browser verification pass, record the maintenance outcome. If maintenance fails, follow
+[Nightly jobs and monitoring](#nightly-jobs-and-monitoring). Retry after fixing a correctable failure. For a verified
+restore with a confirmed persistent freshness alert, such as a removed film with user records, record the affected
+IDs, preserve those records and keep monitoring the maintenance journal. On the previous published version without
+card refresh, record the confirmed `Unknown command: 'refresh_movie_cards'` result and schedule the compatible deploy.
+
+After a successful maintenance run or a documented exception above, check that no deploy workers or nightly jobs
+are waiting. Remove only the two recorded archive paths when the operator has finished with them. Copies left by an
+interrupted procedure are eligible for cleanup after 30 days. Leave the locked shell, then resume backups even if
+a maintenance freshness alert persists.
 
 ```sh
-exit
+sudo systemctl start cinexplorer-backup.timer
+```
+
+On a release that supports maintenance, resume its timer and keep its alerts and journal under review.
+Resume deploys in coordination with the operator.
+
+```sh
+sudo systemctl start cinexplorer-maintenance.timer
 ```
 
 Rehearse the procedure against a separate local production stack and a representative dump before relying on it.

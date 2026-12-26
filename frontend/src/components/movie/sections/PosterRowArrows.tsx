@@ -29,10 +29,12 @@ export function PosterRowArrows({
   arrowTop?: string;
   findLink?: (item: Element) => HTMLAnchorElement | null;
 }) {
-  const { rememberActivation, ...arrowFocus } = useRowItemFocus(
-    listRef,
-    findLink,
-  );
+  const {
+    arrowFocus,
+    rememberActivation,
+    guardHeldEnter,
+    rememberKeyboardFocus,
+  } = useRowItemFocus(listRef, findLink);
   const tabFrame = useRef(0);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -54,6 +56,8 @@ export function PosterRowArrows({
     <Box
       position="relative"
       isolation="isolate"
+      onKeyDownCapture={guardHeldEnter}
+      onPointerDownCapture={() => rememberKeyboardFocus(null)}
       onFocus={({ target }) => {
         // an arrow handoff or a menu returning focus doesn't move the row
         if (!tabFrame.current) return;
@@ -62,6 +66,7 @@ export function PosterRowArrows({
         if (!row || !item || item.parentElement !== row) return;
         cancelAnimationFrame(tabFrame.current);
         tabFrame.current = 0;
+        rememberKeyboardFocus(target);
         revealFocusedItem(target);
       }}
     >

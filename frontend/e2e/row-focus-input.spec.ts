@@ -5,13 +5,14 @@ import { moviePage } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import {
     id,
+    serveStill,
     signIn,
     supplyWatchlist,
     watchlistFilm,
 } from "./home-watchlist-fixture";
 import { signInForWatchlist } from "./watchlist-cards-fixture";
 import { createMockUserMovieData } from "../tests/mocks/movieData";
-import { boxOf, menuOpened } from "./page-geometry";
+import { ancestor, boxOf, menuOpened } from "./page-geometry";
 import { firstWholeRowItem, isWholeRowItem } from "./row-focus-geometry";
 import { tabTo } from "./tracking-input";
 import { target } from "./target";
@@ -157,6 +158,168 @@ test("keeps the previous film in view when Tab reverses a poster reveal", async 
     await scanPage(page, info);
 });
 
+for (const direction of ["Next", "Previous"]) {
+    test(`keeps a held Enter from opening a film after paging ${direction}`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await supplyWatchlist(page, () => films(8));
+        await signIn(page, info);
+
+        const row = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        const list = row.getByRole("list");
+        const arrow = row.getByRole("button", {
+            name: `${direction} films`,
+            exact: true,
+        });
+        if (direction === "Previous") {
+            await list.evaluate((element) =>
+                element.scrollTo({
+                    left: element.scrollWidth,
+                    behavior: "instant",
+                }),
+            );
+        }
+        await arrow.focus();
+        await expect(arrow).toBeFocused();
+        const original = page.url();
+        await page.keyboard.down("Enter");
+        try {
+            await expect(arrow).toHaveCount(0);
+            const link = (await firstWholeRowItem(list))
+                .getByRole("link")
+                .first();
+            await expect(link).toBeFocused();
+            await page.keyboard.down("Enter");
+            await page.evaluate(
+                () =>
+                    new Promise<void>((resolve) =>
+                        requestAnimationFrame(() =>
+                            requestAnimationFrame(() => resolve()),
+                        ),
+                    ),
+            );
+            await expect(page).toHaveURL(original);
+            await expect(link).toBeFocused();
+        } finally {
+            await page.keyboard.up("Enter");
+        }
+        const link = (await firstWholeRowItem(list)).getByRole("link").first();
+        const destination = await link.getAttribute("href");
+        if (!destination) throw new Error("Expected a film destination");
+        await scanPage(page, info);
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(new URL(destination, original).href);
+    });
+}
+
+test("does not resume an interrupted arrow handoff on a later wheel scroll", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await supplyWatchlist(page, () => films(8));
+    await signIn(page, info);
+
+    const row = page.getByRole("region", {
+        name: "Your watchlist",
+        exact: true,
+    });
+    const list = row.getByRole("list");
+    const next = row.getByRole("button", { name: "Next films", exact: true });
+    await next.focus();
+    await next.evaluate(
+        (button, element) => {
+            if (!element) throw new Error("Expected the poster row");
+            const observer = new MutationObserver(() => {
+                if (!button.hasAttribute("inert")) return;
+                observer.disconnect();
+                requestAnimationFrame(() => {
+                    element.scrollTo({ left: 0, behavior: "instant" });
+                    element.setAttribute("data-test-reversed", "true");
+                });
+            });
+            observer.observe(button, {
+                attributes: true,
+                attributeFilter: ["inert"],
+            });
+        },
+        await list.elementHandle(),
+    );
+
+    await page.keyboard.press("Enter");
+    await expect(list).toHaveAttribute("data-test-reversed", "true");
+    await expect(next).toBeVisible();
+    expect(await settledOffset(list)).toBeLessThan(1);
+    const heading = await boxOf(
+        row.getByRole("heading", { name: "Your watchlist", exact: true }),
+    );
+    await page.mouse.click(heading.x - 12, heading.y + heading.height / 2);
+    const bodyFocused = () =>
+        page.evaluate(() => document.activeElement === document.body);
+    await expect.poll(bodyFocused).toBe(true);
+    const before = await page.evaluate(() => window.scrollY);
+    const bounds = await boxOf(list);
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 35);
+    await page.mouse.wheel(1000, 0);
+    await expect(next).toHaveCount(0);
+    await settledOffset(list);
+    await expect.poll(bodyFocused).toBe(true);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await scanPage(page, info);
+});
+
+for (const leftRow of [false, true]) {
+    test(`shorter viewport ${leftRow ? "respects a scroll away from" : "keeps in view"} the focused poster`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await serveStill(page);
+        await supplyWatchlist(page, () => [
+            watchlistFilm("Featured film", false, id - 1),
+            ...films(8),
+        ]);
+        await signIn(page, info);
+        const row = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        const list = row.getByRole("list");
+        const next = row.getByRole("button", {
+            name: "Next films",
+            exact: true,
+        });
+        await next.focus();
+        await page.keyboard.press("Enter");
+        await expect(next).toHaveCount(0);
+        const link = (await firstWholeRowItem(list)).getByRole("link").first();
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+        if (leftRow) {
+            await list.evaluate((element) =>
+                window.scrollTo({
+                    top:
+                        window.scrollY +
+                        element.getBoundingClientRect().bottom +
+                        80,
+                }),
+            );
+            await expect(link).not.toBeInViewport();
+        }
+        await page.setViewportSize({ width: 768, height: 410 });
+        await settledOffset(list);
+        await expect(link).toBeFocused();
+        if (leftRow) await expect(link).not.toBeInViewport();
+        else await expect(link).toBeInViewport();
+        await scanPage(page, info);
+    });
+}
+
 async function settledOffset(list: Locator) {
     return list.evaluate(async (element) => {
         let previous = element.scrollLeft;
@@ -229,8 +392,7 @@ test("finishes a keyboard reveal when the poster row narrows mid-scroll", async 
     const link = item.getByRole("link", { name: "Card 3", exact: true });
     const oldWidth = (await boxOf(list)).width;
     await list.evaluate(
-        (element, card) => {
-            const wrapper = element.parentElement;
+        (element, { card, wrapper }) => {
             if (!wrapper || !card)
                 throw new Error("Expected a row and target card");
             const resizeWhileMoving = () => {
@@ -247,7 +409,10 @@ test("finishes a keyboard reveal when the poster row narrows mid-scroll", async 
             };
             element.addEventListener("scroll", resizeWhileMoving);
         },
-        await item.elementHandle(),
+        {
+            card: await item.elementHandle(),
+            wrapper: await ancestor(list).elementHandle(),
+        },
     );
 
     await tabTo(page, link);
@@ -300,9 +465,7 @@ test("leaves a fractionally sized poster row still when Tab reaches a whole card
     await page.emulateMedia({ reducedMotion: "reduce" });
     const list = await supplyPopularFilms(page);
     await page.goto("/");
-    await list.evaluate((element) => {
-        const wrapper = element.parentElement;
-        if (!wrapper) throw new Error("Expected the row wrapper");
+    await ancestor(list).evaluate((wrapper) => {
         wrapper.style.width = "1360px";
     });
 

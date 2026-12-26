@@ -5,14 +5,10 @@ import {
     type MouseEvent,
     type RefObject,
 } from "react";
+import { isWholeRowItemVisible } from "./usePosterScroll";
 
 function isReachable(arrow: HTMLButtonElement) {
     return arrow.isConnected && !arrow.hasAttribute("inert");
-}
-
-export function isWholeRowItemVisible(item: Element, port: DOMRectReadOnly) {
-    const bounds = item.getBoundingClientRect();
-    return bounds.left >= port.left - 0.5 && bounds.right <= port.right + 0.5;
 }
 
 function revealInWindow(link: HTMLAnchorElement) {

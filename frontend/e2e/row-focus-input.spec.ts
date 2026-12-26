@@ -1,6 +1,8 @@
+import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
 import { moviePage } from "./catalogue";
+import { serveFilmImages } from "./film-images";
 import {
     id,
     signIn,
@@ -9,7 +11,7 @@ import {
 } from "./home-watchlist-fixture";
 import { signInForWatchlist } from "./watchlist-cards-fixture";
 import { createMockUserMovieData } from "../tests/mocks/movieData";
-import { boxOf } from "./page-geometry";
+import { boxOf, menuOpened } from "./page-geometry";
 import { firstWholeRowItem, isWholeRowItem } from "./row-focus-geometry";
 import { tabTo } from "./tracking-input";
 import { target } from "./target";
@@ -152,6 +154,169 @@ test("keeps the previous film in view when Tab reverses a poster reveal", async 
         }
     });
     await expect.poll(() => isWholeRowItem(list, second)).toBe(true);
+    await scanPage(page, info);
+});
+
+async function settledOffset(list: Locator) {
+    return list.evaluate(async (element) => {
+        let previous = element.scrollLeft;
+        let stillFrames = 0;
+        while (stillFrames < 12) {
+            await new Promise(requestAnimationFrame);
+            const current = element.scrollLeft;
+            stillFrames = previous === current ? stillFrames + 1 : 0;
+            previous = current;
+        }
+        return previous;
+    });
+}
+
+async function supplyPopularFilms(page: Page) {
+    await serveFilmImages(page);
+    await page.route(/\/api\/movies\/now-playing(?:\?|$)/, (route) =>
+        route.fulfill({ json: moviePage(1, 16, null) }),
+    );
+    return page
+        .getByRole("region", { name: "Popular in theaters", exact: true })
+        .getByRole("list");
+}
+
+test.describe("phone card menu", () => {
+    test.use({ hasTouch: true });
+
+    test("keeps a horizontal scroll that closes the first poster's menu", async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        const list = await supplyPopularFilms(page);
+        await signIn(page, info);
+
+        const first = list.getByRole("listitem").first();
+        const trigger = first.getByRole("button", {
+            name: "Actions for Movie 1",
+            exact: true,
+        });
+        await trigger.focus();
+        await page.keyboard.press("Enter");
+        const menu = page.getByRole("menu");
+        await menuOpened(menu);
+        const { x, y, width } = await boxOf(list);
+        const before = await settledOffset(list);
+        await page.mouse.move(x + width * 0.7, y + 30);
+        await page.mouse.wheel(340, 0);
+
+        await expect(menu).toBeHidden();
+        await expect(trigger).toBeFocused();
+        expect(await settledOffset(list)).toBeGreaterThan(before + 100);
+        await expect.poll(() => isWholeRowItem(list, first)).toBe(false);
+        await scanPage(page, info);
+    });
+});
+
+test("finishes a keyboard reveal when the poster row narrows mid-scroll", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await supplyWatchlist(page, () => films(12));
+    await signIn(page, info);
+
+    const list = page
+        .getByRole("region", { name: "Your watchlist", exact: true })
+        .getByRole("list");
+    const item = list.getByRole("listitem").nth(2);
+    const link = item.getByRole("link", { name: "Card 3", exact: true });
+    const oldWidth = (await boxOf(list)).width;
+    await list.evaluate(
+        (element, card) => {
+            const wrapper = element.parentElement;
+            if (!wrapper || !card)
+                throw new Error("Expected a row and target card");
+            const resizeWhileMoving = () => {
+                if (
+                    !card.contains(document.activeElement) ||
+                    element.scrollLeft <= 0 ||
+                    card.getBoundingClientRect().right <=
+                        element.getBoundingClientRect().right
+                )
+                    return;
+                element.removeEventListener("scroll", resizeWhileMoving);
+                wrapper.style.width =
+                    wrapper.getBoundingClientRect().width - 70 + "px";
+            };
+            element.addEventListener("scroll", resizeWhileMoving);
+        },
+        await item.elementHandle(),
+    );
+
+    await tabTo(page, link);
+    await expect
+        .poll(async () => oldWidth - (await boxOf(list)).width)
+        .toBeGreaterThan(10);
+    await settledOffset(list);
+    await expect(link).toBeFocused();
+    expect(await isWholeRowItem(list, item)).toBe(true);
+    await scanPage(page, info);
+});
+
+test("keeps an immediate horizontal departure after arrow handoff", async ({
+    page,
+}, info) => {
+    await serveFilmImages(page);
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/person/1");
+
+    const row = page.getByRole("region", { name: "Known for", exact: true });
+    const list = row.getByRole("list");
+    const next = row.getByRole("button", { name: "Next films", exact: true });
+    const first = list.getByRole("listitem").first();
+    const recipient = list.getByRole("listitem").nth(5).getByRole("link");
+    await tabTo(page, next);
+    await list.evaluate((element) => {
+        element.addEventListener(
+            "focusin",
+            () => {
+                requestAnimationFrame(() =>
+                    element.scrollTo({ left: 0, behavior: "instant" }),
+                );
+            },
+            { once: true },
+        );
+    });
+    await page.keyboard.press("Enter");
+
+    await expect(recipient).toBeFocused();
+    expect(await settledOffset(list)).toBeLessThan(1);
+    expect(await isWholeRowItem(list, first)).toBe(true);
+    await scanPage(page, info);
+});
+
+test("leaves a fractionally sized poster row still when Tab reaches a whole card", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1500, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const list = await supplyPopularFilms(page);
+    await page.goto("/");
+    await list.evaluate((element) => {
+        const wrapper = element.parentElement;
+        if (!wrapper) throw new Error("Expected the row wrapper");
+        wrapper.style.width = "1360px";
+    });
+
+    const sixth = list.getByRole("listitem").nth(5);
+    const seventh = list.getByRole("listitem").nth(6);
+    await expect.poll(() => isWholeRowItem(list, seventh)).toBe(true);
+    await sixth.getByRole("link", { name: "Movie 6", exact: true }).focus();
+    const before = await settledOffset(list);
+    await page.keyboard.press("Tab");
+
+    await expect(
+        seventh.getByRole("link", { name: "Movie 7", exact: true }),
+    ).toBeFocused();
+    expect(await settledOffset(list)).toBe(before);
     await scanPage(page, info);
 });
 

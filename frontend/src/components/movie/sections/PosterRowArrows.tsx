@@ -1,6 +1,6 @@
 import { Box, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
-import type { ReactNode, RefObject } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { useRowItemFocus } from "./useRowItemFocus";
 import { rowArrowPlace, rowArrowProps } from "./rowArrowProps";
 import type { usePosterScroll } from "./usePosterScroll";
@@ -11,7 +11,7 @@ function posterLink(item: Element) {
 
 export function PosterRowArrows({
   desktop,
-  scroll: { atStart, atEnd, previous, next, reveal },
+  scroll: { atStart, atEnd, previous, next, revealFocusedItem },
   listRef,
   children,
   label = "films",
@@ -21,7 +21,7 @@ export function PosterRowArrows({
   desktop: boolean;
   scroll: Pick<
     ReturnType<typeof usePosterScroll>,
-    "atStart" | "atEnd" | "previous" | "next" | "reveal"
+    "atStart" | "atEnd" | "previous" | "next" | "revealFocusedItem"
   >;
   listRef: RefObject<HTMLUListElement | null>;
   children: ReactNode;
@@ -33,26 +33,36 @@ export function PosterRowArrows({
     listRef,
     findLink,
   );
+  const tabFrame = useRef(0);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || event.altKey || event.metaKey || event.ctrlKey)
+        return;
+      cancelAnimationFrame(tabFrame.current);
+      // Tab can enter this row from anywhere in the document
+      tabFrame.current = requestAnimationFrame(() => {
+        tabFrame.current = 0;
+      });
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      cancelAnimationFrame(tabFrame.current);
+    };
+  }, []);
   return (
     <Box
       position="relative"
       isolation="isolate"
       onFocus={({ target }) => {
+        // an arrow handoff or a menu returning focus doesn't move the row
+        if (!tabFrame.current) return;
         const row = listRef.current;
         const item = target.closest("li");
-        if (
-          !row ||
-          !item ||
-          item.parentElement !== row ||
-          // a press on an item at the row's edge would move it from under the pointer
-          !target.matches(":focus-visible")
-        )
-          return;
-        // reveal can also stop a prior scroll when the new keyboard target is already whole
-        reveal(
-          Array.from(row.children).indexOf(item),
-          () => row.ownerDocument.activeElement === target,
-        );
+        if (!row || !item || item.parentElement !== row) return;
+        cancelAnimationFrame(tabFrame.current);
+        tabFrame.current = 0;
+        revealFocusedItem(target);
       }}
     >
       {desktop && (

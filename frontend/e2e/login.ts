@@ -14,11 +14,13 @@ const isSignIn = (request: Request) =>
 
 // every sign-in through the form shares the backend's IP-based login window (five per minute) with the other specs
 // and with manual checks, and a fast host can run more than five inside a minute. a throttled sign-in waits out the
-// window once, and the test's timeout grows by that wait.
+// window once, and the test's timeout grows by that wait. it returns once the next page has replaced the form, since
+// the top bar is rebuilt then and a menu opened before is lost. pass formStays when the sign-in is meant to fail later.
 export async function submitLogin(
     page: Page,
     info: TestInfo,
     submit: () => Promise<void>,
+    { formStays = false } = {},
 ): Promise<void> {
     for (let attempt = 0; attempt < 2; attempt++) {
         const [response] = await Promise.all([
@@ -34,6 +36,10 @@ export async function submitLogin(
         ]);
         if (response.status() !== 429) {
             expect(response.ok()).toBe(true);
+            if (!formStays)
+                await expect(
+                    page.getByLabel("Password", { exact: true }),
+                ).toHaveCount(0, { timeout: 15000 });
             return;
         }
         const seconds = Number(response.headers()["retry-after"] ?? 60);

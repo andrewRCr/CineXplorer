@@ -37,6 +37,11 @@ export function pressArea(reach: Partial<Record<Side, string>> = {}) {
     return defineStyle({ position: "relative", ...onTouch({ _after: layer }) });
 }
 
+/** `pressArea` for a control this tall with text right above it: where the area applies, the control moves clear of it */
+export function pressAreaUnder(height: string) {
+    return [pressArea(), onTouch({ mt: pressRoom(height) })];
+}
+
 /**
  * how far a press area passes the top and the foot of a control this tall: the room to leave between the control and
  * text or another control, so that the area covers neither

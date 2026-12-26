@@ -127,6 +127,7 @@ export function FilmSection<TData>({
           <Button
             ref={retryRef}
             variant="outline"
+            css={pressArea()}
             aria-disabled={retryBusy || undefined}
             _disabled={{
               _focusVisible: {

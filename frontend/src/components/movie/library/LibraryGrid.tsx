@@ -29,6 +29,7 @@ import {
   ROW_GAP,
 } from "@/components/movie/collection/shared/gridConstants";
 import { GridSkeletonLoader } from "@/components/movie/collection/shared/GridSkeletonLoader";
+import { pressAreaUnder } from "@/theme/touch-target";
 import { useMeasuredLibrary } from "./useMeasuredLibrary";
 import { useGridCardFocus } from "./useGridCardFocus";
 
@@ -148,6 +149,7 @@ export default function LibraryGrid({
         <Box>
           <Text>{errorMessage}</Text>
           <Button
+            css={pressAreaUnder("{sizes.10}")}
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
           >
@@ -219,6 +221,7 @@ export default function LibraryGrid({
         <Box>
           <Text>{errorMessage}</Text>
           <Button
+            css={pressAreaUnder("{sizes.10}")}
             disabled={query.isFetching}
             onClick={() => {
               if (query.isFetching) return;

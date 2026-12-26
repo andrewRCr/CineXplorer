@@ -18,7 +18,12 @@ import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { RatingStars } from "@/components/movie/RatingStars";
 import { RewatchIcon } from "@/components/movie/RewatchIcon";
-import { onTouch, pressArea, pressRoom } from "@/theme/touch-target";
+import {
+  onTouch,
+  pressArea,
+  pressAreaUnder,
+  pressRoom,
+} from "@/theme/touch-target";
 
 const smallButtonRoom = pressRoom("{sizes.9}");
 
@@ -126,7 +131,7 @@ export function FilmLog({
               <Text>Couldn't load your log.</Text>
               <Button
                 variant="outline"
-                css={[pressArea(), onTouch({ mt: pressRoom("{sizes.10}") })]}
+                css={pressAreaUnder("{sizes.10}")}
                 onClick={() => void query.refetch()}
               >
                 Retry

@@ -27,6 +27,7 @@ import {
 import { expect, test } from "./fixtures";
 import {
     ancestor,
+    boxesAtOnce,
     boxOf,
     centerInWindow,
     coveredBy,
@@ -130,6 +131,18 @@ async function expectFingerPresses(controls: Record<string, Locator>) {
     }
 }
 
+/** waits until controls keep their places: a list's cards take their new size a few frames after the window changes */
+async function settled(page: Page, controls: Locator[]) {
+    await expect(async () => {
+        const before = await boxesAtOnce(page, controls);
+        await page.evaluate(async () => {
+            for (let frame = 0; frame < 10; frame++)
+                await new Promise(requestAnimationFrame);
+        });
+        expect(await boxesAtOnce(page, controls)).toEqual(before);
+    }).toPass();
+}
+
 /** the same at a phone's widths */
 async function expectFingerPressesOnPhones(
     page: Page,
@@ -138,6 +151,7 @@ async function expectFingerPressesOnPhones(
     for (const width of [390, 320])
         await test.step(`${width}px wide`, async () => {
             await page.setViewportSize({ width, height: 844 });
+            await settled(page, Object.values(controls));
             await expectFingerPresses(controls);
         });
 }
@@ -1247,7 +1261,7 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
         }
     });
 
-    test(`History's "Show all" and "Show fewer" take a finger at ${size}px default text`, async ({
+    test(`the buttons of a group in History take a finger at ${size}px default text`, async ({
         page,
     }, info) => {
         await page.setViewportSize({ width: 390, height: 844 });
@@ -1262,11 +1276,13 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
                 ]),
             }),
         );
+        let isReadable = true;
         await page.route("**/api/user-movie-data/history/changes?*", (route) =>
             route.fulfill({
+                ...(!isReadable && { status: 400 }),
                 json: {
                     page: 1,
-                    total_pages: 1,
+                    total_pages: 2,
                     total_results: liked.count,
                     results: liked.films,
                 } satisfies Omit<HistoryPage, "results"> & {
@@ -1282,9 +1298,18 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
         await all.tap();
         await expect(link(page, "Film 15")).toBeVisible();
         await scanPage(page, info);
+        const fewer = { "Show fewer": button(page, "Show fewer") };
+        const more = button(page, "Show more");
         await expectFingerPressesOnPhones(page, {
-            "Show fewer": button(page, "Show fewer"),
+            "Show more": more,
+            ...fewer,
         });
+        isReadable = false;
+        await more.tap();
+        const retry = button(page, "Retry");
+        await expect(retry).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, { Retry: retry, ...fewer });
     });
 
     test(`the controls of a film's page and log take a finger at ${size}px default text`, async ({
@@ -1361,6 +1386,104 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
         await expect(retry).toBeVisible();
         await scanPage(page, info);
         await expectFingerPressesOnPhones(page, { Retry: retry });
+
+        // the dialog opens with the page's film chosen, and reads its log too
+        await button(page.getByRole("banner"), "Log a film").tap();
+        const dialog = page.getByRole("dialog", { name: "Review or log" });
+        await expect(button(dialog, "Retry")).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, {
+            "Retry in the log dialog": button(dialog, "Retry"),
+        });
+    });
+
+    test(`the "Retry" under films or history that can't be read takes a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await serveSession(page);
+        await refuse(page, "/api/movies/now-playing?*");
+        await refuse(page, "/api/movies/upcoming?*");
+        await refuse(page, "/api/user-movie-data/movies?*");
+        await refuse(page, "/api/user-movie-data/entries?*");
+        await refuse(page, "/api/user-movie-data/history?*");
+        for (const [path, ...names] of [
+            [
+                "/",
+                "Your watchlist",
+                "Recently watched",
+                "Popular in theaters",
+                "Most anticipated",
+            ],
+            ["/watchlist", "Next Up", "Rest of your watchlist"],
+            ["/library", "Favorites", "Films"],
+            ["/history", "History"],
+        ])
+            await test.step(path, async () => {
+                await page.goto(path);
+                const controls = Object.fromEntries(
+                    names.map((name) => [
+                        `Retry in ${name}`,
+                        button(region(page, name), "Retry"),
+                    ]),
+                );
+                for (const retry of Object.values(controls))
+                    await expect(retry).toBeVisible();
+                await scanPage(page, info);
+                await expectFingerPressesOnPhones(page, controls);
+            });
+
+        // a second page of films that can't be read
+        await page.route("**/api/user-movie-data/movies?*", (route) =>
+            new URL(route.request().url()).searchParams.get("page") === "2"
+                ? route.fallback()
+                : route.fulfill({
+                      json: {
+                          ...createMockMoviePage([watchlistCard("Heat", 1)]),
+                          total_pages: 2,
+                      },
+                  }),
+        );
+        await page.goto("/library");
+        const more = button(region(page, "Films"), "Retry");
+        await expect(more).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, { "Retry under a film": more });
+    });
+
+    test(`"Clear filters" and "Back to sign in" take a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.route("**/auth/password/request", (route) =>
+            route.fulfill({ json: { status: 200 } }),
+        );
+        await page.goto("/forgot-password");
+        await page
+            .getByLabel("Email address", { exact: true })
+            .fill("visitor@example.com");
+        await button(page, "Send reset link").tap();
+        const back = link(page, "Back to sign in");
+        await expect(back).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, { "Back to sign in": back });
+
+        await serveSession(page);
+        await page.route("**/api/user-movie-data/movies?*", (route) =>
+            route.fulfill({
+                json: createMockMoviePage(
+                    new URL(route.request().url()).searchParams.has("liked")
+                        ? []
+                        : [watchlistCard("Heat", 1)],
+                ),
+            }),
+        );
+        await page.goto("/library");
+        await button(region(page, "Films"), "Liked").tap();
+        const clear = button(region(page, "Films"), "Clear filters");
+        await expect(clear).toBeVisible();
+        await scanPage(page, info);
+        await expectFingerPressesOnPhones(page, { "Clear filters": clear });
     });
 
     test(`the last row of search's suggestions takes a finger at ${size}px default text`, async ({

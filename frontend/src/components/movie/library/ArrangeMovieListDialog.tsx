@@ -34,7 +34,7 @@ import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
 import { createSaveToastId, getChangeCount } from "@/lib/session";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
-import { pressArea } from "@/theme/touch-target";
+import { pressArea, pressRoom } from "@/theme/touch-target";
 import type { MovieListItem } from "@/types/movie";
 import { MoviePlaceInput, RankedMoviePlaceStyles } from "./MoviePlaceInput";
 import {
@@ -83,6 +83,8 @@ interface ArrangeMovieListDialogProps {
   finalFocusEl: () => HTMLElement | null;
 }
 
+const retryRoom = `max({spacing.2}, ${pressRoom("{sizes.9}")})`;
+
 export function OrderedMovieListError({
   list,
   read,
@@ -92,11 +94,19 @@ export function OrderedMovieListError({
 }) {
   if (!read.isError) return null;
   return (
-    <Box display="flex" alignItems="center" flexWrap="wrap" gap="2" py="2">
+    <Box
+      display="flex"
+      alignItems="center"
+      flexWrap="wrap"
+      columnGap="2"
+      rowGap={retryRoom}
+      py={retryRoom}
+    >
       <Text role="status">Couldn't load {listNames[list]}.</Text>
       <Button
         variant="outline"
         size="sm"
+        css={pressArea()}
         disabled={read.isFetching}
         onClick={() => void read.retry()}
       >

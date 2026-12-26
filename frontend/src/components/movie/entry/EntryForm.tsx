@@ -17,7 +17,12 @@ import {
 } from "@/hooks/movie/useUserMovieState";
 import { movieEntriesQuery } from "@/lib/queries";
 import { createSaveToastId, getChangeCount } from "@/lib/session";
-import { pressArea } from "@/theme/touch-target";
+import {
+  onTouch,
+  pressArea,
+  pressAreaUnder,
+  pressRoom,
+} from "@/theme/touch-target";
 import { toaster } from "@/components/core/chakra/toaster";
 import type { MoviePickerItem } from "@/types/movie";
 import { EntryFormFields } from "./EntryFormFields";
@@ -412,9 +417,13 @@ export function EntryForm({
           <Text role="status">Loading this film's log…</Text>
         )}
         {film && logFailed && (
-          <Box role="alert">
+          <Box role="alert" css={onTouch({ mb: pressRoom("{sizes.10}") })}>
             <Text>Couldn't load this film's log.</Text>
-            <Button type="button" onClick={() => void log.refetch()}>
+            <Button
+              type="button"
+              css={pressAreaUnder("{sizes.10}")}
+              onClick={() => void log.refetch()}
+            >
               Retry
             </Button>
           </Box>

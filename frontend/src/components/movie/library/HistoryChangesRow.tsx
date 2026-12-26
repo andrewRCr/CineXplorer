@@ -14,7 +14,12 @@ import {
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { TextLink } from "@/components/common";
 import { RatingStars } from "@/components/movie/RatingStars";
-import { pressArea, pressRoom } from "@/theme/touch-target";
+import {
+  onTouch,
+  pressArea,
+  pressAreaUnder,
+  pressRoom,
+} from "@/theme/touch-target";
 import type {
   HistoryChanges,
   HistoryChangeFilm,
@@ -31,6 +36,8 @@ const groupButton = defineStyle({
   ...pressArea(),
   mt: `max(0px, ${pressRoom("{sizes.9}")} - {spacing.2})`,
 });
+
+const moreRoom = pressRoom("{sizes.10}");
 
 const labels = {
   watchlist: "Added to your watchlist",
@@ -188,34 +195,46 @@ export default function HistoryChangesRow({
                 {query.isFetching && (
                   <Spinner role="status" aria-label="Loading changes" />
                 )}
-                {query.isError ? (
-                  <Box>
-                    <Text>Couldn't load these changes.</Text>
-                    <Button onClick={retry} disabled={query.isFetching}>
-                      Retry
-                    </Button>
-                  </Box>
-                ) : (
-                  query.hasNextPage && (
-                    <Button
-                      onClick={() => {
-                        if (!query.isFetching) void query.fetchNextPage();
-                      }}
-                      disabled={query.isFetching}
-                    >
-                      Show more
-                    </Button>
-                  )
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  css={groupButton}
-                  aria-expanded={true}
-                  onClick={() => setExpanded(false)}
+                {/* "Show fewer" can drop under either button, and keeps only what its own area needs past this gap */}
+                <HStack
+                  flexWrap="wrap"
+                  gap={0}
+                  css={onTouch({ rowGap: `calc(${moreRoom} + {spacing.2})` })}
                 >
-                  Show fewer
-                </Button>
+                  {query.isError ? (
+                    <Box w="full">
+                      <Text>Couldn't load these changes.</Text>
+                      <Button
+                        css={pressAreaUnder("{sizes.10}")}
+                        onClick={retry}
+                        disabled={query.isFetching}
+                      >
+                        Retry
+                      </Button>
+                    </Box>
+                  ) : (
+                    query.hasNextPage && (
+                      <Button
+                        css={pressAreaUnder("{sizes.10}")}
+                        onClick={() => {
+                          if (!query.isFetching) void query.fetchNextPage();
+                        }}
+                        disabled={query.isFetching}
+                      >
+                        Show more
+                      </Button>
+                    )
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    css={groupButton}
+                    aria-expanded={true}
+                    onClick={() => setExpanded(false)}
+                  >
+                    Show fewer
+                  </Button>
+                </HStack>
               </Box>
             ) : (
               <Button

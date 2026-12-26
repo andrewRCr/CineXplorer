@@ -178,6 +178,8 @@ pointer cannot hover:
   each side by default. Set a side's reach when the edge or a neighbor is closer.
 - `pressRoom(height)` gives the clearance above or below a control needed to keep the expanded area clear of
   nearby text or controls.
+- `pressAreaUnder(height)` is `pressArea()` for a control with text right above it. Where the area applies, it also
+  moves the control down by `pressRoom(height)`.
 
 Grow menu items and options directly when their container clips the extra area. Film suggestions retain their row
 size. The narrow navigation bars and narrow Back to top use their own 3rem sizing. See

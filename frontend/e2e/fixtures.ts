@@ -66,6 +66,9 @@ export const test = base.extend({
             });
         }
         await use(page);
+        // a page can still be loading as its test ends. a route handler's own request under way then would fail the
+        // test as the browser closes
+        await page.unrouteAll({ behavior: "ignoreErrors" });
         expect(
             blocked,
             `Content Security Policy violations: ${blocked.join(", ")}`,

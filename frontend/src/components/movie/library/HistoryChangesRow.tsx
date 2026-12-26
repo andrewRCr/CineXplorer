@@ -192,15 +192,15 @@ export default function HistoryChangesRow({
                     field={changes.field}
                   />
                 ))}
-                {query.isFetching && (
-                  <Spinner role="status" aria-label="Loading changes" />
-                )}
                 {/* "Show fewer" can drop under either button, and keeps only what its own area needs past this gap */}
                 <HStack
                   flexWrap="wrap"
                   gap={0}
                   css={onTouch({ rowGap: `calc(${moreRoom} + {spacing.2})` })}
                 >
+                  {query.isFetching && (
+                    <Spinner role="status" aria-label="Loading changes" />
+                  )}
                   {query.isError ? (
                     <Box w="full">
                       <Text>Couldn't load these changes.</Text>

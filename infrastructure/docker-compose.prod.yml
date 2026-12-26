@@ -15,7 +15,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "443:443/udp"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS to the bare site host}
       ADMIN_BASIC_AUTH_USER: ${ADMIN_BASIC_AUTH_USER}

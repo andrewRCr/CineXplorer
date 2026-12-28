@@ -293,19 +293,21 @@ the version before this one signs in and saves.
     - Written reading `Proposed`, for D1 to D4, D7, D10 and D12 to D15, with the alternatives each was chosen over. 4.8
       adds what a visitor sees
 
-- [ ] **2.7 Rehearse a rollback on a local stack — R1, R18**
+- [x] **2.7 Rehearse a rollback on a local stack — R1, R18**
 
     **Goal:** The rollback has been done once before anyone needs it.
 
-    - This is the check that proves the segment, with the guide's own commands where they apply
-    - Extract the backend of the commit this branch left `main` at into the scratchpad with `git archive`, and mount it
-      over `/backend` with a small Compose override kept there
-    - Code only: with demos in the database, stop the backend, delete them with `--all`, and start the old version with
-      the column still there. It signs in, saves a film, and makes an account
-    - With the migration reversed: the same, after `migrate users 0001`. Apply it again afterwards
-    - With the migration never applied, the guide's steps skip the deletion
-    - Record what ran and the result here. A step that doesn't work as written stops the check: the guide is corrected
-      under 2.5, and the check runs again
+    - Run on the browsable stack with the guide's own blocks, taken from the file and pointed at this stack's Compose
+      files. The older version was the backend of the commit this branch left `main` at, mounted over `/backend`
+    - Code only: the block stopped the backend and deleted the demo. The older version's migration plan was empty with the
+      flag's column still there, and it signed in, saved a film and made an account
+    - Migration reversed: the block deleted the demo, the preview named the one migration, and the reversal removed the
+      column. The older version did the same three things. Applied again afterwards, the migration let a demo start
+    - Migration never applied: the block said so and changed nothing
+    - A demo that couldn't be deleted: the block ended with its `STOP` line, the number left and the error's type. Run
+      again once the cause was gone, it deleted the demo
+    - Not rehearsed here, since they need a server with published images: the switch by `cinexplorer-deploy`, and the
+      guide's collection function as a whole. Its query and listings ran as written
 
 ### **Phase 3:** A page whose sign-in is gone goes somewhere sensible
 

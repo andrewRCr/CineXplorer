@@ -255,15 +255,15 @@ the version before this one signs in and saves.
 
     - [ ] **2.3.b Add the command to `deploy.sh` - tests should now PASS** (run by hand, as in 2.2.b)
 
-- [ ] **2.4 The admin tells demos from people's accounts — R30**
+- [x] **2.4 The admin tells demos from people's accounts — R30**
 
     **Goal:** The operator can count people without demos, and see which demos are left after a failed night.
 
-    - [ ] **2.4.a Write a test in `backend/apps/users/tests/integration/`:** the user list shows the flag and when each
-      account was made, and its filter gives the accounts that aren't demos, one named `demo-` something included
-        - Expect it to FAIL initially
+    - [x] **2.4.a Write tests in `backend/apps/users/tests/integration/test_user_admin.py`:** the user list shows the flag
+      and when each account was made, and its filter gives the accounts that aren't demos, one named `demo-by-name`
+      included, or the demos alone
 
-    - [ ] **2.4.b Subclass `UserAdmin` in `users/admin.py` - test should now PASS**
+    - [x] **2.4.b Subclass `UserAdmin` in `users/admin.py`:** both columns, with the demo filter first
 
 - [ ] **2.5 The guide covers demos, and a rollback deletes them first — R11, R14, R17, R18, R31**
 

@@ -8,7 +8,7 @@ import {
     moviePage,
 } from "./catalogue";
 import { serveFilmImages } from "./film-images";
-import { pageSpinner, samplePageFrames } from "./page-geometry";
+import { pageSpinner, samplePageFrames, textLines } from "./page-geometry";
 import { expect as baseExpect, test } from "./fixtures";
 import { target } from "./target";
 
@@ -111,6 +111,56 @@ function motionSample(scope: Locator, onChange?: { text: string } | "class") {
         return { sample };
     }, onChange);
 }
+
+test("Home's headline uses a stand-in until its font loads", async ({
+    page,
+}, info) => {
+    const fonts = gate();
+    await page.route(/\.(?:ttf|woff2)(?:\?|$)/, async (route) => {
+        await fonts.wait;
+        await route.continue();
+    });
+    try {
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+        const headline = page.getByRole("heading", {
+            level: 1,
+            name: "Track what you watch. Find what's next.",
+        });
+        await expect(headline).toBeInViewport();
+        const fontState = () =>
+            headline.evaluate((element) => {
+                const { fontFamily } = getComputedStyle(element);
+                const family = fontFamily.split(",")[0].replace(/["']/g, "");
+                // WebKit can report a held face as errored until its response arrives
+                return Array.from(document.fonts)
+                    .filter(
+                        (face) =>
+                            face.family.replace(/["']/g, "") === family &&
+                            face.status !== "unloaded",
+                    )
+                    .map((face) => ({
+                        display: face.display,
+                        loaded: face.status === "loaded",
+                    }));
+            });
+        // a face with a block period can leave a visible heading box with invisible text
+        await expect
+            .poll(fontState)
+            .toEqual([{ display: "swap", loaded: false }]);
+        const lineWidths = async () =>
+            (await textLines(headline)).map(({ left, right }) => right - left);
+        const standIn = await lineWidths();
+
+        fonts.release();
+        await expect
+            .poll(fontState)
+            .toEqual([{ display: "swap", loaded: true }]);
+        expect(await lineWidths()).not.toEqual(standIn);
+        await scanPage(page, info);
+    } finally {
+        fonts.release();
+    }
+});
 
 for (const reduced of [true, false]) {
     const preference = reduced ? "reduce" : "no-preference";

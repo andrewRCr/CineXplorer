@@ -310,34 +310,32 @@ fade.
           `list-order.spec.ts`, `search-suggestions.spec.ts` and `page-opening.spec.ts`
         - Tests should now PASS
 
-- [ ] **2.8 Text shows from the first frame, in smaller font files — R7, R8, R40**
+- [x] **2.8 Text shows from the first frame, in smaller font files — R7, R8, R40**
 
     **Goal:** Nobody waits for a font to read a page.
 
-    - [ ] **2.8.a Add the font case to `page-opening.spec.ts`**
-        - With every font file held back, Home's headline shows in a stand-in font, and the site's own replaces it when
-          released
-        - `legal-pages.spec.ts` holds the fonts back by their `.ttf` ending in its two cases for a section's address. It
-          takes either format until 2.8.c, so it goes on holding them
-        - Expect the new case to FAIL initially
+    - [x] **2.8.a Add the font case to `page-opening.spec.ts`**
+        - With every font file held back, Home's headline is drawn in a stand-in font, and its lines change width as the
+          site's own replaces it. It passes in Chromium, WebKit and Firefox
+        - `legal-pages.spec.ts` holds WOFF2 files alone, and its two cases still find the fonts loading while they are held
 
-    - [ ] **2.8.b Make the six files**
-        - WOFF2, split by `unicode-range` as R7 says, with each font's weight axis kept, beside each font's `OFL.txt`
-        - A note beside each font's licence gives the command. The tool runs once from a throwaway environment and joins
-          no requirements file
+    - [x] **2.8.b Make the six files**
+        - Split as R7 says, and together they hold every character the three TTF files had, with the whole weight axis:
 
-    - [ ] **2.8.c Name them in `App.css` and `index.html`**
-        - The three TTF files `App.css` names go in the same step as their addresses, and `legal-pages.spec.ts` then
-          holds WOFF2 alone
-        - Six `@font-face` rules with `font-display: swap`. Two `preload` links for the upright Latin files, with
-          `crossorigin`, without which the browser fetches each twice
-        - Build the site and compare `dist/index.html` with the built stylesheet: both name the same two hashed files.
-          Vite does rewrite a font's `preload` link to the hashed address
-        - Served from that build, each file is requested once. The site's content policy needs no change (R8), and
-          neither `stack-check` nor a local build sends one, so the fonts first load under it on staging, after the
-          merge
-        - Run `page-opening.spec.ts` and `legal-pages.spec.ts`
-        - Tests should now PASS
+          | Font | Latin | Everything else |
+          | --- | --- | --- |
+          | Work Sans | 79,748 bytes | 68,468 bytes |
+          | Work Sans italic | 75,200 bytes | 65,060 bytes |
+          | Space Grotesk | 27,956 bytes | 29,248 bytes |
+
+        - `SUBSETS.md` beside each licence gives the commands, which make the same files again byte for byte
+
+    - [x] **2.8.c Name them in `App.css` and `index.html`**
+        - Six `@font-face` rules with `font-display: swap`, and two `preload` links for the upright Latin files. The three
+          TTF files are gone
+        - In the built site, `index.html` and the stylesheet name the same two hashed files, and no file is requested more
+          than once: Home asks for those two alone. The content policy is unchanged, and staging shows the fonts under it
+          after the merge
 
 - [ ] **2.9 How pages load is written down — R42**
 

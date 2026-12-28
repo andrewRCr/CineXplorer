@@ -149,7 +149,7 @@ async function openTermsWithFontsHeld(
     page: Page,
     fonts: ReturnType<typeof gate>,
 ) {
-    await page.route(/\.ttf(?:\?|$)/, async (route) => {
+    await page.route(/\.woff2(?:\?|$)/, async (route) => {
         await fonts.wait;
         await route.continue();
     });

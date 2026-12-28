@@ -31,10 +31,16 @@ compose() { docker compose -f docker-compose.prod.yml --env-file /opt/cinexplore
 clean_deploy_images() {
     local history_file=/opt/cinexplorer/deploy-history.log
     [[ -s $history_file ]] || return 0
-    local revision tag
+    local revision tag records record
     local -A retained_tags=()
     tac -- "$history_file" > "$scratch/history" || return 1
-    while read -r _ _ _ _ revision tag; do
+    # a failed read must not be mistaken for the end of a short history
+    records=$(wc -l < "$scratch/history") || return 1
+    for ((record=0; record < records; record++)); do
+        if ! read -r _ _ _ _ revision tag; then
+            printf 'Could not read the complete deployment history.\n' >&2
+            return 1
+        fi
         if [[ ! $revision =~ ^[0-9a-f]{40}$ || $tag != "sha-${revision:0:7}" ]]; then
             printf 'Could not read a deploy version from deployment history.\n' >&2
             return 1
@@ -107,7 +113,14 @@ clean_deploy_logs() {
     now=$(date +%s) || return 1
     find -H /opt/cinexplorer/deploy-logs -maxdepth 1 -type f -name '*.status' -print0 |
         sort -z > "$scratch/status-files" || return 1
-    while IFS= read -r -d '' status_file; do
+    # an empty record marks the end because every path from find is nonempty
+    printf '\0' >> "$scratch/status-files" || return 1
+    while true; do
+        if ! IFS= read -r -d '' status_file; then
+            printf 'Could not read the complete deploy log list.\n' >&2
+            return 1
+        fi
+        [[ -n $status_file ]] || break
         [[ -f $status_file && ! -L $status_file && ${status_file##*/} =~ $status_name ]] || continue
         if ! modified=$(stat -c %Y -- "$status_file"); then
             failed=1

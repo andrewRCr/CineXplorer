@@ -118,6 +118,23 @@ printf '0\n' > "$recent.status"
 printf 'unknown\n' > "$unknown.status"
 touch -d '31 days ago' "$completed.status" "$unknown.status"
 """
+INTERRUPTED_SNAPSHOT_READ = r"""
+cat > /fixture-state/job-bash-environment <<'ENV'
+unset BASH_ENV
+read() {
+    case $(/usr/bin/readlink "/proc/$$/fd/0") in
+        */cinexplorer-maintenance.*/"$FAIL_STEP")
+            if [[ ${SNAPSHOT_READ_ONCE:-} == yes ]]; then
+                builtin read "$@" 0<&-
+                return $?
+            fi
+            SNAPSHOT_READ_ONCE=yes
+            ;;
+    esac
+    builtin read "$@"
+}
+ENV
+"""
 CURL = r"""#!/usr/bin/env bash
 set -euo pipefail
 url=${!#}
@@ -356,6 +373,39 @@ done > deploy-history.log
             any(event.startswith("removed-image:") for event in result.events)
         )
         self.assertNotIn("20260101T000000Z-aaaaaaa.old001", result.deploy_logs)
+
+    def test_maintenance_keeps_images_when_history_read_is_interrupted(self) -> None:
+        result = self.run_job(
+            "maintenance", "history", DEPLOY_CLEANUP + INTERRUPTED_SNAPSHOT_READ
+        )
+
+        self.assertEqual(result.status, 1)
+        self.assertEqual(result.urls, "https://heartbeat.fixture/maintenance/fail\n")
+        self.assertIn("Could not read the complete deployment history", result.body)
+        self.assertFalse(
+            any(event.startswith("removed-image:") for event in result.events)
+        )
+        self.assertNotIn("20260101T000000Z-aaaaaaa.old001", result.deploy_logs)
+
+    def test_maintenance_reports_interrupted_log_list_read(self) -> None:
+        later = "20260109T000000Z-aaaaaaa.old009"
+        result = self.run_job(
+            "maintenance",
+            "status-files",
+            DEPLOY_CLEANUP
+            + INTERRUPTED_SNAPSHOT_READ
+            + f"""
+printf '0\\n' > {later}.status
+touch -d '31 days ago' {later} {later}.status
+""",
+        )
+
+        self.assertEqual(result.status, 1)
+        self.assertEqual(result.urls, "https://heartbeat.fixture/maintenance/fail\n")
+        self.assertIn("Could not read the complete deploy log list", result.body)
+        self.assertNotIn("20260101T000000Z-aaaaaaa.old001", result.deploy_logs)
+        self.assertIn(later, result.deploy_logs)
+        self.assertIn(f"{later}.status", result.deploy_logs)
 
     def test_maintenance_reports_unreadable_log_directory(self) -> None:
         result = self.run_job("maintenance", setup=DEPLOY_CLEANUP + "\nchmod 0300 .\n")

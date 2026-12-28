@@ -286,13 +286,12 @@ the version before this one signs in and saves.
           for all of them where the restore begins, and again in the recovery and in the check before restarting. The
           maintenance run that ends a restore deletes every demo that was due
 
-- [ ] **2.6 ADR-080 records the demo — R31**
+- [x] **2.6 ADR-080 records the demo — R31**
 
     **Goal:** The next person to change demos can see why they are accounts, and why the job deletes them.
 
-    - Write it reading `Proposed`, for D1 to D4, D7, D10 and D12 to D15, with the alternatives each was chosen over. 4.8
+    - Written reading `Proposed`, for D1 to D4, D7, D10 and D12 to D15, with the alternatives each was chosen over. 4.8
       adds what a visitor sees
-    - The number is reserved for this work, so don't take the next free one
 
 - [ ] **2.7 Rehearse a rollback on a local stack — R1, R18**
 

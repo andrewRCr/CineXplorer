@@ -6,10 +6,12 @@ import logging
 import secrets
 from typing import TYPE_CHECKING
 
+from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
 
 from apps.authentication.services.authentication_service import AuthenticationService
+from apps.core.exceptions import TooManyRequestsError
 from apps.core.utils import get_client_info
 from apps.demo.services.sample_writer import write_sample
 from apps.users.models import User
@@ -40,8 +42,13 @@ class DemoService:
         them signed in.
 
         Raises:
+            TooManyRequestsError: the site holds as many demos as it may
             ServiceUnavailableError: the sample can't be written yet
         """
+        # demos that have ended count until the nightly job deletes them
+        if User.objects.filter(is_demo=True).count() >= settings.DEMO_LIMIT:
+            raise TooManyRequestsError("The demo is busy. Try again later.")
+
         with transaction.atomic():
             user = User(
                 username=f"demo-{secrets.token_hex(8)}",

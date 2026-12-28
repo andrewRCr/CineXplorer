@@ -34,6 +34,7 @@ class _RequestState(local):
     key: str | None
     history: list[float]
     now: float
+    counted: bool
 
 
 class _RequestStateMixin(SimpleRateThrottle):
@@ -204,3 +205,27 @@ class ResendVerificationThrottle(TestAwareAnonThrottle):
     """count verification resend attempts independently of other authentication requests"""
 
     scope = "auth_resend_verification"
+
+
+class DemoThrottle(TestAwareAnonThrottle):
+    """count the demos started from an address, refusing every start while Redis is unavailable.
+
+    each start makes an account, so none is allowed uncounted.
+    """
+
+    scope = "demo"
+
+    def allow_request(self, request: HttpRequest) -> bool:
+        self._request_state.counted = True
+        try:
+            return super().allow_request(request)
+        except RedisError as error:
+            # Redis errors' text can contain connection credentials
+            logger.error("Request limit unavailable: %s", type(error).__name__)  # noqa: TRY400 - credentials may appear in the traceback
+            self._request_state.counted = False
+            return False
+
+    def wait(self) -> float | None:
+        """how long until a start is allowed, or None when that isn't known"""
+        # without a count, the history is an earlier request's, or was never set
+        return super().wait() if self._request_state.counted else None

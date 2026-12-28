@@ -161,35 +161,31 @@ each demo's Watchlist, Library and History read back as the PRD's Appendix has t
     - [x] **1.5.e Amend ADR-040** with one dated amendment for D5 and D6: a demo is signed in as "Remember me" does, and
       a start ends the browser's other sign-in, last
 
-- [ ] **1.6 Each limit refuses a start and leaves everything as it was — R7**
+- [x] **1.6 Each limit refuses a start and leaves everything as it was — R7**
 
     **Goal:** Demos can't fill the database, and a refusal costs the visitor nothing, whatever caused it.
 
-    - [ ] **1.6.a Write tests:** those that need the limiter in `test_rate_limiting.py`, which has its fixtures and the
-      failing Redis, and the rest in `backend/apps/demo/tests/integration/`
-        - Counting needs `TESTING=False`. The `enable_throttling` marker, with the `clear_throttle_cache` fixture, only
-          gives a test a cache of its own
+    - [x] **1.6.a Write tests:** those that need the limiter in `test_rate_limiting.py`, which has its fixtures and the
+      failing Redis, and the rest in `backend/apps/demo/tests/integration/test_limits.py`
         - The 21st start from one address within 24 hours answers 429 in the API's shape; another address starts one;
-          and the first starts one again once 24 hours have passed
+          and the first starts one again once 24 hours have passed, to the second
         - Starts that fail or are refused for another reason count too, one with no time zone included. Sign-ups from the
           address don't
         - With Redis down, in each way `test_rate_limiting.py` stages it, a start answers 429 in the API's shape with
-          nothing made and no `Retry-After`, also when an earlier refusal in the same thread was counted and had one.
-          These run without the marker, since `failing_redis` copies the cache settings in force. That earlier refusal
-          is counted on the stack's own Redis, from an address no other test uses
+          nothing made and no `Retry-After`, after a counted refusal in the same thread that had one
         - With `DEMO_LIMIT` demos stored, ended ones included, and with it at 0, a start answers 429. Other accounts
-          don't count
-        - With a Next Up card missing it answers 503
-        - After each, there is no new account and the earlier sign-in still works
-        - Expect tests to FAIL initially
+          don't count. With a Next Up card missing it answers 503
+        - After each refusal there is no new account and the earlier sign-in still works
+        - Each was seen failing with the finished code broken one way at a time, ten in all
 
-    - [ ] **1.6.b Add the limiter and the setting - tests should now PASS**
-        - A subclass of `TestAwareAnonThrottle` in `authentication/throttles.py` with a `scope` of its own, at `20/d`
-        - While Redis is unavailable it logs the error's type and refuses, and `wait()` then answers `None`. Ninja asks
-          for the wait after every refusal, and the inherited one would read a `history` that is unset or left from an
-          earlier request
-        - `DEMO_LIMIT` in `settings.py`, 500 when unset, and in `backend/config/.env.example`
-        - `TooManyRequestsError` for the total and `ServiceUnavailableError` for the card
+    - [x] **1.6.b Add the limiter and the setting**
+        - `DemoThrottle` in `authentication/throttles.py`, a subclass of `TestAwareAnonThrottle` with a `scope` of its
+          own, used at `20/d`. While Redis is unavailable it logs the error's type and refuses, and `wait()` answers
+          `None`, since the history it would read is unset or an earlier request's
+        - `DEMO_LIMIT` in `settings.py`, 500 when unset, and in `backend/config/.env.example`. Production reads it from
+          the backend's env file
+        - `TooManyRequestsError` for the total and `ServiceUnavailableError` for the card. The API types carry the
+          route's new 429
 
 - [ ] **1.7 Measure a start on a running stack — R8**
 

@@ -238,6 +238,8 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 # custom environment variables
 TMDB_READ_ACCESS_TOKEN = env("TMDB_READ_ACCESS_TOKEN")
 BACKEND_URL = env("BACKEND_URL")
+# how many demo accounts the site holds before it starts no more. 0 turns new ones off.
+DEMO_LIMIT = env.int("DEMO_LIMIT", default=500)
 
 # the project backend bounds ZeptoMail requests and logs sanitized delivery outcomes.
 # multipart conversion comes from the pinned django-zoho-zeptomail package.

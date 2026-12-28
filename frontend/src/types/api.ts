@@ -1012,6 +1012,8 @@ export interface paths {
          *     The answer is a password sign-in's: the access token in the body and the refresh token in
          *     its HttpOnly cookie, kept between browser sessions. Any other sign-in the browser holds ends
          *     once the demo is made. A start that fails makes nothing and leaves that sign-in as it was.
+         *     An address can start 20 a day, and none while starts can't be counted. The site holds a
+         *     limited number of demos.
          *     The account and everything in it are deleted one to two days later.
          */
         post: operations["apps_demo_api_start_demo"];
@@ -4260,6 +4262,15 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

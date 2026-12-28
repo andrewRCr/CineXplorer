@@ -4,7 +4,7 @@
 **Created:** 2026-12-28
 **Branch:** `technical/loading-and-footer`
 **Base Branch:** `main`
-**Status:** Pending
+**Status:** In Progress
 
 ## Overview
 

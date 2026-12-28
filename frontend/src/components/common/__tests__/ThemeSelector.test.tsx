@@ -1,19 +1,34 @@
 import { beforeEach, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { STORAGE_KEY } from "@/hooks/useThemeSelect";
 import { ThemeSelector } from "@/components/common/ThemeSelector";
 import { ThemeSelectProvider } from "@/components/core/chakra/theme-provider";
 
 beforeEach(() => localStorage.clear());
 
-it("shows the default theme's display label", async () => {
-  render(
-    <ThemeSelectProvider>
-      <ThemeSelector />
-    </ThemeSelectProvider>,
-  );
-  expect(await screen.findByRole("button", { name: "Marquee" })).toBeVisible();
-});
+it.each([
+  ["marquee", "Marquee", "Marquee"],
+  ["ibm-carbon", "Carbon", "IBM Carbon"],
+  ["github-primer", "Primer", "GitHub Primer"],
+  ["gitlab-pajamas", "Pajamas", "GitLab Pajamas"],
+  ["material-design-3", "Material", "Material Design 3"],
+])(
+  "shows the short name and announces the full name for %s",
+  async (key, short, full) => {
+    localStorage.setItem(STORAGE_KEY, key);
+    render(
+      <ThemeSelectProvider>
+        <ThemeSelector />
+      </ThemeSelectProvider>,
+    );
+    const button = await screen.findByRole("button", {
+      name: full,
+    });
+    expect(button).toBeVisible();
+    expect(button).toHaveTextContent(new RegExp(`^${short}$`));
+  },
+);
 
 it("lists theme labels in registry order", async () => {
   const user = userEvent.setup();

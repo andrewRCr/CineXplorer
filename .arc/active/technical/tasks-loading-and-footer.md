@@ -43,7 +43,7 @@ _Mode:_ `slice` — closes on the finished footer under today's pages, at every 
 _Exit criterion:_ `footer.spec.ts` passes: one line at 1280px and two rows at 390px, within criterion 17's heights, with
 nothing cut off from 320px to 1920px or from 12px to 24px text.
 
-- [ ] **1.1 The footer has its new rows, words and quiet controls — R35, R36, R37, R39, R40, R41**
+- [x] **1.1 The footer has its new rows, words and quiet controls — R35, R36, R37, R39, R40, R41**
 
     **Goal:** A visitor finds the same links, controls and TMDB notice in a footer less than half as tall.
 
@@ -55,42 +55,29 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
           grows with its text
         - Neither small fix of the PRD's § 6 has merged, so 3.3 and 4.2 say what to do unless they come in first
 
-    - [ ] **1.1.b Write the component tests**
-        - `Footer.test.tsx`: the year and the name; "Privacy" and "Terms" to `ROUTES.PRIVACY` and `ROUTES.TERMS`; no
-          "All rights reserved"; the notice word for word; the logo as an image that is no link, 12px tall at full
-          strength; and Tab through the two links, the palette and the mode in that order
-        - `ThemeSelector.test.tsx`: each palette's button shows its short name and is named by the full one, and the
-          menu lists the full names
-        - `App.test.tsx` finds the footer's links by their new names
-        - Expect tests to FAIL initially
+    - [x] **1.1.b Write the component tests**
+        - `Footer.test.tsx` covers the words, the two links, the notice, the logo as an unlinked image 12px tall, and the
+          order Tab follows. `ThemeSelector.test.tsx` covers each palette's short name on the button, its full name for
+          a screen reader and the full names in the menu. `App.test.tsx` finds the links by their new names
 
-    - [ ] **1.1.c Write `frontend/e2e/footer.spec.ts`, local only, and change the specs that name the footer's parts**
-        - The rows, which change at `lg`: at 12, 16 and 24px text through `atTextSizes` (`e2e/text-size.ts`), one pixel
-          either side of the breakpoint
-        - The content's left and right edges against the page's, at 390px, 1280px and 1920px
-        - Fit from 320px to 1920px and from 12px to 24px text: nothing leaves the window, overlaps or is cut
-        - The height in each of the five palettes, at most 64px at 1280px and 104px at 390px, without the bottom bar's
-          room and the debug links, which this development stack draws
-        - Every press area 48px each way on touch, with none overlapping, and an axe scan in both color modes
-        - The specs that find the footer's parts by name take its new words: `legal-pages.spec.ts`,
-          `phone-notices.spec.ts`, `phone-width.spec.ts`, `press-areas.spec.ts` and `text-size.spec.ts`. They expect a
-          logo 12px tall that is no link. "Privacy Policy" on sign-up and on signed-out Home keeps its words
-        - Expect tests to FAIL initially
+    - [x] **1.1.c Write `frontend/e2e/footer.spec.ts`, local only, and change the specs that name the footer's parts**
+        - The rows either side of `lg`, the fit from 320px to 1920px and the 48px press areas run at 12, 16 and 24px
+          text. The height in each palette and the edges against the page's run at 16px, the size criterion 17's limits
+          are for
+        - The five specs that find the footer's parts by name take its new words. `legal-pages.spec.ts` and
+          `press-areas.spec.ts` no longer hide the debug links, which now fit a 320px window
+        - `phone-fold.spec.ts` turns its phone in a window 300px tall instead of 340px: with the shorter footer, the
+          empty History page no longer scrolled far enough to fold the bars
 
-    - [ ] **1.1.d Build the footer**
-        - `Footer.tsx`: R35's table, in R36's text sizes and `on-muted`. Below `lg` the controls sit on the first row
-          and TMDB's part on the second. The order in the page is the order Tab follows: links, then palette, then mode
-        - A short name joins `label` on `Theme` (`theme/types.ts`) and in each of `theme/color/definitions.ts`'s five
-          palettes
-        - `ThemeSelector.tsx` and `ColorModeButton` lose their boxes and keep their focus rings. The debug page draws a
-          `ColorModeButton` too, so its look comes from the footer's props, not from the component's default
-        - The logo is 12px tall at full strength. The debug links keep a row of their own that wraps, and the landmark
-          keeps its name
-        - The two boxes the controls draw before they are ready (`ClientOnly`'s `fallback`) take the new sizes, so the
-          footer doesn't change height on a first load
-        - Run 1.1.c's specs with `page-width.spec.ts`, which measures the footer's edge, and `background.spec.ts`, which
-          presses the palette and mode buttons
-        - Tests should now PASS
+    - [x] **1.1.d Build the footer**
+        - `Footer.tsx` has R35's rows: 61px tall at 1280px and 95px at 390px, in every palette. Its links and buttons keep
+          their size and take a finger through `pressArea`, with room between them so that no two areas overlap
+        - `Theme` gains `shortLabel`, given in each of the five palettes. `ThemeSelector.tsx` shows it, and is named by
+          the full one
+        - The palette button animates its colors alone. With the recipe's `all`, its text and padding took 0.2 s to change
+          size at `lg`, and the controls wrapped onto a row of their own meanwhile
+        - `ColorModeButton`'s look comes from the footer's props, and its box before it is ready takes the size it is
+          given. The debug page's button is unchanged
 
 - [ ] **1.2 The footer's decision and rows are written down — R42**
 

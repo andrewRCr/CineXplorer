@@ -343,15 +343,14 @@ it.each(["/library", "/library?liked=true&sort=title"])(
 );
 
 it.each([
-  ["/privacy", "Privacy Policy"],
-  ["/terms", "Terms of Service"],
+  ["/privacy", "Privacy", "CineXplorer Privacy Policy"],
+  ["/terms", "Terms", "CineXplorer Terms of Service"],
 ])(
   "keeps the footer destination %s open when provider sign-in finishes",
-  async (path, label) => {
+  async (path, label, title) => {
     const user = userEvent.setup();
     sessionStorage.setItem("oauth_start_time", String(Date.now()));
     const response = startPendingProviderReturn();
-    const title = `CineXplorer ${label}`;
 
     try {
       const footer = await screen.findByRole("contentinfo");
@@ -374,11 +373,11 @@ it.each([
 );
 
 it.each([
-  ["/privacy", "Privacy Policy"],
-  ["/terms", "Terms of Service"],
+  ["/privacy", "Privacy", "CineXplorer Privacy Policy"],
+  ["/terms", "Terms", "CineXplorer Terms of Service"],
 ])(
   "keeps the browser at %s when provider sign-in finishes before the route commits",
-  async (path, label) => {
+  async (path, label, title) => {
     const response = startPendingProviderReturn();
 
     try {
@@ -404,7 +403,7 @@ it.each([
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: `CineXplorer ${label}`,
+        name: title,
       }),
     ).toBeVisible();
   },

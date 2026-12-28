@@ -167,7 +167,7 @@ test("a priority notice sits below the top bar, and stays there as the bar goes"
         await expect(page.getByRole("dialog")).toBeHidden();
         await page
             .getByRole("contentinfo")
-            .getByRole("link", { name: "Privacy Policy" })
+            .getByRole("link", { name: "Privacy", exact: true })
             .click();
         // the page goes to its top as it arrives, which can come after its address
         await expect(

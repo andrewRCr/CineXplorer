@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
 import { pressSignOut } from "./login";
-import { ancestor, boxOf, pageWidth, textLines } from "./page-geometry";
+import { boxOf, pageWidth, textLines } from "./page-geometry";
 import { pageRoom } from "./phone-shell";
 import { barsFoot, withRing } from "./settled-focus";
 import { target } from "./target";
@@ -13,8 +13,8 @@ import { gate } from "../tests/helpers/web-locks";
 const section = "Who else handles your data";
 const privacyFragment = "/privacy#who-else-handles-your-data";
 const legalPages = [
-    ["Privacy Policy", "/privacy"],
-    ["Terms of Service", "/terms"],
+    ["Privacy", "/privacy", "Privacy Policy"],
+    ["Terms", "/terms", "Terms of Service"],
 ];
 
 async function expectSectionBelowTopBar(page: Page, name = section) {
@@ -30,7 +30,7 @@ async function expectSectionBelowTopBar(page: Page, name = section) {
         .toBe(true);
 }
 
-for (const [label, path] of legalPages) {
+for (const [label, path, documentName] of legalPages) {
     test(`keyboard activation of the Home footer opens the ${label} at the top`, async ({
         page,
     }, info) => {
@@ -41,7 +41,7 @@ for (const [label, path] of legalPages) {
         await scanPage(page, info);
         const footerLink = page
             .getByRole("contentinfo")
-            .getByRole("link", { name: label });
+            .getByRole("link", { name: label, exact: true });
         await footerLink.focus();
         await expect
             .poll(() => page.evaluate(() => window.scrollY))
@@ -51,7 +51,7 @@ for (const [label, path] of legalPages) {
         await expect(page).toHaveURL(path);
         const title = page.getByRole("heading", {
             level: 1,
-            name: `CineXplorer ${label}`,
+            name: `CineXplorer ${documentName}`,
         });
         await expect(title).toBeInViewport();
         await expect(title).toBeFocused();
@@ -360,13 +360,19 @@ async function mockPasswordSession(page: Page) {
     return { user_id: viewer.id, access_token: `e30.${claims}.fixture` };
 }
 
-async function openLegalFooterLink(page: Page, label = "Privacy Policy") {
+async function openLegalFooterLink(page: Page, label = "Privacy") {
+    const legalPage = legalPages.find(([name]) => name === label);
+    if (!legalPage) throw new Error(`No legal page for ${label}`);
+    const [, , documentName] = legalPage;
     await page
         .getByRole("contentinfo")
-        .getByRole("link", { name: label })
+        .getByRole("link", { name: label, exact: true })
         .click();
     await expect(
-        page.getByRole("heading", { level: 1, name: `CineXplorer ${label}` }),
+        page.getByRole("heading", {
+            level: 1,
+            name: `CineXplorer ${documentName}`,
+        }),
     ).toBeVisible();
 }
 
@@ -526,7 +532,7 @@ test.describe("account actions completing on a legal page", () => {
         await pressSignOut(page);
         try {
             await signOut.requested;
-            await openLegalFooterLink(page, "Terms of Service");
+            await openLegalFooterLink(page, "Terms");
             const refreshed = page.waitForEvent("load");
             signOut.release();
             await refreshed;
@@ -540,7 +546,7 @@ test.describe("account actions completing on a legal page", () => {
         await scanPage(page, info);
     });
 
-    for (const [label, path] of legalPages) {
+    for (const [label, path, documentName] of legalPages) {
         test(`the signed-out notice leaves the ${label} address intact during navigation`, async ({
             page,
         }, info) => {
@@ -561,7 +567,7 @@ test.describe("account actions completing on a legal page", () => {
                 await expect(loginTitle).toBeVisible();
                 const footerLink = page
                     .getByRole("contentinfo")
-                    .getByRole("link", { name: label });
+                    .getByRole("link", { name: label, exact: true });
                 // update history first to hold the router commit across the session reply
                 await footerLink.evaluate((link) => {
                     history.pushState(
@@ -600,7 +606,7 @@ test.describe("account actions completing on a legal page", () => {
             await expect(
                 page.getByRole("heading", {
                     level: 1,
-                    name: `CineXplorer ${label}`,
+                    name: `CineXplorer ${documentName}`,
                 }),
             ).toBeVisible();
             await scanPage(page, info);
@@ -668,15 +674,15 @@ test.describe("account actions completing on a legal page", () => {
 
 for (const { size, test } of atTextSizes(16, 20, 24)) {
     const spaced = size === 16;
-    for (const [label, path] of legalPages) {
-        test(`the ${label}'s contact address stays in a 320px window at ${size}px default text${spaced ? " with wide text spacing" : ""}`, async ({
+    for (const [, path, documentName] of legalPages) {
+        test(`the ${documentName}'s contact address stays in a 320px window at ${size}px default text${spaced ? " with wide text spacing" : ""}`, async ({
             page,
         }, info) => {
             await page.setViewportSize({ width: 320, height: 844 });
             await page.goto(path);
             const title = page.getByRole("heading", {
                 level: 1,
-                name: `CineXplorer ${label}`,
+                name: `CineXplorer ${documentName}`,
                 exact: true,
             });
             await expect(title).toBeVisible();
@@ -685,14 +691,6 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
                     content:
                         "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }",
                 });
-            // a development build's footer has a row of debug links that is wider than the narrowest window
-            await ancestor(
-                page
-                    .getByRole("contentinfo")
-                    .getByText("Debug:", { exact: true }),
-            ).evaluateAll((rows) => {
-                for (const row of rows) row.style.display = "none";
-            });
             await page.evaluate(() =>
                 document.fonts.ready.then(() => undefined),
             );

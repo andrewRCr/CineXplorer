@@ -93,11 +93,13 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
         - `footer.spec.ts` is in the lists of browser specs in `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and
           `strategy-testing-methodology.md`
 
-- [ ] **1.3 Check the footer at every width — R35, R36, R40** (`footer.spec.ts`)
+- [x] **1.3 Check the footer at every width — R35, R36, R40** (`footer.spec.ts`)
 
     **Goal:** The phase's exit criterion is shown in a browser, on the code as it stands.
 
-    - Run `footer.spec.ts` and record the height at 1280px and 390px in each palette
+    - `footer.spec.ts` passes, 15 cases, with the eight specs run beside it. In all five palettes the footer is 61px tall
+      at 1280px and 95.4px at 390px, of the 64px and 104px it may be. At 390px its first row has 8px to spare in Marquee,
+      the longest name, and up to 22px in the others
 
 ### **Phase 2:** What every page shares
 

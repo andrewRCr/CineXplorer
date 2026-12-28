@@ -347,20 +347,17 @@ _Mode:_ `slice` — closes on a film opening from any link, or none, with what t
 _Exit criterion:_ in `page-opening.spec.ts`, a film pressed on a poster card shows its poster and title at once and
 neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 19's times hold.
 
-- [ ] **3.1 The film page's code comes with the app — R20, R41**
+- [x] **3.1 The film page's code comes with the app — R20, R41**
 
     **Goal:** The first film of a visit opens as fast as the next.
 
-    - [ ] **3.1.a Change the tests**
-        - `page-titles.spec.ts`: its first test holds back a page that still loads its own code, such as a person's, and
-          its film case holds only the details
-        - The film case also checks that a press asks for none of the page's code
-        - Expect that case to FAIL initially
+    - [x] **3.1.a Change the tests**
+        - `page-titles.spec.ts`: its first test goes from a film to a person, whose page still loads its own code. Its
+          film case holds only the details, and finds that a press asks for no script
 
-    - [ ] **3.1.b Import `MovieDetail` directly in `App.tsx`**
-        - Build the site: the film page has no file of its own left, and the code Home loads grows by about 17 KB
-          compressed, as the PRD measured
-        - Tests should now PASS
+    - [x] **3.1.b Import `MovieDetail` directly in `App.tsx`**
+        - The built film page has no file of its own, and the code Home loads grows by 10 KB compressed, from 407 KB to
+          418 KB. The PRD's trial measured 17 KB
 
 - [ ] **3.2 Every link to a film notes what it knows — R14, R39**
 

@@ -66,6 +66,14 @@ We will have services raise domain exceptions, never `HttpError`, and map them t
   same tracebacks before this change. A broad `except` around an error known to carry personal data logs the
   exception's type only.
 
+**Amendment (2026-12-28):** Some errors never reached the 500 handler. Ninja checks an operation's request limits before
+its handlers can catch anything, so an error there still answered with Django's HTML 500 page. `ApiErrorMiddleware` now
+hands every such error on `/api/` to the same handlers. Redis errors have a handler of their own: they answer 503 with
+`{"detail": "This isn't available right now. Try again in a few minutes."}`, and the log names the error's type, since
+their text can carry connection credentials. allauth's routes, which the sign-in pages call beside the API, answer Redis
+errors the same way, so a password reset asked for during an outage no longer reads as sent. A root `handler500` was not
+taken: it runs after Django has logged the error, and it would have to tell the API's addresses from the admin's pages.
+
 ## References
 
 - `.arc/reference/constitution/DEVELOPMENT-RULES.md` § Layered Architecture and § Errors and Logging

@@ -9,6 +9,8 @@ import {
   CloseButton,
 } from "@chakra-ui/react";
 import { DialogFrame } from "@/components/core/DialogFrame";
+import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT } from "@/constants/password";
+import { PasswordRefusedError } from "@/services/authService";
 import { pressArea } from "@/theme/touch-target";
 import { FormField } from "./FormField";
 
@@ -19,7 +21,7 @@ import { FormField } from "./FormField";
  * `/login?reset=KEY` from the password reset email link.
  *
  * states:
- * - form: shows password input form
+ * - form: shows password input form, again with the reasons when the server refuses the password
  * - submitting: shows spinner while API call in progress
  * - success: shows confirmation and prompts signed-out visitors to log in
  * - error: shows error message with guidance.
@@ -63,8 +65,8 @@ export const PasswordResetDialog = ({
     if (!password) {
       setPasswordError("Password is required");
       valid = false;
-    } else if (password.length < 8) {
-      setPasswordError("Password must be at least 8 characters");
+    } else if (password.length < MIN_PASSWORD_LENGTH) {
+      setPasswordError(PASSWORD_TOO_SHORT);
       valid = false;
     } else {
       setPasswordError("");
@@ -96,6 +98,11 @@ export const PasswordResetDialog = ({
         onSuccess(result.autoLoggedIn);
       }
     } catch (error) {
+      if (error instanceof PasswordRefusedError) {
+        setPasswordError(error.message);
+        setResetState("form");
+        return;
+      }
       setResetState("error");
       setSubmitError(
         error instanceof Error

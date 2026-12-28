@@ -26,12 +26,15 @@ describe("Login email links", () => {
     startAt(path);
   }
 
-  async function submitReset(user: ReturnType<typeof userEvent.setup>) {
+  async function submitReset(
+    user: ReturnType<typeof userEvent.setup>,
+    password = "Fresh-pass-42",
+  ) {
     const dialog = within(
       await screen.findByRole("dialog", { name: "Set new password" }),
     );
-    await user.type(dialog.getByLabelText("New password"), "Fresh-pass-42");
-    await user.type(dialog.getByLabelText("Confirm password"), "Fresh-pass-42");
+    await user.type(dialog.getByLabelText("New password"), password);
+    await user.type(dialog.getByLabelText("Confirm password"), password);
     await user.click(dialog.getByRole("button", { name: "Reset password" }));
     return dialog;
   }
@@ -99,6 +102,95 @@ describe("Login email links", () => {
     ).toBeVisible();
     expect(window.location.pathname + window.location.search).toBe("/");
     expect(screen.getByText("Email verified.")).toBeVisible();
+  });
+
+  it("keeps the reset form for another try when the new password is refused", async () => {
+    const passwords: unknown[] = [];
+    server.use(
+      http.post(
+        `${siteOrigin}/_allauth/browser/v1/auth/password/reset`,
+        async ({ request }) => {
+          passwords.push(await request.json());
+          return passwords.length === 1
+            ? HttpResponse.json(
+                {
+                  status: 400,
+                  errors: [
+                    {
+                      message: "This password is too common.",
+                      code: "password_too_common",
+                      param: "password",
+                    },
+                    {
+                      message: "This password is entirely numeric.",
+                      code: "password_entirely_numeric",
+                      param: "password",
+                    },
+                  ],
+                },
+                { status: 400 },
+              )
+            : HttpResponse.json({}, { status: 401 });
+        },
+      ),
+    );
+    startSignedInAt("/login?reset=fixture-email-key");
+    const user = userEvent.setup();
+    const dialog = await submitReset(user, "12345678");
+
+    const field = await dialog.findByLabelText("New password");
+    await waitFor(() =>
+      expect(field).toHaveAccessibleDescription(
+        "This password is too common. This password is entirely numeric.",
+      ),
+    );
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("12345678");
+    expect(dialog.getByLabelText("Confirm password")).toHaveValue("12345678");
+    expect(
+      screen.getByRole("dialog", { name: "Set new password" }),
+    ).toBeVisible();
+
+    await user.clear(field);
+    await user.clear(dialog.getByLabelText("Confirm password"));
+    await submitReset(user);
+    expect(
+      await dialog.findByText("Password reset successfully!"),
+    ).toBeVisible();
+    expect(passwords).toEqual([
+      { key: "fixture-email-key", password: "12345678" },
+      { key: "fixture-email-key", password: "Fresh-pass-42" },
+    ]);
+  });
+
+  it("ends the reset when its link can't be used", async () => {
+    server.use(
+      http.post(`${siteOrigin}/_allauth/browser/v1/auth/password/reset`, () =>
+        HttpResponse.json(
+          {
+            status: 400,
+            errors: [
+              {
+                message: "The password reset token was invalid.",
+                code: "invalid_password_reset",
+                param: "key",
+              },
+            ],
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    startSignedInAt("/login?reset=fixture-email-key");
+    await submitReset(userEvent.setup());
+
+    const failed = within(
+      await screen.findByRole("dialog", { name: "Reset failed" }),
+    );
+    expect(
+      failed.getByText("The password reset token was invalid."),
+    ).toBeVisible();
+    expect(failed.queryByLabelText("New password")).not.toBeInTheDocument();
   });
 
   it("shows the reset toast and waits for the success dialog before going Home", async () => {

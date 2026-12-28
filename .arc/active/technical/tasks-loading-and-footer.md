@@ -258,28 +258,23 @@ fade.
         - Run `page-opening.spec.ts` with `phone-bottom-bar.spec.ts` and `axe-motion.spec.ts`
         - Tests should now PASS
 
-- [ ] **2.6 One component draws a TMDB picture, and the poster card uses it — R30, R31, R39**
+- [x] **2.6 One component draws a TMDB picture, and the poster card uses it — R30, R31, R39**
 
     **Goal:** A poster arrives in a box that was already there, and one seen before in this tab is simply there.
 
-    - [ ] **2.6.a Write the component's tests**
-        - The box in its color before the picture loads, the picture shown once it has, and one this tab has already
-          shown there at once
-        - With two sources, the one the browser drew is the one remembered: a `w500` drawn on a dense screen doesn't
-          make `w342` count as shown, or the other way round
-        - A picture that has downloaded without being shown still fades when it is
-        - Its alternative text can be found while it loads
-        - A picture that fails leaves what its owner gives it, and tells its owner
-        - `MovieCard.test.tsx` keeps its cases for the poster's address, alternative text, `loading` and `draggable`.
-          The one that expects the poster to be visible reports it as loaded first, since jsdom loads no picture
-        - Expect tests to FAIL initially
+    - [x] **2.6.a Write the component's tests**
+        - `TmdbPicture.test.tsx` covers the box before the picture, the fade, a picture already shown, the address the
+          browser picked of several, a picture that had loaded before React added it, its alternative text while it
+          loads, and a failure's fallback and report
+        - `loadPicture` in `tests/helpers/picture.ts` reports a picture as loaded, since jsdom loads none
+        - `card-layout.spec.ts` holds a real poster back: its box is there, and the picture fades in once, or shows at once
+          with reduced motion on
 
-    - [ ] **2.6.b Build it, and use it in `MovieCard`**
-        - The contract is under "The picture" in the Implementation Notes. The card's box is `layer-02`, the color
-          `GridSkeletonLoader` draws, so nothing changes as one takes the other's place
-        - The card's zoom on hover sits on the box around the picture and stays there
-        - Run `card-layout.spec.ts`, `card-placeholder.spec.ts` and `card-title.spec.ts`
-        - Tests should now PASS
+    - [x] **2.6.b Build it, and use it in `MovieCard`**
+        - `components/movie/TmdbPicture.tsx`: a `span` for the box, which its owner sizes and colors, and the image in it
+          with today's sources and attributes. It remembers each address once shown, and starts afresh when given another
+        - A picture is hidden by its opacity alone until it loads, then fades by `Element.animate` in `pictureFade`'s time
+        - The card's zoom on hover is on the box, and `failedPosterPath` works as before
 
 - [ ] **2.7 The other twelve places draw their pictures through it — R30, R31, R39**
 

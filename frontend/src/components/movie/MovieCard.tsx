@@ -1,4 +1,4 @@
-import { Image, Box, Text, Icon } from "@chakra-ui/react";
+import { Box, Text, Icon } from "@chakra-ui/react";
 import {
   useRef,
   useEffect,
@@ -29,6 +29,7 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { touchSize } from "@/theme/touch-target";
+import { TmdbPicture } from "./TmdbPicture";
 
 // ============================================================================
 // MovieCard component
@@ -167,33 +168,27 @@ const MovieCard = ({
               },
             }}
           >
-            <Box
-              position="absolute"
-              inset="0"
-              _motionSafe={{
-                transition: "transform 0.3s ease-in-out",
-                _groupHover: { transform: "scale(1.05)" },
+            <TmdbPicture
+              src={posterUrl ?? undefined}
+              alt={movie.title}
+              boxProps={{
+                position: "absolute",
+                inset: "0",
+                _motionSafe: {
+                  transition: "transform 0.3s ease-in-out",
+                  _groupHover: { transform: "scale(1.05)" },
+                },
               }}
-            >
-              {posterUrl ? (
-                <Image
-                  width="100%"
-                  height="100%"
-                  objectFit="cover"
-                  src={posterUrl}
-                  alt={movie.title}
-                  loading={posterLoading}
-                  draggable={draggable}
-                  onError={() => setFailedPosterPath(posterPath)}
-                />
-              ) : (
+              imageProps={{ loading: posterLoading, draggable }}
+              onError={() => setFailedPosterPath(posterPath)}
+              fallback={
                 <PosterPlaceholder
                   width="100%"
                   height="100%"
                   title={movie.title}
                 />
-              )}
-            </Box>
+              }
+            />
           </Box>
         </MovieCardTitle>
         {!posterOnly && posterControl && (

@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { gate } from "../tests/helpers/web-locks";
 import { createMockMoviePage } from "../tests/mocks/movieData";
 import { test, expect } from "./fixtures";
 import { moviePage } from "./catalogue";
@@ -622,3 +623,80 @@ test("shows a card's marks that are on in gold, under the pointer too", async ({
                 .toHaveCSS("background-color", clear);
         });
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`holds the poster box until its image loads with motion ${reducedMotion}`, async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled poster loading uses local catalogue fixtures",
+        );
+        const imageResponse = gate();
+        await page.emulateMedia({ reducedMotion });
+        await page.route("**/api/movies/browse?*", (route) =>
+            route.fulfill({ json: moviePage(1, 1) }),
+        );
+        await page.route(
+            "https://image.tmdb.org/t/p/w342/poster-1.jpg",
+            async (route) => {
+                await imageResponse.wait;
+                await route.fulfill({
+                    contentType: "image/svg+xml",
+                    body: '<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="gray"/></svg>',
+                });
+            },
+        );
+        await page.goto("/browse", { waitUntil: "domcontentloaded" });
+        const poster = page
+            .getByRole("article", { name: "Movie 1", exact: true })
+            .getByRole("img", { name: "Movie 1", exact: true });
+        try {
+            await expect(poster).toHaveCSS("opacity", "0");
+            const box = ancestor(poster);
+            await expect(box).toHaveCSS(
+                "background-color",
+                await color(box, "layer-02"),
+            );
+            const before = await boxOf(box);
+            const atLoad = await poster.evaluateHandle((image) => ({
+                fades: new Promise((resolve) => {
+                    image.addEventListener(
+                        "load",
+                        () =>
+                            resolve(
+                                image
+                                    .getAnimations()
+                                    .flatMap(({ effect }) =>
+                                        effect instanceof KeyframeEffect
+                                            ? [effect.getTiming()]
+                                            : [],
+                                    ),
+                            ),
+                        { once: true },
+                    );
+                }),
+            }));
+            imageResponse.release();
+
+            expect(await atLoad.evaluate(({ fades }) => fades)).toEqual(
+                reducedMotion === "reduce"
+                    ? []
+                    : [
+                          expect.objectContaining({
+                              duration: 400,
+                              easing: "ease-out",
+                          }),
+                      ],
+            );
+            await expect(poster).toHaveCSS("opacity", "1");
+            expect(await boxOf(box)).toEqual(before);
+            expect(
+                await poster.evaluate((image) => image.getAnimations().length),
+            ).toBe(0);
+        } finally {
+            imageResponse.release();
+        }
+        await scanPage(page, info);
+    });
+}

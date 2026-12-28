@@ -187,19 +187,16 @@ each demo's Watchlist, Library and History read back as the PRD's Appendix has t
         - `TooManyRequestsError` for the total and `ServiceUnavailableError` for the card. The API types carry the
           route's new 429
 
-- [ ] **1.7 Measure a start on a running stack — R8**
+- [x] **1.7 Measure a start on a running stack — R8**
 
     **Goal:** The wait behind the button is known before the button is built.
 
-    **Note:** Take the timings while no game runs on this machine, since one would slow them.
-
-    - This is the check that proves the segment
-    - On the browsable stack with `store_demo_films` run, make five starts, each from a cookie jar of its own, since a
-      start ends the browser's earlier demo. Read each one's duration from the request log, and each demo's lists
-    - Record the five times, the median and how the lists compared with the Appendix here. Criterion 19 measures the
-      deployed site
-    - A median of a second or more stops the work: it is a question for the design (`1_create-prd.md`, "Amending a
-      PRD"), not a fix to make here
+    - On the browsable stack with `store_demo_films` run and no game running: five starts, each from a cookie jar of its
+      own, took 671, 720, 531, 535 and 623 ms in the request log, a median of 623 ms. Each demo's Watchlist, Next Up,
+      Favorites, Library, viewings and History matched the Appendix
+    - Nearly all of that is the development server's own: with `DEBUG` off, which stops its query logging and debug
+      toolbar, a start took 7 to 15 ms, 4 of them in nine queries
+    - The median is under a second, so the design stands. Criterion 19 measures the deployed site
 
 ### **Phase 2:** A demo ends on its day, and the site can be run with demos in it
 

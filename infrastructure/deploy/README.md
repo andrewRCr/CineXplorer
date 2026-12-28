@@ -1308,6 +1308,15 @@ TMDB ID in the maintenance alert.
 4. If the confirmation shows no user records, delete the obsolete Movie row. Run maintenance again and confirm its
    success heartbeat and journal.
 
+After refreshing movie cards, maintenance removes old CineXplorer deployment images and completed deploy logs.
+It keeps images referenced by running or stopped containers and the tags of the three most recent distinct
+successful deploy versions in `deploy-history.log`. It removes other deployment version tags only in the
+CineXplorer web and backend repositories. Image cleanup skips an empty or missing deployment history.
+
+It removes a deploy log 30 days after its outcome was recorded, deleting the log before its `.status` file. Logs
+without a recorded outcome remain available for investigation, and the deployment history is kept. If a removal
+fails, maintenance attempts the other removals and reports failure through its heartbeat.
+
 ## Logs, restarts and persistent state
 
 Run Compose commands from `/opt/cinexplorer/repo/infrastructure`:

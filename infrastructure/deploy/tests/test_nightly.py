@@ -70,9 +70,49 @@ elif [[ $1 == run ]]; then
        $RCLONE_CONFIG_R2_NO_CHECK_BUCKET == true ]] || exit 94
     if [[ ${FAIL_STEP:-} == upload ]]; then printf 'object upload failed\n' >&2; exit 13; fi
     printf '%s\n' "${!#}" > /opt/cinexplorer/uploaded
+elif [[ $* == 'container ls --all --quiet --no-trunc' ]]; then
+    if [[ -f /opt/cinexplorer/fixture-images ]]; then printf 'stopped-fixture\n'; fi
+elif [[ $* == 'container inspect --format {{.Image}} stopped-fixture' ]]; then
+    printf 'sha256:in-use\n'
+elif [[ $* == 'image ls --no-trunc --format {{.Repository}} {{.Tag}} {{.ID}}' ]]; then
+    if [[ -f /opt/cinexplorer/fixture-images ]]; then cat /opt/cinexplorer/fixture-images; fi
+elif [[ $# == 4 && $1 == image && $2 == rm && $3 == --no-prune ]]; then
+    if [[ ${FAIL_STEP:-} == image && $4 == ghcr.io/andrewrcr/cinexplorer-backend:sha-aaaaaaa ]]; then
+        printf 'image removal failed\n' >&2
+        exit 23
+    fi
+    printf 'removed-image:%s\n' "$4" >> /opt/cinexplorer/job-events
 else
     exit 95
 fi
+"""
+DEPLOY_CLEANUP = r"""
+cd /opt/cinexplorer
+for letter in a b c d d; do
+    printf -v revision '%40s' ''
+    revision=${revision// /$letter}
+    printf '2026-11-01T00:00:00Z ci - - %s sha-%s\n' "$revision" "${revision:0:7}" >> deploy-history.log
+done
+cat > fixture-images <<'IMAGES'
+ghcr.io/andrewrcr/cinexplorer-web sha-aaaaaaa sha256:in-use
+ghcr.io/andrewrcr/cinexplorer-backend sha-aaaaaaa sha256:old-backend
+ghcr.io/andrewrcr/cinexplorer-web sha-1111111 sha256:old-web
+ghcr.io/andrewrcr/cinexplorer-web sha-bbbbbbb sha256:recent-one
+ghcr.io/andrewrcr/cinexplorer-backend sha-ccccccc sha256:recent-two
+ghcr.io/andrewrcr/cinexplorer-web sha-ddddddd sha256:recent-three
+ghcr.io/andrewrcr/cinexplorer-backend latest sha256:alias
+ghcr.io/another/project sha-aaaaaaa sha256:other
+IMAGES
+cd deploy-logs
+completed=20260101T000000Z-aaaaaaa.old001
+pending=20260102T000000Z-bbbbbbb.old002
+recent=20260103T000000Z-ccccccc.old003
+unknown=20260104T000000Z-ddddddd.old004
+touch -d '31 days ago' "$completed" "$pending" "$pending.status.tmp" "$recent" "$unknown"
+printf '1\n' > "$completed.status"
+printf '0\n' > "$recent.status"
+printf 'unknown\n' > "$unknown.status"
+touch -d '31 days ago' "$completed.status" "$unknown.status"
 """
 CURL = r"""#!/usr/bin/env bash
 set -euo pipefail
@@ -98,6 +138,7 @@ class JobResult:
     dumps_at_ping: list[int]
     journal: str
     events: list[str]
+    deploy_logs: list[str]
 
 
 class NightlyTests(unittest.TestCase):
@@ -144,6 +185,16 @@ class NightlyTests(unittest.TestCase):
                 int(count)
                 for count in fixture.read("/opt/cinexplorer/ping-dumps").splitlines()
             ]
+            deploy_logs = fixture.run(
+                [
+                    "find",
+                    "/opt/cinexplorer/deploy-logs",
+                    "-type",
+                    "f",
+                    "-printf",
+                    "%f\n",
+                ]
+            ).stdout.splitlines()
             return JobResult(
                 result.returncode,
                 urls,
@@ -154,7 +205,65 @@ class NightlyTests(unittest.TestCase):
                 dumps_at_ping,
                 result.stdout + result.stderr,
                 fixture.read("/opt/cinexplorer/job-events").splitlines(),
+                deploy_logs,
             )
+
+    def test_maintenance_removes_only_old_deploy_images_and_completed_logs(
+        self,
+    ) -> None:
+        result = self.run_job("maintenance", setup=DEPLOY_CLEANUP)
+
+        self.assertEqual(result.status, 0)
+        self.assertEqual(result.urls, "https://heartbeat.fixture/maintenance\n")
+        self.assertCountEqual(
+            [event for event in result.events if event.startswith("removed-image:")],
+            [
+                "removed-image:ghcr.io/andrewrcr/cinexplorer-backend:sha-aaaaaaa",
+                "removed-image:ghcr.io/andrewrcr/cinexplorer-web:sha-1111111",
+            ],
+        )
+        self.assertCountEqual(
+            result.deploy_logs,
+            [
+                "20260102T000000Z-bbbbbbb.old002",
+                "20260102T000000Z-bbbbbbb.old002.status.tmp",
+                "20260103T000000Z-ccccccc.old003",
+                "20260103T000000Z-ccccccc.old003.status",
+                "20260104T000000Z-ddddddd.old004",
+                "20260104T000000Z-ddddddd.old004.status",
+            ],
+        )
+
+    def test_maintenance_reports_failed_removals_and_continues_cleanup(self) -> None:
+        result = self.run_job(
+            "maintenance",
+            "image",
+            DEPLOY_CLEANUP
+            + r"""
+locked=20260105T000000Z-aaaaaaa.old005
+printf '1\n' > "$locked.status"
+touch -d '31 days ago' "$locked" "$locked.status"
+chown deploy:deploy ./*
+chown root:root "$locked" .
+chmod 1777 .
+""",
+        )
+
+        self.assertNotEqual(result.status, 0)
+        self.assertEqual(result.urls, "https://heartbeat.fixture/maintenance/fail\n")
+        self.assertIn("image removal failed", result.body)
+        self.assertIn("20260105T000000Z-aaaaaaa.old005", result.body)
+        self.assertIn(
+            "removed-image:ghcr.io/andrewrcr/cinexplorer-web:sha-1111111",
+            result.events,
+        )
+        self.assertEqual(
+            result.cleaned, ["tokens-cleaned", "sessions-cleaned", "cards-refreshed"]
+        )
+        self.assertIn("20260105T000000Z-aaaaaaa.old005", result.deploy_logs)
+        self.assertIn("20260105T000000Z-aaaaaaa.old005.status", result.deploy_logs)
+        self.assertNotIn("20260101T000000Z-aaaaaaa.old001", result.deploy_logs)
+        self.assertNotIn("20260101T000000Z-aaaaaaa.old001.status", result.deploy_logs)
 
     def test_backup_validates_uploads_and_deletes_before_success_ping(self) -> None:
         result = self.run_job("backup")

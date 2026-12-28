@@ -28,6 +28,7 @@ from uuid import uuid4
 import pytest
 from django.conf import settings
 from django.test import Client, override_settings
+from django.urls import get_resolver
 from freezegun import freeze_time
 
 from apps.authentication.throttles import DemoThrottle
@@ -622,6 +623,8 @@ def test_an_address_starts_20_demos_in_24_hours(
     monkeypatch: pytest.MonkeyPatch, clear_throttle_cache: Iterator[None]
 ) -> None:
     store_cards()
+    # build Pydantic date schemas before freezegun replaces the date class
+    get_resolver().resolve("/api/demo/")
     # the limiter took its clock before the test could hold it
     monkeypatch.setattr(DemoThrottle, "timer", staticmethod(lambda: time.time()))
     here, elsewhere = new_address(), new_address()

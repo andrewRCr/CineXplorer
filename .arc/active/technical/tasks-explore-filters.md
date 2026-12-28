@@ -46,11 +46,12 @@ filter's choices work by themselves in component tests. The controls show those 
     **Goal:** Whatever an address holds, Explore's title and its request agree, and its controls are given the same
     values.
 
-    - [ ] **1.1.a Bring the responsive finish in, and check these tasks against it**
+    - [x] **1.1.a Bring the responsive finish in, and check these tasks against it**
         - Merge `technical/responsive-finish`, on the Owner's go-ahead. Merge it again as its fixes land; never rebase,
           and never commit to it
         - Read what changed since `e6cea31d` in the files these tasks name. A task that has become wrong goes to the
           Owner before it is built
+        - Merged at `9d812b17`. Since `e6cea31d` it changes only `phone-dialogs.spec.ts`, which no task here names
 
     - [ ] **1.1.b Write the reader's tests in `browseUrlSync.test.ts`**
         - Each fault criterion 7 names, one case each, with what R22 keeps: `minYear=2005&maxYear=2005`, one bound
@@ -88,11 +89,11 @@ filter's choices work by themselves in component tests. The controls show those 
           review opened as the sign-in ends
         - Run both, with `back-to-results.spec.ts`
 
-- [ ] **1.2 A filter's value reads the same wherever it shows — R3, R7**
+- [x] **1.2 A filter's value reads the same wherever it shows — R3, R7**
 
     **Goal:** Every form shows, names and counts a filter from one source, whether it was chosen or came with a link.
 
-    - [ ] **1.2.a Write the tests**
+    - [x] **1.2.a Write the tests**
         - Each row of R7's table: off, on, and for more than one choice the first in the filter's own order and how many
           more, with the whole list beside it
         - Years: one year, a whole decade, each end alone, a range, and 1990–1998, which is no decade. Ratings: each end
@@ -101,7 +102,7 @@ filter's choices work by themselves in component tests. The controls show those 
         - Which filters a page has: In theaters and Coming soon have no Year
         - Expect tests to FAIL initially
 
-    - [ ] **1.2.b Write the values and the quick picks**
+    - [x] **1.2.b Write the values and the quick picks**
         - Plain functions in one file in `utilities/`; the contract is under "A filter's value" in the Implementation
           Notes
         - `browseOptions.ts` gives the choices: "Any" heads `genreOptions` and `languageOptions` in place of "Any Genre"
@@ -110,6 +111,8 @@ filter's choices work by themselves in component tests. The controls show those 
           the old row and `yearFilterAnalysis.ts` read as a value, and `coreGenreOptions` stays too. Both go in 4.3,
           once 3.2 and 3.3 have replaced that row
         - Tests should now PASS
+        - `filterValues.ts` and `filterBounds.ts`. The six decades are counted back from this one, so the picks stay
+          eight
 
 - [ ] **1.3 From and To apply only what a visitor chooses — R4, R5**
 

@@ -25,7 +25,7 @@ const GENRE_MAP = {
 };
 
 export const genreOptions = [
-    { value: "", label: "Any Genre" },
+    { value: "", label: "Any" },
     ...Object.entries(GENRE_MAP)
         .map(([value, label]) => ({ value, label }))
         .sort((a, b) => a.label.localeCompare(b.label)),
@@ -91,7 +91,7 @@ export const certificationOptions = [
 // ISO 639-1 codes used by TMDB's with_original_language parameter
 // source: https://www.themoviedb.org/movie (discovery page language filter)
 export const languageOptions = [
-    { value: "", label: "All Languages" },
+    { value: "", label: "Any" },
     { value: "en", label: "English" },
     { value: "fr", label: "French" },
     { value: "es", label: "Spanish" },

@@ -150,11 +150,11 @@ filter's choices work by themselves in component tests. The controls show those 
           each of the five rows is 48px tall, and the last can be scrolled to and pressed
         - Both menus take their height from `selectStyles.ts`
 
-- [ ] **1.4 Each filter's choices work in columns, by touch and by keyboard — R3, R6, R8, R10, R19**
+- [x] **1.4 Each filter's choices work in columns, by touch and by keyboard — R3, R6, R8, R10, R19**
 
     **Goal:** One component per filter serves all three forms, and what is on can be seen, heard and turned off.
 
-    - [ ] **1.4.a Write the component tests**
+    - [x] **1.4.a Write the component tests**
         - Genre and Certification are checkboxes, any number at once. Genre's "Any", the quick picks and the languages
           are buttons that say whether they are pressed. Each set is a group with its filter's name
         - Each press gives the whole change once: a genre added and taken away, "Any" clearing its filter, a quick pick
@@ -163,7 +163,7 @@ filter's choices work by themselves in component tests. The controls show those 
         - Tab stops at every choice, and Space or Enter presses a button
         - Expect tests to FAIL initially
 
-    - [ ] **1.4.b Build the choices**
+    - [x] **1.4.b Build the choices**
         - The contract is under "The choices" in the Implementation Notes. Buttons take the subtle variant's `selected`,
           and the checkbox cards the same fills from `theme/color/mark-fills.ts`
         - R10's columns come from the room the choices have, by container query, since a tablet's pop-up and a phone's
@@ -172,6 +172,9 @@ filter's choices work by themselves in component tests. The controls show those 
         - Where touch applies, a choice is at least 2.5rem tall with its center at least 48px from a neighbor's, both
           ways, at every text size
         - Tests should now PASS
+        - `FilterChoices.tsx`. Built, some of R10's numbers had to move for a word to fit: genres go to 2 columns at
+          15rem and to 3 at 22.375rem, years to 4 at 14rem and languages to 3 at 17.125rem. The room they measure
+          includes the .25rem the choices keep inside their own edges for the focus ring
 
 ### **Phase 2:** A phone's filters open in a sheet
 
@@ -409,6 +412,8 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           criterion 3 in Year's pop-up. A click outside closes it and presses what it lands on. A tap outside only
           closes it, a tap on another control in the bar opens that one, and a scroll closes nothing
         - Expect tests to FAIL initially
+        - At 12px text with touch, Year's pop-up needs 406px and Certification's 310px for a 48px pitch, where R13's
+          widths come to 390px and 300px. R8 lets them grow
 
     - [ ] **3.2.c Bring the other tests to the row**
         - `BrowseControlsSection.test.tsx`: its case of an unfinished edit goes, its open list is the sort menu, and its

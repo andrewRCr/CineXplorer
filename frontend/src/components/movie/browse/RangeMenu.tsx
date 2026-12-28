@@ -141,7 +141,16 @@ export default function RangeMenu({
         borderColor="border-strong-02"
         h="8"
         minH="8"
-        css={[BROWSE_SELECT_TRIGGER_CSS, touchTarget]}
+        fontSize="sm"
+        css={[
+          BROWSE_SELECT_TRIGGER_CSS,
+          {
+            paddingInline: "0.375rem",
+            gap: "1",
+            "& [data-part='indicator']": { width: "1rem", flexShrink: 0 },
+          },
+          touchTarget,
+        ]}
         onKeyDownCapture={onClosedKeyDown}
       >
         <Select.ValueText />

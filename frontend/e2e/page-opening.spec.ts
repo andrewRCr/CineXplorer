@@ -10,15 +10,19 @@ import {
 } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import {
+    boxOf,
+    boxesAtOnce,
     centerInWindow,
     footOf,
     pageSpinner,
     revealGridPoster,
+    samplePageFades,
     samplePageFrames,
+    tapOnBackFade,
     textLines,
     topOf,
 } from "./page-geometry";
-import { pageLink, readScroll, scrollPageBy } from "./phone-shell";
+import { bottomBar, pageLink, readScroll, scrollPageBy } from "./phone-shell";
 import { expect as baseExpect, test } from "./fixtures";
 import { target } from "./target";
 
@@ -1120,5 +1124,197 @@ test.describe("returning to a saved place after a held read", () => {
                 release();
             }
         });
+    }
+});
+
+test.describe("page fades on a phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test("Home, Explore and a film share a still shell and accept a tap during the fade", async ({
+        page,
+    }, info) => {
+        await page.route(`**${sessionPath}`, (route) =>
+            route.fulfill(anonymous),
+        );
+        await serveFilmImages(page);
+        await page.goto("/");
+        const home = page.getByRole("heading", {
+            name: waits[0].title,
+            level: 1,
+        });
+        await expect(home).toBeVisible();
+        await scanPage(page, info);
+
+        const shell = [
+            page.getByRole("banner"),
+            bottomBar(page),
+            page.getByRole("contentinfo"),
+        ];
+        const originals = await Promise.all(
+            shell.map((part) => part.elementHandle()),
+        );
+        const bars = shell.slice(0, 2);
+        const places = await boxesAtOnce(page, bars);
+        const readBars = await samplePageFrames(page, {
+            top: "header",
+            bottom: 'nav[aria-label="Main"]:not(header nav)',
+        });
+        const readExplore = await samplePageFades(page, shell);
+        await pageLink(page, "Explore").tap();
+        const explore = page.getByRole("heading", {
+            name: "Popular films",
+            level: 1,
+        });
+        await expect(explore).toBeVisible();
+        await scanPage(page, info);
+        expect(await readExplore()).toEqual([
+            { path: "/browse", heading: true, back: false, shell: false },
+        ]);
+        for (const { parts } of await readBars()) {
+            expect(parts).toEqual({ top: places[0], bottom: places[1] });
+        }
+
+        const main = page.getByRole("main");
+        const poster = main.getByRole("link", { name: "Movie 1", exact: true });
+        const back = main.getByRole("link", {
+            name: "Back to Results",
+            exact: true,
+        });
+        const film = main.getByRole("heading", { name: "Movie 1", level: 1 });
+        const release = await holdPage(page, "a film");
+        const readFilm = await samplePageFades(page, shell);
+        try {
+            await poster.tap();
+            await expect(back).toBeVisible();
+            await expect(film).toHaveCount(0);
+            await scanPage(page, info, { waiting: true });
+            const tapBack = await tapOnBackFade(page, back);
+            release();
+            expect(await tapBack()).toBe(true);
+            await expect(explore).toBeVisible();
+            await scanPage(page, info);
+            expect(await readFilm()).toEqual([
+                { path: "/movie/1", heading: true, back: true, shell: false },
+            ]);
+            expect(await boxesAtOnce(page, bars)).toEqual(places);
+            for (const [index, part] of shell.entries()) {
+                expect(
+                    await part.evaluate(
+                        (element, original) => element === original,
+                        originals[index],
+                    ),
+                ).toBe(true);
+            }
+
+            const readBack = await samplePageFades(page, shell);
+            await page.goBack();
+            await expect(film).toBeVisible();
+            await scanPage(page, info);
+            expect(await readBack()).toEqual([]);
+        } finally {
+            release();
+        }
+    });
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test.describe(`held content with motion set to ${reducedMotion}`, () => {
+        test.use({ reducedMotion });
+
+        test("a person's details replace the held area while Back stays in place", async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            const release = await holdPage(page, "a person");
+            try {
+                await page.goto("/person/1");
+                const back = page.getByRole("link", {
+                    name: "Back to Results",
+                });
+                const heading = page.getByRole("heading", {
+                    name: "Imani Cole",
+                    level: 1,
+                });
+                await expect(back).toBeVisible();
+                await expect(heading).toHaveCount(0);
+                await scanPage(page, info, { waiting: true });
+                const oldBack = await back.elementHandle();
+                const place = await boxOf(back);
+                const read = await samplePageFades(page);
+                release();
+                await expect(heading).toBeVisible();
+                await scanPage(page, info);
+                expect(await read()).toEqual(
+                    reducedMotion === "reduce"
+                        ? []
+                        : [
+                              {
+                                  path: "/person/1",
+                                  heading: true,
+                                  back: false,
+                                  shell: false,
+                              },
+                          ],
+                );
+                expect(await boxOf(back)).toEqual(place);
+                expect(
+                    await back.evaluate((link, old) => link === old, oldBack),
+                ).toBe(true);
+            } finally {
+                release();
+            }
+        });
+    });
+}
+
+test("a return fades newly read Home content and shows replacements for list placeholders at once", async ({
+    page,
+}, info) => {
+    await serveFilmImages(page);
+    (await holdPage(page, "signed-in Home"))();
+    const home = page.getByRole("main").getByRole("heading", { level: 1 });
+    await page.goto("/");
+    await expect(home).toHaveText("Welcome back, Viewer");
+    await page
+        .getByRole("banner")
+        .getByRole("link", { name: "Explore", exact: true })
+        .click();
+    const explore = page.getByRole("heading", {
+        name: "Popular films",
+        level: 1,
+    });
+    await expect(explore).toBeVisible();
+
+    const releaseHome = await holdPage(page, "signed-in Home");
+    const releaseExplore = await holdRead(page, "/api/movies/browse", {
+        json: moviePage(1, 1),
+    });
+    try {
+        await page.reload();
+        await expect(filmPlaceholder(page)).toBeVisible();
+        await scanPage(page, info);
+        const readList = await samplePageFades(page);
+        releaseExplore();
+        await expect(
+            page
+                .getByRole("main")
+                .getByRole("link", { name: "Movie 1", exact: true }),
+        ).toBeVisible();
+        await scanPage(page, info);
+        expect(await readList()).toEqual([]);
+
+        const readHome = await samplePageFades(page);
+        await page.goBack();
+        await expect(home).toHaveCount(0);
+        await scanPage(page, info, { waiting: true });
+        releaseHome();
+        await expect(home).toHaveText("Welcome back, Viewer");
+        await scanPage(page, info);
+        expect(await readHome()).toEqual([
+            { path: "/", heading: true, back: false, shell: false },
+        ]);
+    } finally {
+        releaseExplore();
+        releaseHome();
     }
 });

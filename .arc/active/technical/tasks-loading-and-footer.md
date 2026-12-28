@@ -220,34 +220,31 @@ fade.
         - The site's own Back link to a held film, person, Explore and Watchlist, which land on the link or the scroll
           they left
 
-- [ ] **2.5 A new page fades in, a return shows at once, and the bars never change — R26, R28, R29, R32, R39, R40**
+- [x] **2.5 A new page fades in, a return shows at once, and the bars never change — R26, R28, R29, R32, R39, R40**
 
     **Goal:** Going forward reads as one soft step and going back as none, with every link working from the first frame.
 
-    - [ ] **2.5.a Write the tests**
-        - What a page change is: a new path, with Explore's three windows as one page (`catalogWindow`). A filter, a
-          sort, a new search on the same page and the replacement that clears a return's state are none
-        - What a return is: `NavigationType.Pop`, or state holding `restoreScroll: true` or a landing (`readBackState`).
-          The Back links push a new entry, so the navigation's type alone misses them
-        - `BaseLayout.test.tsx`'s case that keeps a layout's state between paths stays as it is
-        - Expect the new tests to FAIL initially
+    - [x] **2.5.a Write the tests**
+        - `BaseLayout.test.tsx` covers what a page change is (Explore's three windows count as one page, and so do a
+          path with a trailing slash or other letter case), what a return is, the sign-in pages in both directions, a
+          first load that had to wait, a page that opens itself, and reduced motion
+        - Its case that keeps a layout's state between paths is unchanged
 
-    - [ ] **2.5.b Add the cases to `page-opening.spec.ts`, read with `document.getAnimations()` frame by frame**
-        - Home, a film, Explore and Back: the top bar, the bottom bar and the footer are the same elements, never faded,
-          and the bars stay in place, a phone's fold aside
-        - A press fades the new page once. A return with nothing to read shows it with no animation, and one that must
-          read again fades in what took the held area's place. Placeholders give way with no fade
-        - A link pressed during the fade opens its page, and nothing runs with reduced motion on
-        - Expect tests to FAIL initially
+    - [x] **2.5.b Add the cases to `page-opening.spec.ts`, read with `document.getAnimations()` frame by frame**
+        - Home, Explore, a film and Back on a phone: the bars and the footer are the same elements, never faded, and a
+          link tapped during the fade opens its page
+        - A person's details fade in under a Back link that stays as it was, with motion allowed and reduced
+        - A return that reads Home again fades in what took the held area's place, and what takes a list's placeholders'
+          place shows at once
 
-    - [ ] **2.5.c Build the fade**
-        - The contract is under "The fade" in the Implementation Notes. `BaseLayout` holds the page's wrapper, inside
-          `main` and around the outlet, which stays the same element from page to page
-        - `BaseLayout` remembers the last path itself. Opening or leaving the sign-in pages gives `ShellProvider` a new
-          key, which rebuilds everything under it, the wrapper included, and that change of page fades too
-        - Content that takes a held area's place fades by itself, so a person's Back link stays as it was
-        - Run `page-opening.spec.ts` with `phone-bottom-bar.spec.ts` and `axe-motion.spec.ts`
-        - Tests should now PASS
+    - [x] **2.5.c Build the fade**
+        - `PageFade.tsx` is the page's wrapper, inside `main` and around the outlet. `BaseLayout` keeps the last page
+          above the shell's `key`, so opening or leaving the sign-in pages fades too
+        - The wait's clock (2.2) runs the fade as the last held area goes, before the frame is drawn. `HeldPageContent`
+          narrows that to a part of the page, which `PersonPage` uses to leave its Back link out
+        - `useOpensPage` lets a page say it opens itself, for the film page (3.3)
+        - `DetailPageState` is split into its frame and its notice, so a person's Back link is one element through every
+          state
 
 - [x] **2.6 One component draws a TMDB picture, and the poster card uses it — R30, R31, R39**
 

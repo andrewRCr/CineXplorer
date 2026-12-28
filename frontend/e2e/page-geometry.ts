@@ -597,6 +597,120 @@ export async function samplePageFrames(
         });
 }
 
+/** records each opacity animation that reaches the page heading, its Back link or the shell */
+export async function samplePageFades(page: Page, shell: Locator[] = []) {
+    const elements = await Promise.all(
+        shell.map((part) => part.elementHandle()),
+    );
+    const sample = await page.evaluateHandle((shellParts) => {
+        const fades = new Map<
+            Animation,
+            {
+                path: string;
+                heading: boolean;
+                back: boolean;
+                shell: boolean;
+            }
+        >();
+        const look = () => {
+            const heading = document.querySelector("main h1");
+            const back = document.querySelector(
+                'main a[aria-label^="Back to "]',
+            );
+            for (const animation of document.getAnimations()) {
+                const effect = animation.effect;
+                if (
+                    fades.has(animation) ||
+                    !(effect instanceof KeyframeEffect) ||
+                    !effect
+                        .getKeyframes()
+                        .some(({ opacity }) => opacity === "0")
+                )
+                    continue;
+                const target = effect.target;
+                const reaches = (element: Element | null) =>
+                    element !== null && (target?.contains(element) ?? false);
+                const parts = {
+                    heading: reaches(heading),
+                    back: reaches(back),
+                    shell: shellParts.some(reaches),
+                };
+                if (parts.heading || parts.back || parts.shell) {
+                    fades.set(animation, { path: location.pathname, ...parts });
+                }
+            }
+            frame = requestAnimationFrame(look);
+        };
+        let frame = requestAnimationFrame(look);
+        return {
+            async stop() {
+                await new Promise(requestAnimationFrame);
+                cancelAnimationFrame(frame);
+                return [...fades.values()];
+            },
+        };
+    }, elements);
+    await Promise.all(elements.map((element) => element.dispose()));
+    return async () => {
+        try {
+            return await sample.evaluate((observer) => observer.stop());
+        } finally {
+            await sample.dispose();
+        }
+    };
+}
+
+/** finds the Back link's tap point on the first frame that fades it in */
+export async function tapOnBackFade(page: Page, back: Locator) {
+    const label = await back.getAttribute("aria-label");
+    if (!label) throw new Error("Expected a named Back link");
+    const pending = await page.evaluateHandle((label) => {
+        const fading = (link: Element) =>
+            document
+                .getAnimations()
+                .some(
+                    ({ effect }) =>
+                        effect instanceof KeyframeEffect &&
+                        effect.target?.contains(link) &&
+                        effect
+                            .getKeyframes()
+                            .some(({ opacity }) => opacity === "0"),
+                );
+        let clickedWhileFading = false;
+        const point = new Promise<{ x: number; y: number }>((resolve) => {
+            const look = () => {
+                const link = document.querySelector(
+                    `main a[aria-label="${CSS.escape(label)}"]`,
+                );
+                if (!link || !fading(link)) {
+                    requestAnimationFrame(look);
+                    return;
+                }
+                const { x, y, width, height } = link.getBoundingClientRect();
+                link.addEventListener(
+                    "click",
+                    () => {
+                        clickedWhileFading = fading(link);
+                    },
+                    { once: true },
+                );
+                resolve({ x: x + width / 2, y: y + height / 2 });
+            };
+            requestAnimationFrame(look);
+        });
+        return { point, clicked: () => clickedWhileFading };
+    }, label);
+    return async () => {
+        try {
+            const { x, y } = await pending.evaluate(({ point }) => point);
+            await page.touchscreen.tap(x, y);
+            return await pending.evaluate(({ clicked }) => clicked());
+        } finally {
+            await pending.dispose();
+        }
+    };
+}
+
 /** the decorative spinner has no role or name of its own */
 export function pageSpinner(page: Page) {
     return page.getByRole("main").locator(".chakra-spinner");

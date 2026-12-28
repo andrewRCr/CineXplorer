@@ -1,15 +1,15 @@
 import type { Ref } from "react";
-import { Box, Container } from "@chakra-ui/react";
-import { useSearchParams } from "react-router";
+import { Box } from "@chakra-ui/react";
 import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
 import {
   DetailLoadError,
   DetailNotFound,
-  DetailPageState,
+  DetailPageFrame,
+  DetailPageNotice,
 } from "@/components/layout/DetailPageState";
-import { pageContainerProps } from "@/components/layout/pageContainer";
+import LoadingContent from "@/components/layout/LoadingContent";
+import { HeldPageContent } from "@/components/layout/PageFade";
 import type { CardGridHandle } from "@/components/movie/collection/shared/CardGrid";
-import { BackToCollectionLink } from "@/components/navigation";
 import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import type { PersonDetail } from "@/types/movie";
 import { KnownFor } from "./KnownFor";
@@ -49,36 +49,31 @@ function PersonPageContent({
   filmGridRef,
   biographyRef,
 }: PersonPageProps) {
-  const [searchParams] = useSearchParams();
-  if (isPending) {
-    return (
-      <DetailPageState waitingFor="Loading person" backLinkRef={backLinkRef} />
-    );
-  }
-
-  if (error || !person) {
-    const failed = error && !isNotFound;
-    return (
-      <DetailPageState backLinkRef={backLinkRef}>
-        {failed ? (
-          <DetailLoadError
-            kind="person"
-            onRetry={onRetry}
-            retryRef={retryRef}
-          />
-        ) : (
-          <DetailNotFound kind="person" />
-        )}
-      </DetailPageState>
-    );
-  }
-
   return (
-    <Container {...pageContainerProps} py={4}>
-      <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
-      <PersonHeader person={person} biographyRef={biographyRef} />
-      <KnownFor person={person} />
-      <PersonFilms films={person.films} gridRef={filmGridRef} />
-    </Container>
+    <DetailPageFrame backLinkRef={backLinkRef}>
+      <HeldPageContent>
+        {isPending ? (
+          <LoadingContent message="Loading person" showMessage={false} />
+        ) : error || !person ? (
+          <DetailPageNotice>
+            {error && !isNotFound ? (
+              <DetailLoadError
+                kind="person"
+                onRetry={onRetry}
+                retryRef={retryRef}
+              />
+            ) : (
+              <DetailNotFound kind="person" />
+            )}
+          </DetailPageNotice>
+        ) : (
+          <>
+            <PersonHeader person={person} biographyRef={biographyRef} />
+            <KnownFor person={person} />
+            <PersonFilms films={person.films} gridRef={filmGridRef} />
+          </>
+        )}
+      </HeldPageContent>
+    </DetailPageFrame>
   );
 }

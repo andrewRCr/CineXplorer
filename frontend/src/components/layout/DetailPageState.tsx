@@ -18,25 +18,45 @@ export function DetailPageState({
   waitingFor,
   backLinkRef,
 }: DetailPageStateProps) {
+  return (
+    <DetailPageFrame backLinkRef={backLinkRef}>
+      {waitingFor ? (
+        <LoadingContent message={waitingFor} showMessage={false} />
+      ) : (
+        <DetailPageNotice>{children}</DetailPageNotice>
+      )}
+    </DetailPageFrame>
+  );
+}
+
+export function DetailPageFrame({
+  backLinkRef,
+  children,
+}: {
+  backLinkRef?: Ref<HTMLAnchorElement>;
+  children: ReactNode;
+}) {
   const [searchParams] = useSearchParams();
 
   return (
     <Container {...pageContainerProps} flex="1" py={4}>
       <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
-      {waitingFor ? (
-        <LoadingContent message={waitingFor} showMessage={false} />
-      ) : (
-        <Box
-          display="flex"
-          flexDirection="column"
-          alignItems="center"
-          justifyContent="center"
-          minH="40vh"
-        >
-          {children}
-        </Box>
-      )}
+      {children}
     </Container>
+  );
+}
+
+export function DetailPageNotice({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      display="flex"
+      flexDirection="column"
+      alignItems="center"
+      justifyContent="center"
+      minH="40vh"
+    >
+      {children}
+    </Box>
   );
 }
 

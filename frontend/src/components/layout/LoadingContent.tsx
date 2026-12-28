@@ -2,6 +2,7 @@ import { Box, Text, VStack, Spinner } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { pageMotion } from "@/theme/page-motion";
 import { HeldPageArea } from "./HeldPageArea";
+import { useFadeAfterWait } from "./PageFade";
 import { usePageWait } from "./usePageWait";
 
 interface LoadingContentProps {
@@ -25,7 +26,8 @@ const LoadingContent = ({
   icon,
   showMessage = true,
 }: LoadingContentProps) => {
-  const visibility = usePageWait(icon ? undefined : message);
+  const fade = useFadeAfterWait();
+  const visibility = usePageWait(icon ? undefined : message, fade);
 
   return (
     <HeldPageArea>

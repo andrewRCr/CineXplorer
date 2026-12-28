@@ -268,6 +268,7 @@ The project checks backend behavior, frontend components, and complete browser j
   `text-size.spec.ts`, `press-areas.spec.ts`, `phone-dialogs.spec.ts` and `notice-fit.spec.ts` check browser text sizes,
   touch hit areas, small dialog layout and notice fit locally in Chromium. `notice-keyboard.spec.ts` checks focus
   travel and Undo in Arrange and the film pop-up in Chromium, WebKit and Firefox.
+  `footer.spec.ts` checks the footer's rows, edges, height and fit at each text size, locally in Chromium.
   `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
   `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop

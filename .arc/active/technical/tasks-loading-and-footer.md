@@ -79,18 +79,18 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
         - `ColorModeButton`'s look comes from the footer's props, and its box before it is ready takes the size it is
           given. The debug page's button is unchanged
 
-- [ ] **1.2 The footer's decision and rows are written down — R42**
+- [x] **1.2 The footer's decision and rows are written down — R42**
 
     **Goal:** Someone changing the footer later can see what TMDB asks of it, and why its logo is no link.
 
-    - [ ] **1.2.a Write ADR-082, reading `Proposed`**
+    - [x] **1.2.a Write ADR-082, reading `Proposed`**
         - The one line, what TMDB's rules ask of its logo and notice, and why the logo leads nowhere (D9). ADR-052 still
           covers the two legal links
 
-    - [ ] **1.2.b Bring the documents up to date**
+    - [x] **1.2.b Bring the documents up to date**
         - `strategy-layout-tokens.md` gives the footer's rows and heights beside its `footer-height` token, which only
           the layout debug page reads
-        - `footer.spec.ts` joins the lists of browser specs in `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and
+        - `footer.spec.ts` is in the lists of browser specs in `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and
           `strategy-testing-methodology.md`
 
 - [ ] **1.3 Check the footer at every width — R35, R36, R40** (`footer.spec.ts`)

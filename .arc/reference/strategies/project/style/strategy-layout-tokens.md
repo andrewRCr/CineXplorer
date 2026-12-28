@@ -77,6 +77,11 @@ export const layoutSemanticTokens = {
 
 **Purpose:** Share structural dimensions across components, using foundation references where appropriate.
 
+The footer is one row from `lg`: the year and the site's name with the two legal links on the left, TMDB's logo and
+notice in the middle, and the palette and mode buttons on the right. Below `lg` TMDB's part takes a second row. At the
+usual text size that is 61px tall, and about 95px at 390px, where the bottom bar's clearance comes on top. The footer
+takes its height from its content, and wraps where it can't fit. Only the layout debug page reads `layout-footer`.
+
 Catalogue pages reserve at least `layout-subnav` (52px). The filter bar's measured height, including its border
 and any open advanced filters, sets the padding above the list and contributes to its top scroll margin.
 

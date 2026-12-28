@@ -228,22 +228,20 @@ the version before this one signs in and saves.
         - A demo is due by 1.1's function alone
         - It prints the number deleted, and raises `CommandError` once it has tried them all
 
-- [ ] **2.2 The nightly job deletes demos before it refreshes cards — R17, R18, R32**
+- [x] **2.2 The nightly job deletes demos before it refreshes cards — R17, R18, R32**
 
     **Goal:** A failed deletion raises the alert that night, and never waits behind a slower step.
 
-    - [ ] **2.2.a Write tests, run by hand**
-        - `test_nightly.py`: the `docker` stand-in learns `delete_demos`, with the "Unknown command" failure
-          `refresh_movie_cards` has when the version lacks it, and `run_job` creates the command's file. The deletion
-          comes between the session cleanup and the refresh, and its failure sends the alert and skips the refresh
+    - [x] **2.2.a Write tests, run by hand**
+        - `test_nightly.py`: the `docker` stand-in knows `delete_demos`, with the "Unknown command" failure
+          `refresh_movie_cards` has when the version lacks it. The deletion comes between the session cleanup and the
+          refresh, and its failure sends the alert and skips the refresh
         - `test_installed_operations.py`: the oldest supported version's job now fails at `delete_demos`, and the
           fixture's newer version carries both commands
-        - Expect tests to FAIL initially
 
-    - [ ] **2.2.b Add the step to `maintenance.sh` - tests should now PASS**
-        - Run each file with `python3 -m unittest discover -s infrastructure/deploy/tests -p <file> -v`
-        - `node scripts/worktree.mjs overlap infrastructure/deploy/maintenance.sh` first: a cleanup of old images and
-          deploy logs adds a step there too, and this one goes before it
+    - [x] **2.2.b Add the step to `maintenance.sh`**
+        - No other branch touches the script. The cleanup of old images and deploy logs, when it comes, goes after it
+        - The settings template's note on the nightly job lists all four of its commands
 
 - [ ] **2.3 Each deploy stores the sample's cards — R11, R32**
 

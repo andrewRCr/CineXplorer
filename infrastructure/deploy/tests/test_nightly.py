@@ -50,6 +50,16 @@ if [[ $1 == compose ]]; then
             fi
             touch /opt/cinexplorer/sessions-cleaned
             printf 'sessions\n' >> /opt/cinexplorer/job-events ;;
+        *delete_demos*)
+            printf 'demos\n' >> /opt/cinexplorer/job-events
+            if [[ ! -f /opt/cinexplorer/repo/backend/apps/demo/management/commands/delete_demos.py ]]; then
+                printf "Unknown command: 'delete_demos'\n" >&2; exit 1
+            fi
+            if [[ ${FAIL_STEP:-} == demos ]]; then
+                printf 'demo deletion failed\n' >&2; exit 20
+            fi
+            touch /opt/cinexplorer/demos-deleted
+            printf 'Demos deleted: 2\n' ;;
         *refresh_movie_cards*)
             printf 'refresh\n' >> /opt/cinexplorer/job-events
             if [[ ! -f /opt/cinexplorer/repo/backend/apps/movie/management/commands/refresh_movie_cards.py ]]; then
@@ -105,8 +115,9 @@ class NightlyTests(unittest.TestCase):
         with UbuntuFixture() as fixture:
             fixture.bootstrap()
             fixture.shell(
-                "mkdir -p /opt/cinexplorer/repo/infrastructure /opt/cinexplorer/repo/backend/apps/movie/management/commands; "
-                "touch /opt/cinexplorer/repo/backend/apps/movie/management/commands/refresh_movie_cards.py; "
+                "mkdir -p /opt/cinexplorer/repo/infrastructure; cd /opt/cinexplorer/repo; "
+                "for command in demo/management/commands/delete_demos movie/management/commands/refresh_movie_cards; do "
+                'mkdir -p "backend/apps/${command%/*}"; touch "backend/apps/$command.py"; done; '
                 "chown -R deploy:deploy /opt/cinexplorer/repo"
             )
             if setup:
@@ -137,7 +148,7 @@ class NightlyTests(unittest.TestCase):
                 ["find", "/opt/cinexplorer/backups", "-type", "f"]
             ).stdout.splitlines()
             cleaned = fixture.shell(
-                "for marker in tokens-cleaned sessions-cleaned cards-refreshed; do "
+                "for marker in tokens-cleaned sessions-cleaned demos-deleted cards-refreshed; do "
                 'if [[ -f /opt/cinexplorer/$marker ]]; then printf "%s\\n" "$marker"; fi; done'
             ).stdout.splitlines()
             dumps_at_ping = [
@@ -244,25 +255,32 @@ class NightlyTests(unittest.TestCase):
         self.assertNotIn("dump", result.events)
         self.assertEqual(result.uploaded, "")
 
-    def test_maintenance_cleans_tokens_and_sessions_before_success_ping(self) -> None:
+    def test_maintenance_cleans_up_then_deletes_demos_then_refreshes_cards(
+        self,
+    ) -> None:
         result = self.run_job("maintenance")
         self.assertEqual(result.status, 0)
         self.assertEqual(result.urls, "https://heartbeat.fixture/maintenance\n")
         self.assertEqual(
-            result.cleaned, ["tokens-cleaned", "sessions-cleaned", "cards-refreshed"]
+            result.cleaned,
+            ["tokens-cleaned", "sessions-cleaned", "demos-deleted", "cards-refreshed"],
         )
         self.assertEqual(
             result.events,
             [
                 "tokens",
                 "sessions",
+                "demos",
                 "refresh",
                 "ping:https://heartbeat.fixture/maintenance",
             ],
         )
-        self.assertIn("Refreshed: 2; failed: 0", result.journal)
         self.assertLess(
             result.journal.index("Cleaning expired sessions."),
+            result.journal.index("Demos deleted: 2"),
+        )
+        self.assertLess(
+            result.journal.index("Demos deleted: 2"),
             result.journal.index("Refreshed: 2; failed: 0"),
         )
         self.assertLess(
@@ -274,6 +292,7 @@ class NightlyTests(unittest.TestCase):
         for step, expected, message in [
             ("tokens", 17, "token cleanup failed"),
             ("sessions", 18, "session cleanup failed"),
+            ("demos", 20, "demo deletion failed"),
             ("refresh", 19, "Stale TMDB IDs: 550"),
             ("ping", 22, "heartbeat failed"),
         ]:
@@ -288,9 +307,15 @@ class NightlyTests(unittest.TestCase):
                     self.assertEqual(result.cleaned, [])
                 elif step == "sessions":
                     self.assertEqual(result.cleaned, ["tokens-cleaned"])
-                elif step == "refresh":
+                elif step == "demos":
                     self.assertEqual(
                         result.cleaned, ["tokens-cleaned", "sessions-cleaned"]
+                    )
+                    self.assertNotIn("refresh", result.events)
+                elif step == "refresh":
+                    self.assertEqual(
+                        result.cleaned,
+                        ["tokens-cleaned", "sessions-cleaned", "demos-deleted"],
                     )
                     self.assertEqual(len(result.body.splitlines()), 20)
                     self.assertEqual(result.body.splitlines()[0], "refresh output 8")

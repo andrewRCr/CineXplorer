@@ -30,6 +30,12 @@ printf 'Cleaning expired sessions.\n'
 printf 'Expired-session cleanup:\n' > "$output"
 compose exec -T backend python manage.py clearsessions >> "$output" 2>&1
 
+# before every slower step, since a failed step skips the rest and visitors are told the day
+printf 'Deleting ended demo accounts.\n'
+printf 'Demo deletion:\n' > "$output"
+compose exec -T backend python manage.py delete_demos >> "$output" 2>&1
+cat "$output"
+
 printf 'Refreshing stored movie cards.\n'
 printf 'Movie-card refresh:\n' > "$output"
 compose exec -T backend python manage.py refresh_movie_cards >> "$output" 2>&1

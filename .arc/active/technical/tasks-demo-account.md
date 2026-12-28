@@ -194,8 +194,9 @@ each demo's Watchlist, Library and History read back as the PRD's Appendix has t
     - On the browsable stack with `store_demo_films` run and no game running: five starts, each from a cookie jar of its
       own, took 671, 720, 531, 535 and 623 ms in the request log, a median of 623 ms. Each demo's Watchlist, Next Up,
       Favorites, Library, viewings and History matched the Appendix
-    - Nearly all of that is the development server's own: with `DEBUG` off, which stops its query logging and debug
-      toolbar, a start took 7 to 15 ms, 4 of them in nine queries
+    - The same start called in process, without the web server or the limiter, took 52 to 113 ms with `DEBUG` on and 7 to
+      15 ms with it off, about 4 of those in its nine queries. So most of the 623 ms is outside the start's own work.
+      Where it goes wasn't traced
     - The median is under a second, so the design stands. Criterion 19 measures the deployed site
 
 ### **Phase 2:** A demo ends on its day, and the site can be run with demos in it

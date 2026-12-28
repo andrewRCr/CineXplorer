@@ -180,6 +180,7 @@ frontend/
     ├── axe-motion.spec.ts
     ├── legal-pages.spec.ts
     ├── footer.spec.ts
+    ├── page-opening.spec.ts
     ├── tracking-journey.spec.ts
     ├── rating-selection.spec.ts
     ├── card-layout.spec.ts
@@ -894,7 +895,7 @@ and account scenarios use 1280×800. Six specs start at 360×800 and cover the p
 - `phone-fold-holds.spec.ts`: what holds the shell open, a filter field being typed in included, and the account menu
   closing on a scroll
 
-The top bar's and the bottom bar's also check 320px widths and enlarged text. Six specs use the local stack
+The top bar's and the bottom bar's also check 320px widths and enlarged text. Seven specs use the local stack
 for responsive layout and feedback:
 
 - `text-size.spec.ts` checks breakpoints, wrapping, text spacing and control sizes across browser text sizes.
@@ -902,6 +903,8 @@ for responsive layout and feedback:
   with touch it also presses the arrows of the cast, crew and "Known for" rows.
 - `footer.spec.ts` checks the footer's rows on each side of `lg`, its edges, its height in every palette, its fit at each
   text size and its press areas.
+- `page-opening.spec.ts` holds back replies, fonts and pictures to check how pages wait, open and return. It reads the
+  footer's place, the page's and its animations in every frame (`samplePageFrames` in `page-geometry.ts`).
 - `phone-dialogs.spec.ts` checks space around small dialogs, scrolling inside them and their wider layouts.
   It also checks Arrange and the phone's film pop-up backdrops.
 - `notice-fit.spec.ts` checks copy wrapping, action placement, stack height, dismissal and short-window placement.

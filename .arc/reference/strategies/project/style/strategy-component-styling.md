@@ -37,9 +37,10 @@ Organized by component type ("what are you building?") rather than token categor
 4. [Building Status Indicators](#building-status-indicators)
 5. [Building Interactive Elements](#building-interactive-elements)
 6. [Building Movie-Specific UI](#building-movie-specific-ui)
-7. [Common Patterns](#common-patterns)
-8. [Common Mistakes and Anti-Patterns](#common-mistakes-and-anti-patterns)
-9. [Related Documentation](#related-documentation)
+7. [Building Pages That Load](#building-pages-that-load)
+8. [Common Patterns](#common-patterns)
+9. [Common Mistakes and Anti-Patterns](#common-mistakes-and-anti-patterns)
+10. [Related Documentation](#related-documentation)
 
 ---
 
@@ -79,10 +80,15 @@ What am I styling?
 │  ├─ Radio: Chakra RadioGroup with recipe
 │  └─ Switch: Chakra Switch with recipe
 │
-└─ Movie rating/badge? → [Movie UI](#building-movie-specific-ui)
-   ├─ TMDB scores: Plain dot and number or dash on cards; outlined or filled chip on the film page
-   ├─ User ratings, marks and selected filters: imdb-gold
-   └─ Genre tags: Badge variant="neutral"
+├─ Movie rating/badge? → [Movie UI](#building-movie-specific-ui)
+│  ├─ TMDB scores: Plain dot and number or dash on cards; outlined or filled chip on the film page
+│  ├─ User ratings, marks and selected filters: imdb-gold
+│  └─ Genre tags: Badge variant="neutral"
+│
+└─ Page or picture that loads? → [Pages That Load](#building-pages-that-load)
+   ├─ Page with no placeholders: LoadingContent
+   ├─ List: its placeholders, at least 100svh tall
+   └─ Picture from TMDB: TmdbPicture
 ```
 
 **Still unsure?** Check the [Color Token System](./strategy-color-tokens.md) for detailed token reference.
@@ -1233,6 +1239,76 @@ swatches.
 
 ---
 
+## Building Pages That Load
+
+A page opens in one step: it holds its height while it waits, and nothing in it jumps or pops in. See
+[ADR-081](../../../adr/adr-081-open-pages-in-one-step-and-ask-for-a-film-early.md).
+
+### How a Page Waits
+
+**A page waits while its own first read has brought neither data nor an error,** being offline included. Read that from
+the query's `isPending`. Its `isLoading` turns false when the browser is offline, and the page would then say it is empty.
+
+- **A page with no placeholders** draws `LoadingContent`. It keeps `100svh` below the top bar, so the footer stays out of
+  view, and stands at the top of the page. It is empty for a second. Then a spinner fades in and its `message` is said
+  once through the live region
+- **A list** draws placeholders the size of what is coming, inside a wrapper at least `100svh` tall, with no spinner
+- **An empty message** shows only once the read has succeeded (`isSuccess`)
+
+```tsx
+if (query.isPending) return <LoadingContent message="Loading person" />;
+```
+
+The second covers the page's whole wait, however many components it passes through, so each of them can draw
+`LoadingContent` without counting for itself. A page that needs a Back link above the area draws both in
+`DetailPageFrame`.
+
+**A page that returns a visitor to a place** stands at its top while it waits, and goes to the place once its content is
+in.
+
+### How Late Content Comes In
+
+**A new page fades in once.** `PageFade`, around every page in `BaseLayout`, does it, so a page adds nothing of its own.
+A return, by the browser or by a Back link, shows at once. What takes an empty area's place fades in, and what takes
+placeholders' place doesn't.
+
+- **Part of a page can be left out of the fade after a wait,** such as a Back link that was there all along: put the rest
+  inside `HeldPageContent`, `LoadingContent` included
+- **A page that fades its own parts** calls `useOpensPage`, and `PageFade` leaves it alone
+
+**Times come from `theme/page-motion.ts`,** never from a component:
+
+| What | Time |
+| --- | --- |
+| A page, and what takes an empty area's place | `pageMotion.pageFade`, 200ms |
+| A picture | `pageMotion.pictureFade`, 400ms |
+| A pressed poster going to its place | `pageMotion.posterTravel`, 240ms |
+
+Fade with `Element.animate`, which leaves no style behind, and ask `prefersReducedMotion()` first. With reduced motion on,
+nothing fades or moves, placeholders don't pulse, and a spinner still turns.
+
+### Pictures from TMDB
+
+**Every picture from TMDB goes through `TmdbPicture`,** never Chakra's `Image`. It draws a plain box first and fades the
+picture in once it has loaded. A picture this tab has already shown is there at once.
+
+```tsx
+<TmdbPicture
+  src={film.poster_path ? `https://image.tmdb.org/t/p/w92${film.poster_path}` : undefined}
+  alt=""
+  boxProps={{ w: "12", h: "18", borderRadius: "sm" }}
+  fallback={<PosterPlaceholder w="full" h="full" aria-hidden="true" />}
+/>
+```
+
+- **Size and corners go on the box** (`boxProps`), so nothing moves when the picture comes. Its color is `layer-02` unless
+  the owner gives another
+- **`fallback` is what a missing or failed picture leaves.** Without one the box stays, empty
+- **`onShow` and `onError`** tell the owner, for a caption that comes with the picture or a layout that does without it
+- **In a component test,** jsdom loads no picture: call `loadPicture` from `tests/helpers/picture.ts` first
+
+---
+
 ## Common Patterns
 
 Reusable patterns for interaction states, opacity overlays, and responsive design.
@@ -1572,6 +1648,9 @@ don't exist in the UnifiedTheme interface and should be avoided.
 - `frontend/src/components/common/StyledInput.tsx` - Text input wrapper
 - `frontend/src/components/common/StyledTextarea.tsx` - Textarea wrapper
 - `frontend/src/components/common/TextLink.tsx` - React Router link wrapper
+- `frontend/src/components/layout/LoadingContent.tsx` - What a waiting page shows
+- `frontend/src/components/layout/PageFade.tsx` - How a page and what it waited for fade in
+- `frontend/src/components/movie/TmdbPicture.tsx` - Pictures from TMDB
 
 **For architectural context:**
 

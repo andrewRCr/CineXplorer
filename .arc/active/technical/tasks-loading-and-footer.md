@@ -322,20 +322,21 @@ fade.
           than once: Home asks for those two alone. The content policy is unchanged, and staging shows the fonts under it
           after the merge
 
-- [ ] **2.9 How pages load is written down — R42**
+- [x] **2.9 How pages load is written down — R42**
 
     **Goal:** The next page someone adds waits, fades and draws its pictures as these do, without reading this code.
 
-    - [ ] **2.9.a Write ADR-081, reading `Proposed`, for all the PRD assigns to it (D1, D3 to D8 and D10)**
+    - [x] **2.9.a Write ADR-081, reading `Proposed`, for all the PRD assigns to it (D1, D3 to D8 and D10)**
         - It is whole here, since those decisions are settled. A later phase that finds one wrong stops and amends the
           PRD
-        - ADR-060's Status names it for the loading frame and the hero's sources on a phone, and ADR-064's for the read
+        - ADR-060's Status names it for the loading frame and the hero's still on a phone, and ADR-064's for the read
           limit and for when faces are looked for
 
-    - [ ] **2.9.b Bring the documents up to date**
-        - `strategy-component-styling.md`: how a page waits, how what is late comes in, and the one component for TMDB's
-          pictures
-        - `page-opening.spec.ts` joins the lists of browser specs, as 1.2.b's did
+    - [x] **2.9.b Bring the documents up to date**
+        - `strategy-component-styling.md` gains "Building Pages That Load": how a page waits, how late content comes in,
+          and TMDB's pictures
+        - `page-opening.spec.ts` is in the lists of browser specs in `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and
+          `strategy-testing-methodology.md`
 
 ### **Phase 3:** A film opens on what was pressed
 

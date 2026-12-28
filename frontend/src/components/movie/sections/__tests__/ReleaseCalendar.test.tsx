@@ -153,7 +153,7 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
     within(region).getByRole("heading", { level: 2, name: "Most anticipated" }),
   ).toBeInTheDocument();
   await screen.findByRole("article", { name: "Theater read 1" });
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
   const button = within(region).getByRole("button", { name: "Retry" });
   await userEvent.setup().click(button);
   await waitFor(() => expect(button).toHaveAttribute("aria-disabled", "true"));
@@ -169,7 +169,7 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
   ).toBeInTheDocument();
   expect(calendarReads).toBe(2);
   expect(theaterReads).toBe(1);
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
 });
 
 it("shows opening weeks, dates, first genres, posters and Home links", async () => {
@@ -230,4 +230,41 @@ it("shows opening weeks, dates, first genres, posters and Home links", async () 
     "https://image.tmdb.org/t/p/w342/opening-0.jpg",
   );
   expect(within(region).getByText("and 3 more")).toBeInTheDocument();
+});
+
+it("lists the opening weeks soonest first", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-13T12:00:00Z"));
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/movies/upcoming`, () =>
+      HttpResponse.json(
+        createMockMoviePage(
+          [21, 7, 28, 14].map((days) =>
+            createMockCatalogueFilm({
+              tmdb_id: days,
+              title: `Opening in ${days} days`,
+              release_date: mockReleaseDate(days),
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  render(
+    <ReleaseCalendar
+      title="Most anticipated"
+      query={homeWindowQuery("upcoming")}
+    />,
+  );
+  const region = screen.getByRole("region", { name: "Most anticipated" });
+  const weeks = await within(region).findAllByRole("heading", { level: 3 });
+  expect(weeks.map((week) => week.textContent)).toEqual([
+    "Week of November 16",
+    "Week of November 23",
+    "Week of November 30",
+    "Week of December 7",
+  ]);
 });

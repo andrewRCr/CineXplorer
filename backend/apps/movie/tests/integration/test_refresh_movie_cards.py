@@ -4,16 +4,19 @@ import logging
 from collections.abc import Callable
 from datetime import timedelta
 from io import StringIO
+from unittest.mock import Mock, patch
 
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import OperationalError, connection
+from django.test.utils import override_settings
 from django.utils import timezone
 from freezegun import freeze_time
 
 from apps.core.models import Movie
 from apps.core.services.api_response import ApiResponse
+from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.core.tests.test_helpers import create_user
 from apps.movie.management.commands.refresh_movie_cards import Command
 from apps.movie.models import StillAim
@@ -62,6 +65,35 @@ def test_refresh_orders_null_then_oldest_and_updates_timestamps() -> None:
     assert stub.requested_ids == [333, 222, 111]
     assert "Refreshed: 3; failed: 0" in output.getvalue()
     assert Movie.objects.count() == 3
+
+
+@override_settings(TMDB_READ_ACCESS_TOKEN="test-token")
+def test_scalar_tmdb_json_does_not_end_the_nightly_refresh() -> None:
+    bad = create_movie(111, title="Keep card")
+    later = create_movie(222, refreshed_at=timezone.now() - timedelta(days=1))
+    create_user_movie_data(create_user(), later, user_on_watchlist=True)
+    malformed = Mock(status_code=200, headers={}, content=b"null")
+    malformed.json.return_value = None
+    valid = Mock(status_code=200, headers={}, content=b"{}")
+    valid.json.return_value = configured_stub(222).details[222].get_json_data()
+    client = TMDBApiClient()
+    output = StringIO()
+
+    with (
+        patch.object(client.session, "get", side_effect=[malformed, valid]) as get,
+        pytest.raises(CommandError, match="Stale TMDB IDs: 111"),
+    ):
+        call_command(Command(client, StillAimService(photographs(222))), stdout=output)
+
+    assert get.call_count == 2
+    bad.refresh_from_db()
+    later.refresh_from_db()
+    assert bad.title == "Keep card"
+    assert bad.refreshed_at is None
+    assert later.title == "Refreshed 222"
+    assert StillAim.objects.filter(backdrop_path="/still_222.jpg").exists()
+    assert "Refreshed: 1; failed: 1" in output.getvalue()
+    assert "Listed stills without a record: 0" in output.getvalue()
 
 
 def test_twenty_minute_budget_leaves_unvisited_rows_for_next_run() -> None:

@@ -86,7 +86,7 @@ describe("MovieUserScore Component", () => {
 
       // check the title attribute
       const badge = screen.getByText("8.5");
-      expect(badge).toHaveAttribute("title", "TMDB Rating");
+      expect(badge).toHaveAttribute("title", "TMDB rating");
     });
 
     it("displays the maximum score to one decimal", () => {
@@ -143,10 +143,10 @@ describe("MovieUserScore Component", () => {
           />,
         );
 
-        const badge = screen.getByTitle("TMDB Rating");
-        expect(badge).toHaveTextContent(`TMDB Rating: ${label}`);
+        const badge = screen.getByTitle("TMDB rating");
+        expect(badge).toHaveTextContent(`TMDB rating: ${label}`);
         expectScoreStyle(badge, variant, presentation);
-        expect(badge).toHaveAttribute("title", "TMDB Rating");
+        expect(badge).toHaveAttribute("title", "TMDB rating");
       },
     );
 
@@ -237,7 +237,7 @@ describe("MovieUserScore Component", () => {
 
       const badge = screen.getByText("6.2 · 4 votes");
       expectScoreStyle(badge, "neutral", "detailed");
-      expect(badge).toHaveAttribute("title", "TMDB Rating");
+      expect(badge).toHaveAttribute("title", "TMDB rating");
     });
 
     it("uses the singular for a single vote", () => {
@@ -273,14 +273,14 @@ describe("MovieUserScore Component", () => {
         score: 7.8,
         voteCount: 10,
         label: "7.8",
-        explanation: "TMDB Rating",
+        explanation: "TMDB rating",
       },
       {
         presentation: "detailed" as const,
         score: 7.8,
         voteCount: 10,
         label: "7.8",
-        explanation: "TMDB Rating",
+        explanation: "TMDB rating",
       },
       {
         presentation: "compact" as const,
@@ -308,7 +308,7 @@ describe("MovieUserScore Component", () => {
         score: 6.2,
         voteCount: 4,
         label: "6.2 · 4 votes",
-        explanation: "TMDB Rating",
+        explanation: "TMDB rating",
       },
     ];
 

@@ -14,6 +14,8 @@ from ninja_jwt.exceptions import InvalidToken, TokenError
 from ninja_jwt.settings import api_settings
 from ninja_jwt.tokens import AccessToken
 
+from apps.authentication.tokens import has_ended
+
 # get logger for authentication events
 logger = logging.getLogger("cinexplorer.auth")
 
@@ -106,7 +108,10 @@ class JWTSessionAuth(HttpAuthBase):
                     AbstractUser, User.objects.get(**{api_settings.USER_ID_FIELD: user_id})
                 )
 
-                if not user.is_active:
+                if has_ended(validated_token.payload):
+                    # a signed-out sign-in's token stops working before it expires
+                    logger.info("JWT token from an ended sign-in | user_id=%s", user_id)
+                elif not user.is_active:
                     # an inactive account's token stops working before it expires
                     logger.warning("JWT token for an inactive account | user_id=%s", user_id)
                 elif user and hasattr(user, "id"):

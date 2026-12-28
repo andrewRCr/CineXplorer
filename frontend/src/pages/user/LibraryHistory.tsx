@@ -18,6 +18,7 @@ import { historyTimeline } from "@/components/movie/library/historyTimeline";
 import HistoryChangesRow from "@/components/movie/library/HistoryChangesRow";
 import HistoryEntryRow from "@/components/movie/library/HistoryEntryRow";
 import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
+import { pressArea, pressAreaUnder, pressRoom } from "@/theme/touch-target";
 import { FilmPageHeading } from "./FilmPageHeading";
 
 export default function LibraryHistory() {
@@ -92,7 +93,11 @@ export default function LibraryHistory() {
   const error = (
     <Box>
       <Text>Couldn't load your history.</Text>
-      <Button disabled={query.isFetching} onClick={retry}>
+      <Button
+        css={pressAreaUnder("{sizes.10}")}
+        disabled={query.isFetching}
+        onClick={retry}
+      >
         Retry
       </Button>
     </Box>
@@ -112,8 +117,10 @@ export default function LibraryHistory() {
         {!query.isLoading && !query.isError && !items.length && (
           <Box>
             <Text>Your history is empty</Text>
-            <HStack gap={3} mt={2}>
-              <TextLink to="/browse">Explore films</TextLink>
+            <HStack gap={3} mt={`max({spacing.2}, ${pressRoom("{sizes.10}")})`}>
+              <TextLink to="/browse" minH="24px" css={pressArea()}>
+                Explore films
+              </TextLink>
               <LibraryLogButton returnFocus={() => heading.current} />
             </HStack>
           </Box>

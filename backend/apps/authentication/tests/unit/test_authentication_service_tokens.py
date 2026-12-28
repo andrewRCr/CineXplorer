@@ -163,7 +163,7 @@ def test_hybrid_refresh_sets_only_refresh_cookie(
 
     assert status == 200
     data_dict = normalize_response_data(data)
-    assert data_dict["access_token"] == "old-access"
+    assert data_dict["access_token"] == "new-access"
     assert data_dict["expires_in"] == int(timedelta(minutes=5).total_seconds())
     assert isinstance(data_dict["issued_at"], str)
     deps.set_cookie.assert_called_once_with(

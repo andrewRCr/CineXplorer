@@ -8,6 +8,7 @@ import {
 import { Box, Flex, Text } from "@chakra-ui/react";
 import type { PickerHandoff } from "@/components/movie/library/OrderedListPicker";
 import { TextLink } from "@/components/common";
+import { onTouch, pressArea } from "@/theme/touch-target";
 import { FilmPageHeading } from "./FilmPageHeading";
 
 export function FilmPageContent({
@@ -103,8 +104,17 @@ export function FilmPageEmpty({
       <Text color="on-muted" mt={1}>
         {children}
       </Text>
-      <Flex align="center" gap={3} wrap="wrap" mt={2}>
-        <TextLink to="/browse">Explore films</TextLink>
+      <Flex
+        align="center"
+        columnGap={3}
+        rowGap="max({spacing.3}, 12px)"
+        wrap="wrap"
+        mt={2}
+        css={onTouch({ mt: "12px" })}
+      >
+        <TextLink to="/browse" minH="24px" css={pressArea()}>
+          Explore films
+        </TextLink>
         {action}
       </Flex>
     </Box>

@@ -4,7 +4,8 @@
 
 Accepted (2026-12-22)
 
-Superseded in part by ADR-076 (the contrast checks covering the whole wordmark; they cover what takes the text color).
+Superseded in part by ADR-076 (the contrast checks covering the whole wordmark; they cover what takes the text color)
+and ADR-073 (placing routine notices above the open pill or Back to top when the window is too short for that gap).
 
 ## Context
 

@@ -310,7 +310,7 @@ it.each(lists)(
 
     await user.keyboard("{Escape}");
     await waitFor(() => expect(opener).toHaveFocus());
-    expect(dialog).not.toBeVisible();
+    await waitFor(() => expect(dialog).not.toBeVisible());
   },
 );
 
@@ -590,11 +590,18 @@ it("keeps Arrange open after one removal and closes it after the last", async ()
   );
   await waitFor(() => expect(dialog).not.toBeVisible());
   const removalToasts = await screen.findAllByRole("status", {
-    name: "Moved out of Next Up",
+    name: "Moved out of Next Up.",
   });
-  expect(removalToasts).toHaveLength(2);
-  for (const removal of removalToasts)
-    expect(within(removal).getByRole("button", { name: "Undo" })).toBeVisible();
+  // the newest comes first
+  expect(
+    removalToasts.map((removal) =>
+      within(removal).getByRole("button", { name: /^Undo/ }),
+    ),
+  ).toEqual(
+    [2, 1].map((id) =>
+      screen.getByRole("button", { name: `Undo, Film ${id}` }),
+    ),
+  );
   const pool = await screen.findByRole("grid", { name: "Films" });
   expect(
     await within(pool).findByRole("article", { name: "Film 1" }),
@@ -803,7 +810,7 @@ it("moves focus to the next Arrange remove button, or the previous one at the en
   try {
     await user.click(remove(2));
     await waitFor(() => {
-      expect(screen.getByText("Moved out of Next Up")).toBeVisible();
+      expect(screen.getByText("Moved out of Next Up.")).toBeVisible();
       expect(heldRead.started).toBe(true);
     });
     expect(remove(2)).toHaveFocus();

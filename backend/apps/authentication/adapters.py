@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.account.models import EmailAddress
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.providers.base import ProviderException
 from django.conf import settings
@@ -23,7 +24,8 @@ if TYPE_CHECKING:
     from allauth.account.models import EmailConfirmation
     from allauth.socialaccount.models import SocialLogin
     from allauth.socialaccount.providers.base import Provider
-    from django.contrib.auth.models import AbstractBaseUser, AbstractUser
+    from django.contrib.auth.base_user import AbstractBaseUser
+    from django.contrib.auth.models import AbstractUser
     from django.http.response import HttpResponseBase
 
 
@@ -41,6 +43,7 @@ class CustomAccountAdapter(DefaultAccountAdapter):
     overrides:
     - get_email_confirmation_url(): points verification links to frontend
     - send_mail(): verifies email was actually sent, raises on failure
+    - send_notification_mail(): tells an account's owner about a password reset, and nothing else
     - send_account_already_exists_mail(): uses the OAuth error flow for failed Google notices
     - respond_email_verification_sent(): returns the Google token flow to Login
     - add_message(): skips flash notices the frontend does not display
@@ -90,6 +93,29 @@ class CustomAccountAdapter(DefaultAccountAdapter):
             if user_id is not None:
                 detail += f", user ID: {user_id}"
             raise EmailDeliveryError(f"Email delivery failed ({detail})")
+
+    def send_notification_mail(
+        self,
+        template_prefix: str,
+        user: AbstractBaseUser,
+        context: dict[str, object] | None = None,
+        email: str | None = None,
+    ) -> None:
+        """tell an account's owner that a reset changed their password.
+
+        allauth would also write about a linked provider, and give the visitor's IP address and
+        browser each time. the password has changed by now, so a failed send is only logged.
+        """
+        if template_prefix != "account/email/password_reset":
+            return
+        address = email or EmailAddress.objects.get_primary_email(user)
+        if not address:
+            return
+        reset_url = settings.HEADLESS_FRONTEND_URLS["account_reset_password"]
+        try:
+            self.send_mail(template_prefix, address, {"user": user, "reset_url": reset_url})
+        except EmailDeliveryError:
+            logger.error("Password reset notice not sent | user_id=%s", user.pk)  # noqa: TRY400 - the detail is in the mail backend's log
 
     def send_account_already_exists_mail(self, email: str) -> None:
         try:

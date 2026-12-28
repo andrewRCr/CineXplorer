@@ -308,14 +308,11 @@ for (const state of ["loading", "error"] as const) {
                 ).toBeVisible();
             } else {
                 await expect(
-                    heading(page, "Error Loading Person"),
+                    heading(page, "Couldn't load this person."),
                 ).toBeVisible();
                 await expect(
-                    page.getByText(
-                        "External API is busy, please try again later",
-                        { exact: true },
-                    ),
-                ).toBeVisible();
+                    page.getByText("External API is busy"),
+                ).toHaveCount(0);
                 await scanPage(page, info);
             }
             const returnLink = back(page, firstFilm.title);

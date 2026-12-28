@@ -6,7 +6,7 @@ import { target } from "./target";
 import type { Locator, Page } from "@playwright/test";
 
 for (const [link, path, prompt, back] of [
-    ["Register", "/register", "Already have an account?", "Sign In"],
+    ["Create account", "/register", "Already have an account?", "Sign in"],
     [
         "Forgot password?",
         "/forgot-password",
@@ -22,7 +22,7 @@ for (const [link, path, prompt, back] of [
         await expect(page).toHaveURL(
             new URL(`/login${next}`, target.baseURL).href,
         );
-        const username = page.getByLabel("Username or Email Address");
+        const username = page.getByLabel("Username or email address");
         await expect(username).toBeVisible();
         await scanPage(page, info);
         await page.getByRole("link", { name: link, exact: true }).click();
@@ -30,7 +30,7 @@ for (const [link, path, prompt, back] of [
             new URL(`${path}${next}`, target.baseURL).href,
         );
         await expect(
-            page.getByLabel("Email Address", { exact: true }),
+            page.getByLabel("Email address", { exact: true }),
         ).toBeVisible();
         await scanPage(page, info);
         await page
@@ -52,14 +52,14 @@ async function alertLayout(page: Page, alert: Locator) {
         await Promise.all([
             alert.boundingBox(),
             page
-                .getByText("Username or Email Address", { exact: true })
+                .getByText("Username or email address", { exact: true })
                 .boundingBox(),
             page
                 .locator("label")
                 .filter({ hasText: /^Password$/ })
                 .boundingBox(),
             page
-                .getByLabel("Username or Email Address", { exact: true })
+                .getByLabel("Username or email address", { exact: true })
                 .boundingBox(),
             page.getByLabel("Password", { exact: true }).boundingBox(),
             room?.top ??
@@ -101,27 +101,35 @@ async function alertLayout(page: Page, alert: Locator) {
     };
 }
 
-for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 768, height: 1024 },
-    { width: 1280, height: 800 },
+const rejected = "Unable to authenticate with provided credentials.";
+const limited =
+    "Too many wrong passwords. Wait up to 15 minutes, or reset your password and sign in with your email address.";
+for (const { width, height, status, message } of [
+    { width: 390, height: 844, status: 401, message: rejected },
+    { width: 768, height: 1024, status: 401, message: rejected },
+    { width: 1280, height: 800, status: 401, message: rejected },
+    { width: 390, height: 844, status: 429, message: limited },
 ]) {
-    test(`rejected credentials fit above the form at ${viewport.width}px`, async ({
+    test(`a sign-in refused with ${status} is explained above the form at ${width}px`, async ({
         page,
     }) => {
-        const message = "Unable to authenticate with provided credentials.";
-        await page.setViewportSize(viewport);
+        await page.setViewportSize({ width, height });
         await page.route("**/api/token/", (route) =>
-            route.fulfill({ status: 401, json: { error: message } }),
+            route.fulfill({
+                status,
+                json: { [status === 429 ? "detail" : "error"]: message },
+            }),
         );
         await page.goto("/login");
         await page
-            .getByLabel("Username or Email Address", { exact: true })
+            .getByLabel("Username or email address", { exact: true })
             .fill("browser-viewer");
         await page
             .getByLabel("Password", { exact: true })
             .fill("incorrect-password");
-        await page.getByRole("button", { name: "Login", exact: true }).click();
+        await page
+            .getByRole("button", { name: "Sign in", exact: true })
+            .click();
         const alert = page.getByRole("alert").filter({ hasText: message });
         await expect(alert).toBeVisible();
         await expect
@@ -138,7 +146,7 @@ for (const viewport of [
             .click();
         await expect(alert).toHaveCount(0);
         await expect(
-            page.getByLabel("Username or Email Address", { exact: true }),
+            page.getByLabel("Username or email address", { exact: true }),
         ).toHaveValue("browser-viewer");
         await expect(page.getByLabel("Password", { exact: true })).toHaveValue(
             "incorrect-password",
@@ -154,7 +162,7 @@ test("email-verification guidance and resend action fit above the form on a phon
         route.fulfill({
             status: 403,
             json: {
-                error: "Please verify your email address before logging in. Check your email for the verification link.",
+                error: "Please verify your email address before signing in. Check your email for the verification link.",
                 email: "v***@example.com",
                 resend_token: "a".repeat(64),
             },
@@ -162,10 +170,10 @@ test("email-verification guidance and resend action fit above the form on a phon
     );
     await page.goto("/login");
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill("browser-viewer");
     await page.getByLabel("Password", { exact: true }).fill("correct-password");
-    await page.getByRole("button", { name: "Login", exact: true }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     // the card's copy: the app's live region, outside the app root, repeats it for screen readers
     const message = page
         .locator("#root")
@@ -200,7 +208,7 @@ for (const rememberMe of [false, true]) {
     }, info) => {
         await page.goto("/login");
         await expect(
-            page.getByLabel("Username or Email Address", { exact: true }),
+            page.getByLabel("Username or email address", { exact: true }),
         ).toBeVisible();
         const banner = page.getByRole("banner");
         await expect(
@@ -223,21 +231,21 @@ for (const rememberMe of [false, true]) {
         expect(dimensions.height).toBe(dimensions.token);
         await scanPage(page, info);
         await page
-            .getByLabel("Username or Email Address", { exact: true })
+            .getByLabel("Username or email address", { exact: true })
             .fill(target.username);
         await page
             .getByLabel("Password", { exact: true })
             .fill(target.password);
         const checkbox = page.getByRole("checkbox", {
-            name: "Remember Me",
+            name: "Remember me",
             exact: true,
         });
         if (rememberMe)
-            await page.getByText("Remember Me", { exact: true }).click();
+            await page.getByText("Remember me", { exact: true }).click();
         await expect(checkbox).toBeChecked({ checked: rememberMe });
         await submitLogin(page, info, () =>
             page
-                .getByRole("button", { name: "Login", exact: true })
+                .getByRole("button", { name: "Sign in", exact: true })
                 .last()
                 .click(),
         );
@@ -365,7 +373,7 @@ test("failed verification reports omit the browser referrer", async ({
             request.postDataJSON()?.message === "Email verification error:"
         );
     });
-    await page.getByRole("button", { name: "Complete Verification" }).click();
+    await page.getByRole("button", { name: "Complete verification" }).click();
 
     const response = await report;
     expect(response.status()).toBe(201);
@@ -394,7 +402,7 @@ test("a sign-in whose session can't be read retires its refresh cookie", async (
     );
     await page.goto("/login");
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(target.username);
     await page.getByLabel("Password", { exact: true }).fill(target.password);
     const signedIn = page.waitForResponse(
@@ -402,8 +410,12 @@ test("a sign-in whose session can't be read retires its refresh cookie", async (
             new URL(response.url()).pathname === "/api/token/" &&
             response.status() === 200,
     );
-    await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+    await submitLogin(
+        page,
+        info,
+        () =>
+            page.getByRole("button", { name: "Sign in", exact: true }).click(),
+        { formStays: true },
     );
     const issued = (await (await signedIn).headerValues("set-cookie"))
         .map((header) => /^refresh_token=([^;]+)/.exec(header)?.[1])
@@ -411,7 +423,7 @@ test("a sign-in whose session can't be read retires its refresh cookie", async (
     if (!issued) throw new Error("The sign-in must set a refresh cookie");
 
     await expect(
-        page.getByRole("alert").filter({ hasText: "Login failed" }),
+        page.getByRole("alert").filter({ hasText: "Sign-in failed" }),
     ).toBeVisible();
     const refreshCookie = async () =>
         (await page.context().cookies()).find(

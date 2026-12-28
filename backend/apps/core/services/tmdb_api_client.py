@@ -6,7 +6,7 @@ processing built on top of the BaseApiClient infrastructure.
 """
 
 import logging
-from typing import Any
+from typing import Any, cast
 
 import requests
 from django.conf import settings
@@ -122,7 +122,7 @@ class TMDBApiClient(BaseApiClient):
             ApiResponse with TMDB-specific metadata extraction
         """
         try:
-            data = response.json()
+            data: object = response.json()
         except ValueError as json_error:
             # handle invalid JSON responses
             self.logger.error(
@@ -153,8 +153,34 @@ class TMDBApiClient(BaseApiClient):
                 raw_response=response,
             )
 
-        # extract TMDB-specific response metadata
-        response_metadata = self._extract_tmdb_response_metadata(data)
+        if not isinstance(data, (dict, list)):
+            self.logger.error(
+                "TMDB response has the wrong format | data_type=%s",
+                type(data).__name__,
+                extra={
+                    "correlation_id": correlation_id,
+                    "endpoint": endpoint,
+                    "status_code": response.status_code,
+                    "duration_ms": duration_ms,
+                },
+            )
+            return ApiResponse(
+                status_code=502,
+                error_message="TMDB returned an unexpected response format",
+                error_category="response_format_error",
+                correlation_id=correlation_id,
+                endpoint=endpoint,
+                duration_ms=duration_ms,
+                headers=self._safe_headers_dict(response),
+                raw_response=response,
+            )
+
+        # the JSON decoder gives objects string keys; array items stay unvalidated here
+        data = cast(dict[str, object] | list[object], data)
+        # TMDB arrays have no object fields to extract or log
+        response_metadata = (
+            self._extract_tmdb_response_metadata(data) if isinstance(data, dict) else None
+        )
 
         # enhanced logging for TMDB responses
         log_data: dict[str, object] = {
@@ -187,7 +213,8 @@ class TMDBApiClient(BaseApiClient):
 
         self.logger.info("TMDB API request successful", extra=log_data)
 
-        self._log_response_results(data)
+        if isinstance(data, dict):
+            self._log_response_results(data)
 
         return ApiResponse(
             status_code=response.status_code,

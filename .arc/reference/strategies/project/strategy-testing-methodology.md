@@ -893,7 +893,23 @@ and account scenarios use 1280×800. Six specs start at 360×800 and cover the p
 - `phone-fold-holds.spec.ts`: what holds the shell open, a filter field being typed in included, and the account menu
   closing on a scroll
 
-The top bar's and the bottom bar's also check 320px widths and enlarged text.
+The top bar's and the bottom bar's also check 320px widths and enlarged text. Five specs use the local stack
+for responsive layout and feedback:
+
+- `text-size.spec.ts` checks breakpoints, wrapping, text spacing and control sizes across browser text sizes.
+- `press-areas.spec.ts` presses the enlarged hit areas and checks that neighboring controls remain reachable. At 1180px
+  with touch it also presses the arrows of the cast, crew and "Known for" rows.
+- `phone-dialogs.spec.ts` checks space around small dialogs, scrolling inside them and their wider layouts.
+  It also checks Arrange and the phone's film pop-up backdrops.
+- `notice-fit.spec.ts` checks copy wrapping, action placement, stack height, dismissal and short-window placement.
+- `notice-keyboard.spec.ts` checks Tab and Shift+Tab between dialogs and notices, Undo after keyboard removal in
+  Arrange, and focus return after Escape, dismissal or a resize.
+
+`film-log-fixture.ts` supplies a signed-in viewer, a rated film and film entries for layout checks.
+`atTextSizes` in `e2e/text-size.ts` gives each size its own test using Chromium's default font size at launch.
+This changes both `rem` lengths and breakpoints. Sized cases skip staging and other browsers. Set
+`VITEST_EXTRA_TEXT_SIZE` to a whole number from 12 to 24 to add a size for a run. The helper supplies the launch
+options for each sized case.
 
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking
 watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating. The touch journey
@@ -927,10 +943,10 @@ film's edit leaves its own field open with its number selected. Run it once each
 `card-touch.spec.ts` checks 48px touch targets for the menu and place controls, and focus and selection within the tap
 that opens the place field, a card the row's edge cuts coming whole into the row as it opens, and its field staying in
 the row when that tap ends an edit moving another film past it. It scans the open touch
-menu with axe before and after a press on a locked Watched, and at 320px the menu for a 255-character title stays
-inside the window. It too runs once each in WebKit and Firefox before merge. It turns off Firefox's touch selection
-handles, which take taps meant
-for a focused field, and skips the menu's touch targets in WebKit, where Playwright fires no click after a tap whose
+menu with axe before and after pressing Watched on a logged film, and checks that the menu explains why the film
+stays watched. At 320px the menu for a 255-character title stays inside the window. The spec also runs in WebKit
+and Firefox before merge. It turns off Firefox's touch selection handles, which take taps meant for a focused field.
+It skips the menu's touch targets in WebKit, where Playwright fires no click after a tap whose
 `pointerdown` was cancelled, as the menu's is, the long-title menu's included. On signed-in touch Next Up and
 Watchlist cards at 390px, no letter of a long placeholder title lies under the painted badge or menu button.
 `card-placeholder.spec.ts` prints six titles of up to 255 characters, with long words, wide letters, capitals or
@@ -955,7 +971,7 @@ row; a refresh that gives the first film its still brings a focused film it push
 and Home's greeting or hidden heading shows clear of the header as it takes keyboard focus from the last film.
 After scrolling to the end, the narrow row stays on its last page as the window widens from 376px to 490px and
 narrows back. At 1280px, the arrows appear on edges with more films, page by whole cards, and hand keyboard focus
-to the list with its full ring when Next reaches the end. `home-watchlist-panel.spec.ts` covers
+to the first whole poster with its focus ring in view when Next reaches the end. `home-watchlist-panel.spec.ts` covers
 balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link name when long titles
 clip; after a resize across 1024px that keeps the card's width, the panel matches a fresh load. These seven specs use
 the local target.
@@ -974,9 +990,9 @@ fail the still request. The local film cases cover these behaviors:
 - At 1280px, the still reserves its area before loading and reaches the body's edges. The poster aligns with
   the wordmark and overlaps the still. The panel sits under the poster, the credit line between the title and the year,
   and the facts to the right of the overview, level with the tagline. The credit line and the lines between rules show
-  whole names as links. The longest crew name wraps in full. The panel's three marks are tiles of one width with room
-  inside them, and Review or log keeps its mouse height. The spec scans in dark and light modes and checks that the band
-  grows at 1600px and 2560px.
+  whole names as links. The longest crew name wraps in full. The panel's three marks share a row with equal widths.
+  Each button has a circle above its label, and Review or log keeps its mouse height. The spec scans in dark and light
+  modes and checks that the band grows at 1600px and 2560px.
 - A failed desktop still disappears and leaves the back link first, above the poster.
 - At 1280px and 390px the focused back link's ring rests on a halo of the page's colour and stands out from it at
   3:1, in both colour modes at 1280px. At 1.5× device scale the poster loads `w342`, and at 2× `w500`. Narrowing the
@@ -997,14 +1013,19 @@ fail the still request. The local film cases cover these behaviors:
   Read more expands the overview and Show less returns it to four lines. The spec checks touch target sizes,
   cast snapping, three whole cast entries and part of a fourth, and the longest crew name in full.
 - The phone's controls button is centered under the overview and fits on the first screen. Its sheet rests on the
-  window's foot at full width, with four touch-sized tiles in one row, touch-sized stars below and focus on Watched.
+  window's foot at full width, with four marks above touch-sized stars and initial focus on Watched.
   Widening the open sheet to 800px closes it, focuses the button and leaves the page exposed and scrollable. The tablet
   checks cover the 260px band, the facts under the poster, the credits band with a writer counted and named again at
   1280px, the back link's arrow alone, the button under the overview, the open menu under its button, 360px wide and
-  inside the window, with its four tiles, the available Read more button and the cast and crew arrow sizes. Axe scans
-  the phone page, the open sheet and the tablet page.
+  inside the window, with its four mark controls, the available Read more button and the cast and crew arrow sizes.
+  Axe scans the phone page, the open sheet and the tablet page.
+- The panel and pop-up check active and inactive mark colors, the full label and icon as one target, the Watched eye
+  and its explanation for a rated film, and empty stars as outlines. The pop-up opener shows active marks in gold.
 - At 390px a tagline of one long unbroken word leaves the page no wider than its body, and a tagline and overview of
   spaces leave no row above the controls button.
+- At 820px and 1280px, each arrow of the cast and crew rows lies beside the portraits and over none as the row pages to
+  its end, and names and jobs show whole. A row with room for everyone has no arrows and keeps no space for them. At
+  390px "Cinematography" breaks with a hyphen.
 - At 1280px with touch input enabled, film controls and the people rows' arrows meet the 48px minimum width and height.
   At the same width, opening a film from scrolled Browse or switching to a cached film resets the page to the top. The
   switch also resets both people rows. Choosing the same film again preserves the page position.
@@ -1135,6 +1156,10 @@ The specs run in Chromium unless `--browser=firefox` or `--browser=webkit` names
 and launch-checks the browser it runs. Keep the flag straight after `e2e`: routed checks match the start of the command
 to place these runs on a machine with that browser's libraries. Playwright's WebKit is not Safari, and its Firefox is
 patched, so a pass there doesn't stand in for those browsers on a phone.
+
+Before merge, run `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts`, `card-placeholder.spec.ts`,
+`back-steps.spec.ts` and `notice-keyboard.spec.ts` in all three browsers. The text-size, press-area, phone-dialog and
+notice-fit specs run in Chromium.
 
 [QUICK-REFERENCE](../../QUICK-REFERENCE.md#end-to-end-smoke-tests) lists what it needs. To iterate on one spec, bring
 up a worktree's browsable stack instead; it stays up between runs, and the command migrates, seeds and prints its

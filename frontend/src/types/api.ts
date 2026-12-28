@@ -80,6 +80,7 @@ export interface paths {
          *             - 400: Missing credentials
          *             - 401: Invalid credentials
          *             - 403: Email not verified
+         *             - 429: Too many wrong passwords for the name, or too many requests
          *
          *     Response body includes:
          *         - access_token: JWT access token for browser storage (frontend manages)
@@ -129,8 +130,8 @@ export interface paths {
          *         Status: the status code and response data
          *             - 200: New access token in response body, refresh token rotated in cookie
          *             - 400: No refresh token found, or it isn't valid or has expired
-         *             - 401: Token blacklisted (reuse attempt detected), its account is inactive, or
-         *               the account's password has changed since it was issued
+         *             - 401: Token blacklisted (reuse attempt detected), its sign-in was signed out, its
+         *               account is inactive, or the account's password has changed since it was issued
          *
          *     Security:
          *         - Token rotation: New refresh token issued on each refresh
@@ -155,12 +156,13 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description End the browser's session, and its refresh token and cookie.
+         * @description End the browser's session, its password sign-ins and their refresh cookie.
          *
-         *     A browser can hold a password sign-in and a Google or GitHub one at once, so this
+         *     A browser can hold password sign-ins and a Google or GitHub one at once, so this
          *     ends the session if it holds a sign-in, revokes the refresh token and clears its
-         *     cookie. An access token already issued works until it expires, at most five minutes
-         *     later.
+         *     cookie. It also ends every password sign-in the browser made, so their access tokens
+         *     stop working. A token issued before sign-ins had IDs, or one whose sign-out can't be
+         *     recorded or looked up, works until it expires, at most five minutes later.
          *
          *     No authentication is required, so sign-out remains available when credentials
          *     are missing, expired or already revoked. CSRF protection still applies.
@@ -1093,6 +1095,24 @@ export interface components {
             email_verified: boolean;
         };
         /**
+         * ErrorCode
+         * @description Standardized error codes for API responses.
+         *
+         *     These codes are auto-generated to TypeScript via OpenAPI for type-safe
+         *     error handling across the frontend/backend boundary.
+         * @enum {string}
+         */
+        ErrorCode: "email_not_verified" | "invalid_credentials" | "account_disabled" | "account_locked" | "invalid_authorization" | "invalid_refresh_token" | "username_exists" | "email_exists" | "invalid_username" | "weak_password" | "movie_not_found" | "invalid_rating" | "duplicate_rating" | "validation_error" | "permission_denied" | "resource_not_found" | "rate_limited";
+        /**
+         * ErrorResponseSchema
+         * @description The error response sent by shared handlers.
+         */
+        ErrorResponseSchema: {
+            /** Detail */
+            detail: string;
+            code?: components["schemas"]["ErrorCode"] | null;
+        };
+        /**
          * TokenObtainInputSchema
          * @description Schema for JWT token obtain (login) input.
          *
@@ -1372,15 +1392,6 @@ export interface components {
          * @enum {string}
          */
         ErrorCategory: "authentication" | "user_management" | "movie_data" | "api_general";
-        /**
-         * ErrorCode
-         * @description Standardized error codes for API responses.
-         *
-         *     These codes are auto-generated to TypeScript via OpenAPI for type-safe
-         *     error handling across the frontend/backend boundary.
-         * @enum {string}
-         */
-        ErrorCode: "email_not_verified" | "invalid_credentials" | "account_disabled" | "account_locked" | "invalid_authorization" | "invalid_refresh_token" | "username_exists" | "email_exists" | "invalid_username" | "weak_password" | "movie_not_found" | "invalid_rating" | "duplicate_rating" | "validation_error" | "permission_denied" | "resource_not_found" | "rate_limited";
         /**
          * LogHealthCheckResponse
          * @description Response for logging system health check.
@@ -2053,15 +2064,6 @@ export interface components {
              */
             page_size: number;
         };
-        /**
-         * ErrorResponseSchema
-         * @description The error response sent by shared handlers.
-         */
-        ErrorResponseSchema: {
-            /** Detail */
-            detail: string;
-            code?: components["schemas"]["ErrorCode"] | null;
-        };
         /** ActivityQuerySchema */
         ActivityQuerySchema: {
             /**
@@ -2588,6 +2590,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
                 };
             };
         };

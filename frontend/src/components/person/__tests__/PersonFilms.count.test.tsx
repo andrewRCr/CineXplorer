@@ -214,7 +214,7 @@ it("leaves the count unchanged while an optimistic mark is held and when it fail
     expect(watched).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Seen 1 of 3")).toBeVisible();
     act(() => held.release());
-    await screen.findByRole("status", { name: "Failed to save changes" });
+    await screen.findByRole("status", { name: "Couldn't save your changes." });
     await waitFor(() =>
       expect(watched).toHaveAttribute("aria-pressed", "false"),
     );

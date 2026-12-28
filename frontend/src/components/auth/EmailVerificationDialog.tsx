@@ -5,8 +5,9 @@ import {
   Button,
   Spinner,
   Dialog,
-  Portal,
 } from "@chakra-ui/react";
+import { DialogFrame } from "@/components/core/DialogFrame";
+import { pressArea } from "@/theme/touch-target";
 
 /**
  * EmailVerificationDialog
@@ -16,7 +17,7 @@ import {
  * link scanning from consuming tokens.
  *
  * states:
- * - pending: shows "Complete Verification" button
+ * - pending: shows "Complete verification" button
  * - verifying: shows spinner while API call in progress
  * - success: shows success message, auto-closes after delay
  * - error: shows error message with guidance, allows dismiss.
@@ -43,7 +44,7 @@ interface EmailVerificationDialogProps {
   verificationState: VerificationState;
   /** message to display (for success/error states) */
   verificationMessage: string;
-  /** handler for "Complete Verification" button click */
+  /** handler for "Complete verification" button click */
   onVerify: () => void;
   /** handler for dialog dismiss (cancel, close, or after success) */
   onDismiss: () => void;
@@ -66,77 +67,71 @@ export const EmailVerificationDialog = ({
       closeOnInteractOutside={false}
       placement="top"
     >
-      <Portal>
-        <Dialog.Backdrop bg="backdrop" backdropFilter="blur(4px)" />
-        <Dialog.Positioner pt={24}>
-          <Dialog.Content bg="layer-01" maxW="400px">
-            <Dialog.Header>
-              <Dialog.Title>
-                {verificationState === "error"
-                  ? "Verification Failed"
-                  : "Verify Your Email"}
-              </Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body pb={6}>
-              {verificationState === "pending" && (
-                <VStack gap={4}>
-                  <Text textAlign="center">
-                    Click the button below to complete your email verification
-                    for CineXplorer.
-                  </Text>
-                  <Button
-                    variant="solid"
-                    bg="primary"
-                    color="on-primary"
-                    _hover={{ bg: "primary-hover" }}
-                    _active={{ bg: "primary-active" }}
-                    onClick={onVerify}
-                    w="full"
-                    size="lg"
-                  >
-                    Complete Verification
-                  </Button>
-                </VStack>
-              )}
-              {verificationState === "verifying" && (
-                <HStack justify="center" gap={3} py={4}>
-                  <Spinner size="md" color="tertiary" />
-                  <Text>Verifying your email...</Text>
-                </HStack>
-              )}
-              {verificationState === "success" && (
-                <VStack gap={3} py={2}>
-                  <Text color="success" textAlign="center" fontWeight="medium">
-                    {verificationMessage}
-                  </Text>
-                </VStack>
-              )}
-              {verificationState === "error" && (
-                <VStack gap={3}>
-                  <Text color="destructive" textAlign="center">
-                    {verificationMessage}
-                  </Text>
-                  <Text fontSize="sm" color="on-muted" textAlign="center">
-                    You can log in and request a new verification email if
-                    needed.
-                  </Text>
-                </VStack>
-              )}
-            </Dialog.Body>
-            {/* show footer with dismiss option for pending/error states */}
-            {(verificationState === "pending" ||
-              verificationState === "error") && (
-              <Dialog.Footer>
-                <Dialog.ActionTrigger asChild>
-                  <Button variant="ghost" size="sm">
-                    {verificationState === "error" ? "Close" : "Cancel"}
-                  </Button>
-                </Dialog.ActionTrigger>
-              </Dialog.Footer>
-            )}
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
+      <DialogFrame maxW="400px" wideTop={24}>
+        <Dialog.Header>
+          <Dialog.Title>
+            {verificationState === "error"
+              ? "Verification failed"
+              : "Verify your email"}
+          </Dialog.Title>
+        </Dialog.Header>
+        <Dialog.Body pb={6}>
+          {verificationState === "pending" && (
+            <VStack gap={4}>
+              <Text textAlign="center">
+                Click the button below to complete your email verification for
+                CineXplorer.
+              </Text>
+              <Button
+                variant="solid"
+                bg="primary"
+                color="on-primary"
+                _hover={{ bg: "primary-hover" }}
+                _active={{ bg: "primary-active" }}
+                onClick={onVerify}
+                w="full"
+                size="lg"
+                css={pressArea()}
+              >
+                Complete verification
+              </Button>
+            </VStack>
+          )}
+          {verificationState === "verifying" && (
+            <HStack justify="center" gap={3} py={4}>
+              <Spinner size="md" color="tertiary" />
+              <Text>Verifying your email...</Text>
+            </HStack>
+          )}
+          {verificationState === "success" && (
+            <VStack gap={3} py={2}>
+              <Text color="success" textAlign="center" fontWeight="medium">
+                {verificationMessage}
+              </Text>
+            </VStack>
+          )}
+          {verificationState === "error" && (
+            <VStack gap={3}>
+              <Text color="destructive" textAlign="center">
+                {verificationMessage}
+              </Text>
+              <Text fontSize="sm" color="on-muted" textAlign="center">
+                You can sign in and request a new verification email if needed.
+              </Text>
+            </VStack>
+          )}
+        </Dialog.Body>
+        {/* show footer with dismiss option for pending/error states */}
+        {(verificationState === "pending" || verificationState === "error") && (
+          <Dialog.Footer>
+            <Dialog.ActionTrigger asChild>
+              <Button variant="ghost" size="sm" css={pressArea()}>
+                {verificationState === "error" ? "Close" : "Cancel"}
+              </Button>
+            </Dialog.ActionTrigger>
+          </Dialog.Footer>
+        )}
+      </DialogFrame>
     </Dialog.Root>
   );
 };

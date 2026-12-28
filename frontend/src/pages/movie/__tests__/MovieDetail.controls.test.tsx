@@ -62,7 +62,7 @@ const movieUrl = `${apiBaseUrl}/movies/${movie.tmdb_id}`;
 const trackingUrl = `${apiBaseUrl}/user-movie-data/${movie.tmdb_id}`;
 const idleName = "Mark, rate or log";
 const summaryName = /^(Your film:|Mark, rate or log$)/;
-const lockNote = /Watched stays on/;
+const lockNote = /films stay watched/;
 const trigger = () => screen.getByRole("button", { name: summaryName });
 const popUp = () => screen.queryByRole("dialog", { name: "Your film" });
 const watched = () => screen.getByRole("button", { name: "Watched" });
@@ -225,7 +225,7 @@ describe.each([390, 800])("controls at %i px", (width) => {
       await controls.findByRole("button", { name: "Watchlist", pressed: true }),
     ).toBeVisible();
     expect(
-      await screen.findByText("Added to watchlist", { exact: true }),
+      await screen.findByText("Added to watchlist.", { exact: true }),
     ).toBeInTheDocument();
     expect(popUp()).toBeVisible();
   });
@@ -256,14 +256,14 @@ describe.each([390, 800])("controls at %i px", (width) => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("dims the stars in the open controls when signed out", async () => {
+  it("draws the open controls' stars at full strength when signed out", async () => {
     await show(width, record, false);
     const controls = within(await openControls(userEvent.setup()));
     expect(
       getComputedStyle(
         controls.getByRole("radiogroup", { name: "Your rating" }),
       ).opacity,
-    ).toBe("0.5");
+    ).toBe("1");
   });
 
   it("draws the open controls' empty stars in the overlay's strong border", async () => {

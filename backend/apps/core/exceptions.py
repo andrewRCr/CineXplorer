@@ -58,6 +58,13 @@ class PermissionDeniedError(DomainError):
     default_detail = "Permission denied"
 
 
+class TooManyRequestsError(DomainError):
+    """the requester has reached a limit, and can try again later"""
+
+    status_code = 429
+    default_detail = "Too many requests"
+
+
 class ServiceUnavailableError(DomainError):
     """the server temporarily cannot complete the request"""
 
@@ -96,5 +103,6 @@ __all__ = [
     "NotFoundError",
     "PermissionDeniedError",
     "ServiceUnavailableError",
+    "TooManyRequestsError",
     "UpstreamError",
 ]

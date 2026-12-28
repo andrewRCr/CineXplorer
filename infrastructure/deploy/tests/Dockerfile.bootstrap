@@ -12,10 +12,12 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
     && rm /etc/apt/sources.list.d/docker-fixture.list \
     && rm -rf /var/lib/apt/lists/*
 
+# format under a different name so mkswap does not mistake it for the runner's active /swapfile
 RUN mkdir -p /run/sshd /root/.ssh \
     && ssh-keygen -q -t ed25519 -N '' -f /root/fixture-owner \
     && cp /root/fixture-owner.pub /root/.ssh/authorized_keys \
     && chmod 700 /root/.ssh && chmod 600 /root/.ssh/authorized_keys \
-    && truncate -s 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile
+    && truncate -s 2G /fixture-swap && chmod 600 /fixture-swap \
+    && mkswap /fixture-swap && mv /fixture-swap /swapfile
 
 CMD ["sleep", "infinity"]

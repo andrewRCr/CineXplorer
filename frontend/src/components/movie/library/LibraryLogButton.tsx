@@ -1,5 +1,6 @@
 import { Button } from "@chakra-ui/react";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
+import { pressArea } from "@/theme/touch-target";
 
 export function LibraryLogButton({
   returnFocus,
@@ -10,6 +11,7 @@ export function LibraryLogButton({
   return (
     <Button
       variant="subtle"
+      css={pressArea()}
       onClick={() =>
         open({
           dateOn: true,

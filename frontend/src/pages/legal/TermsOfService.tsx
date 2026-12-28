@@ -1,7 +1,7 @@
-import { Link, List, Text } from "@chakra-ui/react";
+import { List, Text } from "@chakra-ui/react";
 import { TextLink } from "@/components/common";
 import { ROUTES } from "@/constants/routes";
-import { LegalDocument, LegalHeading } from "./LegalDocument";
+import { ContactLink, LegalDocument, LegalHeading } from "./LegalDocument";
 
 export default function TermsOfService() {
   return (
@@ -39,14 +39,8 @@ export default function TermsOfService() {
           sign-in.
         </List.Item>
         <List.Item>
-          Tell us at{" "}
-          <Link
-            href="mailto:cinexplorer@andrewcreekmore.dev"
-            variant="underline"
-          >
-            cinexplorer@andrewcreekmore.dev
-          </Link>{" "}
-          if you think someone else has used your account.
+          Tell us at <ContactLink /> if you think someone else has used your
+          account.
         </List.Item>
       </List.Root>
       <LegalHeading as="h2">4. Using the site fairly</LegalHeading>
@@ -128,10 +122,7 @@ export default function TermsOfService() {
       </Text>
       <LegalHeading as="h2">13. Contact</LegalHeading>
       <Text>
-        Andrew Creekmore,{" "}
-        <Link href="mailto:cinexplorer@andrewcreekmore.dev" variant="underline">
-          cinexplorer@andrewcreekmore.dev
-        </Link>
+        Andrew Creekmore, <ContactLink />
       </Text>
     </LegalDocument>
   );

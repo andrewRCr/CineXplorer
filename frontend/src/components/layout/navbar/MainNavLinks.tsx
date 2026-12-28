@@ -2,6 +2,7 @@ import { Flex, Link as ChakraLink } from "@chakra-ui/react";
 import { Link, useLocation, useMatch } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { ROUTES } from "@/constants/routes";
+import { pressArea } from "@/theme/touch-target";
 import { catalogWindow } from "@/utilities/catalogWindow";
 
 export default function MainNavLinks() {
@@ -43,6 +44,8 @@ export default function MainNavLinks() {
           asChild
           key={link.path}
           color="foreground"
+          minH="24px"
+          css={pressArea()}
           whiteSpace="nowrap"
           textDecoration={link.current ? "underline" : "none"}
           textDecorationColor="tertiary"

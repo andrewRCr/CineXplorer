@@ -21,7 +21,7 @@ from django.http import HttpRequest
 
 if TYPE_CHECKING:
     from allauth.account.models import EmailConfirmation
-    from django.contrib.auth.models import AbstractBaseUser
+    from django.contrib.auth.base_user import AbstractBaseUser
     from django.http.response import HttpResponseBase
 
 class DefaultAccountAdapter:
@@ -34,6 +34,9 @@ class DefaultAccountAdapter:
 
     def __init__(self, request: HttpRequest | None = None) -> None: ...
     def get_client_ip(self, request: HttpRequest) -> str: ...
+    def authenticate(
+        self, request: HttpRequest, *, username: str, password: str
+    ) -> AbstractBaseUser | None: ...
     def render_mail(
         self,
         template_prefix: str,
@@ -51,6 +54,13 @@ class DefaultAccountAdapter:
     ) -> None:
         """Send email using Django's email backend."""
 
+    def send_notification_mail(
+        self,
+        template_prefix: str,
+        user: AbstractBaseUser,
+        context: dict[str, Any] | None = None,  # Allauth's template context - external contract
+        email: str | None = None,
+    ) -> None: ...
     def send_account_already_exists_mail(self, email: str) -> None: ...
     def respond_email_verification_sent(
         self, request: HttpRequest, user: AbstractBaseUser | None

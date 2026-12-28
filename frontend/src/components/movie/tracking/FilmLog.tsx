@@ -18,6 +18,14 @@ import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { RatingStars } from "@/components/movie/RatingStars";
 import { RewatchIcon } from "@/components/movie/RewatchIcon";
+import {
+  onTouch,
+  pressArea,
+  pressAreaUnder,
+  pressRoom,
+} from "@/theme/touch-target";
+
+const smallButtonRoom = pressRoom("{sizes.9}");
 
 interface DeleteRequest {
   entryId: number;
@@ -121,7 +129,11 @@ export function FilmLog({
           ) : query.isError ? (
             <Box>
               <Text>Couldn't load your log.</Text>
-              <Button variant="outline" onClick={() => void query.refetch()}>
+              <Button
+                variant="outline"
+                css={pressAreaUnder("{sizes.10}")}
+                onClick={() => void query.refetch()}
+              >
                 Retry
               </Button>
             </Box>
@@ -154,10 +166,11 @@ export function FilmLog({
                           <RatingStars rating={entry.rating} />
                         </HStack>
                         {entry.review && <EntryReview review={entry.review} />}
-                        <HStack mt="2">
+                        <HStack mt={`max({spacing.2}, ${smallButtonRoom})`}>
                           <Button
                             variant="outline"
                             size="sm"
+                            css={pressArea()}
                             ref={(node) => {
                               if (node) buttons.current.set(entry.id, node);
                               else buttons.current.delete(entry.id);
@@ -183,6 +196,7 @@ export function FilmLog({
                           <Button
                             variant="outline"
                             size="sm"
+                            css={pressArea()}
                             aria-label={`Delete ${label}`}
                             onClick={(event) => {
                               if (renderOwner !== getChangeCount()) return;
@@ -207,7 +221,12 @@ export function FilmLog({
                 )}
               </VStack>
               {!all && entries && entries.length > 3 && (
-                <Button variant="outline" mt="3" onClick={() => setAll(true)}>
+                <Button
+                  variant="outline"
+                  mt="3"
+                  css={pressArea()}
+                  onClick={() => setAll(true)}
+                >
                   Show all ({entries.length})
                 </Button>
               )}
@@ -254,6 +273,7 @@ function EntryReview({ review }: { review: string }) {
         <Button
           variant="ghost"
           size="sm"
+          css={[pressArea(), onTouch({ my: smallButtonRoom })]}
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >

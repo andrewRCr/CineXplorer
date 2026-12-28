@@ -603,8 +603,8 @@ def test_entry_writes_validate_id(
     )
 
 
-NO_CONTENT = "Provide a viewing date or a review"
-UNDATED_REWATCH = "A rewatch requires a viewing date"
+NO_CONTENT = "Add a date or a review."
+UNDATED_REWATCH = "A rewatch needs a date."
 
 
 @pytest.mark.parametrize(
@@ -615,7 +615,7 @@ UNDATED_REWATCH = "A rewatch requires a viewing date"
         ({"watched_on": None}, {"review": " "}, NO_CONTENT),
         ({}, {"watched_on": None, "rewatch": True}, UNDATED_REWATCH),
         ({"watched_on": None}, {"rewatch": True}, UNDATED_REWATCH),
-        ({}, {"watched_on": "2999-01-01"}, "A viewing date cannot be in the future"),
+        ({}, {"watched_on": "2999-01-01"}, "The date can't be in the future."),
         ({}, {}, "Provide at least one entry field"),
     ],
 )

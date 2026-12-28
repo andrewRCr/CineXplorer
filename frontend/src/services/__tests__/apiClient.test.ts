@@ -331,8 +331,10 @@ describe("email failures and the global server-error toast", () => {
             ]);
         });
         await waitFor(() => {
-            expect(screen.getAllByText("Server error")).toHaveLength(1);
-            expect(screen.getByText("Server error")).toBeVisible();
+            expect(screen.getAllByText("Something went wrong.")).toHaveLength(
+                1,
+            );
+            expect(screen.getByText("Something went wrong.")).toBeVisible();
         });
     });
 
@@ -382,11 +384,13 @@ describe("email failures and the global server-error toast", () => {
             });
             if (showsToast)
                 await waitFor(() => {
-                    expect(screen.getByText("Server error")).toBeVisible();
+                    expect(
+                        screen.getByText("Something went wrong."),
+                    ).toBeVisible();
                 });
             else
                 expect(
-                    screen.queryByText("Server error"),
+                    screen.queryByText("Something went wrong."),
                 ).not.toBeInTheDocument();
         },
     );
@@ -547,12 +551,14 @@ it.each([getNowPlayingMovies, getUpcomingMovies, getUserMovies])(
                 read({ page: 1 }, homeReadOptions).request,
             ).rejects.toThrow();
         });
-        expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+        expect(
+            screen.queryByText("Something went wrong."),
+        ).not.toBeInTheDocument();
         await act(async () => {
             await expect(read({ page: 1 }).request).rejects.toThrow();
         });
         await waitFor(() =>
-            expect(screen.getByText("Server error")).toBeVisible(),
+            expect(screen.getByText("Something went wrong.")).toBeVisible(),
         );
         act(() => {
             toaster.remove();
@@ -590,7 +596,7 @@ it("keeps a failed featured read quiet", async () => {
     await act(async () => {
         await expect(getFeaturedMovie().request).rejects.toThrow();
     });
-    expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
     act(() => {
         toaster.remove();
         priorityToaster.remove();

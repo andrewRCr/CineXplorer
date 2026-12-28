@@ -364,7 +364,7 @@ describe("first session read", () => {
 describe("sign-in session read", () => {
   const failedSignIn = {
     success: false,
-    error: { status: 500, message: "Login failed" },
+    error: { status: 500, message: "Sign-in failed" },
   };
   const filmsKey = ["movies", "personal"];
 

@@ -1,62 +1,20 @@
-import { useCallback, useId, useMemo, useRef, type FocusEvent } from "react";
-import { Box, Heading, IconButton } from "@chakra-ui/react";
-import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { useId, useMemo } from "react";
+import { Box, Heading } from "@chakra-ui/react";
+import { PosterRowArrows } from "@/components/movie/sections/PosterRowArrows";
 import { PosterScroller } from "@/components/movie/sections/PosterScroller";
-import {
-  rowArrowPlace,
-  rowArrowProps,
-} from "@/components/movie/sections/rowArrowProps";
+import { usePosterListRef } from "@/components/movie/sections/usePosterListRef";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
-import {
-  isWholeRowItemVisible,
-  useRowItemFocus,
-} from "@/components/movie/sections/useRowItemFocus";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { BackStepPlace } from "@/components/navigation/useBackStepLink";
 import type { PersonDetail } from "@/types/movie";
 import { FilmCreditLine } from "./FilmCreditLine";
 import { filmCaption, filmCaptionHeight, hasFilmCaptions } from "./filmCaption";
 
-function posterLink(item: Element) {
-  return item.querySelector<HTMLAnchorElement>("a[data-card-title]");
-}
-
 export function KnownFor({ person }: { person: PersonDetail }) {
   const headingId = useId();
   const { desktop, layout } = useRowCardLayout();
-  const { ref, atStart, atEnd, previous, next, reveal } = usePosterScroll(
-    layout,
-    { keepsFocusInView: true },
-  );
-  const list = useRef<HTMLUListElement>(null);
-  const listRef = useCallback(
-    (element: HTMLUListElement | null) => {
-      list.current = element;
-      const detach = ref(element);
-      return () => {
-        detach?.();
-        list.current = null;
-      };
-    },
-    [ref],
-  );
-  const arrowFocus = useRowItemFocus(list, posterLink);
-  const revealFocused = ({ target }: FocusEvent<HTMLElement>) => {
-    const row = list.current;
-    const item = target.closest("li");
-    if (
-      !row ||
-      !item ||
-      // a press on a card at the row's edge would move it from under the pointer
-      !target.matches(":focus-visible") ||
-      isWholeRowItemVisible(item, row.getBoundingClientRect())
-    )
-      return;
-    reveal(
-      Array.from(row.children).indexOf(item),
-      () => document.activeElement === target,
-    );
-  };
+  const scroll = usePosterScroll(layout);
+  const { listRef, attachList } = usePosterListRef(scroll.ref);
   const { films, known_for: rankedIds } = person;
   const { rankedFilms, byId, roles } = useMemo(() => {
     const byId = new Map(films.map((film) => [film.tmdb_id, film]));
@@ -78,39 +36,16 @@ export function KnownFor({ person }: { person: PersonDetail }) {
       <Heading as="h2" id={headingId} size="md" mb="3">
         Known for
       </Heading>
-      <Box position="relative" isolation="isolate" onFocus={revealFocused}>
-        {desktop && (
-          <>
-            <Box
-              {...rowArrowPlace(atStart)}
-              top={arrowTop}
-              insetInlineStart="2"
-            >
-              <IconButton
-                aria-label="Previous films"
-                {...rowArrowProps(atStart)}
-                {...arrowFocus}
-                onClick={previous}
-              >
-                <LuChevronLeft />
-              </IconButton>
-            </Box>
-            <Box {...rowArrowPlace(atEnd)} top={arrowTop} insetInlineEnd="2">
-              <IconButton
-                aria-label="Next films"
-                {...rowArrowProps(atEnd)}
-                {...arrowFocus}
-                onClick={next}
-              >
-                <LuChevronRight />
-              </IconButton>
-            </Box>
-          </>
-        )}
+      <PosterRowArrows
+        desktop={desktop}
+        scroll={scroll}
+        listRef={listRef}
+        arrowTop={arrowTop}
+      >
         <BackStepPlace value="known-for">
           <PosterScroller
             films={rankedFilms}
-            listRef={listRef}
+            listRef={attachList}
             listLabel="Known for"
             underCard={
               hasCaptions
@@ -126,7 +61,7 @@ export function KnownFor({ person }: { person: PersonDetail }) {
             }
           />
         </BackStepPlace>
-      </Box>
+      </PosterRowArrows>
     </Box>
   );
 }

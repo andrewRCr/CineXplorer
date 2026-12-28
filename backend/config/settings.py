@@ -307,6 +307,9 @@ ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = EMAIL_VERIFICATION_EXPIRY_DAYS
 ACCOUNT_EMAIL_SUBJECT_PREFIX = "[CineXplorer] "
 
 # adapter configuration - custom adapter for ZeptoMail integration
+# wrong passwords one username or email address takes, from anywhere, before sign-in refuses more
+ACCOUNT_RATE_LIMITS = {"login_failed": "10/15m/key"}
+
 ACCOUNT_ADAPTER = "apps.authentication.adapters.CustomAccountAdapter"
 
 # headless mode configuration (for SPA/React frontend)

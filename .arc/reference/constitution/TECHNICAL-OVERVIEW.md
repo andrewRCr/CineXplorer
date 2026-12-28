@@ -90,7 +90,7 @@ The frontend is a single-page application (SPA) built with React.
 - **UI Components**: The UI is built using **Chakra UI v3**. This provides a rich set of accessible and composable components.
 - **Theme System**: CineXplorer uses a complete theme system combining unified semantic tokens and Chakra UI v3 recipes.
   CineXplorer's own palette, Marquee, is the default beside four adapted design systems (GitHub Primer,
-  GitLab Pajamas, IBM Carbon, Material Design 3). The adapter layer (ADR-005) defines 74 unified roles, six
+  GitLab Pajamas, IBM Carbon, Material Design 3). The adapter layer (ADR-005) defines 72 unified roles, six
   optional, covering layer elevation, the floating bars' surface, borders, interaction states, status colors and
   button patterns. Recipes codify component patterns (buttons, alerts, badges, forms) with automatic state handling
   and WCAG compliance. All components use semantic tokens exclusively
@@ -265,6 +265,9 @@ The project checks backend behavior, frontend components, and complete browser j
   focus return; `phone-width.spec.ts` content and footer clearance; `phone-notices.spec.ts` notices and back to top;
   `phone-fold.spec.ts` folding and focus transfer, in landscape and on tablets too; and `phone-fold-holds.spec.ts` what
   keeps the bars open. All but the last check enlarged text too.
+  `text-size.spec.ts`, `press-areas.spec.ts`, `phone-dialogs.spec.ts` and `notice-fit.spec.ts` check browser text sizes,
+  touch hit areas, small dialog layout and notice fit locally in Chromium. `notice-keyboard.spec.ts` checks focus
+  travel and Undo in Arrange and the film pop-up in Chromium, WebKit and Firefox.
   `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
   `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop
@@ -278,19 +281,19 @@ The project checks backend behavior, frontend components, and complete browser j
   At 1280px the desktop case checks the reserved still area and full-width edges, poster alignment and overlap,
   the panel under the poster, the credit line between the title and the year, and the facts to the right of the
   overview. It checks whole credit names as links, the longest crew name in full, each person in the cast and crew rows
-  as one Tab stop with a whole focus ring, the panel's three marks as tiles of one width with room inside them, and
+  as one Tab stop with a whole focus ring, the panel's three equal-width mark buttons with circles over labels, and
   Review or log's mouse height.
   It scans both color modes with axe and checks the band's growth at 1600px and 2560px. With a failed still, the page
   starts with the back link.
   At 390px and 3× scale it checks the cropped `w1280` still, the overlaid back link and poster overlap, wrapping
   genres, and the credit line under the title. It checks Read more and Show less, touch targets, cast snapping,
   three whole cast entries and part of a fourth, and the longest crew name in full. The controls button fits under
-  the overview on the first screen. Its sheet rests on the window's foot at full width, with four tiles in a row,
+  the overview on the first screen. Its sheet rests on the window's foot at full width, with four mark controls,
   touch-sized stars below and initial focus on Watched.
   Widening to 800px closes the sheet, restores button focus, and leaves the page exposed and scrollable. At 800px
   the spec checks the 260px band, facts under the poster, the credits band with a writer counted and named again at
   1280px, the back link's arrow alone, the button under the overview, the open menu under its button, 360px wide and
-  inside the window, with its four tiles, and people-row arrow sizes. It scans the phone page, open sheet and tablet
+  inside the window, with its four mark controls, and people-row arrow sizes. It scans the phone page, open sheet and tablet
   page with axe. Separate credit cases check a long director name at 1024px and 1280px, a writer counted at 800px and
   named again at 1280px, and merged credits that wrap at 800px when the label or count cannot fit. A 1280px touch case
   checks control and arrow sizes, and a 390px case checks that a long unbroken tagline leaves the page no wider than its

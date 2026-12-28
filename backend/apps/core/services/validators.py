@@ -51,6 +51,15 @@ def raise_upstream_error(response: ApiResponse, *, lookup: bool = False) -> NoRe
     raise UpstreamError("External API error")
 
 
+def _raise_unexpected_format(data: object, expected: str) -> NoReturn:
+    logger.error(
+        "TMDB response has the wrong format | expected=%s | data_type=%s",
+        expected,
+        type(data).__name__,
+    )
+    raise UpstreamError("TMDB returned an unexpected response format")
+
+
 def validate_tmdb_response[T: BaseModel](response: ApiResponse, model: type[T]) -> T:
     """type-safe validation of TMDB API responses.
 
@@ -75,7 +84,7 @@ def validate_tmdb_response[T: BaseModel](response: ApiResponse, model: type[T]) 
 
     # type narrowing - ensure we have dict data
     if not isinstance(response.data, dict):
-        raise UpstreamError(f"Expected dict response from TMDB API, got {type(response.data)}")
+        _raise_unexpected_format(response.data, "object")
 
     # validate with Pydantic model
     try:
@@ -119,7 +128,7 @@ def validate_tmdb_list_response[T: BaseModel](
 
     # type narrowing - ensure we have list data
     if not isinstance(response.data, list):
-        raise UpstreamError(f"Expected list response from TMDB API, got {type(response.data)}")
+        _raise_unexpected_format(response.data, "array")
 
     # validate each item in the list
     try:
@@ -162,7 +171,7 @@ def validate_tmdb_paginated_response[T: BaseModel](response: ApiResponse, model:
 
     # type narrowing - ensure we have dict data
     if not isinstance(response.data, dict):
-        raise UpstreamError(f"Expected dict response from TMDB API, got {type(response.data)}")
+        _raise_unexpected_format(response.data, "object")
 
     # validate the paginated response structure
     try:

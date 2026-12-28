@@ -5,7 +5,7 @@ import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { apiBaseUrl } from "@/config/baseUrls";
 import MovieDetail from "@/pages/movie/MovieDetail";
 import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
-import { act, screen } from "@tests/helpers/test-renderer";
+import { act, screen, waitFor } from "@tests/helpers/test-renderer";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { gate } from "@tests/helpers/web-locks";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
@@ -79,4 +79,81 @@ it("leaves focus where it is when the loading state's Back to Results no longer 
   act(() => release.release());
   await screen.findByRole("heading", { level: 1, name: "Fight Club" });
   expect(document.body).toHaveFocus();
+});
+
+it("reads the film again from Try again, handing its focus to Back to Results", async () => {
+  const second = gate();
+  const third = gate();
+  let reads = 0;
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, async () => {
+      reads++;
+      if (reads === 2) await second.wait;
+      if (reads === 3) await third.wait;
+      if (reads === 3) return HttpResponse.json(film);
+      return HttpResponse.json(
+        { detail: "The catalogue is unavailable." },
+        { status: 503 },
+      );
+    }),
+  );
+  const failure = { level: 1, name: "Couldn't load this film." };
+  const back = { name: "Back to Results" };
+  const tryAgain = { name: "Try again" };
+  renderFromBrowse();
+  const user = userEvent.setup();
+  try {
+    expect(await screen.findByRole("heading", failure)).toBeVisible();
+    expect(screen.queryByText(/catalogue|status code/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", back)).toBeVisible();
+
+    await user.click(screen.getByRole("button", tryAgain));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", failure)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("link", back)).toHaveFocus();
+    act(() => second.release());
+    expect(await screen.findByRole("heading", failure)).toBeVisible();
+    expect(screen.getByRole("link", back)).toHaveFocus();
+
+    await user.tab();
+    expect(screen.getByRole("button", tryAgain)).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", failure)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("link", back)).toHaveFocus();
+  } finally {
+    act(() => {
+      second.release();
+      third.release();
+    });
+  }
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Fight Club" }),
+  ).toBeVisible();
+  expect(screen.getByRole("link", back)).toHaveFocus();
+  expect(reads).toBe(3);
+});
+
+it("says a film isn't there, with a way back and nothing to try again", async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, () =>
+      HttpResponse.json({ detail: "No such record." }, { status: 404 }),
+    ),
+  );
+  renderFromBrowse();
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Film not found" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      "The film you're looking for doesn't exist or has been removed.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByText(/No such record/)).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Back to Results" })).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Try again" }),
+  ).not.toBeInTheDocument();
 });

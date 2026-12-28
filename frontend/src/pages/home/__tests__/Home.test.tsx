@@ -386,7 +386,7 @@ it("holds the nothing-saved set after a first save and shows the watchlist on th
       }),
     ).getByRole("button", { name: "Watchlist", pressed: false }),
   );
-  await screen.findByText("Added to watchlist");
+  await screen.findByText("Added to watchlist.");
   expect(
     screen.getByText("Films you add to your watchlist will show up here."),
   ).toBeInTheDocument();

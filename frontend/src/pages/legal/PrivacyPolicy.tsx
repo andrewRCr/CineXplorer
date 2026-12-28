@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 26, 2026"
+      effectiveDate="December 28, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -489,6 +489,12 @@ export default function PrivacyPolicy() {
           from a backup that failed, or one made or downloaded to repair or
           restore the site. Anything deleted from the site stays in backups
           until they expire.
+        </List.Item>
+        <List.Item>
+          <strong>Deployment logs:</strong> these can include record details
+          when an update fails. We remove logs during nightly maintenance 30
+          days after a recorded outcome and keep logs without a recorded outcome
+          for investigation.
         </List.Item>
         <List.Item>
           <strong>Abuse-limit counts:</strong> up to a day after the last

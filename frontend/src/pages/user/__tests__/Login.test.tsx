@@ -121,6 +121,46 @@ describe("resending from an unverified sign-in", () => {
     expect(screen.queryByText(sent)).not.toBeInTheDocument();
   });
 
+  it("points to the link sent at sign-up, since signing in sends none", async () => {
+    server.use(
+      http.post(`${apiBaseUrl}/token/`, () =>
+        HttpResponse.json(
+          {
+            error: "Please verify your email before signing in.",
+            email: "v***@example.com",
+            resend_token: "x".repeat(64),
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    render(
+      <>
+        <AuthContextProvider>
+          <Login />
+        </AuthContextProvider>
+        <PriorityToaster />
+        <LiveAnnouncer />
+      </>,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Username or email address" }),
+      "viewer",
+    );
+    await user.type(
+      screen.getByLabelText("Password", { exact: true }),
+      "Fresh-pass-42",
+    );
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByRole("button", { name: "Resend verification" });
+    await waitFor(() =>
+      expectNotice(
+        "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below.",
+      ),
+    );
+  });
+
   it("reports a sent email in the verification notice", async () => {
     server.use(
       http.post(`${apiBaseUrl}/resend-verification/`, () =>

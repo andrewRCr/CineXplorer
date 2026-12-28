@@ -1101,7 +1101,7 @@ for (const { size, test } of atTextSizes(20, 24)) {
         const message = page
             .locator("#root")
             .getByText(
-                "We've sent a verification link to v***@example.com. Please check your inbox.",
+                "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below.",
                 { exact: true },
             );
         const alert = ancestor(message, 2);

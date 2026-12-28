@@ -178,7 +178,7 @@ test("email-verification guidance and resend action fit above the form on a phon
     const message = page
         .locator("#root")
         .getByText(
-            "We've sent a verification link to v***@example.com. Please check your inbox.",
+            "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below.",
         );
     await expect(message).toBeVisible();
     const resend = page.getByRole("button", {

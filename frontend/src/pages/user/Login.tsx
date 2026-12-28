@@ -186,7 +186,7 @@ const Login = () => {
     if (isEmailVerificationError && resend_token) {
       // token-based resend works for all login methods (email or username)
       const alertMessage = maskedEmail
-        ? `We've sent a verification link to ${maskedEmail}. Please check your inbox.`
+        ? `Verify your email address to sign in. Use the link we sent to ${maskedEmail} when you signed up, or get a new one below.`
         : "Please check your inbox for a verification link.";
       showEmailVerificationError(alertMessage, resend_token);
     } else if (isEmailVerificationError) {

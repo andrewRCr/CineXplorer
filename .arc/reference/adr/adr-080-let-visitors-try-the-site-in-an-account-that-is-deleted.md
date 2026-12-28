@@ -91,7 +91,7 @@ would stay for good.
 - A visitor is in the full app after one press, and what they see there is the app itself.
 - A new page or feature works in a demo without more work.
 - A demo's data has a known end, and one that outlasts it raises an alert.
-- Demos can be turned off by changing a setting and restarting the backend.
+- Demos can be turned off by changing a setting and deploying the running version again.
 
 ### Negative
 

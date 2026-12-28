@@ -270,6 +270,8 @@ the version before this one signs in and saves.
 
     - [x] **2.5.a Edit the deploy, nightly and rollback steps in `infrastructure/deploy/README.md`**
         - Deploys: what `store_demo_films` does, that TMDB's failures don't stop one, and what visitors see meanwhile
+        - Turning demos off: `DEMO_LIMIT=0` in the backend's env file, then a redeploy. A restart keeps the old number,
+          as a throwaway container showed
         - Nightly jobs: the deletion, its place, what a failure skips, how to put it right and run the job again within
           two months, and that the admin's list shows which are left
         - Rollback, for a target without demos: a block that runs after the migrations are collected and before any

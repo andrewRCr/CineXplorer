@@ -368,6 +368,11 @@ command names it in the log and the deploy goes on. The next deploy tries it aga
 hand. Until then new demos go without that film. If it is one of Next Up's, no demo can start, and visitors are told
 to try again later.
 
+To turn new demos off, add a live `DEMO_LIMIT=0` line to `/opt/cinexplorer/backend.env` and redeploy the running
+commit. Restarting backend isn't enough, because a container keeps the settings it was created with. Visitors are then
+told that the demo is busy, and demos already started go on until the nightly job deletes them. Any other number is how
+many demos the site holds before it starts no more. Without the line, that is 500.
+
 CI receives only the six exact step markers and the final result, exit status and private log path. Full output
 lives under `/opt/cinexplorer/deploy-logs/`, readable by `deploy`. If SSH disconnects, CI fails while the detached
 worker continues with its lock. Inspect the newest private log and its numeric `.status` sidecar. A successful

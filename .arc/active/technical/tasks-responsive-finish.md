@@ -1337,9 +1337,14 @@ tall, and fails on no blank page.
         - The field that adds a film takes a line under the heading where its hint doesn't fit beside it: at 24px text,
           in windows narrower than 390px (`OrderedListPicker.tsx`)
         - Their cases are in `text-size.spec.ts` and `home-watchlist-panel.spec.ts`
-    - [ ] **9.3.b The log dialog**
-        - A dialog's top edge never moves back down while it is open
-        - A press 23px above "Clear" reaches it, and leaves "Watched on" its own 36px
+    - [x] **9.3.b The log dialog**
+        - A dialog's top edge never moves back down while it is open. A row that comes can push it up, and it stays there
+          when the row goes. A window made shorter for a time, as by turning the phone, still gives the room back
+          (`DialogFrame.tsx`)
+        - "Clear" takes a press 24px above its middle, and none over the stars under it. With no date at small text it
+          stops where the press of "Watched on" begins (`EntryFormFields.tsx`)
+        - `phone-dialogs.spec.ts` turns a date on and off in one opening and reads a 390×664 window too, what a phone's
+          browser shows of a taller screen. `press-areas.spec.ts` presses around "Clear", with a date and without
     - [ ] **9.3.c One Tab to Undo after a second Enter in Arrange**
     - [ ] **9.3.d Tests and documents**
         - The tests of the loading cards look for the cards; ADR-073 and the styling strategy name the failed Undos that

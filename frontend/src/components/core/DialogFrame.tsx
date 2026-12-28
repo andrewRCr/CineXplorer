@@ -5,17 +5,32 @@ const room = 16;
 
 /**
  * sets where the dialog's top edge sits on a phone, with two parts of the height left over above it and three below.
- * the positioner is mounted anew at each opening and calls this once, so the edge stays there while rows come and go.
+ * the positioner is mounted anew at each opening, so the edge stays there while rows come and go. where a row takes
+ * room from above the dialog, the edge stays at its new place once that row goes.
  */
-function setDialogTop(positioner: HTMLDivElement | null) {
+function keepDialogTop(positioner: HTMLDivElement | null) {
   const dialog = positioner?.firstElementChild;
   if (!positioner || !(dialog instanceof HTMLElement)) return;
+  let height = positioner.clientHeight;
   // these heights leave out the scale of the opening animation
-  const left = positioner.clientHeight - 2 * room - dialog.offsetHeight;
-  positioner.style.setProperty(
-    "--dialog-top",
-    `${Math.max(0, (left * 2) / 5)}px`,
-  );
+  const heightLeft = () => Math.max(0, height - 2 * room - dialog.offsetHeight);
+  let top = (heightLeft() * 2) / 5;
+  const place = () => positioner.style.setProperty("--dialog-top", `${top}px`);
+  place();
+
+  const observer = new ResizeObserver(() => {
+    // a window made shorter, as by turning the phone, gives the room back once it is taller again
+    if (positioner.clientHeight !== height) {
+      height = positioner.clientHeight;
+      return;
+    }
+    if (heightLeft() >= top) return;
+    top = heightLeft();
+    place();
+  });
+  observer.observe(positioner);
+  observer.observe(dialog);
+  return () => observer.disconnect();
 }
 
 interface DialogFrameProps extends Dialog.ContentProps {
@@ -35,7 +50,7 @@ export function DialogFrame({ wideTop, ...content }: DialogFrameProps) {
     <Portal>
       <Dialog.Backdrop />
       <Dialog.Positioner
-        ref={setDialogTop}
+        ref={keepDialogTop}
         pt={{ md: wideTop }}
         mdDown={{
           flexDirection: "column",

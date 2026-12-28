@@ -317,6 +317,49 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
         await scanPage(page, info);
 
         const clear = log.getByRole("button", { name: "Clear", exact: true });
+        const dateSwitch = log.getByRole("switch", {
+            name: "Watched on",
+            exact: true,
+        });
+        for (const dated of [false, true]) {
+            await dateSwitch.press("Space");
+            await expect(dateSwitch).toBeChecked({ checked: dated });
+            // the form is taller than the window at large text
+            await clear.evaluate((element) =>
+                element.scrollIntoView({ block: "center" }),
+            );
+            const { x, y } = await centerOf(clear);
+            // with no date the switch is next above it, and at small text takes a press this close
+            const label = ancestor(
+                log.getByText("Watched on", { exact: true }),
+            );
+            const { x: left, width } = await boxOf(label);
+            const middle = (await centerOf(label)).y;
+            const above = dated ? 24 : y - middle - 18;
+            for (const [side, point] of Object.entries({
+                left: { x: x - 24 + inside, y },
+                right: { x: x + 24 - inside, y },
+                above: { x, y: y - Math.min(24, above) + inside },
+            }))
+                expect
+                    .soft(
+                        await paintsAt(clear, point),
+                        `Clear, ${dated ? "dated" : "undated"}: pressed ${side}`,
+                    )
+                    .toBe(true);
+            expect.soft(await coveredBy(clear), "Clear: lies over").toEqual([]);
+            if (!dated)
+                expect
+                    .soft(
+                        await paintsAt(label, {
+                            x: Math.min(x, left + width - inside),
+                            y: middle + 18 - inside,
+                        }),
+                        "Watched on, over Clear: pressed below",
+                    )
+                    .toBe(true);
+        }
+
         const { y, height } = await boxOf(clear);
         const stars = await log.getByRole("radio").all();
         expect(stars).toHaveLength(5);

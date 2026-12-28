@@ -18,6 +18,15 @@ import type { FormValues } from "./entryFormValues";
 /** the switch and the checkboxes take a press 36px down, since at small text the next field is nearer than 48px */
 const togglePress = pressArea({ top: "18px", bottom: "18px" });
 
+// Clear stops at the stars under it, and with no date at the switch's own press above it
+const clearPress = {
+  dated: pressArea({ bottom: "0px" }),
+  undated: pressArea({
+    top: "min(24px, {sizes.5} / 2 + {spacing.4} + {sizes.10} / 2 - 18px)",
+    bottom: "0px",
+  }),
+};
+
 /** the height of a number of lines of the review, with its box's own padding and border */
 const reviewLines = (lines: number) => `calc(${lines}lh + {spacing.4} + 2px)`;
 
@@ -165,6 +174,7 @@ export function EntryFormFields({
                 gridRow="1"
                 gridColumn="2"
                 justifySelf="start"
+                css={values.dateOn ? clearPress.dated : clearPress.undated}
                 onClick={() => setValue("rating", null, { shouldDirty: true })}
               >
                 Clear

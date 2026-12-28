@@ -125,6 +125,30 @@ async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
             reach: () => turnDate(false),
         },
         {
+            ...logDialog,
+            name: "The log dialog without a date, opened again",
+            wide: [130, 318, 560, 544],
+            reach: async () => {
+                await press("Cancel");
+                await press("Edit entry 2, undated");
+                await expect(date).toBeHidden();
+            },
+        },
+        {
+            ...logDialog,
+            name: "The log dialog with a date turned on",
+            wide: [130, 277, 560, 626],
+            changes: true,
+            reach: () => turnDate(true),
+        },
+        {
+            ...logDialog,
+            name: "The log dialog with that date turned off again",
+            wide: [130, 318, 560, 544],
+            changes: true,
+            reach: () => turnDate(false),
+        },
+        {
             ...question("Discard your review?", ["Keep editing", "Discard"]),
             wide: [186, 498, 448, 184],
             reach: async () => {
@@ -392,11 +416,14 @@ async function checkControls(dialog: Locator) {
     expect.soft(await edgesOf(heading), "after scrolling").toEqual(title);
 }
 
-/** checks a state's room, place and height on a phone, where the dialog opened with its top edge at `opened` */
+/**
+ * checks a state's room, place and height on a phone, where the highest the dialog's top edge has been since it opened
+ * is `highest`. gives the edge's place now.
+ */
 async function checkPhoneLayout(
     page: Page,
     { dialog, maxWidth, changes, check }: DialogState,
-    opened: number,
+    highest: number,
 ) {
     const window = page.viewportSize();
     if (!window) throw new Error("Expected a window with a size");
@@ -406,7 +433,7 @@ async function checkPhoneLayout(
     const foot = window.height - room;
     const height = bottom - top;
     // two parts of the height left over go above it, three below
-    const place = changes ? opened : room + (2 / 5) * (foot - room - height);
+    const place = changes ? highest : room + (2 / 5) * (foot - room - height);
 
     expect.soft(right - left, "width").toBeCloseTo(width, 0);
     expect.soft(left, "left").toBeCloseTo((window.width - width) / 2, 0);
@@ -422,6 +449,7 @@ async function checkPhoneLayout(
     else expect.soft(empty, "height left empty").toBeCloseTo(0, 0);
     await check?.();
     await checkControls(dialog);
+    return top;
 }
 
 for (const { size, test } of atTextSizes(16, 24)) {
@@ -447,6 +475,8 @@ for (const { size, test } of atTextSizes(16, 24)) {
     for (const [group, statesOf] of Object.entries(groups)) {
         for (const [width, height] of [
             [320, 640],
+            // what a phone's browser shows of a 390×844 screen
+            [390, 664],
             [390, 844],
             [820, 1180],
         ]) {
@@ -457,15 +487,13 @@ for (const { size, test } of atTextSizes(16, 24)) {
             }, info) => {
                 test.setTimeout(90000);
                 await page.setViewportSize({ width, height });
-                let opened = 0;
+                let highest = 0;
                 await visit(
                     page,
                     info,
                     await statesOf(page, size),
                     async (state) => {
-                        if (!state.changes)
-                            opened = (await boxOf(state.dialog)).y;
-                        await checkPhoneLayout(page, state, opened);
+                        highest = await checkPhoneLayout(page, state, highest);
                     },
                 );
             });

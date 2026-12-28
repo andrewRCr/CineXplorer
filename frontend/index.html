@@ -70,6 +70,12 @@
         pointer-events: none;
         transition: opacity 0.2s ease-out;
       }
+      @media (prefers-reduced-motion: reduce) {
+        #preload-overlay.fade-out {
+          transition: none;
+          visibility: hidden;
+        }
+      }
       #preload-overlay.hidden {
         display: none;
       }

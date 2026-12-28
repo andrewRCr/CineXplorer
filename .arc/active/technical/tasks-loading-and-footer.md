@@ -110,27 +110,25 @@ _Exit criterion:_ in `page-opening.spec.ts`, the footer stays out of view while 
 on a return, the bars stay the same elements between pages, and a return with nothing to read again shows without a
 fade.
 
-- [ ] **2.1 Every fade and travel takes its time from one file, and less motion stops it — R25, R29, R40**
+- [x] **2.1 Every fade and travel takes its time from one file, and less motion stops it — R25, R29, R40**
 
     **Goal:** One place sets how long anything new takes to appear, and a visitor who asks for less motion sees none of
     it.
 
-    - [ ] **2.1.a Start `frontend/e2e/page-opening.spec.ts`, local only, with its reduced-motion cases**
-        - Explore's placeholder cards, with their read held, run no animation
-        - The overlay, on a load with `oauth_in_progress` in the session's storage, goes at once when the bar mounts,
-          for a screen reader too
-        - On Search, after words that find nothing, the next words' "Loading results..." shows at once
-        - With motion allowed, the placeholders, the overlay and the results text still move
-        - Expect the reduced-motion cases to FAIL initially
+    - [x] **2.1.a Start `frontend/e2e/page-opening.spec.ts`, local only, with its reduced-motion cases**
+        - Three states, each with motion reduced and allowed: Explore's placeholder cards with their read held, the
+          overlay as the bar mounts, and "Loading results..." after a search that found nothing. Each is read in the
+          browser as it starts, so a short fade isn't missed
+        - The spec allows 15 seconds for something to appear. The first page a run opens can take over five while the
+          development server builds its code
 
-    - [ ] **2.1.b Write the times and the rules**
-        - A file beside `theme/shell-motion.ts`, such as `theme/page-motion.ts`, holds R25's three rows. Styles and
-          `Element.animate` both read them, and the poster's curve is `shellMotion`'s own
-        - A `Skeleton` recipe in `theme/recipes/` stops the pulse with reduced motion on
-        - `GridHeader`'s results text drops its opacity transition with reduced motion on
-        - With reduced motion on, one rule in `index.html`'s styles drops the overlay's `.fade-out` transition and hides
-          it from screen readers at once. Neither inline script changes (Implementation Notes)
-        - Tests should now PASS
+    - [x] **2.1.b Write the times and the rules**
+        - `theme/page-motion.ts` holds R25's three rows, for styles and `Element.animate` alike, and says whether less
+          motion is asked for. The poster's curve is `shellMotion`'s own, now exported from `shell-motion.ts`
+        - `theme/recipes/skeleton.ts` stops every placeholder's pulse with reduced motion on
+        - `GridHeader`'s results text takes the page's fade, and drops it with reduced motion on
+        - One rule in `index.html`'s styles ends the overlay at once with reduced motion on, for a screen reader too.
+          Neither inline script changed
 
 - [ ] **2.2 A waiting page holds its height, and says so after a second — R1, R3, R4, R6, R39, R40, R41**
 

@@ -44,6 +44,7 @@ import {
     ratingGroupRecipe,
     alertRecipe,
     badgeRecipe,
+    skeletonRecipe,
     checkboxRecipe,
     radioRecipe,
     switchRecipe,
@@ -219,6 +220,7 @@ const baseConfig = defineConfig({
             button: buttonRecipe,
             // badge recipe (status: success, warning, error, info, neutral)
             badge: badgeRecipe,
+            skeleton: skeletonRecipe,
             // text fields: 16px text on touch screens
             input: inputRecipe,
             textarea: textareaRecipe,

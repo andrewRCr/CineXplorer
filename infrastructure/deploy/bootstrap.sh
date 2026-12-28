@@ -107,11 +107,18 @@ fi
 ensure_dir /home/deploy/.ssh 700 deploy deploy
 cat /root/.ssh/authorized_keys > "$scratch/authorized_keys"
 if [[ -f /opt/cinexplorer/ci-deploy.pub ]]; then
+    cp /opt/cinexplorer/ci-deploy.pub "$scratch/ci-deploy-input"
+    # Bash read discards NUL bytes, so validate the input before reading it as text
+    tr -d '\000' < "$scratch/ci-deploy-input" > "$scratch/ci-deploy-text"
+    cmp -s "$scratch/ci-deploy-input" "$scratch/ci-deploy-text" ||
+        fail 'Unexpected NUL byte in /opt/cinexplorer/ci-deploy.pub.'
     line_number=0
     separator=$'\n'
     while IFS= read -r ci_key || [[ -n $ci_key ]]; do
         ((++line_number))
         ci_key=${ci_key%$'\r'}
+        [[ $ci_key != *$'\r'* ]] ||
+            fail "Unexpected carriage return in /opt/cinexplorer/ci-deploy.pub at line $line_number."
         read -r key_type key_blob _ <<< "$ci_key"
         if [[ -z $key_type || $key_type == \#* ]]; then
             continue
@@ -122,7 +129,7 @@ if [[ -f /opt/cinexplorer/ci-deploy.pub ]]; then
         printf '%srestrict,command="/usr/local/bin/cinexplorer-deploy --from-ci" %s\n' \
             "$separator" "$ci_key" >> "$scratch/authorized_keys"
         separator=''
-    done < /opt/cinexplorer/ci-deploy.pub
+    done < "$scratch/ci-deploy-input"
 fi
 write_file /home/deploy/.ssh/authorized_keys 600 deploy deploy < "$scratch/authorized_keys"
 printf 'deploy ALL=(ALL) NOPASSWD: ALL\n' > "$scratch/sudoers"

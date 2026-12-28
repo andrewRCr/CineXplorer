@@ -86,8 +86,8 @@ class BootstrapTests(unittest.TestCase):
 
     def test_writes_each_ci_key_on_its_own_line(self) -> None:
         prefix = 'restrict,command="/usr/local/bin/cinexplorer-deploy --from-ci" '
-        for comments in (False, True):
-            with self.subTest(comments=comments), UbuntuFixture() as fixture:
+        for separator in ("\n", "\r\n  \r\n\t# replacement key\r\n"):
+            with self.subTest(separator=separator), UbuntuFixture() as fixture:
                 fixture.shell(
                     "mkdir -p /opt/cinexplorer; "
                     "ssh-keygen -q -t ed25519 -N '' -f /root/fixture-old; "
@@ -95,7 +95,6 @@ class BootstrapTests(unittest.TestCase):
                 )
                 first = fixture.read("/root/fixture-old.pub").rstrip("\n")
                 second = fixture.read("/root/fixture-new.pub").rstrip("\n")
-                separator = "\n  \n\t# replacement key\n" if comments else "\n"
                 fixture.write(
                     "/opt/cinexplorer/ci-deploy.pub", first + separator + second
                 )
@@ -107,20 +106,34 @@ class BootstrapTests(unittest.TestCase):
                 self.assertEqual(keys, f"{owner}\n{prefix}{first}\n{prefix}{second}\n")
 
     def test_invalid_ci_key_leaves_installed_keys_intact(self) -> None:
-        with UbuntuFixture() as fixture:
-            fixture.bootstrap()
-            installed = fixture.read("/home/deploy/.ssh/authorized_keys")
-            fixture.write("/opt/cinexplorer/ci-deploy.pub", "not a public key\n")
+        key_file = "/opt/cinexplorer/ci-deploy.pub"
+        installed = "/home/deploy/.ssh/authorized_keys"
+        saved_keys = "/root/fixture-installed-keys"
+        for invalid in ("text", "nul", "bare-cr"):
+            with self.subTest(invalid=invalid), UbuntuFixture() as fixture:
+                fixture.shell(
+                    "mkdir -p /opt/cinexplorer; "
+                    "ssh-keygen -q -t ed25519 -N '' -f /root/fixture-old; "
+                    "ssh-keygen -q -t ed25519 -N '' -f /root/fixture-new"
+                )
+                old_key = fixture.read("/root/fixture-old.pub").rstrip("\n")
+                new_key = fixture.read("/root/fixture-new.pub").rstrip("\n")
+                fixture.write(key_file, old_key + "\n")
+                fixture.bootstrap()
+                self.assertIn(old_key, fixture.read(installed))
+                fixture.run(["cp", installed, saved_keys])
+                bad_line, error = {
+                    "text": ("not a public key", "at line 2"),
+                    "nul": ("\0", "NUL byte"),
+                    "bare-cr": (f"{new_key}\r{old_key}", "at line 2"),
+                }[invalid]
+                fixture.write(key_file, f"{new_key}\n{bad_line}\n")
 
-            result = fixture.run(["bash", "/source/bootstrap.sh"], check=False)
+                result = fixture.run(["bash", "/source/bootstrap.sh"], check=False)
 
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn(
-                "Invalid public key in /opt/cinexplorer/ci-deploy.pub", result.stderr
-            )
-            self.assertEqual(
-                fixture.read("/home/deploy/.ssh/authorized_keys"), installed
-            )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stderr)
+                fixture.run(["cmp", installed, saved_keys])
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 import type { Ref } from "react";
-import { Box, Container, Spinner } from "@chakra-ui/react";
+import { Box, Container } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
 import {
@@ -52,16 +52,14 @@ function PersonPageContent({
   const [searchParams] = useSearchParams();
   if (isPending) {
     return (
-      <DetailPageState minH="60vh" backLinkRef={backLinkRef}>
-        <Spinner size="xl" role="status" aria-label="Loading person" />
-      </DetailPageState>
+      <DetailPageState waitingFor="Loading person" backLinkRef={backLinkRef} />
     );
   }
 
   if (error || !person) {
     const failed = error && !isNotFound;
     return (
-      <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
+      <DetailPageState backLinkRef={backLinkRef}>
         {failed ? (
           <DetailLoadError
             kind="person"

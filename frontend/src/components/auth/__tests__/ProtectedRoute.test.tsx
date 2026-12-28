@@ -60,13 +60,25 @@ describe("pages that need a signed-in user", () => {
       }),
     );
     renderAt("/watchlist");
-    expect(screen.getByText("Checking your sign-in...")).toBeVisible();
+    expect(
+      screen.queryByText("Checking your sign-in..."),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByText(/Sign-in page/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Watchlist page" }),
     ).not.toBeInTheDocument();
-    held.release();
+    try {
+      expect(
+        await screen.findByText(
+          "Checking your sign-in...",
+          {},
+          { timeout: 3000 },
+        ),
+      ).toBeVisible();
+    } finally {
+      held.release();
+    }
     expect(await screen.findByText(/Sign-in page/)).toBeVisible();
   });
 

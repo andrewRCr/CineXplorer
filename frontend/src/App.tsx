@@ -57,7 +57,12 @@ const Forbidden = lazy(() => import("./pages/core/Forbidden"));
 
 function FeaturedRedirect() {
   const { key } = useLocation();
-  return <Navigate to={ROUTES.HOME} {...urlNormalization(key)} />;
+  return (
+    <>
+      <LoadingContent />
+      <Navigate to={ROUTES.HOME} {...urlNormalization(key)} />
+    </>
+  );
 }
 
 function titledPage(page: ReactNode) {
@@ -74,7 +79,7 @@ const App: React.FC = () => {
     >
       <BrowserRouter>
         <AuthContextProvider>
-          <Suspense fallback={titledPage(<LoadingContent mode="layout" />)}>
+          <Suspense fallback={titledPage(<LoadingContent />)}>
             <Routes>
               <Route element={<BaseLayout />}>
                 <Route element={<AuthLayout />}>

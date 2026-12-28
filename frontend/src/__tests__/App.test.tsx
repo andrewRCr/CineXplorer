@@ -156,7 +156,7 @@ it("contains a shell failure in the last-resort full-page display", async () => 
 it("loads the protected development page with a page-level fallback", async () => {
   setAuthTokens(token());
   startAt("/testlogin");
-  expect(screen.getByText("Loading...")).toBeVisible();
+  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   expect(screen.queryByRole("banner")).not.toBeInTheDocument();
   expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
   expect(
@@ -498,3 +498,30 @@ it.each(authSearchJourneys)(
     expect(replacement).not.toHaveFocus();
   },
 );
+
+it.each([
+  ["/featured", "/", "Track what you watch. Find what's next."],
+  ["/search?query=%20", "/", "Track what you watch. Find what's next."],
+  ["/watchlist", "/login?next=%2Fwatchlist", "Sign in"],
+])("holds the main area as %s redirects", async (from, to, title) => {
+  homeHandlers();
+  const replaceState = window.history.replaceState.bind(window.history);
+  let areaHeight: string | undefined;
+  vi.spyOn(window.history, "replaceState").mockImplementation(
+    (data, unused, url) => {
+      if (url === to) {
+        const main = screen.getByRole("main");
+        // the redirect moves in an effect, so read the committed area before the address changes
+        // eslint-disable-next-line testing-library/no-node-access
+        const area = main.querySelector(":scope div:empty");
+        if (area) areaHeight = getComputedStyle(area).minHeight;
+      }
+      replaceState(data, unused, url);
+    },
+  );
+  startAt(from);
+  expect(
+    await screen.findByRole("heading", { name: title, level: 1 }),
+  ).toBeVisible();
+  expect(areaHeight).toBe(`${window.innerHeight}px`);
+});

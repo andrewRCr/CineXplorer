@@ -3,7 +3,12 @@ import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { expect, test } from "./fixtures";
-import { boxOf, centerInWindow, revealGridPoster } from "./page-geometry";
+import {
+    boxOf,
+    centerInWindow,
+    pageSpinner,
+    revealGridPoster,
+} from "./page-geometry";
 import { expectInRoom, foldedButton, foldShell, pageRoom } from "./phone-shell";
 import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
@@ -303,9 +308,8 @@ for (const state of ["loading", "error"] as const) {
             const credit = directorLink(page);
             const top = await pressAtHeight(page, credit, "mouse", -50);
             if (state === "loading") {
-                await expect(
-                    page.getByRole("status", { name: "Loading person" }),
-                ).toBeVisible();
+                await expect(pageSpinner(page)).toBeVisible();
+                await scanPage(page, info, { waiting: true });
             } else {
                 await expect(
                     heading(page, "Couldn't load this person."),

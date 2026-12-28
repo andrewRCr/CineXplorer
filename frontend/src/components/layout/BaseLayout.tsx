@@ -17,11 +17,10 @@ import { RoutePageTitle } from "./PageTitle";
 
 function ContentLoading() {
   const provider = sessionStorage.getItem("oauth_in_progress");
-  if (!provider) return <LoadingContent mode="content" />;
+  if (!provider) return <LoadingContent />;
   const google = provider === "google";
   return (
     <LoadingContent
-      mode="content"
       message={`Signing in with ${google ? "Google" : "GitHub"}...`}
       icon={
         google ? (

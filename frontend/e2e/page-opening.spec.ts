@@ -1,7 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
+import type { components } from "@/types/api";
 import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
-import { moviePage } from "./catalogue";
+import {
+    createCatalogueResponse,
+    fullMovieDetail,
+    moviePage,
+} from "./catalogue";
+import { serveFilmImages } from "./film-images";
+import { pageSpinner, samplePageFrames } from "./page-geometry";
 import { expect as baseExpect, test } from "./fixtures";
 import { target } from "./target";
 
@@ -230,3 +237,220 @@ for (const reduced of [true, false]) {
         });
     });
 }
+
+const sessionPath = "/_allauth/browser/v1/auth/session";
+const anonymous = { status: 401, json: { status: 401 } };
+const viewer = {
+    id: 7,
+    username: "viewer",
+    email: "viewer@example.test",
+    first_name: "Viewer",
+    email_verified: true,
+} satisfies components["schemas"]["UserProfileSchema"];
+
+const waits = [
+    {
+        name: "signed-out Home",
+        path: "/",
+        title: "Track what you watch. Find what's next.",
+    },
+    { name: "signed-in Home", path: "/", title: "Welcome back, Viewer" },
+    { name: "a film", path: "/movie/1", title: "Movie 1" },
+    { name: "a person", path: "/person/1", title: "Imani Cole" },
+    { name: "the Watchlist redirect", path: "/watchlist", title: "Sign in" },
+];
+
+async function holdPage(page: Page, name: string) {
+    if (name === "signed-in Home") {
+        await page.route(`**${sessionPath}`, (route) =>
+            route.fulfill({
+                json: {
+                    meta: { is_authenticated: true },
+                    data: { user: viewer },
+                },
+            }),
+        );
+        await page.route("**/api/user-movie-data/entries?*", (route) =>
+            route.fulfill({
+                json: {
+                    page: 1,
+                    total_pages: 1,
+                    total_results: 1,
+                    results: [
+                        {
+                            id: 1,
+                            tmdb_id: 2,
+                            title: "Movie 2",
+                            watched_on: "2026-12-12",
+                            release_date: "1981-01-01",
+                            poster_path: null,
+                            rating: null,
+                            review: null,
+                            rewatch: false,
+                        },
+                    ],
+                } satisfies components["schemas"]["PaginatedResponse_ActivityEntrySchema_"],
+            }),
+        );
+        return holdRead(page, "/api/user-movie-data/movies", {
+            json: moviePage(1, 1),
+        });
+    }
+    if (name === "signed-out Home" || name === "the Watchlist redirect")
+        return holdRead(page, sessionPath, anonymous);
+
+    if (name === "a film")
+        return holdRead(page, "/api/movies/1", { json: fullMovieDetail(1) });
+    const endpoint = "/api/people/1";
+    const person = createCatalogueResponse()(new URL(endpoint, target.baseURL));
+    if (!person) throw new Error("Expected a person fixture");
+    return holdRead(page, endpoint, { json: person });
+}
+
+for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+]) {
+    test.describe(`the waiting page at ${viewport.width}×${viewport.height}`, () => {
+        test.use({
+            viewport,
+            hasTouch: viewport.width === 390,
+            reducedMotion: "reduce",
+        });
+
+        for (const { name, path, title } of waits) {
+            test(`the footer stays below ${name} until it is ready`, async ({
+                page,
+            }, info) => {
+                await serveFilmImages(page);
+                const release = await holdPage(page, name);
+                const redirect = name === "the Watchlist redirect";
+                const login = gate();
+                if (redirect) {
+                    await page.route(
+                        (url) => url.pathname === "/src/pages/user/Login.tsx",
+                        async (route) => {
+                            await login.wait;
+                            await route.continue();
+                        },
+                    );
+                }
+                const readFrames = await samplePageFrames(page, {
+                    main: "main",
+                    ready: "main h1",
+                    back: "main a",
+                    spinner: "main .chakra-spinner",
+                });
+                const spinner = pageSpinner(page);
+                try {
+                    await page.goto(path);
+                    await expect(spinner).toBeVisible();
+                    await expect
+                        .poll(() =>
+                            spinner.evaluate((element) =>
+                                element
+                                    .getAnimations()
+                                    .some(
+                                        (motion) =>
+                                            motion.playState === "running" &&
+                                            motion.effect?.getComputedTiming()
+                                                .iterations === Infinity,
+                                    ),
+                            ),
+                        )
+                        .toBe(true);
+                    await scanPage(page, info, { waiting: true });
+                    release();
+
+                    if (redirect) {
+                        await expect(page).toHaveURL(/\/login\?next=/);
+                        await expect(spinner).toBeVisible();
+                        await scanPage(page, info, { waiting: true });
+                        login.release();
+                    }
+                    await expect(
+                        page.getByRole("heading", { name: title, level: 1 }),
+                    ).toBeVisible();
+
+                    const frames = await readFrames();
+                    const firstReady = frames.findIndex(
+                        ({ parts }) => parts.ready,
+                    );
+                    expect(firstReady).toBeGreaterThan(0);
+                    const waiting = frames
+                        .slice(0, firstReady)
+                        .filter(({ parts }) => parts.main);
+                    expect(waiting.some(({ parts }) => parts.spinner)).toBe(
+                        true,
+                    );
+                    expect(
+                        Math.min(
+                            ...waiting.map(
+                                ({ footerGap }) => footerGap ?? -Infinity,
+                            ),
+                        ),
+                        "the footer's smallest gap below the window",
+                    ).toBeGreaterThanOrEqual(0);
+                    if (redirect) {
+                        expect(waiting.map(({ path }) => path)).toContain(
+                            "/login",
+                        );
+                    }
+
+                    const ready = frames[firstReady]?.parts.main;
+                    if (!ready) throw new Error("Expected a ready page frame");
+                    const back = waiting.find(({ parts }) => parts.back)?.parts
+                        .back;
+                    for (const { parts } of waiting) {
+                        expect(parts.main?.top).toBe(ready.top);
+                        expect(parts.main?.left).toBe(ready.left);
+                        expect(parts.main?.right).toBe(ready.right);
+                        // a font that comes late changes the text's width
+                        if (parts.back)
+                            expect({ ...parts.back, right: 0 }).toEqual({
+                                ...back,
+                                right: 0,
+                            });
+                    }
+                    if (name === "a person")
+                        expect({
+                            ...frames[firstReady]?.parts.back,
+                            right: 0,
+                        }).toEqual({ ...back, right: 0 });
+                    if (name === "signed-in Home") {
+                        await expect(
+                            page.getByRole("region", {
+                                name: "Your watchlist",
+                            }),
+                        ).toBeVisible();
+                        await expect(
+                            page.getByRole("region", {
+                                name: "Recently watched",
+                            }),
+                        ).toBeVisible();
+                    }
+                    await scanPage(page, info);
+                } finally {
+                    release();
+                    login.release();
+                }
+            });
+        }
+    });
+}
+
+test("the unused OAuth overlay has no loading status in the accessibility tree", async ({
+    page,
+}, info) => {
+    await page.goto("/privacy");
+    await expect(
+        page.getByRole("heading", {
+            name: "CineXplorer Privacy Policy",
+            level: 1,
+        }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole("status", { name: "Loading", exact: true }),
+    ).toHaveCount(0);
+    await scanPage(page, info);
+});

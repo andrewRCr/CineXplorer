@@ -1,4 +1,5 @@
 import {
+  onlineManager,
   QueryClient,
   QueryClientProvider,
   useQueryClient,
@@ -6,7 +7,15 @@ import {
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { Link, Outlet, Route, Routes } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { ROUTES } from "@/constants/routes";
@@ -15,7 +24,7 @@ import { changeOfUser, sessionKey } from "@/lib/session";
 import PersonDetail from "@/pages/person/PersonDetail";
 import { setupAppTest, startAt } from "@tests/helpers/app-test";
 import { authHandlers, clearBrowserAuth, profile } from "@tests/helpers/auth";
-import { act, screen, within } from "@tests/helpers/test-renderer";
+import { act, screen, waitFor, within } from "@tests/helpers/test-renderer";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
@@ -212,13 +221,23 @@ it("keeps a director's best-known films and their lines when filtering for one s
   expectRankedFilmsAndLines();
 });
 
-it("shows the spinner with a back link while reading the person", () => {
+function personSpinner() {
+  const link = screen.getByRole("link", back);
+  return link.closest(".chakra-container")?.querySelector(".chakra-spinner");
+}
+
+function expectPersonSpinner() {
+  return waitFor(() => expect(personSpinner()).toBeVisible(), {
+    timeout: 3000,
+  });
+}
+
+it("shows the spinner after a quiet wait with a back link while reading the person", async () => {
   const release = holdPerson();
   show();
   try {
-    expect(
-      screen.getByRole("status", { name: "Loading person" }),
-    ).toBeVisible();
+    expect(personSpinner()).toBeNull();
+    await expectPersonSpinner();
     expect(screen.getByRole("link", back)).toBeVisible();
   } finally {
     act(() => release.release());
@@ -372,9 +391,7 @@ it("rereads the open person on sign-in and sign-out and clears another person's 
       screen.queryByRole("heading", { level: 1, name: second.name }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", watched)).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("status", { name: "Loading person" }),
-    ).toBeVisible();
+    await expectPersonSpinner();
     act(() => releaseGuest.release());
     await heading(second.name);
     expect(emilReads).toBe(2);
@@ -412,9 +429,7 @@ it("reads a person again from Try again, handing its focus to the back link", as
     expect(screen.getByRole("link", back)).toBeVisible();
 
     await user.click(screen.getByRole("button", tryAgain));
-    expect(
-      await screen.findByRole("status", { name: "Loading person" }),
-    ).toBeVisible();
+    await expectPersonSpinner();
     expect(screen.getByRole("link", back)).toHaveFocus();
     act(() => second.release());
     expect(await heading(failure)).toBeVisible();
@@ -423,9 +438,7 @@ it("reads a person again from Try again, handing its focus to the back link", as
     await user.tab();
     expect(screen.getByRole("button", tryAgain)).toHaveFocus();
     await user.keyboard("{Enter}");
-    expect(
-      await screen.findByRole("status", { name: "Loading person" }),
-    ).toBeVisible();
+    await expectPersonSpinner();
     expect(screen.getByRole("link", back)).toHaveFocus();
   } finally {
     act(() => {
@@ -466,4 +479,15 @@ it("reads a person again once at a time after a later read failed, and keeps foc
   await heading(person.name);
   expect(screen.getByRole("link", back)).toHaveFocus();
   expect(reads).toBe(3);
+});
+
+it("keeps waiting for the person offline and shows them after reconnecting", async () => {
+  onlineManager.setOnline(false);
+  onTestFinished(() => onlineManager.setOnline(true));
+  show();
+  expect(personSpinner()).toBeNull();
+  await expectPersonSpinner();
+  expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+  act(() => onlineManager.setOnline(true));
+  expect(await heading(person.name)).toBeVisible();
 });

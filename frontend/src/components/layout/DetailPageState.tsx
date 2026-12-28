@@ -1,26 +1,21 @@
-import {
-  Box,
-  Button,
-  Container,
-  Heading,
-  Text,
-  type BoxProps,
-} from "@chakra-ui/react";
+import { Box, Button, Container, Heading, Text } from "@chakra-ui/react";
 import type { ReactNode, Ref } from "react";
 import { useSearchParams } from "react-router";
 import { BackToCollectionLink } from "@/components/navigation";
 import { pressArea } from "@/theme/touch-target";
+import LoadingContent from "./LoadingContent";
 import { pageContainerProps } from "./pageContainer";
 
-interface DetailPageStateProps {
-  children: ReactNode;
-  minH: BoxProps["minH"];
+type DetailPageStateProps = {
   backLinkRef?: Ref<HTMLAnchorElement>;
-}
+} & (
+  | { waitingFor: string; children?: never }
+  | { waitingFor?: never; children: ReactNode }
+);
 
 export function DetailPageState({
   children,
-  minH,
+  waitingFor,
   backLinkRef,
 }: DetailPageStateProps) {
   const [searchParams] = useSearchParams();
@@ -28,15 +23,19 @@ export function DetailPageState({
   return (
     <Container {...pageContainerProps} flex="1" py={4}>
       <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
-      <Box
-        display="flex"
-        flexDirection="column"
-        alignItems="center"
-        justifyContent="center"
-        minH={minH}
-      >
-        {children}
-      </Box>
+      {waitingFor ? (
+        <LoadingContent message={waitingFor} showMessage={false} />
+      ) : (
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignItems="center"
+          justifyContent="center"
+          minH="40vh"
+        >
+          {children}
+        </Box>
+      )}
     </Container>
   );
 }

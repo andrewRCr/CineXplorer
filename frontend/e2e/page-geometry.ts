@@ -536,3 +536,66 @@ export function coveredBy(control: Locator) {
         return covered;
     });
 }
+
+interface PageFrame {
+    path: string;
+    footerGap: number | null;
+    parts: Record<string, Rect | null>;
+}
+
+declare global {
+    interface Window {
+        pageGeometrySample?: { stop: () => PageFrame[] };
+    }
+}
+
+/** records the page's boxes and footer clearance from its first frame, across client-side navigation */
+export async function samplePageFrames(
+    page: Page,
+    selectors: Record<string, string>,
+) {
+    function sample(selectors: Record<string, string>) {
+        const frames: PageFrame[] = [];
+        const parts = Object.entries(selectors);
+        const box = (element: Element | null) => {
+            if (!element || !element.getClientRects().length) return null;
+            const { left, top, right, bottom } =
+                element.getBoundingClientRect();
+            return { left, top, right, bottom };
+        };
+        const look = () => {
+            const footer = box(document.querySelector("footer"));
+            frames.push({
+                path: location.pathname,
+                footerGap: footer ? footer.top - innerHeight : null,
+                parts: Object.fromEntries(
+                    parts.map(([name, selector]) => [
+                        name,
+                        box(document.querySelector(selector)),
+                    ]),
+                ),
+            });
+            frame = requestAnimationFrame(look);
+        };
+        let frame = requestAnimationFrame(look);
+        window.pageGeometrySample = {
+            stop() {
+                cancelAnimationFrame(frame);
+                return frames;
+            },
+        };
+    }
+
+    await page.addInitScript(sample, selectors);
+    await page.evaluate(sample, selectors);
+    return () =>
+        page.evaluate(async () => {
+            await new Promise(requestAnimationFrame);
+            return window.pageGeometrySample?.stop() ?? [];
+        });
+}
+
+/** the decorative spinner has no role or name of its own */
+export function pageSpinner(page: Page) {
+    return page.getByRole("main").locator(".chakra-spinner");
+}

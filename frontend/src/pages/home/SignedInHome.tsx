@@ -122,9 +122,9 @@ export function SignedInHome({ generation }: { generation: number }) {
           ? "visitor"
           : "nothing-saved",
       );
-    return <LoadingContent mode="content" />;
+    return <LoadingContent />;
   }
-  if (!user) return <LoadingContent mode="content" />;
+  if (!user) return <LoadingContent />;
   return (
     <SettledHome
       user={user}

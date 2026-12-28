@@ -130,56 +130,39 @@ fade.
         - One rule in `index.html`'s styles ends the overlay at once with reduced motion on, for a screen reader too.
           Neither inline script changed
 
-- [ ] **2.2 A waiting page holds its height, and says so after a second — R1, R3, R4, R6, R39, R40, R41**
+- [x] **2.2 A waiting page holds its height, and says so after a second — R1, R3, R4, R6, R39, R40, R41**
 
     **Goal:** On every page without placeholders the footer stays below the window while the page waits, and nothing is
     shown or said for the wait's first second, however many components it passes through.
 
-    - [ ] **2.2.a Write the wait's own tests**
-        - With a clock run by hand: nothing for the first second, then the spinner and its words, said once through the
-          live region (`LiveAnnouncer`)
-        - One loading component giving way to another in the same commit keeps the time, and a spinner already showing
-          stays without being announced again
-        - Content, an error or a change of the address's path ends the wait, and the next one starts afresh
-        - A provider's logo and message show at once
-        - Expect tests to FAIL initially
+    - [x] **2.2.a Write the wait's own tests**
+        - `LoadingContent.test.tsx`, with a clock run by hand: the silent first second, the spinner and its words said
+          once, one area giving way to another in a commit, a new wait after content or a new path, a provider's logo at
+          once, and React's development remount
 
-    - [ ] **2.2.b Change the tests that expect a spinner or its words at once**
-        - `ProtectedRoute.test.tsx`, `Home.test.tsx`, `BaseLayout.test.tsx`, `App.test.tsx`, `App.page-titles.test.tsx`,
-          `MovieDetail.headings.test.tsx` and `PersonDetail.test.tsx`. `BaseLayout.test.tsx`'s Google and GitHub cases
-          stay as they are
-        - New cases: a wait passed from `BaseLayout`'s fallback to `Home` to `SignedInHome`, and a held area in place of
-          the three redirects that draw nothing: `FeaturedRedirect`, a blank search in `SearchResults`, and
-          `ProtectedRoute` as it sends a signed-out visitor to sign in
-        - Offline, through TanStack Query's `onlineManager`: a film, a person and signed-in Home wait like any other
-          page, with no error, and show once it is online. They already wait by state, so these may pass on today's code
-          but for the height and the second
-        - `PersonDetail.test.tsx` and `back-steps.spec.ts` find the spinner itself, since it loses its status
-        - Expect tests to FAIL initially
+    - [x] **2.2.b Change the tests that expect a spinner or its words at once**
+        - The seven component test files that did now wait out the second. `BaseLayout.test.tsx`'s Google and GitHub
+          cases stay as they were
+        - New cases cover a wait passed from `BaseLayout` to `Home` to `SignedInHome`, the area in the three redirects,
+          and a film, a person and signed-in Home waiting offline, then showing once online
+        - `PersonDetail.test.tsx` and `back-steps.spec.ts` find the spinner itself, which has no status now
 
-    - [ ] **2.2.c Build the held area and its clock, and use them wherever a page waits without placeholders**
-        - The contract is under "The wait" in the Implementation Notes. `LoadingContent` is its first user and needs
-          only one form, so its `mode` goes
-        - `MovieDetail` and `PersonPage` wait in it through `DetailPageState`, with the Back link above and a spinner
-          without words, for which "Loading film" and "Loading person" are announced. Their errors keep today's `40vh`.
-          The film page keeps this until 3.3
-        - `BaseLayout`, `Home`, `SignedInHome`, `ProtectedRoute`, `Login` and `App`'s own fallback, and the three
-          redirects
-        - `index.html`: one rule hides `#preload-overlay` from screen readers unless it is `.visible` or `.fade-out`
-        - Tests should now PASS
+    - [x] **2.2.c Build the held area and its clock, and use them wherever a page waits without placeholders**
+        - `HeldPageArea.tsx` keeps `100svh` below the top bar. `usePageWait.ts` holds the one clock: an area joins as it
+          mounts, and the wait ends when a finished commit leaves none joined, which it settles in a microtask after the
+          commit's own effects
+        - `LoadingContent` has one form and is what draws both. `DetailPageState` uses it for a film and a person, below
+          the Back link, with a spinner alone and the words announced. Their errors keep `40vh`
+        - The words on screen are ordinary text, so a screen reader can still find them. The live region alone speaks by
+          itself. The spinner has one color everywhere; a film's and a person's had the text's
+        - One rule in `index.html`'s styles hides the overlay from screen readers whenever it isn't on screen
 
-    - [ ] **2.2.d Add the waiting cases to `page-opening.spec.ts`**
-        - At 1280×800 and 390×844, with each answer held: from the new page's first frame until it is ready, the footer
-          stays out of view on Home signed out and signed in, a film, a person, and the way from the Watchlist to sign
-          in
-        - Below the top bar, what has shown stays in its place while the page waits, frame by frame, and as it becomes
-          ready in the cases the PRD's § 6 names. The bar's own parts still move until 5.5, which checks them
-        - The accessibility tree holds no loading status on an ordinary visit, and with reduced motion on the spinner
-          still turns
-        - `scanPage` in `e2e/axe.ts` waits for one level-one heading, which these waits don't have. It gains a form for
-          a waiting page, which expects none and keeps the landmark, the settled motion and the baseline checks. Each
-          wait is scanned through it with its spinner showing
-        - Run it with `back-steps.spec.ts`, `page-titles.spec.ts` and `sign-in.spec.ts`
+    - [x] **2.2.d Add the waiting cases to `page-opening.spec.ts`**
+        - `samplePageFrames` in `e2e/page-geometry.ts` records the footer's place and each named part's box in every
+          frame. The five waits run at both sizes: the footer stays out of view, and what has shown stays in its place
+        - The Back link is compared by its left, top and bottom edges, since a font that comes late changes its width (R8)
+        - `scanPage` takes `{ waiting: true }`, which expects no level-one heading. Each wait is scanned with its spinner
+          showing, and the overlay's status is absent from an ordinary visit
 
 - [ ] **2.3 The grids and History hold their height, and wait while offline — R1, R4, R5, R39, R40**
 

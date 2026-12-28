@@ -18,7 +18,7 @@ export default function Home() {
   useLayoutEffect(() => {
     if (arrival !== NavigationType.Pop) window.scrollTo(0, 0);
   }, [arrival]);
-  if (status === "resolving") return <LoadingContent mode="content" />;
+  if (status === "resolving") return <LoadingContent />;
   if (status === "authenticated")
     return (
       <SignedInHome key={getChangeCount()} generation={getChangeCount()} />

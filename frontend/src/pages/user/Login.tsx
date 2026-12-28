@@ -532,7 +532,6 @@ const Login = () => {
   if (isOAuthLoading && oauthProvider) {
     return (
       <LoadingContent
-        mode="content"
         message={`Signing in with ${oauthProvider === "google" ? "Google" : "GitHub"}...`}
         icon={
           oauthProvider === "google" ? (

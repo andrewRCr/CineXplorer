@@ -5,7 +5,7 @@ import {
 } from "@/components/core/chakra/toaster";
 import { act } from "@tests/helpers/test-renderer";
 import { StrictMode, useState } from "react";
-import { QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { beginUserChange } from "@/lib/session";
 import { Link, Routes, Route, useNavigate } from "react-router";
 import { escapeRegExp } from "lodash";
@@ -64,7 +64,7 @@ it("holds the loading state without a headline while the session resolves", () =
       <Home />
     </AuthContextProvider>,
   );
-  expect(screen.getByText("Loading...")).toBeInTheDocument();
+  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   pending.release();
 });
@@ -242,12 +242,11 @@ it.each(["session", "watchlist", "viewings"])(
         <Home />
       </AuthContextProvider>,
     );
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Loading...", {}, { timeout: 3000 }),
+    ).toBeVisible();
     pending.release();
     expect(
       await screen.findByRole("heading", { name: "Welcome back, Movie" }),
@@ -395,7 +394,7 @@ it("holds the nothing-saved set after a first save and shows the watchlist on th
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole("link", { name: "Leave Home" }));
   await user.click(screen.getByRole("link", { name: "Return Home" }));
-  expect(screen.getByText("Loading...")).toBeInTheDocument();
+  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   savedRead.release();
   const watchlist = within(
     await screen.findByRole("region", { name: "Your watchlist" }),
@@ -492,7 +491,7 @@ it("does not choose a new user's page from the previous user's cached watchlist"
   expect(
     screen.queryByRole("region", { name: "Your watchlist" }),
   ).not.toBeInTheDocument();
-  expect(screen.getByText("Loading...")).toBeInTheDocument();
+  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   listRead.release();
   expect(
     await screen.findByRole("heading", { name: "Welcome, Second" }),
@@ -500,4 +499,25 @@ it("does not choose a new user's page from the previous user's cached watchlist"
   expect(
     screen.getByText("Films you add to your watchlist will show up here."),
   ).toBeInTheDocument();
+});
+
+it("holds signed-in Home offline until its first reads can finish", async () => {
+  setAuthTokens(token());
+  onlineManager.setOnline(false);
+  onTestFinished(() => onlineManager.setOnline(true));
+  render(
+    <AuthContextProvider>
+      <Home />
+    </AuthContextProvider>,
+  );
+  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+  expect(
+    await screen.findByText("Loading...", {}, { timeout: 3000 }),
+  ).toBeVisible();
+  expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  act(() => onlineManager.setOnline(true));
+  expect(
+    await screen.findByRole("heading", { level: 1, name: /^Welcome/ }),
+  ).toBeVisible();
 });

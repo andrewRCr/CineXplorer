@@ -1,4 +1,3 @@
-import { Spinner } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import {
@@ -25,9 +24,7 @@ export default function MovieDetail() {
   if (isLoading) {
     return (
       <PageTitle title={filmPageTitles.loading}>
-        <DetailPageState minH="60vh" backLinkRef={backLinkRef}>
-          <Spinner size="xl" />
-        </DetailPageState>
+        <DetailPageState waitingFor="Loading film" backLinkRef={backLinkRef} />
       </PageTitle>
     );
   }
@@ -39,7 +36,7 @@ export default function MovieDetail() {
   if (error && !isNotFound) {
     return (
       <PageTitle title={filmPageTitles.error}>
-        <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
+        <DetailPageState backLinkRef={backLinkRef}>
           <DetailLoadError kind="film" onRetry={onRetry} retryRef={retryRef} />
         </DetailPageState>
       </PageTitle>
@@ -49,7 +46,7 @@ export default function MovieDetail() {
   if (isNotFound || !movie) {
     return (
       <PageTitle title={filmPageTitles.notFound}>
-        <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
+        <DetailPageState backLinkRef={backLinkRef}>
           <DetailNotFound kind="film" />
         </DetailPageState>
       </PageTitle>

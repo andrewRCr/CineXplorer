@@ -1,6 +1,7 @@
-import { expect, it } from "vitest";
+import { onlineManager } from "@tanstack/react-query";
+import { expect, it, onTestFinished } from "vitest";
 import { http, HttpResponse } from "msw/http";
-import { screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
@@ -75,7 +76,14 @@ it("frames the back link and spinner without a heading while the film loads", as
     expect(pageContainer).not.toBeNull();
     // eslint-disable-next-line testing-library/no-node-access
     const spinner = pageContainer?.querySelector(".chakra-spinner");
-    expect(spinner).toBeVisible();
+    expect(spinner).toBeNull();
+    await waitFor(
+      () => {
+        // eslint-disable-next-line testing-library/no-node-access
+        expect(pageContainer?.querySelector(".chakra-spinner")).toBeVisible();
+      },
+      { timeout: 3000 },
+    );
   } finally {
     held.release();
   }
@@ -107,3 +115,27 @@ it.each(["no-such-number", "0x1", "1e2", "-1", "90071992547409930"])(
     expect(reads).toBe(0);
   },
 );
+
+it("keeps waiting for the film offline and shows it after reconnecting", async () => {
+  onlineManager.setOnline(false);
+  onTestFinished(() => onlineManager.setOnline(true));
+  server.use(http.get(url, () => HttpResponse.json(movie)));
+  renderDetail();
+  const backLink = screen.getByRole("link", { name: "Back to Results" });
+  // eslint-disable-next-line testing-library/no-node-access
+  const page = backLink.closest(".chakra-container");
+  // eslint-disable-next-line testing-library/no-node-access
+  expect(page?.querySelector(".chakra-spinner")).toBeNull();
+  await waitFor(
+    () => {
+      // eslint-disable-next-line testing-library/no-node-access
+      expect(page?.querySelector(".chakra-spinner")).toBeVisible();
+    },
+    { timeout: 3000 },
+  );
+  expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+  act(() => onlineManager.setOnline(true));
+  expect(
+    await screen.findByRole("heading", { name: movie.title }),
+  ).toBeVisible();
+});

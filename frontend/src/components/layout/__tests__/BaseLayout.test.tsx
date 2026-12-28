@@ -7,18 +7,22 @@ import {
   Link,
   useLocation,
 } from "react-router";
-import { render, screen, act, within } from "@testing-library/react";
+import { render, screen, act, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
-import { apiBaseUrl } from "@/config/baseUrls";
+import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import ErrorBoundary from "@/components/core/ErrorBoundary";
 import { ThemeSelectProvider } from "@/components/core/chakra/theme-provider";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { styleSystem, expectResolvedColor } from "@tests/helpers/theme-styles";
-import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
+import { authHandlers, clearBrowserAuth, profile } from "@tests/helpers/auth";
 import { server } from "@tests/mocks/server";
+import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
+import Home from "@/pages/home/Home";
+import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
+import { gate } from "@tests/helpers/web-locks";
 import BaseLayout from "../BaseLayout";
 
 beforeEach(() => {
@@ -41,6 +45,7 @@ function renderLayout(children: ReactNode, entry = "/broken") {
       <TestProviders system={styleSystem}>
         <MemoryRouter initialEntries={[entry]}>
           <AuthContextProvider>
+            <LiveAnnouncer />
             <Suspense fallback={<p>Outside loading...</p>}>
               <Link to="/broken?fixed=1">Change query</Link>
               <Routes>
@@ -171,7 +176,8 @@ it.each([null, "google", "github"])(
     const message = provider
       ? `Signing in with ${provider === "google" ? "Google" : "GitHub"}...`
       : "Loading...";
-    expect(screen.getByText(message)).toBeVisible();
+    if (provider) expect(screen.getByText(message)).toBeVisible();
+    else expect(screen.queryByText(message)).not.toBeInTheDocument();
     expect(screen.getByRole("contentinfo")).toBeVisible();
     expect(dismissed).toHaveBeenCalledTimes(1);
     await act(async () => {
@@ -229,5 +235,62 @@ it("keeps a page's error in the main landmark", () => {
     within(screen.getByRole("main")).getByRole("heading", {
       name: "Oops! Something went wrong",
     }),
+  ).toBeVisible();
+});
+
+it("keeps the same wait through route code, sign-in and signed-in Home's first reads", async () => {
+  homeHandlers();
+  const code = gate();
+  const session = gate();
+  const viewing = gate();
+  const Page = lazy(async () => {
+    await code.wait;
+    return { default: Home };
+  });
+  server.use(
+    http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, async () => {
+      await session.wait;
+      return HttpResponse.json({
+        meta: { is_authenticated: true },
+        data: { user: profile },
+      });
+    }),
+    http.get(`${apiBaseUrl}/user-movie-data/entries`, async () => {
+      await viewing.wait;
+      return HttpResponse.json({
+        page: 1,
+        total_pages: 0,
+        total_results: 0,
+        results: [],
+      });
+    }),
+  );
+  const message = "Loading...";
+  const text = () => screen.getByText(message, { selector: "p" });
+  renderLayout(<Page />);
+  try {
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    const codeText = await screen.findByText(
+      message,
+      { selector: "p" },
+      { timeout: 3000 },
+    );
+    const region = screen.getByRole("status");
+    await waitFor(() => expect(region).toHaveTextContent(message));
+    code.release();
+    await waitFor(() => expect(codeText).not.toBeInTheDocument());
+    const sessionText = text();
+    expect(sessionText).toBeVisible();
+    session.release();
+    await waitFor(() => expect(sessionText).not.toBeInTheDocument());
+    expect(text()).toBeVisible();
+    expect(region).toHaveTextContent(message);
+  } finally {
+    code.release();
+    session.release();
+    viewing.release();
+  }
+  expect(
+    await screen.findByRole("heading", { name: /^Welcome/ }),
   ).toBeVisible();
 });

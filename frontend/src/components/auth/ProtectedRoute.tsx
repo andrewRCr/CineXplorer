@@ -19,17 +19,20 @@ const ProtectedRoute = () => {
     const title = "Checking your sign-in";
     return (
       <PageTitle title={title}>
-        <LoadingContent mode="content" message={`${title}...`} />
+        <LoadingContent message={`${title}...`} />
       </PageTitle>
     );
   }
 
   if (status === "anonymous") {
     return (
-      <Navigate
-        to={loginPathFor(`${location.pathname}${location.search}`)}
-        replace={true}
-      />
+      <>
+        <LoadingContent message="Checking your sign-in..." />
+        <Navigate
+          to={loginPathFor(`${location.pathname}${location.search}`)}
+          replace={true}
+        />
+      </>
     );
   }
 

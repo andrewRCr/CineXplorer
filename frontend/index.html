@@ -61,6 +61,9 @@
         opacity: 0;
         pointer-events: none;
       }
+      #preload-overlay:not(.visible, .fade-out) {
+        visibility: hidden;
+      }
       #preload-overlay.visible {
         opacity: 1;
         pointer-events: auto;

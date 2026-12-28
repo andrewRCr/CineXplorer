@@ -94,9 +94,10 @@ test("names sign-in while its page module is loading", async ({
             .click();
         await module.requested;
         await expect(
-            page.getByText("Loading...", { exact: true }),
+            page.getByRole("main").getByText("Loading...", { exact: true }),
         ).toBeVisible();
         await expect(page).toHaveTitle("Sign in | CineXplorer");
+        await scanPage(page, info, { waiting: true });
     } finally {
         module.release();
     }

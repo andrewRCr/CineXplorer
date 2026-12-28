@@ -47,11 +47,13 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
 
     **Goal:** A visitor finds the same links, controls and TMDB notice in a footer less than half as tall.
 
-    - [ ] **1.1.a Bring `main` in, and check these tasks against it**
-        - `main` must hold the responsive finish first. Run `node scripts/worktree.mjs overlap`, then read what changed
-          since the commit named in the Implementation Notes in the files these tasks name
-        - See whether the two small fixes of the PRD's § 6 have merged. For one that hasn't, 3.3 and 4.2 say what to do
-        - A task the merge has made wrong goes to the Owner before it is built
+    - [x] **1.1.a Bring the responsive finish in, and check these tasks against it**
+        - `technical/responsive-finish` is merged in from its branch at `e6cea31d`, ahead of its own merge to `main`.
+          The Implementation Notes say how its later changes come in
+        - Its five commits since these tasks were written touch 13 files they name. No task is wrong for it, and every
+          file and symbol named is still there. 2.3.a gains a helper, and 2.7.b a line on Home's large card, which now
+          grows with its text
+        - Neither small fix of the PRD's § 6 has merged, so 3.3 and 4.2 say what to do unless they come in first
 
     - [ ] **1.1.b Write the component tests**
         - `Footer.test.tsx`: the year and the name; "Privacy" and "Terms" to `ROUTES.PRIVACY` and `ROUTES.TERMS`; no
@@ -200,7 +202,8 @@ fade.
     - [ ] **2.3.a Write the tests**
         - Offline through TanStack Query's `onlineManager`, for Explore's grid, the Library's, the Watchlist's and
           History: the placeholders stay, no empty message or count of zero shows, and the films come once it is online
-        - Online and waiting: today's placeholders, headings and statuses, with no spinner
+        - Online and waiting: today's placeholders (`expectLoadingCards` in `tests/helpers/library.tsx`), headings and
+          statuses, with no spinner
         - Files: `VirtualizedMovieGrid.test.tsx`, `LibraryGrid.test.tsx`, `LibraryHistory.test.tsx`,
           `LibraryFilms.test.tsx` and `Watchlist.test.tsx`
         - Expect the offline cases to FAIL initially
@@ -335,6 +338,8 @@ fade.
         - `PersonCard`'s picture is round. The suggestions' rows and `PersonCard` hold their pictures inside a `span` or
           a link, so the box must be an element those allow. `FilmDetail` and `HeroArtwork` keep their `picture` and its
           sources
+        - `LargeFilmCard` is as tall as its text needs, so the picture's box stays out of its layout, as `HeroArtwork`
+          is today
         - Afterwards a search for `image.tmdb.org` finds no Chakra `Image` outside the component
         - Run `movie-detail.spec.ts`, `still-placement.spec.ts`, `person-page.spec.ts`, `home-watchlist.spec.ts`,
           `list-order.spec.ts`, `search-suggestions.spec.ts` and `page-opening.spec.ts`
@@ -785,15 +790,21 @@ once shown, and criterion 18's layout shift holds.
 
 ## Implementation Notes
 
-**What these tasks were written against.** The code of `technical/responsive-finish` at `7fceb551`, which holds `main`
-as of 2026-12-26. `main` has since gained #405, which changes `index.html`'s color script, its hash in `Caddyfile.prod`
-and what the site saves of its background. No task here builds on those. File names are given short where only one file
-has the name.
+**What these tasks were written against.** The code of `technical/responsive-finish` at `7fceb551`, checked again at
+`e6cea31d` (1.1.a). It holds `main` as of 2026-12-26. `main` has since gained #405, which changes `index.html`'s color
+script, its hash in `Caddyfile.prod` and what the site saves of its background. No task here builds on those. File names
+are given short where only one file has the name.
 
-**What waits for what.** The build starts once the responsive finish has merged. Phases run in order, and only Phase 1
-could merge by itself. Within Phase 2, 2.2 to 2.5 build on each other in order, 2.7 needs 2.6, and 2.8 needs nothing but
-2.1's spec. 4.1 and 4.2 need nothing from Phase 3, but 4.3 to 4.5 are proven on the page 3.3 builds. Before touching a
-file another branch also changes, run `node scripts/worktree.mjs overlap`.
+**What waits for what.** The build starts on the responsive finish's branch, before that merges. Its fixes come in by
+merging it again at each phase's start, and before a task touches a file it has just changed. The pull request waits
+until the finish is in `main`, and `main` is merged in then. Phases run in order. Within Phase 2, 2.2 to 2.5 build on
+each other in order, 2.7 needs 2.6, and 2.8 needs nothing but 2.1's spec. 4.1 and 4.2 need nothing from Phase 3, but 4.3
+to 4.5 are proven on the page 3.3 builds. Explore's filters are built at the same time, and this work goes first in the
+files both change. They rely on two things staying so: `useInfiniteMovies` keeps the name `isLoading` for a first read
+still waiting, with an empty message only after a read that succeeded (2.3), and `useScrollPersistence` still saves
+`window.scrollY` in `handleScroll` (2.4). The wording of sign-up, sign-in and password reset changes in `Login.tsx` and
+`Register.tsx` once the finish has merged, so 2.2 reads `Login` again first. Before touching a file another branch also
+changes, run `node scripts/worktree.mjs overlap`.
 
 **Interfaces the tasks share.** The names can change as the code is written; what each side can rely on can't.
 

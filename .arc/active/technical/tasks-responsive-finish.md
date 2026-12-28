@@ -1334,13 +1334,13 @@ tall, and fails on no blank page.
         - The label and facts on Home's large card are plain boxes, since WCAG's text spacing adds room under a
           paragraph, which the title gave up. A title of six full lines was still cut through one, so the card's height
           is now its least height and it grows (`LargeFilmCard.tsx`)
-        - The field that adds a film takes a line under the heading where its hint doesn't fit beside it: at 24px text,
-          in windows narrower than 390px (`OrderedListPicker.tsx`)
+        - The field that adds a film takes a line under the heading where its hint doesn't fit beside it: at 24px text
+          beside "Favorites", in windows under about 370px (`OrderedListPicker.tsx`)
         - Their cases are in `text-size.spec.ts` and `home-watchlist-panel.spec.ts`
     - [x] **9.3.b The log dialog**
         - A dialog's top edge never moves back down while it is open. A row that comes can push it up, and it stays there
-          when the row goes. A window made shorter for a time, as by turning the phone, still gives the room back
-          (`DialogFrame.tsx`)
+          when the row goes. A window made shorter for a time, as by turning the phone, gives the room back, unless a
+          row came and went meanwhile, which leaves the dialog high until it closes (`DialogFrame.tsx`)
         - "Clear" takes a press 24px above its middle, and none over the stars under it. With no date at small text it
           stops where the press of "Watched on" begins (`EntryFormFields.tsx`)
         - `phone-dialogs.spec.ts` turns a date on and off in one opening and reads a 390×664 window too, what a phone's
@@ -1370,6 +1370,14 @@ tall, and fails on no blank page.
         - The six specs of 9.1 pass in WebKit (96, 8 skipped) and in Firefox (92, 12 skipped)
         - The film pickers' message inside their list of choices is left for separate work, since `main` has it too. The
           scan of that state is left out of `press-areas.spec.ts`, which says why, so criterion 11 doesn't cover it
+    - [x] **9.3.f Fix what a check of these repairs found**
+        - "been moved." stays together on the 404 page, so "moved." is never alone on the last line (`NotFound.tsx`)
+        - Home's large card fits its facts again when a reader's text spacing is turned on after it has drawn
+          (`LargeFilmCard.tsx`)
+        - The hint's case in `text-size.spec.ts` asks whether the field and the heading fit side by side, so it holds at
+          any text size. The long words' case has the time its nine pages take
+        - Left as they are: a dialog that stays high after its date is turned on and off in a window made shorter for a
+          time, and Enter followed by a click on the same button in Arrange, after which Undo is more than one Tab away
 
 ## Implementation Notes
 

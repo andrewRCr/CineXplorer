@@ -47,7 +47,8 @@ notice shows and what it offers stand, and so does the notice with Undo that ADR
 "Undo" also names its film, since several can show at once.
 
 **It stays 8 seconds with a button or an error, and 4 without.** The time stops while the pointer or the focus is in
-the notices, and while the page is hidden. A failed Undo's notice stays until it is closed.
+the notices, and while the page is hidden. A failed Undo's notice stays until it is closed, but for
+a log that can't be deleted and a Watched the server refuses to turn off, which are errors like any other.
 
 **It is as wide as the window allows, up to 24rem.** "Undo" stands beside the text while the text keeps enough room,
 and under it otherwise. A longer button always stands under it.

@@ -5,6 +5,7 @@ import { useLocation } from "react-router";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
+  expectLoadingCards,
   filmPage,
   prepareLibrary,
   renderLibrary,
@@ -308,7 +309,8 @@ it("shows loading cards from the first moment, then Favorites above them, then t
   page();
   const loading = { name: "Loading films" };
   try {
-    expect(await screen.findByRole("status", loading)).toBeVisible();
+    await screen.findByRole("status", loading);
+    expectLoadingCards();
     expect(
       screen.queryByRole("article", { name: "Film 2" }),
     ).not.toBeInTheDocument();
@@ -316,9 +318,9 @@ it("shows loading cards from the first moment, then Favorites above them, then t
     favorites.release();
     const row = await screen.findByRole("region", { name: "Favorites" });
     await within(row).findByRole("article", { name: "Film 2" });
-    expect(
-      row.compareDocumentPosition(screen.getByRole("status", loading)),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(row.compareDocumentPosition(expectLoadingCards())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   } finally {
     favorites.release();
     films.release();

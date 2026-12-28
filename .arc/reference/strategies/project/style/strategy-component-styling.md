@@ -545,7 +545,8 @@ text. Each stack sheds its oldest timed notices when it exceeds half the window'
 any notices that wait to be closed.
 
 Film-save confirmations stay for four seconds, or eight with Undo. Errors default to eight seconds, info to five,
-and warnings to six. A failed Undo stays until closed. Loading notices stay until dismissed by the caller.
+and warnings to six. A film's failed Undo stays until closed, unless the server refuses to turn Watched off. That
+and a log that can't be deleted take an error's eight seconds. Loading notices stay until dismissed by the caller.
 Timers pause while the visitor hovers over or focuses the notices, or while the page is hidden.
 
 In Arrange and the phone's film pop-up, Tab moves from the last dialog control through bottom notices, newest

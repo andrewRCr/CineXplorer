@@ -14,7 +14,11 @@ import {
 } from "@tests/helpers/library";
 import userEvent from "@testing-library/user-event";
 import { gate } from "@tests/helpers/web-locks";
-import { scrollLibrary, storedFilm } from "@tests/helpers/library";
+import {
+  expectLoadingCards,
+  scrollLibrary,
+  storedFilm,
+} from "@tests/helpers/library";
 import LibraryGrid, {
   type LibraryGridProps,
 } from "@/components/movie/library/LibraryGrid";
@@ -201,7 +205,7 @@ it("shows placeholders while waiting, then retries a failed first page", async (
     }),
   );
   grid();
-  expect(screen.getByRole("status", { name: "Loading films" })).toBeVisible();
+  expectLoadingCards();
   pending.release();
   expect(
     await screen.findByText("Couldn't load your watchlist."),
@@ -235,13 +239,13 @@ it("shows placeholders in place of films it has read until it may draw them", as
   }
   renderLibrary(<HeldGrid />);
   const loading = { name: "Loading films" };
-  expect(screen.getByRole("status", loading)).toBeVisible();
+  expectLoadingCards();
   await waitFor(() =>
     expect(screen.getByRole("status", { name: "Read" })).toHaveTextContent(
       "success",
     ),
   );
-  expect(screen.getByRole("status", loading)).toBeVisible();
+  expectLoadingCards();
   expect(
     screen.queryByRole("link", { name: "Film 1" }),
   ).not.toBeInTheDocument();

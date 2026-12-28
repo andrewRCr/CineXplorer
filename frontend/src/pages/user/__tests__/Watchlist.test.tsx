@@ -13,7 +13,11 @@ import {
   renderWithRoutes,
   type RenderWithRoutesOptions,
 } from "@tests/helpers/test-renderer-with-routes";
-import { prepareLibrary, storedFilm } from "@tests/helpers/library";
+import {
+  expectLoadingCards,
+  prepareLibrary,
+  storedFilm,
+} from "@tests/helpers/library";
 import { expectResolvedColor, styleSystem } from "@tests/helpers/theme-styles";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
@@ -384,17 +388,16 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
     }),
   );
   page();
-  const loading = { name: "Loading films" };
   try {
     await act(async () => {
       await Promise.all([started.nextUp.wait, started.pool.wait]);
     });
-    expect(screen.getByRole("status", loading)).toBeVisible();
+    expectLoadingCards();
 
     held.nextUp.release();
     const row = await screen.findByRole("region", { name: "Next Up" });
     await within(row).findByRole("article", { name: "Film 2" });
-    const skeleton = screen.getByRole("status", loading);
+    const skeleton = expectLoadingCards();
     expect(row.compareDocumentPosition(skeleton)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
@@ -427,7 +430,7 @@ it("shows loading cards in place of an answered pool until the first Next Up rea
     expect(
       screen.queryByRole("grid", { name: "Films" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("status", { name: "Loading films" })).toBeVisible();
+    expectLoadingCards();
   } finally {
     nextUp.release();
   }

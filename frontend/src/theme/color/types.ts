@@ -24,7 +24,7 @@
  */
 
 /**
- * unified theme interface providing 74 consistent tokens across all design systems
+ * unified theme interface providing 72 consistent tokens across all design systems
  *
  * **USAGE IN COMPONENTS:**
  * ```tsx

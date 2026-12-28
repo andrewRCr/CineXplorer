@@ -1350,9 +1350,12 @@ tall, and fails on no blank page.
           press on a film already removed raises a notice with no button, which had taken the first one's place
         - Keeping the first notice instead would have lost the Undo of a removal that failed and was made again.
           `notice-keyboard.spec.ts` holds both cases (`ArrangeMovieListDialog.tsx`)
-    - [ ] **9.3.d Tests and documents**
-        - The tests of the loading cards look for the cards; ADR-073 and the styling strategy name the failed Undos that
-          leave by themselves; the count of theme roles is 72
+    - [x] **9.3.d Tests and documents**
+        - The tests of the Watchlist's and the Library's loading look for the loading cards, not only the status around
+          them, and fail once the cards are taken out
+        - ADR-073 and the styling strategy name the two failed Undos that leave by themselves: a log that can't be deleted,
+          and a Watched the server refuses to turn off
+        - The count of theme roles is 72 in the six places that said 74
     - [ ] **9.3.e Read the site again and mark the criteria**
         - The reading takes long words in search and on the 404 page, and accepts a cut by a line limit only at the end
           of a line. What it finds that is new goes to the Owner

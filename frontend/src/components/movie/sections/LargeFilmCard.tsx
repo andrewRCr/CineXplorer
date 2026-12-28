@@ -55,7 +55,7 @@ export function LargeFilmCard({
   const [facts, setFacts] = useState(baseFacts);
   const cardRef = useRef<HTMLAnchorElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const labelRef = useRef<HTMLParagraphElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useLayoutEffect(() => {
@@ -128,13 +128,17 @@ export function LargeFilmCard({
     <Link
       asChild
       color="foreground"
-      display="block"
+      display="flex"
+      flexDirection="column"
+      alignItems="flex-start"
+      justifyContent="flex-end"
       position="relative"
       textDecoration="none"
       bg="layer-01"
       borderRadius="lg"
       overflow="hidden"
-      h={{ base: "max(260px, 16.25rem)", lg: "max(320px, 20rem)" }}
+      // a title at its line limit fits, and a reader's own line spacing makes the card taller
+      minH={{ base: "max(260px, 16.25rem)", lg: "max(320px, 20rem)" }}
       _hover={{ textDecoration: "none" }}
     >
       <RouterLink ref={cardRef} to={homeFilmPath(film.tmdb_id)}>
@@ -150,20 +154,24 @@ export function LargeFilmCard({
         )}
         <Flex
           ref={panelRef}
-          position="absolute"
-          left={0}
-          bottom={{ base: 0, lg: "24px" }}
+          position="relative"
+          mb={{ lg: "24px" }}
           w={{ base: "100%", lg: `var(--film-panel-width, ${widePanelWidth})` }}
           maxW={{ lg: widePanelWidth }}
-          maxH={{ base: "100%", lg: "calc(100% - 24px)" }}
           bg="background/90"
           direction="column"
-          justify="flex-end"
           gap={1}
           py={{ base: 3, lg: 4 }}
           px={{ base: 4, lg: 6 }}
         >
-          <Text ref={labelRef} color="on-muted" textStyle="sm" flexShrink={0}>
+          {/* plain boxes, since a reader's own spacing adds room under a paragraph, which the title would give up */}
+          <Text
+            as="div"
+            ref={labelRef}
+            color="on-muted"
+            textStyle="sm"
+            flexShrink={0}
+          >
             {label}
           </Text>
           <Heading
@@ -181,6 +189,7 @@ export function LargeFilmCard({
           </Heading>
           {facts && (
             <Text
+              as="div"
               color="on-muted"
               textStyle="sm"
               whiteSpace="nowrap"

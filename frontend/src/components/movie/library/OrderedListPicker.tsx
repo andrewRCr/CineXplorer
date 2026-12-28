@@ -207,7 +207,8 @@ export function OrderedListPicker({
   return (
     <HStack
       flex="1"
-      minW="0"
+      // open, the field keeps room for its hint, and takes a line of its own where the heading leaves less
+      minW={expanded ? "8.25rem" : "0"}
       flexWrap="wrap"
       gap={`max({spacing.2}, ${pressRoom("{sizes.9}")})`}
     >

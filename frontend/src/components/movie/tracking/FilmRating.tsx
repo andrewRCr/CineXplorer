@@ -64,6 +64,9 @@ const clearInPopup = defineStyle({
   },
 });
 
+// the panel leaves less room beside its stars as its padding grows with the text, so Clear keeps one size there
+const clearInPanel = defineStyle({ boxSize: "24px", minW: "24px" });
+
 export function FilmRating(props: FilmRatingProps) {
   // identity changes discard local input and its timer before another film or user can reuse it
   return (
@@ -220,7 +223,7 @@ function RatingControl(props: FilmRatingProps) {
           aria-label="Clear rating"
           size="2xs"
           variant="ghost"
-          css={inPopup ? clearInPopup : touchTarget}
+          css={inPopup ? clearInPopup : clearInPanel}
           position="absolute"
           insetInlineStart="full"
           ms="1"

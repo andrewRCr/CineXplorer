@@ -1738,47 +1738,146 @@ for (const { size, test } of atTextSizes(16)) {
 
 // the hint in the field that adds a film to a ranked list
 
-for (const { size, test } of atTextSizes(20, 24)) {
+for (const { size, test } of atTextSizes(16, 20, 24)) {
     test(`the hint in the field beside Favorites shows whole on a phone at ${size}px default text`, async ({
         page,
     }, info) => {
         await serveLibrary(page);
         await signInForWatchlist(page, info);
-        // at 24px text the narrowest phone has no room for it beside the heading
-        await page.setViewportSize({
-            width: size === 20 ? 320 : 390,
-            height: 844,
-        });
-        await page.goto("/library");
         const name = "Add a film to Favorites";
-        await page.getByRole("button", { name, exact: true }).click();
-        const field = page.getByRole("combobox", { name, exact: true });
-        await expect(field).toBeFocused();
+        for (const width of [320, 360, 390])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await page.goto("/library");
+                await page.getByRole("button", { name, exact: true }).click();
+                const field = page.getByRole("combobox", { name, exact: true });
+                await expect(field).toBeFocused();
+                await scanPage(page, info);
+                await expect(async () => {
+                    const { hint, room } = await field.evaluate(
+                        (input: HTMLInputElement) => {
+                            const style = getComputedStyle(input);
+                            const words = document.createElement("span");
+                            words.textContent = input.placeholder;
+                            words.style.position = "absolute";
+                            words.style.whiteSpace = "nowrap";
+                            words.style.font = style.font;
+                            words.style.letterSpacing = style.letterSpacing;
+                            document.body.append(words);
+                            const hint = words.getBoundingClientRect().width;
+                            words.remove();
+                            return {
+                                hint,
+                                room:
+                                    input.clientWidth -
+                                    parseFloat(style.paddingLeft) -
+                                    parseFloat(style.paddingRight),
+                            };
+                        },
+                    );
+                    expect(hint).toBeGreaterThan(0);
+                    expect(hint).toBeLessThanOrEqual(room);
+                }).toPass({ timeout: 5000 });
+
+                // it takes a line of its own only where the two don't fit side by side
+                const heading = await edgesOf(
+                    page.getByRole("heading", {
+                        name: "Favorites",
+                        exact: true,
+                    }),
+                );
+                const box = await edgesOf(field);
+                expectInside(box, await windowAcross(page), "the field");
+                if (size === 24 && width < 390)
+                    expect
+                        .soft(box.top, "under the heading")
+                        .toBeGreaterThanOrEqual(heading.bottom);
+                else
+                    expect
+                        .soft(box.left, "beside the heading")
+                        .toBeGreaterThanOrEqual(heading.right);
+            });
+    });
+}
+
+// a long word where a page repeats what was typed
+
+for (const { size, test } of atTextSizes(16, 24)) {
+    test(`a long search and a long address break inside a phone's window at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.route("**/api/movies/search?*", (route) =>
+            route.fulfill({ json: createMockMoviePage([]) }),
+        );
+        const address = "/movies/thelordoftheringsthefellowshipofthering";
+        for (const [path, words] of [
+            [
+                `/search?query=${longWord}`,
+                page.getByRole("heading", { level: 1, name: longWord }),
+            ],
+            [
+                "/search?query=koyaanisqatsi",
+                page.getByRole("heading", { level: 1, name: "koyaanisqatsi" }),
+            ],
+            [address, page.getByText(`The page ${address} doesn't exist`)],
+        ] as const)
+            for (const width of [320, 360, 390])
+                await test.step(`${path}, ${width}px wide`, async () => {
+                    await page.setViewportSize({ width, height: 844 });
+                    await page.goto(path);
+                    await expect(words).toBeVisible();
+                    await scanPage(page, info);
+                    const across = await windowAcross(page);
+                    for (const line of await textLines(words))
+                        expectInside(line, across, "a line");
+                    expect
+                        .soft(
+                            await page.evaluate(
+                                () =>
+                                    document.documentElement.scrollWidth -
+                                    document.documentElement.clientWidth,
+                            ),
+                            "what the page scrolls sideways",
+                        )
+                        .toBeLessThanOrEqual(0);
+                });
+    });
+}
+
+// "Clear rating", which a mouse over the stars shows in the wide film panel
+
+for (const { size, test } of atTextSizes(12, 14, 16, 20, 24)) {
+    test(`"Clear rating" is at least 24px and inside the film panel at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        // the panel shows from 64rem
+        await page.setViewportSize({
+            width: Math.max(1280, 64 * size),
+            height: 900,
+        });
+        await openRatedFilm(page);
+        const panel = await openFilmControls(page, "panel");
+        const stars = panel.getByRole("radiogroup", {
+            name: "Your rating",
+            exact: true,
+        });
         await scanPage(page, info);
-        await expect(async () => {
-            const { hint, room } = await field.evaluate(
-                (input: HTMLInputElement) => {
-                    const style = getComputedStyle(input);
-                    const words = document.createElement("span");
-                    words.textContent = input.placeholder;
-                    words.style.position = "absolute";
-                    words.style.whiteSpace = "nowrap";
-                    words.style.font = style.font;
-                    words.style.letterSpacing = style.letterSpacing;
-                    document.body.append(words);
-                    const hint = words.getBoundingClientRect().width;
-                    words.remove();
-                    return {
-                        hint,
-                        room:
-                            input.clientWidth -
-                            parseFloat(style.paddingLeft) -
-                            parseFloat(style.paddingRight),
-                    };
-                },
-            );
-            expect(hint).toBeGreaterThan(0);
-            expect(hint).toBeLessThanOrEqual(room);
-        }).toPass({ timeout: 5000 });
+        await stars.hover();
+        const clear = panel.getByRole("button", {
+            name: "Clear rating",
+            exact: true,
+        });
+        await expect(clear).toHaveCSS("opacity", "1");
+        const { width, height } = await boxOf(clear);
+        expect.soft(width, "width").toBeGreaterThanOrEqual(24);
+        expect.soft(height, "height").toBeGreaterThanOrEqual(24);
+        const box = await edgesOf(clear);
+        const edges = await edgesOf(panel);
+        expect
+            .soft(box.left, "beside the stars")
+            .toBeGreaterThanOrEqual((await edgesOf(stars)).right);
+        expect
+            .soft(box.right, "inside the panel")
+            .toBeLessThanOrEqual(edges.right);
     });
 }

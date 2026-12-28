@@ -102,6 +102,9 @@ export function GridHeader({
           fontFamily="heading"
           color="foreground"
           lineHeight="1"
+          // a search's own words can hold one too long for a phone
+          maxW="full"
+          overflowWrap="break-word"
           mb={-2} // nudge toward border separator
         >
           {title}

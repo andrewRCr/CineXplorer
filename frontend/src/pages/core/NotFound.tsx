@@ -37,7 +37,8 @@ const NotFound = () => {
           color="on-muted"
           textAlign="center"
           mb={8}
-          maxW="500px"
+          maxW="min(500px, 100%)"
+          overflowWrap="break-word"
           textWrap="balance"
         >
           The page{" "}

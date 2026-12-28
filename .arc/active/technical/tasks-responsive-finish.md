@@ -1270,8 +1270,8 @@ tall, and fails on no blank page.
           the spacing adds under paragraphs. A title and a year aren't paragraphs, so they are plain boxes now
           (`ArrangeMovieListDialog.tsx`)
         - "Search for a film", the hint in the empty field that adds to Next Up or Favorites, was cut on a phone at 20px
-          and 24px text. It says "Find a film", which is cut only beside a list's heading at 320px and 24px text
-          (`OrderedListPicker.tsx`)
+          and 24px text. It says "Find a film". At 24px text that was still cut beside a list's heading, at
+          360px too beside "Favorites", until 9.3.a (`OrderedListPicker.tsx`)
         - The TMDB logo in the footer, about 10px tall on a phone, stays as it is
         - Read and left, as no break: the sort menu's choices past the window's foot, which the page scrolls to; the
           film pop-up's "Close" at 200% zoom, where only its empty edge passes, by the room kept for a scrollbar; and
@@ -1326,11 +1326,17 @@ tall, and fails on no blank page.
 
     **Goal:** Criteria 3, 5, 6, 7 and 8 are met on the final code, and each fix has a case that failed without it.
 
-    - [ ] **9.3.a Text and controls that leave their place, or are cut**
-        - "Clear rating" in the wide film panel is at least 24px and inside the panel at every text size
-        - A long word breaks in search's heading, and a long address on the 404 page
-        - A long title on Home's large card is cut only at its line limit, with WCAG's text spacing too
-        - The field that adds a film takes a line of its own where its hint doesn't fit beside the heading
+    - [x] **9.3.a Text and controls that leave their place, or are cut**
+        - "Clear rating" in the wide film panel is 24px at every text size. It followed the text, so it was 18px at 12px
+          text and passed the panel's edge at 20px and 24px (`FilmRating.tsx`)
+        - A long word breaks in search's heading, and a long address on the 404 page, whose lines stay even
+          (`GridHeader.tsx`, `NotFound.tsx`)
+        - The label and facts on Home's large card are plain boxes, since WCAG's text spacing adds room under a
+          paragraph, which the title gave up. A title of six full lines was still cut through one, so the card's height
+          is now its least height and it grows (`LargeFilmCard.tsx`)
+        - The field that adds a film takes a line under the heading where its hint doesn't fit beside it: at 24px text,
+          in windows narrower than 390px (`OrderedListPicker.tsx`)
+        - Their cases are in `text-size.spec.ts` and `home-watchlist-panel.spec.ts`
     - [ ] **9.3.b The log dialog**
         - A dialog's top edge never moves back down while it is open
         - A press 23px above "Clear" reaches it, and leaves "Watched on" its own 36px

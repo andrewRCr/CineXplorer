@@ -114,11 +114,11 @@ filter's choices work by themselves in component tests. The controls show those 
         - `filterValues.ts` and `filterBounds.ts`. The six decades are counted back from this one, so the picks stay
           eight
 
-- [ ] **1.3 From and To apply only what a visitor chooses — R4, R5**
+- [x] **1.3 From and To apply only what a visitor chooses — R4, R5**
 
     **Goal:** No key on a closed list changes a filter, and an open one fits a window 320px high.
 
-    - [ ] **1.3.a Write the component tests**
+    - [x] **1.3.a Write the component tests**
         - The options: "Any" first, years from this one to 1900, ratings from 10 to 0 by halves; To without what is
           under From, and From without what is over To; and 2029 or 7.3 in its place while it is in use
         - "Any" clears its own end alone
@@ -127,14 +127,16 @@ filter's choices work by themselves in component tests. The controls show those 
         - Escape and a choice close the list alone, inside a dialog that stays open
         - Expect tests to FAIL initially
 
-    - [ ] **1.3.b Build the range menu**
+    - [x] **1.3.b Build the range menu**
         - A `Select` with the four accessible names R4 gives. The contract is under "The range menu" in the
           Implementation Notes
         - It fills with `field-03` and takes `border-strong-02`, with `browseSelectTriggerProps`' focus; 2rem tall, or
           48px where touch applies, its rows too
         - Tests should now PASS
+        - `RangeMenu.tsx`. A closed list's keys are taken on the way down, and the letter that opens it is handed on, so
+          the list's own search has it. It opens towards the side with more room
 
-    - [ ] **1.3.c Give the sort menu 48px rows and the same height rule**
+    - [x] **1.3.c Give the sort menu 48px rows and the same height rule**
         - `SortDropdown`'s rows take `touchTarget`, as `LibrarySortSelect`'s do. The responsive finish left Explore's
           own menu as it was
         - Its list is never taller than the room it opens into, and scrolls inside itself. Its keys stay as they are.
@@ -142,6 +144,7 @@ filter's choices work by themselves in component tests. The controls show those 
         - `LibrarySortSelect` shares `selectStyles.ts` and doesn't change
         - Check it in `browse.spec.ts` in a 1100×320 window with touch, with French on so that Alphabetical is there:
           each of the five rows is 48px tall, and the last can be scrolled to and pressed
+        - Both menus take their height from `selectStyles.ts`
 
 - [ ] **1.4 Each filter's choices work in columns, by touch and by keyboard — R3, R6, R8, R10, R19**
 

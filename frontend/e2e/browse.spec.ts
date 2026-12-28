@@ -1,7 +1,7 @@
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { moviePage, type MoviePage } from "./catalogue";
-import { boxOf } from "./page-geometry";
+import { boxOf, menuOpened } from "./page-geometry";
 import { pageRoom } from "./phone-shell";
 import { target } from "./target";
 
@@ -99,6 +99,38 @@ test("browse loads another page as the user scrolls", async ({
         )
         .toBe(true);
     await expect(card).toBeInViewport();
+});
+
+test.describe("a short touch window", () => {
+    test.use({ viewport: { width: 1100, height: 320 }, hasTouch: true });
+
+    test("sort fits the window and its last choice can be reached by touch", async ({
+        page,
+    }) => {
+        await page.goto("/browse?language=fr");
+        const sort = page.getByRole("combobox", {
+            name: "Sort by",
+            exact: true,
+        });
+        await sort.tap();
+        const list = page.getByRole("listbox", { name: "Sort by" });
+        await menuOpened(list);
+        const options = list.getByRole("option");
+        await expect(options).toHaveCount(5);
+        expect(
+            await options.evaluateAll((rows) =>
+                rows.map((row) => row.getBoundingClientRect().height),
+            ),
+        ).toEqual([48, 48, 48, 48, 48]);
+
+        const alphabetical = list.getByRole("option", { name: "Alphabetical" });
+        await expect(alphabetical).not.toBeInViewport({ ratio: 1 });
+        await alphabetical.scrollIntoViewIfNeeded();
+        await expect(alphabetical).toBeInViewport({ ratio: 1 });
+        await alphabetical.tap();
+        await expect(sort).toHaveText("Alphabetical");
+        await expect(list).toBeHidden();
+    });
 });
 
 test.describe("a phone", () => {

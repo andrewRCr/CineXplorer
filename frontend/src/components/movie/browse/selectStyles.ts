@@ -1,6 +1,8 @@
 import type { FieldFill } from "@/theme/field-fill";
 import { lightActiveFilterHoverText } from "@/theme/color/browse-filter-contrast";
 
+export const BROWSE_SELECT_MAX_HEIGHT = "min(var(--available-height), 70dvh)";
+
 /**
  * a browse select trigger, filled for the surface it sits on. its own resting border outranks the select recipe's
  * states, so it sets the hover and open borders too

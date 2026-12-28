@@ -2,8 +2,10 @@ import { useId, useMemo } from "react";
 import { Box, Text, Select, createListCollection } from "@chakra-ui/react";
 import { getAvailableSortOptions } from "@/utilities/sortAvailabilityUtils";
 import type { BrowseParams } from "@/types/browseTypes";
+import { touchTarget } from "@/theme/touch-target";
 import {
   browseSelectTriggerProps,
+  BROWSE_SELECT_MAX_HEIGHT,
   BROWSE_SELECT_TRIGGER_CSS,
 } from "./selectStyles";
 
@@ -87,13 +89,14 @@ const SortDropdown = ({
             <Select.Indicator />
           </Select.Trigger>
           <Select.Positioner>
-            <Select.Content w={SORT_WIDTH}>
+            <Select.Content w={SORT_WIDTH} maxH={BROWSE_SELECT_MAX_HEIGHT}>
               {sortCollection.items.map((item) => {
                 const isDisabled = item.disabled === true;
                 return (
                   <Select.Item
                     key={item.value}
                     item={item}
+                    css={touchTarget}
                     fontStyle={isDisabled ? "italic" : "normal"}
                   >
                     {item.label}

@@ -12,6 +12,7 @@ import {
 } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { TmdbPicture } from "@/components/movie/TmdbPicture";
+import { filmOpeningClick } from "@/components/navigation/filmOpeningNote";
 import { TextLink } from "@/components/common";
 import { RatingStars } from "@/components/movie/RatingStars";
 import {
@@ -95,6 +96,7 @@ export function HistoryChangeRow({
         <HStack columnGap={2} rowGap={0} flexWrap="wrap">
           <TextLink
             to={`/movie/${film.tmdb_id}?from=history`}
+            onClick={filmOpeningClick(film)}
             color="on-muted"
             minH="24px"
             overflowWrap="anywhere"

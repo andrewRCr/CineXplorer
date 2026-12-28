@@ -1,7 +1,11 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw/http";
-import { beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import {
+  clearFilmOpening,
+  readFilmOpening,
+} from "@/components/navigation/filmOpeningNote";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
   alien,
@@ -17,6 +21,10 @@ import {
 } from "./SearchField.helpers";
 
 beforeEach(clearBrowserAuth);
+afterEach(() => {
+  clearFilmOpening(alien.tmdb_id);
+  clearFilmOpening(aliens.tmdb_id);
+});
 
 const results = "/search?query=al%20%26%20co";
 const movie = "/movie/2?from=search&query=al%20%26%20co";
@@ -46,6 +54,11 @@ it.each(["Enter", "click", "tap"])(
       expect(input).toHaveValue("");
       expect(input).toHaveFocus();
       expectClosed();
+      expect(readFilmOpening(aliens.tmdb_id)).toStrictEqual({
+        tmdb_id: aliens.tmdb_id,
+        title: aliens.title,
+        poster_path: aliens.poster_path,
+      });
       const back = screen.getByRole("link", { name: "Back to Results" });
       expect(back).toHaveAttribute("href", results);
       await user.click(back);

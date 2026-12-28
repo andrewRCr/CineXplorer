@@ -1,5 +1,6 @@
 import { Box, Link, Text } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router";
+import { filmOpeningClick } from "@/components/navigation/filmOpeningNote";
 import type { FeaturedMovie } from "@/services/movieService";
 
 export function HeroCredit({
@@ -8,7 +9,7 @@ export function HeroCredit({
   href,
   showTagline,
 }: {
-  film: Pick<FeaturedMovie, "title" | "release_date" | "tagline">;
+  film: Pick<FeaturedMovie, "tmdb_id" | "title" | "release_date" | "tagline">;
   directors: readonly string[];
   href?: string;
   showTagline: boolean;
@@ -30,7 +31,15 @@ export function HeroCredit({
         _hover={{ color: "tertiary-hover" }}
       >
         {/* browsers can name a capitalized link in capitals; keep the title's own case */}
-        <RouterLink to={href ?? "#"} aria-label={film.title}>
+        <RouterLink
+          to={href ?? "#"}
+          aria-label={film.title}
+          onClick={
+            href
+              ? filmOpeningClick({ tmdb_id: film.tmdb_id, title: film.title })
+              : undefined
+          }
+        >
           {film.title}
         </RouterLink>
       </Link>

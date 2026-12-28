@@ -143,8 +143,7 @@ const MovieCard = ({
         }}
       >
         <MovieCardTitle
-          title={movie.title}
-          movieId={movie.tmdb_id}
+          film={movie}
           to={`/movie/${movie.tmdb_id}${queryString}`}
           draggable={draggable}
           posterOnly={posterOnly}
@@ -320,6 +319,7 @@ const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
     prevProps.movie.vote_average === nextProps.movie.vote_average &&
     prevProps.movie.vote_count === nextProps.movie.vote_count &&
     prevProps.movie.poster_path === nextProps.movie.poster_path &&
+    prevProps.movie.backdrop_path === nextProps.movie.backdrop_path &&
     prevProps.movie.user_movie_data?.user_on_watchlist ===
       nextProps.movie.user_movie_data?.user_on_watchlist &&
     prevProps.movie.user_movie_data?.user_watched ===

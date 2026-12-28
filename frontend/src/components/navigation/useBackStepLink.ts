@@ -1,6 +1,7 @@
 import { createContext, useContext, type MouseEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { readBackState, type BackState, type StepPlace } from "./backSteps";
+import { isSameTabPress } from "./isSameTabPress";
 
 /** the name "Back" shows for the page these links are on */
 export const BackStepPageName = createContext<string | undefined>(undefined);
@@ -23,16 +24,7 @@ export function useBackStepLink(to: string, id: number) {
         "data-step-place": place,
         "data-step-id": id,
         onClick(event: MouseEvent<HTMLAnchorElement>) {
-            if (
-                event.defaultPrevented ||
-                event.button !== 0 ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.altKey ||
-                event.shiftKey ||
-                event.currentTarget.hasAttribute("target")
-            )
-                return;
+            if (!isSameTabPress(event)) return;
 
             event.preventDefault();
             const { steps } = readBackState(location.state);

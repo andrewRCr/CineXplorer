@@ -11,6 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router";
 import { groupByOpeningWeek } from "@/utilities/groupByOpeningWeek";
+import { filmOpeningClick } from "@/components/navigation/filmOpeningNote";
 import { homeFilmPath } from "@/utilities/filmLinks";
 import { genreOptions } from "@/constants/browseOptions";
 import { FilmSection, type FilmQuery } from "./FilmSection";
@@ -52,7 +53,10 @@ export function ReleaseCalendar<Key extends QueryKey>({
                     display="block"
                     _hover={{ color: "tertiary" }}
                   >
-                    <RouterLink to={homeFilmPath(film.tmdb_id)}>
+                    <RouterLink
+                      to={homeFilmPath(film.tmdb_id)}
+                      onClick={filmOpeningClick(film)}
+                    >
                       <Flex gap={3} align="start">
                         <Box w="52px" flexShrink={0}>
                           <FilmPoster film={film} />

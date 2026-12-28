@@ -3,6 +3,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ActivityPage } from "@/services/userMovieDataService";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
+import { filmOpeningClick } from "@/components/navigation/filmOpeningNote";
 import { TextLink } from "@/components/common";
 import { RatingStars } from "@/components/movie/RatingStars";
 import { RewatchIcon } from "@/components/movie/RewatchIcon";
@@ -62,6 +63,7 @@ export function RecentlyWatched({
               <HStack gap={2} flexWrap="wrap">
                 <TextLink
                   to={`/movie/${viewing.tmdb_id}?from=home`}
+                  onClick={filmOpeningClick(viewing)}
                   color="foreground"
                   fontWeight="semibold"
                   minH="24px"

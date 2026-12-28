@@ -359,27 +359,24 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
         - The built film page has no file of its own, and the code Home loads grows by 10 KB compressed, from 407 KB to
           418 KB. The PRD's trial measured 17 KB
 
-- [ ] **3.2 Every link to a film notes what it knows — R14, R39**
+- [x] **3.2 Every link to a film notes what it knows — R14, R39**
 
     **Goal:** Whatever a visitor presses to reach a film, the page can start from what they were looking at.
 
-    - [ ] **3.2.a Write the tests**
-        - Each link in R14's table, by pointer and by Enter, and what its note holds: `MovieCard`, `LargeFilmCard`,
-          `ReleaseCalendar`, a film in `Biography`, `SearchField`'s suggestions, `HistoryEntryRow`, `HistoryChangesRow`,
-          `RecentlyWatched` and `HeroCredit`
-        - A link that knows its film has no still says so, and one that doesn't know says nothing
-        - No note from a press that opens a new tab or window, or from the Back link. A second press replaces the first
-        - A biography's link still records its step for Back
+    - [x] **3.2.a Write the tests**
+        - `filmOpeningNote.test.tsx` presses each link in R14's table by pointer and by Enter and reads the note it
+          leaves, a known lack of a still and an unknown one included. It also covers a press for a new tab, the Back
+          link, and a second press
+        - `SearchField.choosing.test.tsx` covers a suggestion, and `Biography.test.tsx` that its links still record
+          their step for Back
         - A card whose still changes draws again
-        - Expect tests to FAIL initially
 
-    - [ ] **3.2.b Make the note and give every link one**
-        - The contract is under "The note" in the Implementation Notes. `useBackStepLink` already tells a press that
-          stays in the tab from one that doesn't, so both share that test
-        - `SearchField.choose` navigates by itself, so it makes the note there. `FilmTitle` in `Biography.tsx` is given
-          an ID and a title today, and `biographyLinks` has the whole film
-        - `MovieCard`'s comparison gains `backdrop_path`
-        - Tests should now PASS
+    - [x] **3.2.b Make the note and give every link one**
+        - `components/navigation/filmOpeningNote.ts` holds the last film pressed, in memory. `isSameTabPress.ts` is the
+          one test for a press that stays in the tab, and `useBackStepLink` shares it
+        - `SearchField.choose` makes the note as it navigates. A press on a suggestion with a modifier key still opens
+          the film in this tab, as before
+        - `MovieCard`'s comparison includes `backdrop_path`
 
 - [ ] **3.3 The film page opens on the note, and everything else comes in one fade — R15, R16, R18, R39, R40, R41**
 

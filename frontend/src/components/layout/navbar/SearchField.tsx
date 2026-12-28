@@ -19,6 +19,7 @@ import { FiSearch } from "react-icons/fi";
 import { generatePath, useNavigate } from "react-router";
 import { MovieSuggestionRow } from "@/components/movie/MovieSuggestionRow";
 import { movieSuggestionName } from "@/components/movie/movieSuggestionName";
+import { recordFilmOpening } from "@/components/navigation/filmOpeningNote";
 import { PAGINATED_SOURCES, ROUTES } from "@/constants/routes";
 import { useMovieSuggestions } from "@/hooks/movie/useMovieSuggestions";
 import { announce } from "@/lib/announcer";
@@ -187,6 +188,13 @@ export default function SearchField({
       const path = generatePath(ROUTES.MOVIE_DETAIL, {
         id: String(suggestion),
       });
+      const film = items.find((item) => item.tmdbId === suggestion);
+      if (film)
+        recordFilmOpening({
+          tmdb_id: film.tmdbId,
+          title: film.title,
+          poster_path: film.posterPath,
+        });
       void navigate(
         `${path}?from=${PAGINATED_SOURCES.SEARCH}&query=${encodedQuery}`,
       );

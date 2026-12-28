@@ -1345,7 +1345,11 @@ tall, and fails on no blank page.
           stops where the press of "Watched on" begins (`EntryFormFields.tsx`)
         - `phone-dialogs.spec.ts` turns a date on and off in one opening and reads a 390×664 window too, what a phone's
           browser shows of a taller screen. `press-areas.spec.ts` presses around "Clear", with a date and without
-    - [ ] **9.3.c One Tab to Undo after a second Enter in Arrange**
+    - [x] **9.3.c One Tab to Undo after a second Enter in Arrange**
+        - Each press by keyboard is kept for its film, and the newest notice with a button is the one a Tab away. A second
+          press on a film already removed raises a notice with no button, which had taken the first one's place
+        - Keeping the first notice instead would have lost the Undo of a removal that failed and was made again.
+          `notice-keyboard.spec.ts` holds both cases (`ArrangeMovieListDialog.tsx`)
     - [ ] **9.3.d Tests and documents**
         - The tests of the loading cards look for the cards; ADR-073 and the styling strategy name the failed Undos that
           leave by themselves; the count of theme roles is 72

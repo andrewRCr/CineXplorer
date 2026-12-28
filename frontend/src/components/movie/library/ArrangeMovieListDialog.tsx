@@ -21,6 +21,7 @@ import {
 } from "@chakra-ui/react";
 import { useMutation } from "@tanstack/react-query";
 import { LuGripHorizontal, LuX } from "react-icons/lu";
+import { toaster } from "@/components/core/chakra/toaster";
 import {
   noticeNext,
   noticeOrigin,
@@ -448,16 +449,24 @@ function ArrangeFilmList({
     (control: HTMLElement) => reveal(control, "focused"),
     [reveal],
   );
-  // the notices of films removed by keyboard, each one Tab from the control that takes over from its film's
-  const removalNotices = useRef(new Map<number, string>());
+  // the notices of films removed by keyboard, one for each press, newest first. the newest with a button is one Tab from
+  // the control that takes over from its film's: a failed removal's has none, nor has one for a film already removed.
+  const removalNotices = useRef(new Map<number, string[]>());
   const noteRemoval = useCallback<NoteRemoval>((id, keyboardNoticeId) => {
     // the control pressed was next to an earlier removal's notice, and now has a removal of its own
     noticeNext.current = null;
-    if (keyboardNoticeId) removalNotices.current.set(id, keyboardNoticeId);
-    else removalNotices.current.delete(id);
+    const notices = removalNotices.current;
+    if (keyboardNoticeId)
+      notices.set(id, [keyboardNoticeId, ...(notices.get(id) ?? [])]);
+    else notices.delete(id);
   }, []);
   const putNoticeNext = useCallback((leftId: number, control: HTMLElement) => {
-    const id = removalNotices.current.get(leftId);
+    const ids = removalNotices.current.get(leftId) ?? [];
+    const withButton = toaster
+      .getVisibleToasts()
+      .filter(({ action }) => action)
+      .map(({ id }) => id);
+    const id = ids.find((id) => withButton.includes(id)) ?? ids[0];
     noticeNext.current = id ? { control, id } : null;
   }, []);
   const { measured, isWhole, focusProps } = useMovieListVisibility(

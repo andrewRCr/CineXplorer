@@ -464,6 +464,54 @@ for (const { width, height } of [
             await expect(place(5)).toBeFocused();
         });
 
+        test("a second Enter before the row goes keeps the Undo a Tab away", async ({
+            page,
+        }) => {
+            const { removeButton, holdReads } = await openArrange(page, 5);
+            const { undo } = noticesAt(page);
+            const release = holdReads();
+            await removeButton(2).focus();
+            await page.keyboard.press("Enter");
+            await expect(undo).toHaveCount(1);
+            await expect(removeButton(2)).not.toHaveAttribute(
+                "aria-disabled",
+                "true",
+            );
+            const saved = page.waitForResponse(
+                (response) => response.request().method() === "PATCH",
+            );
+            await page.keyboard.press("Enter");
+            await saved;
+            release();
+            await expect(removeButton(2)).toHaveCount(0);
+            await expect(removeButton(3)).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(undo).toBeFocused();
+        });
+
+        test("a removal that failed and is made again has its Undo a Tab away", async ({
+            page,
+        }) => {
+            const { removeButton } = await openArrange(page, 5);
+            const { all, undo } = noticesAt(page);
+            await page.route(
+                "**/api/user-movie-data/2",
+                (route) =>
+                    route.fulfill({ status: 409, json: { detail: "Refused" } }),
+                { times: 1 },
+            );
+            await removeButton(2).focus();
+            await page.keyboard.press("Enter");
+            await expect(all).toHaveCount(1);
+            await expect(undo).toHaveCount(0);
+            await expect(removeButton(2)).toBeFocused();
+            await page.keyboard.press("Enter");
+            await expect(removeButton(2)).toHaveCount(0);
+            await expect(removeButton(3)).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(undo).toBeFocused();
+        });
+
         test("a later notice for another film isn't the one a Tab away", async ({
             page,
         }) => {

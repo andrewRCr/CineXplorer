@@ -12,6 +12,8 @@ Pattern Guidelines:
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from django.contrib.auth import get_user_model
 from ninja import Schema
 from ninja.orm import ModelSchema
@@ -99,6 +101,10 @@ class UserProfileSchema(ModelSchema):
     )
     full_name: str | None = Field(
         default=None, description="User's full name (first_name + last_name)"
+    )
+    demo_ends_at: datetime | None = Field(
+        default=None,
+        description="When a demo account ends; null for any other account",
     )
 
     class Meta:

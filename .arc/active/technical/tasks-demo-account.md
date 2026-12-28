@@ -40,29 +40,22 @@ wait for it.
 _Exit criterion:_ on a running stack with the sample's cards stored, five starts have a median under one second, and
 each demo's Watchlist, Library and History read back as the PRD's Appendix has them.
 
-- [ ] **1.1 An account knows that it is a demo and when it ends — R1, R2, R15**
+- [x] **1.1 An account knows that it is a demo and when it ends — R1, R2, R15**
 
     **Goal:** One function gives the end of a demo, so what the pages promise and what the job deletes can't differ.
 
-    - [ ] **1.1.a Write tests**
-        - `users/tests/integration/test_user_model.py`: the flag is false by default, and also on a row inserted by SQL
-          that leaves the column out, as the version before this one does
-        - A unit test of the end: started at 10:30:00 UTC, a demo ends exactly 24 hours later; started a second after, a
-          day later than that; an account that isn't a demo has none
-        - `test_authentication_service_profile.py` and `test_user_api.py`: the profile gives a demo's `demo_ends_at`,
-          and null for any other account
-        - Expect tests to FAIL initially
+    - [x] **1.1.a Write tests**
+        - The flag is false by default, and on a row inserted by SQL that leaves the column out; the end at 10:30:00 UTC,
+          a second either side, and for a start written in another zone; the profile of a demo and of another account,
+          in the service and through the API
 
-    - [ ] **1.1.b Add `is_demo`, its migration and the end's function - tests should now PASS**
-        - `BooleanField(default=False, db_default=False)` on `User`, in `users/migrations/0002_*`
-        - The function lives in `backend/apps/users/`, beside the job's hour (10:30 UTC), so that authentication can use
-          it without importing the demo app. A comment there names the timer in `bootstrap.sh`. One in `bootstrap.sh`
-          names the function, above the `write_file` call: inside its text it would change the installed timer on every
-          host
-        - `demo_ends_at` on `UserProfileSchema`, filled in `get_user_profile`
+    - [x] **1.1.b Add `is_demo`, its migration and the end's function**
+        - `User.is_demo` has a database default (`users/migrations/0002_user_is_demo.py`)
+        - `demo_ends_at` in `backend/apps/users/demo_end.py` takes the project's `User` and holds the job's hour. A
+          comment there names the timer in `bootstrap.sh`, and one above that timer's `write_file` names the function
+        - `UserProfileSchema.demo_ends_at`, filled in `get_user_profile`
 
-    - [ ] **1.1.c Regenerate the API types** with the worktree's test stack up:
-      `npm run generate-types --prefix frontend`, which updates `openapi.json` and `src/types/api.ts`
+    - [x] **1.1.c Regenerate the API types:** `openapi.json` and `src/types/api.ts`
 
 - [ ] **1.2 A demo's tokens carry its mark, and renewals keep it — R5**
 

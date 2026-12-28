@@ -14,6 +14,8 @@ class User(AbstractUser):
     """
 
     updated_at = models.DateTimeField(auto_now=True)
+    # the database's own default lets a version of the site from before this field add accounts
+    is_demo = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         constraints = [

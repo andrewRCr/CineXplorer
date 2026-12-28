@@ -328,6 +328,7 @@ TimeoutStartSec=infinity
 ExecStart=/usr/bin/flock -w 1800 /opt/cinexplorer/ops.lock /usr/bin/bash /opt/cinexplorer/operations/maintenance.sh
 NIGHTLY_MAINTENANCE_SERVICE
 if $last_file_changed; then units_changed=true; fi
+# demo_ends_at in backend/apps/users/demo_end.py promises visitors this time, so change both together
 write_file /etc/systemd/system/cinexplorer-maintenance.timer 644 <<'NIGHTLY_MAINTENANCE_TIMER'
 [Unit]
 Description=Schedule CineXplorer nightly maintenance

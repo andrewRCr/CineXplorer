@@ -258,6 +258,7 @@ export interface paths {
          *     Computed fields:
          *         - email_verified: Checked via allauth EmailAddress model
          *         - full_name: Concatenated first_name + last_name
+         *         - demo_ends_at: When a demo account ends, null for any other account
          */
         get: operations["apps_authentication_api_get_user_profile"];
         put?: never;
@@ -1220,6 +1221,11 @@ export interface components {
              * @description User's full name (first_name + last_name)
              */
             full_name?: string | null;
+            /**
+             * Demo Ends At
+             * @description When a demo account ends; null for any other account
+             */
+            demo_ends_at?: string | null;
         };
         /**
          * EmailVerificationResponseSchema

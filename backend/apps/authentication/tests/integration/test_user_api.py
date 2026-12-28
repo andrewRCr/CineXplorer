@@ -27,6 +27,7 @@ Example:
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -289,6 +290,19 @@ def test_retrieve_profile_success(authenticated_user: tuple[Client, User]) -> No
     assert data["email"] == user.email
     assert data["first_name"] == user.first_name
     assert data["last_name"] == user.last_name
+
+
+@pytest.mark.django_db
+def test_only_a_demos_profile_says_when_it_ends(
+    authenticated_user: tuple[Client, User],
+) -> None:
+    client, user = authenticated_user
+    assert client.get(ME_URL).json()["demo_ends_at"] is None
+
+    user.is_demo = True
+    user.date_joined = datetime(2026, 12, 28, 9, tzinfo=UTC)
+    user.save()
+    assert client.get(ME_URL).json()["demo_ends_at"] == "2026-12-29T10:30:00Z"
 
 
 @pytest.mark.django_db

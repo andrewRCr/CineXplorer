@@ -264,7 +264,7 @@
             }
           }
         },
-        "description": "Retrieve authenticated user's profile.\n\nReturns the current user's profile information including computed fields\nfor email verification status and full name.\n\nArgs:\n    request: HTTP request object with authenticated user\n\nReturns:\n    UserProfileSchema: User profile with computed fields\n\nRaises:\n    HttpError: 401 if user is not authenticated\n\nComputed fields:\n    - email_verified: Checked via allauth EmailAddress model\n    - full_name: Concatenated first_name + last_name",
+        "description": "Retrieve authenticated user's profile.\n\nReturns the current user's profile information including computed fields\nfor email verification status and full name.\n\nArgs:\n    request: HTTP request object with authenticated user\n\nReturns:\n    UserProfileSchema: User profile with computed fields\n\nRaises:\n    HttpError: 401 if user is not authenticated\n\nComputed fields:\n    - email_verified: Checked via allauth EmailAddress model\n    - full_name: Concatenated first_name + last_name\n    - demo_ends_at: When a demo account ends, null for any other account",
         "tags": [
           "Authentication"
         ],
@@ -4742,6 +4742,19 @@
             ],
             "description": "User's full name (first_name + last_name)",
             "title": "Full Name"
+          },
+          "demo_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a demo account ends; null for any other account",
+            "title": "Demo Ends At"
           }
         },
         "required": [

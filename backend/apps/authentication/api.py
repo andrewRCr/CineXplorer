@@ -285,6 +285,7 @@ def get_user_profile(request: HttpRequest) -> UserProfileSchema:
     Computed fields:
         - email_verified: Checked via allauth EmailAddress model
         - full_name: Concatenated first_name + last_name
+        - demo_ends_at: When a demo account ends, null for any other account
     """
     user = get_current_user(request)
     service = get_authentication_service()

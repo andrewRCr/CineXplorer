@@ -7,7 +7,7 @@ import logging
 import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from allauth.account.adapter import get_adapter
 from allauth.account.internal.flows.email_verification import (
@@ -66,7 +66,11 @@ from apps.core.exceptions import (
 )
 from apps.core.services.email_service import UserEmailProtocol, send_welcome_email
 from apps.core.utils import build_error_response, get_client_info
+from apps.users.demo_end import demo_ends_at
 from middleware.logging import get_correlation_id
+
+if TYPE_CHECKING:
+    from apps.users.models import User
 
 
 class UserProtocol(Protocol):
@@ -610,6 +614,7 @@ class AuthenticationService:
             verified=True,
         ).exists()
         profile.full_name = f"{user.first_name} {user.last_name}".strip() or None
+        profile.demo_ends_at = demo_ends_at(cast("User", user))
         return profile
 
     # =========================================================================

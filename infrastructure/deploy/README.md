@@ -1328,7 +1328,8 @@ be deleted doesn't stop the others. The command then fails with the number left 
 account, since the failure heartbeat carries its output. Until it succeeds, the alert comes every night and no card is
 refreshed:
 
-1. In Django admin, open the user list and filter it by demo. Those made more than two days ago are the ones left.
+1. In Django admin, open the user list and filter it by demo. The ones left are those made at least 24 hours before the
+   failed run's 10:30 am UTC.
 2. Settle the database problem and run maintenance again within two months. That is also the limit for the old still
    aims below, whose deletion waits behind this one.
 

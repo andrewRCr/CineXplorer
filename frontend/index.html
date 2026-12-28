@@ -90,14 +90,19 @@
       // Prevent flash of wrong background before React/Chakra loads
       // Sets CSS variable used by html/body/#root/#preload-overlay styles
       (function () {
-        var bg = window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "#110E0A"
-          : "#FBF6E9";
+        var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var saved = null;
         try {
-          var stored = localStorage.getItem("cinexplorer-bg");
-          // Validate 6-char hex format (#XXXXXX) with valid hex digits
-          if (stored && /^#[0-9A-Fa-f]{6}$/.test(stored)) bg = stored;
+          // a mode picked by hand is saved here, and wins over the system's
+          var mode = localStorage.getItem("theme");
+          if (mode === "light" || mode === "dark") dark = mode === "dark";
+          // the palette's light background, then its dark one, each as #XXXXXX
+          saved = /^(#[0-9a-f]{6}) (#[0-9a-f]{6})$/i.exec(
+            localStorage.getItem("cinexplorer-bg") || "",
+          );
         } catch (e) {}
+        var bg = dark ? "#110E0A" : "#FBF6E9";
+        if (saved) bg = saved[dark ? 2 : 1];
         document.documentElement.style.setProperty("--app-bg", bg);
         window.__PRELOAD_BG__ = bg;
       })();

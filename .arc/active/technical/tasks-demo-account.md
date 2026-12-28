@@ -262,30 +262,28 @@ the version before this one signs in and saves.
 
     - [x] **2.4.b Subclass `UserAdmin` in `users/admin.py`:** both columns, with the demo filter first
 
-- [ ] **2.5 The guide covers demos, and a rollback deletes them first — R11, R14, R17, R18, R31**
+- [x] **2.5 The guide covers demos, and a rollback deletes them first — R11, R14, R17, R18, R31**
 
     **Goal:** An operator who follows the guide never leaves demos in a version that can't delete them, and a restored
     site can start new ones.
 
-    **Note:** Run `node scripts/worktree.mjs overlap infrastructure/deploy/README.md` before the first edit.
-
-    - [ ] **2.5.a Edit the deploy, nightly and rollback steps in `infrastructure/deploy/README.md`**
-        - Deploys: what `store_demo_films` does, and that its failures don't stop one
+    - [x] **2.5.a Edit the deploy, nightly and rollback steps in `infrastructure/deploy/README.md`**
+        - Deploys: what `store_demo_films` does, that TMDB's failures don't stop one, and what visitors see meanwhile
         - Nightly jobs: the deletion, its place, what a failure skips, how to put it right and run the job again within
           two months, and that the admin's list shows which are left
-        - Rollback, for a target without demos. Where the flag's migration has been applied: stop the backend, delete
-          with `--all` in a one-off container of `migration_tag`, and only then reverse the migration or switch. Where
-          it hasn't, skip the deletion. It comes after the migrations are collected, which is how the operator knows
-        - The manual steps for a version without the deploy script, where that script's own refusal sends an operator:
-          from a version with demos, go by the rollback steps, which delete them first
+        - Rollback, for a target without demos: a block that runs after the migrations are collected and before any
+          reversal or switch. Where the flag's migration was applied it stops the backend and deletes with `--all` in a
+          one-off container of `migration_tag`. Where it wasn't, it says there are no demos and changes nothing. The
+          block reads that from the collected list itself, so a skipped deletion never rests on a misread line
+        - The manual steps for a version without the deploy script: from a version with demos, go by the rollback steps,
+          which delete them and lead back
         - The oldest supported version keeps the installed job, which now fails at `delete_demos`
 
-    - [ ] **2.5.b Edit the restore steps in the same guide**
-        - `store_demo_films` after `sync_blacklist` in each place that runs or lists it: what a compatible release
-          provides, the rehearsal, the two blocks that restore an archive and a recovery copy with the sentence that
-          leads into each, and the steps for reconnecting. Where the text counts the commands, the count changes too
-        - Demos are left out wherever the guide asks which accounts were deleted since the archive or the copy: before
-          the schema is replaced, in the recovery from a failed restore, and in the check before restarting. The
+    - [x] **2.5.b Edit the restore steps in the same guide**
+        - `store_demo_films` after `sync_blacklist` in each place that runs or lists it, with the counts beside them: what
+          a compatible release provides, the rehearsal, both restoring blocks and their lead-ins, and reconnecting
+        - Demos are left out wherever the guide asks which accounts were deleted since the archive or the copy: said once
+          for all of them where the restore begins, and again in the recovery and in the check before restarting. The
           maintenance run that ends a restore deletes every demo that was due
 
 - [ ] **2.6 ADR-080 records the demo — R31**

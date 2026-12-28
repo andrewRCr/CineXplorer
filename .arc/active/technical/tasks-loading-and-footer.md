@@ -164,41 +164,32 @@ fade.
         - `scanPage` takes `{ waiting: true }`, which expects no level-one heading. Each wait is scanned with its spinner
           showing, and the overlay's status is absent from an ordinary visit
 
-- [ ] **2.3 The grids and History hold their height, and wait while offline — R1, R4, R5, R39, R40**
+- [x] **2.3 The grids and History hold their height, and wait while offline — R1, R4, R5, R39, R40**
 
     **Goal:** A list that hasn't been answered shows its placeholders and never says it is empty, whatever holds the
     answer up.
 
-    - [ ] **2.3.a Write the tests**
+    - [x] **2.3.a Write the tests**
         - Offline through TanStack Query's `onlineManager`, for Explore's grid, the Library's, the Watchlist's and
           History: the placeholders stay, no empty message or count of zero shows, and the films come once it is online
-        - Online and waiting: today's placeholders (`expectLoadingCards` in `tests/helpers/library.tsx`), headings and
-          statuses, with no spinner
-        - Files: `VirtualizedMovieGrid.test.tsx`, `LibraryGrid.test.tsx`, `LibraryHistory.test.tsx`,
-          `LibraryFilms.test.tsx` and `Watchlist.test.tsx`
-        - Expect the offline cases to FAIL initially
+        - `LibraryFilms.test.tsx` and `Watchlist.test.tsx` also cover the pages' own "nothing here" view, which needs both
+          of its lists to have answered
 
-    - [ ] **2.3.b Count a first read as waiting by its state**
-        - `useInfiniteMovies` and `useLibraryGridRead` give `query.isPending` under the name their callers already read,
-          `isLoading`, so the grids, their headings and `useResultsText` follow. `LibraryHistory` reads its own query
-        - An empty message shows only after a read that succeeded: `LibraryGrid` already asks that, and
-          `VirtualizedMovieGrid` and `LibraryHistory` don't yet
-        - A read that is switched off is pending too. The Library's, the Watchlist's and History's are off only while no
-          one is signed in, and `ProtectedRoute` keeps those pages from drawing then
-        - Each list's wrapper is at least `100svh` tall while it waits. History's five placeholders come to about 460px
-        - `SequentialMovieGrid`, on a page only development builds have, reads `useInfiniteMovies` too. It takes that
-          change and nothing more
-        - Tests should now PASS
+    - [x] **2.3.b Count a first read as waiting by its state**
+        - `useInfiniteMovies` and `useLibraryGridRead` give `query.isPending` as `isLoading`, so the grids, their headings
+          and the results text follow. `LibraryHistory` reads its own query the same way
+        - An empty message shows only after a read that succeeded, for which `useInfiniteMovies` also gives `isSuccess`.
+          `useEmptyFilmPage` asks that both counts be zero, where a missing one passed before
+        - Each list's wrapper is at least `100svh` tall while it waits
+        - `SequentialMovieGrid`, on a page only development builds have, takes the hook's change and nothing more
 
-    - [ ] **2.3.c Add the lists' cases to `page-opening.spec.ts`**
-        - 2.2.d's check of the footer on Explore, Search, the Watchlist, the Library and History. These have their
-          heading and their own statuses while they wait, so each takes the ordinary `scanPage`, with its placeholders
-          showing
-        - With all of a page's reads held, what has shown below the top bar stays in its place. Favorites or Next Up
-          (`OrderedMovieListSection`), when it comes before the grid, pushes the placeholders of `LibraryGrid` down as
-          today. The PRD's § 6 allows that
-        - Explore, offline, asked for a sort it hasn't read: placeholders, then films once it is back online
-        - Run it with `browse.spec.ts`, `library.spec.ts` and `card-placeholder.spec.ts`
+    - [x] **2.3.c Add the lists' cases to `page-opening.spec.ts`**
+        - 2.2.d's check of the footer on the five lists at both sizes, each scanned with its placeholders showing. It
+          passes in Chromium, WebKit and Firefox
+        - Headings are compared by their left, top and bottom edges, as the Back link is (2.2.d). Next Up and Favorites
+          push the grid's placeholders down as they come, which the PRD's § 6 allows
+        - Explore, offline, asked for a sort it hasn't read: placeholders and no request, then one request and its films
+          once it is back online
 
 - [ ] **2.4 A waiting page stands at its top, and a return finds its place once the content is in — R2, R40, R41**
 

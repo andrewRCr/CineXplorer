@@ -15,7 +15,7 @@ export function useLibraryGridRead(params: UserMoviesQueryParams) {
         isFetching,
         isFetchingNextPage,
         isFetchNextPageError,
-        isLoading,
+        isPending: isLoading,
         isSuccess,
         refetch,
     } = useInfiniteQuery({

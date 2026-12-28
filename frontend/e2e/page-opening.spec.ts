@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import type { components } from "@/types/api";
+import { historyEntry, historyPage } from "../tests/helpers/history";
 import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
 import {
@@ -502,5 +503,247 @@ test("the unused OAuth overlay has no loading status in the accessibility tree",
     await expect(
         page.getByRole("status", { name: "Loading", exact: true }),
     ).toHaveCount(0);
+    await scanPage(page, info);
+});
+
+const waitingLists = [
+    { title: "Popular films", path: "/browse", endpoint: "/api/movies/browse" },
+    {
+        title: "Search results for “Alien”",
+        path: "/search?query=Alien",
+        endpoint: "/api/movies/search",
+    },
+    {
+        title: "Watchlist",
+        path: "/watchlist",
+        endpoint: "/api/user-movie-data/movies",
+        ordered: "Next Up",
+    },
+    {
+        title: "Library",
+        path: "/library",
+        endpoint: "/api/user-movie-data/movies",
+        ordered: "Favorites",
+    },
+    {
+        title: "History",
+        path: "/history",
+        endpoint: "/api/user-movie-data/history",
+    },
+];
+
+function filmPlaceholder(page: Page) {
+    return page
+        .getByRole("article", {
+            name: "Loading film title",
+            includeHidden: true,
+        })
+        .first()
+        .locator("..");
+}
+
+for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+]) {
+    test.describe(`waiting lists at ${viewport.width}×${viewport.height}`, () => {
+        test.use({
+            viewport,
+            hasTouch: viewport.width === 390,
+            reducedMotion: "reduce",
+        });
+
+        for (const { title, path, endpoint, ordered } of waitingLists) {
+            test(`the footer stays below the waiting list on ${title}`, async ({
+                page,
+            }, info) => {
+                await serveFilmImages(page);
+                const history = title === "History";
+                const privateList = history || !!ordered;
+                await page.route(`**${sessionPath}`, (route) =>
+                    route.fulfill(
+                        privateList
+                            ? {
+                                  json: {
+                                      meta: { is_authenticated: true },
+                                      data: { user: viewer },
+                                  },
+                              }
+                            : anonymous,
+                    ),
+                );
+                const release = await holdRead(page, endpoint, {
+                    json: history
+                        ? historyPage([historyEntry(1)])
+                        : moviePage(1, 1),
+                });
+                const fixedList = gate();
+                if (ordered) {
+                    await page.route(
+                        (url) =>
+                            url.pathname === endpoint &&
+                            url.searchParams.get("sort") === "place",
+                        async (route) => {
+                            await fixedList.wait;
+                            await route.fulfill({ json: moviePage(2, 1) });
+                        },
+                    );
+                }
+
+                const heading = page.getByRole("heading", {
+                    name: title,
+                    level: 1,
+                });
+                const statusName = history
+                    ? "Loading history"
+                    : "Loading films";
+                const placeholder = privateList
+                    ? page.getByRole("status", { name: statusName })
+                    : filmPlaceholder(page);
+                const wrapper = privateList
+                    ? placeholder
+                    : heading.locator("../..");
+                const placeholderSelector = privateList
+                    ? `main [aria-label="${statusName}"]`
+                    : 'main div:has(> article[aria-label="Loading film title"])';
+                const ready = page.getByRole("link", {
+                    name: history ? "Entry 1" : "Movie 1",
+                    exact: true,
+                });
+                const readFrames = await samplePageFrames(page, {
+                    heading: "main h1",
+                    placeholder: placeholderSelector,
+                    ready: history
+                        ? 'main a[href^="/movie/1?"]'
+                        : 'main article[aria-label="Movie 1"]',
+                });
+
+                try {
+                    await page.goto(path);
+                    await expect(heading).toBeVisible();
+                    await expect(placeholder).toBeVisible();
+                    await expect(pageSpinner(page)).toHaveCount(0);
+                    await expect(wrapper).toHaveCSS(
+                        "min-height",
+                        `${viewport.height}px`,
+                    );
+                    if (!privateList)
+                        await expect(
+                            page.getByText("Loading results...", {
+                                exact: true,
+                            }),
+                        ).toBeVisible();
+                    await scanPage(page, info);
+
+                    if (ordered) {
+                        fixedList.release();
+                        const region = page.getByRole("region", {
+                            name: ordered,
+                        });
+                        await expect(
+                            region.getByRole("article", { name: "Movie 2" }),
+                        ).toBeVisible();
+                        await expect(placeholder).toBeVisible();
+                        await scanPage(page, info);
+                    }
+                    release();
+                    await expect(ready).toBeVisible();
+                    await expect(placeholder).toHaveCount(0);
+                    await scanPage(page, info);
+
+                    const frames = await readFrames();
+                    const firstReady = frames.findIndex(
+                        ({ parts }) => parts.ready,
+                    );
+                    expect(firstReady).toBeGreaterThan(0);
+                    const waiting = frames
+                        .slice(0, firstReady)
+                        .filter(({ parts }) => parts.placeholder);
+                    expect(waiting.length).toBeGreaterThan(0);
+                    expect(
+                        Math.min(
+                            ...waiting.map(
+                                ({ footerGap }) => footerGap ?? -Infinity,
+                            ),
+                        ),
+                        "the footer's smallest gap below the window",
+                    ).toBeGreaterThanOrEqual(0);
+                    const readyHeading = frames[firstReady]?.parts.heading;
+                    if (!readyHeading)
+                        throw new Error(
+                            "Expected a heading in the ready frame",
+                        );
+                    for (const { parts } of waiting) {
+                        // the web font may change the text width of a left-aligned heading
+                        expect(parts.heading).toMatchObject({
+                            top: readyHeading.top,
+                            bottom: readyHeading.bottom,
+                            left: readyHeading.left,
+                        });
+                    }
+
+                    const firstPlaceholder = waiting[0]?.parts.placeholder;
+                    expect(firstPlaceholder).toBeTruthy();
+                    if (ordered) {
+                        expect(
+                            waiting.at(-1)?.parts.placeholder?.top,
+                        ).toBeGreaterThan(firstPlaceholder?.top ?? Infinity);
+                    } else {
+                        for (const { parts } of waiting)
+                            expect(parts.placeholder?.top).toBe(
+                                firstPlaceholder?.top,
+                            );
+                    }
+                    if (history) {
+                        expect(frames[firstReady]?.footerGap).toBeLessThan(0);
+                    }
+                } finally {
+                    fixedList.release();
+                    release();
+                }
+            });
+        }
+    });
+}
+
+test("Explore waits offline for an unread sort and reads it once when online", async ({
+    context,
+    page,
+}, info) => {
+    await serveFilmImages(page);
+    const sort = "vote_average.desc";
+    const sorts: string[] = [];
+    await page.route("**/api/movies/browse?*", (route) => {
+        const selected = new URL(route.request().url()).searchParams.get(
+            "sort_by",
+        );
+        if (selected === sort) sorts.push(selected);
+        return route.fulfill({ json: moviePage(selected === sort ? 2 : 1, 1) });
+    });
+
+    await page.goto("/browse");
+    await expect(page.getByRole("article", { name: "Movie 1" })).toBeVisible();
+    await context.setOffline(true);
+    try {
+        await page.getByRole("combobox", { name: "Sort by" }).click();
+        await page.getByRole("option", { name: "Highest Rated" }).click();
+        await expect(
+            page.getByRole("heading", { name: "Highest-rated films" }),
+        ).toBeVisible();
+        await expect(
+            page.getByText("Loading results...", { exact: true }),
+        ).toBeVisible();
+        await expect(filmPlaceholder(page)).toBeVisible();
+        await expect(page.getByText(/No films match|^0 results$/)).toHaveCount(
+            0,
+        );
+        await expect(pageSpinner(page)).toHaveCount(0);
+        await scanPage(page, info);
+        expect(sorts).toEqual([]);
+    } finally {
+        await context.setOffline(false);
+    }
+    await expect(page.getByRole("article", { name: "Movie 2" })).toBeVisible();
+    expect(sorts).toEqual([sort]);
     await scanPage(page, info);
 });

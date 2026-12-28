@@ -61,6 +61,7 @@ const VirtualizedMovieGrid = () => {
     isFetchingNextPage,
     isFetchNextPageError,
     isError,
+    isSuccess,
     refetch,
   } = useInfiniteMovies({
     queryKey,
@@ -140,7 +141,7 @@ const VirtualizedMovieGrid = () => {
   // derived state
   // --------------------------------------------------------------------------
 
-  const isEmpty = !isLoading && !hasMovies;
+  const isEmpty = isSuccess && !hasMovies;
   const resultText = useInfiniteResultsText(totalResults, isLoading);
   const showHeader = hasMovies || isLoading;
   const errorState = isError && (
@@ -169,7 +170,7 @@ const VirtualizedMovieGrid = () => {
   // --------------------------------------------------------------------------
 
   return (
-    <Box>
+    <Box minH={isLoading ? "100svh" : undefined}>
       {/* grid header - includes title when PageHeader is not rendered */}
       <GridHeader
         title={!renderPageHeader ? normalizedTitle : undefined}
@@ -183,7 +184,7 @@ const VirtualizedMovieGrid = () => {
       {!hasMovies && errorState}
 
       {/* empty state */}
-      {isEmpty && !isError && <GridEmptyState searchedFor={query} />}
+      {isEmpty && <GridEmptyState searchedFor={query} />}
 
       <CardGrid
         movies={movies}

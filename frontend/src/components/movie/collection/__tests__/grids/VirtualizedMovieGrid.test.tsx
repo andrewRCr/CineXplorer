@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw/http";
 import { Link } from "react-router";
@@ -64,6 +65,7 @@ describe("VirtualizedMovieGrid", () => {
   });
 
   afterEach(async () => {
+    onlineManager.setOnline(true);
     await scrollTo(0);
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -76,6 +78,9 @@ describe("VirtualizedMovieGrid", () => {
     renderGrid();
 
     try {
+      expect(
+        screen.getByRole("heading", { name: "Popular films" }),
+      ).toBeVisible();
       expect(screen.getByText("Loading results...")).toBeVisible();
       expect(screen.getAllByTestId(/^skeleton-loader-/)).toHaveLength(20);
       const skeleton = screen.getByTestId("skeleton-loader-0");
@@ -93,6 +98,27 @@ describe("VirtualizedMovieGrid", () => {
     expect(await screen.findByRole("article", movie(1))).toBeVisible();
     expect(screen.queryAllByTestId(/^skeleton-loader-/)).toHaveLength(0);
     expect(screen.getByText("20 results")).toBeVisible();
+  });
+
+  it("waits for the first browse read offline and reads once when online", async () => {
+    const reads = serveBrowse(() => firstPage);
+    onlineManager.setOnline(false);
+    renderGrid();
+
+    expect(
+      screen.getByRole("heading", { name: "Popular films" }),
+    ).toBeVisible();
+    expect(screen.getByText("Loading results...")).toBeVisible();
+    expect(screen.getAllByTestId(/^skeleton-loader-/)).toHaveLength(20);
+    expect(
+      screen.queryByText(/No films match|^0 results$/),
+    ).not.toBeInTheDocument();
+    expect(reads).toHaveLength(0);
+
+    onlineManager.setOnline(true);
+    expect(await screen.findByRole("article", movie(1))).toBeVisible();
+    expect(screen.queryByText("Loading results...")).not.toBeInTheDocument();
+    expect(reads).toEqual([null]);
   });
 
   it("renders only the window of results around the current scroll position", async () => {

@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -28,6 +29,7 @@ const url = `${apiBaseUrl}/user-movie-data/movies`;
 const estimatedPageHeight = 50 * (296.5 + 20);
 beforeEach(prepareLibrary);
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -213,6 +215,29 @@ it("shows placeholders while waiting, then retries a failed first page", async (
   failed = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+});
+
+it("waits for the first grid read offline and reads once when online", async () => {
+  const reads: string[] = [];
+  server.use(
+    http.get(url, ({ request }) => {
+      reads.push(request.url);
+      return HttpResponse.json(filmPage([1]));
+    }),
+  );
+  onlineManager.setOnline(false);
+  grid();
+
+  expectLoadingCards();
+  expect(screen.queryByText("Empty collection")).not.toBeInTheDocument();
+  expect(reads).toHaveLength(0);
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+  expect(
+    screen.queryByRole("status", { name: "Loading films" }),
+  ).not.toBeInTheDocument();
+  expect(reads).toHaveLength(1);
 });
 
 it("shows placeholders in place of films it has read until it may draw them", async () => {

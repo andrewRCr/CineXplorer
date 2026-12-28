@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Route, Routes, useNavigate, useSearchParams } from "react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { BackToCollectionLink } from "@/components/navigation/BackToCollectionLink";
 import { clearLibraryScrollMemory } from "@/components/movie/library/libraryScrollMemory";
 import { beginUserChange } from "@/lib/session";
@@ -29,7 +29,10 @@ import LibraryHistory from "@/pages/user/LibraryHistory";
 
 const url = `${apiBaseUrl}/user-movie-data/history`;
 beforeEach(prepareLibrary);
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  onlineManager.setOnline(true);
+  vi.unstubAllGlobals();
+});
 function SaveProbe() {
   const { save } = useUserMovieState(
     1,
@@ -133,12 +136,36 @@ it("shows placeholders then retries a failed first read", async () => {
     }),
   );
   page();
+  expect(screen.getByRole("heading", { name: "History" })).toBeVisible();
   expect(screen.getByRole("status", { name: "Loading history" })).toBeVisible();
   pending.release();
   await screen.findByText("Couldn't load your history.");
   fail = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("link", { name: "Entry 1" })).toBeVisible();
+});
+it("waits for the first history read offline and reads once when online", async () => {
+  const reads: string[] = [];
+  server.use(
+    http.get(url, ({ request }) => {
+      reads.push(request.url);
+      return HttpResponse.json(historyPage([historyEntry(1)]));
+    }),
+  );
+  onlineManager.setOnline(false);
+  page();
+
+  expect(screen.getByRole("heading", { name: "History" })).toBeVisible();
+  expect(screen.getByRole("status", { name: "Loading history" })).toBeVisible();
+  expect(screen.queryByText("Your history is empty")).not.toBeInTheDocument();
+  expect(reads).toHaveLength(0);
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Entry 1" })).toBeVisible();
+  expect(
+    screen.queryByRole("status", { name: "Loading history" }),
+  ).not.toBeInTheDocument();
+  expect(reads).toHaveLength(1);
 });
 it("ends an empty history on its first page and offers Explore", async () => {
   const reads: number[] = [];

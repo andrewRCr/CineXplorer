@@ -50,7 +50,7 @@ auth_router = Router(tags=["Authentication"])
         429: ErrorResponseSchema,
         503: ErrorResponseSchema,
     },
-    throttle=[RegistrationThrottle("3/h")],
+    throttle=[RegistrationThrottle("10/h")],
 )
 def register_user(
     request: HttpRequest, payload: RegisterInputSchema

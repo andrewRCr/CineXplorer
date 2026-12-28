@@ -98,6 +98,7 @@ export async function register(
         payload,
         {
             skipAuthRefresh: true,
+            handlesEmailDeliveryFailure: true,
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRFToken": csrfToken || "",

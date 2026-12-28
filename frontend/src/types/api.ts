@@ -27,9 +27,11 @@ export interface paths {
          *     Returns:
          *         Status: the status code and response data
          *             - 201: User created successfully, verification email sent
-         *             - 400: Password validation failed (too weak, common, or similar to user attributes)
+         *             - 400: Password refused, with every reason (too common, close to the username, etc.)
          *             - 409: Username/email already exists or forbidden username
-         *             - 500: Email sending failed (user creation rolled back)
+         *             - 422: A field is missing or malformed, or the password is under 8 characters
+         *             - 429: Too many tries from this network address
+         *             - 503: Verification email not sent (user creation rolled back)
          *
          *     Password validation:
          *         - Enforced at schema level: min_length=8 (Pydantic)
@@ -1026,6 +1028,24 @@ export interface components {
             email_sent: boolean;
         };
         /**
+         * ErrorCode
+         * @description Standardized error codes for API responses.
+         *
+         *     These codes are auto-generated to TypeScript via OpenAPI for type-safe
+         *     error handling across the frontend/backend boundary.
+         * @enum {string}
+         */
+        ErrorCode: "email_not_verified" | "invalid_credentials" | "account_disabled" | "account_locked" | "invalid_authorization" | "invalid_refresh_token" | "username_exists" | "email_exists" | "invalid_username" | "weak_password" | "movie_not_found" | "invalid_rating" | "duplicate_rating" | "validation_error" | "permission_denied" | "resource_not_found" | "rate_limited";
+        /**
+         * ErrorResponseSchema
+         * @description The error response sent by shared handlers.
+         */
+        ErrorResponseSchema: {
+            /** Detail */
+            detail: string;
+            code?: components["schemas"]["ErrorCode"] | null;
+        };
+        /**
          * RegisterInputSchema
          * @description Schema for user registration input.
          *
@@ -1093,24 +1113,6 @@ export interface components {
              * @description Whether user's email has been verified via allauth
              */
             email_verified: boolean;
-        };
-        /**
-         * ErrorCode
-         * @description Standardized error codes for API responses.
-         *
-         *     These codes are auto-generated to TypeScript via OpenAPI for type-safe
-         *     error handling across the frontend/backend boundary.
-         * @enum {string}
-         */
-        ErrorCode: "email_not_verified" | "invalid_credentials" | "account_disabled" | "account_locked" | "invalid_authorization" | "invalid_refresh_token" | "username_exists" | "email_exists" | "invalid_username" | "weak_password" | "movie_not_found" | "invalid_rating" | "duplicate_rating" | "validation_error" | "permission_denied" | "resource_not_found" | "rate_limited";
-        /**
-         * ErrorResponseSchema
-         * @description The error response sent by shared handlers.
-         */
-        ErrorResponseSchema: {
-            /** Detail */
-            detail: string;
-            code?: components["schemas"]["ErrorCode"] | null;
         };
         /**
          * TokenObtainInputSchema
@@ -2508,9 +2510,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
                 };
             };
             /** @description Conflict */
@@ -2519,20 +2519,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
                 };
             };
-            /** @description Internal Server Error */
-            500: {
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
                 };
             };
         };

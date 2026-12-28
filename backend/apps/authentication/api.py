@@ -44,15 +44,17 @@ auth_router = Router(tags=["Authentication"])
     auth=None,
     response={
         201: RegisterResponseSchema,
-        400: dict[str, object],
-        409: dict[str, object],
-        500: dict[str, object],
+        400: ErrorResponseSchema,
+        409: ErrorResponseSchema,
+        422: ErrorResponseSchema,
+        429: ErrorResponseSchema,
+        503: ErrorResponseSchema,
     },
     throttle=[RegistrationThrottle("3/h")],
 )
 def register_user(
     request: HttpRequest, payload: RegisterInputSchema
-) -> Status[RegisterResponseSchema | dict[str, object]]:
+) -> Status[RegisterResponseSchema]:
     """Register a new user and send email verification.
 
     Creates a new user account and triggers email verification via
@@ -65,9 +67,11 @@ def register_user(
     Returns:
         Status: the status code and response data
             - 201: User created successfully, verification email sent
-            - 400: Password validation failed (too weak, common, or similar to user attributes)
+            - 400: Password refused, with every reason (too common, close to the username, etc.)
             - 409: Username/email already exists or forbidden username
-            - 500: Email sending failed (user creation rolled back)
+            - 422: A field is missing or malformed, or the password is under 8 characters
+            - 429: Too many tries from this network address
+            - 503: Verification email not sent (user creation rolled back)
 
     Password validation:
         - Enforced at schema level: min_length=8 (Pydantic)
@@ -81,8 +85,7 @@ def register_user(
         4. Email verification handled by allauth EmailAddress model
     """
     service = get_authentication_service()
-    status_code, body = service.register_user(request, payload)
-    return Status(status_code, body)
+    return Status(201, service.register_user(request, payload))
 
 
 @auth_router.post(

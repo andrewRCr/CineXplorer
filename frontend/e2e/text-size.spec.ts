@@ -1026,9 +1026,11 @@ for (const { size, test } of atTextSizes(16, 24)) {
         for (const refusal of [
             "Username already associated with an existing account.",
             "Email address already associated with an existing account.",
+            "This password is too common. This password is entirely numeric.",
+            "We couldn't send your verification email, so no account was created. Try again in a few minutes.",
         ]) {
             await page.route("**/api/register/", (route) =>
-                route.fulfill({ status: 409, json: { error: refusal } }),
+                route.fulfill({ status: 409, json: { detail: refusal } }),
             );
             await form
                 .getByRole("button", { name: "Create account", exact: true })

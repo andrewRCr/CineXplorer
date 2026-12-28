@@ -9,7 +9,9 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import {
   PriorityToaster,
+  Toaster,
   priorityToaster,
+  toaster,
 } from "@/components/core/chakra/toaster";
 import Register from "../Register";
 
@@ -19,12 +21,13 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => {
+    toaster.remove();
     priorityToaster.remove();
   });
   clearBrowserAuth();
 });
 
-async function submitRegistration() {
+async function submitRegistration(password = "Fresh-pass-42") {
   const user = userEvent.setup();
   await user.type(
     screen.getByLabelText("Email address", { exact: true }),
@@ -34,10 +37,7 @@ async function submitRegistration() {
     screen.getByLabelText("CineXplorer username", { exact: true }),
     "viewer",
   );
-  await user.type(
-    screen.getByLabelText("Password", { exact: true }),
-    "Fresh-pass-42",
-  );
+  await user.type(screen.getByLabelText("Password", { exact: true }), password);
   await user.click(screen.getByRole("button", { name: "Create account" }));
 }
 
@@ -77,8 +77,8 @@ it("shows registration's progress on the button alone", async () => {
     http.post(`${apiBaseUrl}/register/`, async () => {
       await held.wait;
       return HttpResponse.json(
-        { error: "That username is taken." },
-        { status: 400 },
+        { detail: "That username is taken." },
+        { status: 409 },
       );
     }),
   );
@@ -103,10 +103,11 @@ it("shows registration's progress on the button alone", async () => {
 });
 
 it("shows a refused registration in the card, before the form", async () => {
-  const refusal = "Username already associated with an existing account.";
+  const refusal =
+    "This password is too common. This password is entirely numeric.";
   server.use(
     http.post(`${apiBaseUrl}/register/`, () =>
-      HttpResponse.json({ error: refusal }, { status: 409 }),
+      HttpResponse.json({ detail: refusal }, { status: 400 }),
     ),
   );
   render(
@@ -126,6 +127,80 @@ it("shows a refused registration in the card, before the form", async () => {
   expect(alert.compareDocumentPosition(email)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
+});
+
+it("says a password is too short only once the form is sent, and keeps it from the server", async () => {
+  const tooShort = "Password must be at least 8 characters";
+  let requests = 0;
+  server.use(
+    http.post(`${apiBaseUrl}/register/`, () => {
+      requests++;
+      return HttpResponse.json({ detail: "Refused." }, { status: 400 });
+    }),
+  );
+  render(
+    <AuthContextProvider>
+      <Register />
+    </AuthContextProvider>,
+  );
+  const user = userEvent.setup();
+  const password = screen.getByLabelText("Password", { exact: true });
+  await user.type(password, "short");
+  await user.tab();
+  // formik checks the fields in the background as focus leaves one, so give it time to say something
+  await user.click(screen.getByLabelText("Email address", { exact: true }));
+  await user.tab();
+  expect(await screen.findByText("Required")).toBeVisible();
+  expect(screen.queryByText(tooShort)).not.toBeInTheDocument();
+
+  await user.clear(password);
+  await submitRegistration("7 chars");
+  expect(await screen.findByText(tooShort)).toBeVisible();
+  expect(password).toBeInvalid();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(requests).toBe(0);
+
+  await user.type(password, " and more");
+  await user.click(screen.getByRole("button", { name: "Create account" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Refused.");
+  expect(screen.queryByText(tooShort)).not.toBeInTheDocument();
+  expect(requests).toBe(1);
+});
+
+it.each([
+  {
+    reason: "too many tries",
+    status: 429,
+    detail: "Too many requests.",
+    shown: "Too many tries to sign up. Wait up to an hour, then try again.",
+  },
+  {
+    reason: "an email that couldn't be sent",
+    status: 503,
+    detail:
+      "We couldn't send your verification email, so no account was created. Try again in a few minutes.",
+    shown:
+      "We couldn't send your verification email, so no account was created. Try again in a few minutes.",
+  },
+])("explains $reason in the card alone", async ({ status, detail, shown }) => {
+  server.use(
+    http.post(`${apiBaseUrl}/register/`, () =>
+      HttpResponse.json({ detail }, { status }),
+    ),
+  );
+  render(
+    <>
+      <AuthContextProvider>
+        <Register />
+      </AuthContextProvider>
+      <Toaster />
+      <PriorityToaster />
+    </>,
+  );
+  await submitRegistration();
+  expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+  expect(toaster.getVisibleToasts()).toHaveLength(0);
+  expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
 });
 
 it("shows the account creation notice after the registration button", () => {

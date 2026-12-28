@@ -158,3 +158,22 @@ it("keeps the list closed below the normalized minimum", async () => {
     await screen.findByRole("option", { name: "Alpha 2024" }),
   ).toBeVisible();
 });
+
+it("keeps a Backspace pressed before the last letter is drawn", async () => {
+  const requests: string[] = [];
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      requests.push(new URL(request.url).searchParams.get("query") ?? "");
+      return HttpResponse.json(movies);
+    }),
+  );
+  const user = userEvent.setup({ delay: null });
+  render(<Probe />);
+  const field = screen.getByRole("combobox", { name: "Film" });
+  await user.type(field, "al");
+  await screen.findByRole("option", { name: "Alpha 2024" });
+
+  await user.keyboard("p{Backspace}");
+  await waitFor(() => expect(requests).toEqual(["al", "al"]));
+  expect(field).toHaveValue("al");
+});

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Combobox, Text, createListCollection } from "@chakra-ui/react";
 import { LuCheck } from "react-icons/lu";
 import {
@@ -77,7 +78,11 @@ export function MoviePicker({
       open={isOpen}
       openOnClick
       onOpenChange={({ open }) => setOpen(open)}
-      onInputValueChange={({ inputValue }) => setText(inputValue)}
+      onInputValueChange={({ inputValue }) =>
+        // the list writes its text back into the field after each draw. drawing at once keeps that from replacing a
+        // newer key, which Firefox could otherwise take first.
+        flushSync(() => setText(inputValue))
+      }
       onValueChange={({ value, items }) => {
         setValue(value);
         if (items[0]) onSelect(items[0]);

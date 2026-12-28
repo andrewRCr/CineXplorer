@@ -4,7 +4,7 @@
 **Created:** 2026-12-22
 **Branch:** `technical/responsive-finish`
 **Base Branch:** `main`
-**Status:** Complete
+**Status:** In Progress
 
 ## Overview
 
@@ -1305,8 +1305,9 @@ tall, and fails on no blank page.
 
 - [x] **9.1 Verify the work** (load `archive-completed.md` § 1; criterion 15 is proven after the merge)
 
-    - ADR-071, ADR-072 and ADR-073 are accepted. Each criterion but 15 is met, with its evidence under it
-    - On the final code the backend's 2,708 tests, the frontend's 5,702 and the 703 browser cases in Chromium pass, with
+    - ADR-071, ADR-072 and ADR-073 are accepted. Each criterion but 15 was marked met, with its evidence under it. The
+      independent pass then found that 3, 5, 6, 7 and 8 weren't (9.3)
+    - Before 9.3, the backend's 2,708 tests, the frontend's 5,702 and the 703 browser cases in Chromium pass, with
       the types, the contrast check and the production build. The content security policy's case is skipped there, since
       it needs the built site
     - `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts`, `card-placeholder.spec.ts`,
@@ -1320,6 +1321,26 @@ tall, and fails on no blank page.
       `node scripts/worktree.mjs overlap` runs on the four once more before the merge
 
 - [ ] **9.2 Prove criterion 15 on staging** (after the merge; load `archive-completed.md` § 9)
+
+- [ ] **9.3 Fix what the independent pass found — R4, R8, R17 to R23, R25** (before the merge)
+
+    **Goal:** Criteria 3, 5, 6, 7 and 8 are met on the final code, and each fix has a case that failed without it.
+
+    - [ ] **9.3.a Text and controls that leave their place, or are cut**
+        - "Clear rating" in the wide film panel is at least 24px and inside the panel at every text size
+        - A long word breaks in search's heading, and a long address on the 404 page
+        - A long title on Home's large card is cut only at its line limit, with WCAG's text spacing too
+        - The field that adds a film takes a line of its own where its hint doesn't fit beside the heading
+    - [ ] **9.3.b The log dialog**
+        - A dialog's top edge never moves back down while it is open
+        - A press 23px above "Clear" reaches it, and leaves "Watched on" its own 36px
+    - [ ] **9.3.c One Tab to Undo after a second Enter in Arrange**
+    - [ ] **9.3.d Tests and documents**
+        - The tests of the loading cards look for the cards; ADR-073 and the styling strategy name the failed Undos that
+          leave by themselves; the count of theme roles is 72
+    - [ ] **9.3.e Read the site again and mark the criteria**
+        - The reading takes long words in search and on the 404 page, and accepts a cut by a line limit only at the end
+          of a line. What it finds that is new goes to the Owner
 
 ## Implementation Notes
 
@@ -1426,12 +1447,11 @@ the Owner before it is built.
   until it is closed. (R3 to R6)
   _Met: `notice-fit.spec.ts` in the five windows, at 12, 16, 20 and 24px text; the feedback tests hold each notice's
   time._
-- [x] 3. **Undo by keyboard.** In Arrange, at 390px and 1280px, and in the film pop-up at 390px, an Undo is reached and
+- [ ] 3. **Undo by keyboard.** In Arrange, at 390px and 1280px, and in the film pop-up at 390px, an Undo is reached and
   pressed by keyboard with the dialog still open, and focus then returns to the control it came from. In Arrange, two
   presses of Enter, the second once the first film's row has gone, remove two films, and Tab then reaches the second
   one's Undo while its notice still shows. Escape in a notice leaves the dialog open. It passes in Chromium, WebKit and
   Firefox, and with a list that is slow to read again. (R7 to R9)
-  _Met: `notice-keyboard.spec.ts` in Chromium, WebKit and Firefox on the final code, the slow list included._
 - [x] 4. **On stands out.** The contrast check passes R16's pairs in all ten palettes and modes. In each, a mark or a
   filter that is off has no fill stronger than 6% of the text color at rest, and one that is on is gold. No padlock is
   left on a film's marks, the film pop-up's button shows its marks in gold, and a signed-out visitor's stars are at full
@@ -1439,28 +1459,21 @@ the Owner before it is built.
   _Met: the contrast check, all 1,909 pairs, with the fills read from `mark-fills.ts`; `movie-detail.spec.ts` and
   `card-layout.spec.ts` for the marks, `library.spec.ts` for the filters, and `MovieDetail.controls.test.tsx` for a
   signed-out visitor's stars._
-- [x] 5. **Every text size.** At 12, 16, 20 and 24px text, at 320px, 390px, 1280px and 1920px wide, each row of R18's
+- [ ] 5. **Every text size.** At 12, 16, 20 and 24px text, at 320px, 390px, 1280px and 1920px wide, each row of R18's
   table holds, every link and button outside running text is at least 24px tall, all text but R17's exceptions is larger
   at 24px than at 16px, and the pages R20 names pass the same readings, on a `main` that has the changes in § 6. (R17 to
   R20, R44, R47)
-  _Met: `text-size.spec.ts` holds R18's rows, and 8.7's reading of all 69 states lists no control under 24px and
-  nothing else R17 doesn't allow or 8.6 didn't read and accept. R47's changes are on the `main` this is built on._
-- [x] 6. **Text spacing and zoom.** With WCAG's text spacing at 16px, and at 200% zoom of a 1280px window, nothing R17
+- [ ] 6. **Text spacing and zoom.** With WCAG's text spacing at 16px, and at 200% zoom of a 1280px window, nothing R17
   covers runs off or is cut. (R17)
-  _Met: 8.7's reading, which takes every state at both. At 200% zoom only the empty edge of the film pop-up's "Close"
-  passes the pop-up (8.6.b); its words and its press are whole._
-- [x] 7. **A finger's press.** At each of those text sizes at 390px and 320px, with touch, a press 23px from the center
+- [ ] 7. **A finger's press.** At each of those text sizes at 390px and 320px, with touch, a press 23px from the center
   of each kind of control R21 covers, up, down, left and right, reaches that control, or its nearer neighbor past the
   halfway line. Each control in R22 takes a press over the size given there. The film panel's stars, both halves of
   each, are pressed at 1600px, a row's arrows at 1180px, and "Clear rating" on a rated film with a mouse at 320px, where
   nothing in the pop-up passes its edge. (R21, R22)
-  _Met: `press-areas.spec.ts` at 12, 16, 20 and 24px text, with the stars at 1600px, the arrows at 1180px and "Clear
-  rating" with a mouse at 320px._
-- [x] 8. **Dialogs.** At each of those text sizes at 320×640 and 390×844, each dialog R23 names, in each of its states,
+- [ ] 8. **Dialogs.** At each of those text sizes at 320×640 and 390×844, each dialog R23 names, in each of its states,
   keeps 16px from the window's sides, top and foot, nothing passes its edge, every control in it can be reached by
   scrolling, one that fits is no taller than what it holds, and none moves its top edge as what it holds changes, as
   when "Watched on" is turned off or a password is sent, except to keep clear of the window's foot. (R23)
-  _Met: `phone-dialogs.spec.ts` at 12, 16, 20 and 24px text, in both windows and each state._
 - [x] 9. **Loading.** With the ranked list's first read held, the Watchlist and the Library show "Loading films" and the
   loading cards. With the grid's read held in its place, the ranked row shows above the loading cards. The ranked row's
   first draw, measured as R25 says, is within 1,100ms. (R25)

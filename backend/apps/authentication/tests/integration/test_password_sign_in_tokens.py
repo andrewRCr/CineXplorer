@@ -113,3 +113,16 @@ def test_an_unrelated_account_change_keeps_the_sign_in(verified_user: User) -> N
     verified_user.first_name = "Robin"
     verified_user.save()
     assert renew(client).status_code == HTTPStatus.OK
+
+
+@pytest.mark.django_db
+def test_only_a_demos_tokens_are_marked(verified_user: User) -> None:
+    account = cast(AbstractBaseUser, verified_user)
+    refresh = SignInToken.for_user(account)
+    assert "demo" not in refresh.payload
+    assert "demo" not in refresh.access_token.payload
+
+    verified_user.is_demo = True
+    refresh = SignInToken.for_user(account)
+    assert refresh.payload["demo"] is True
+    assert refresh.access_token.payload["demo"] is True

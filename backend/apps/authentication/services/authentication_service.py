@@ -433,20 +433,14 @@ class AuthenticationService:
 
         jwt_settings = self._jwt_settings_provider()
         # one sign-out ends every password sign-in a browser made, so a new one joins the last
-        refresh = self._refresh_token_cls.for_user(
-            authenticated_user,
-            current_sign_in(request.COOKIES.get(jwt_settings.refresh_token_name, "")),
-        )
-        refresh.payload["remember_me"] = payload.remember_me
-        access_token = str(refresh.access_token)
-        refresh_token = str(refresh)
-
-        self._set_cookie(
+        body = self.sign_in(
             response,
-            jwt_settings.refresh_token_name,
-            refresh_token,
-            jwt_settings.refresh_lifetime if payload.remember_me else None,
-            jwt_settings.samesite,
+            user,
+            remember_me=payload.remember_me,
+            email_verified=True,
+            earlier_sign_in=current_sign_in(
+                request.COOKIES.get(jwt_settings.refresh_token_name, "")
+            ),
         )
 
         self._logger.info(
@@ -455,12 +449,40 @@ class AuthenticationService:
             extra=log_context,
         )
 
-        return 200, {
+        return 200, body
+
+    def sign_in(
+        self,
+        response: HttpResponse,
+        user: UserProtocol,
+        *,
+        remember_me: bool,
+        email_verified: bool,
+        earlier_sign_in: str | None = None,
+    ) -> dict[str, object]:
+        """issue a user's tokens, set the refresh cookie and return the token response's body.
+
+        the caller has already decided that this user may sign in. with `earlier_sign_in`, the
+        tokens join that sign-in; without it, they start one of their own.
+        """
+        jwt_settings = self._jwt_settings_provider()
+        refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, user), earlier_sign_in)
+        refresh.payload["remember_me"] = remember_me
+        access_token = str(refresh.access_token)
+
+        self._set_cookie(
+            response,
+            jwt_settings.refresh_token_name,
+            str(refresh),
+            jwt_settings.refresh_lifetime if remember_me else None,
+            jwt_settings.samesite,
+        )
+        return {
             "access_token": access_token,
             "user_id": user.id,
             "username": user.username,
             "first_name": user.first_name or None,
-            "email_verified": True,
+            "email_verified": email_verified,
         }
 
     def hybrid_refresh_token(

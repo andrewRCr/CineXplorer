@@ -57,24 +57,24 @@ each demo's Watchlist, Library and History read back as the PRD's Appendix has t
 
     - [x] **1.1.c Regenerate the API types:** `openapi.json` and `src/types/api.ts`
 
-- [ ] **1.2 A demo's tokens carry its mark, and renewals keep it — R5**
+- [x] **1.2 A demo's tokens carry its mark, and renewals keep it — R5**
 
     **Goal:** The browser can tell a demo's token from anyone else's after any number of renewals, with nothing new
     stored.
 
-    - [ ] **1.2.a Write tests**
+    - [x] **1.2.a Write tests**
         - `test_password_sign_in_tokens.py`: a demo's refresh and access tokens carry `demo`; another account's carry
           none
-        - `test_token_refresh_scenarios.py`: a demo renews with its unusable password, and the new tokens keep the mark
-          and the choice to be remembered, with a 14-day cookie
-        - Expect tests to FAIL initially
+        - `test_token_refresh_scenarios.py`: a demo renews twice with its unusable password, and the new tokens keep the
+          mark and the choice to be remembered, with a 14-day cookie
 
-    - [ ] **1.2.b Set the mark in `SignInToken.for_user`, from the account's flag - tests should now PASS**
+    - [x] **1.2.b Set the mark in `SignInToken.for_user`, from the account's flag**
         - It copies into the access token by itself: only the claims in `no_copy_claims` stay out
 
-    - [ ] **1.2.c Move the end of `obtain_token` into one method of `AuthenticationService`**
+    - [x] **1.2.c Move the end of `obtain_token` into `AuthenticationService.sign_in`**
         - It issues the two tokens, sets the cookie and returns the body of `TokenResponseSchema`, given the user, the
-          choice to be remembered and an earlier sign-in's ID or none. `obtain_token` calls it, and 1.5 will
+          choice to be remembered, whether the address is verified, and an earlier sign-in's ID or none. The callers
+          write their own log lines
         - The sign-in tests pass unchanged
 
 - [ ] **1.3 The sample is written as the Appendix lists it — R9, R10**

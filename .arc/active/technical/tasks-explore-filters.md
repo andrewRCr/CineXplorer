@@ -183,11 +183,11 @@ _Mode:_ `slice` — closes on a phone's filters working whole in a sheet, over f
 _Exit criterion:_ `filter-sheet.spec.ts` passes at 320px and 390px and at 568×320, with the emulated iPhone's page
 pinned, and the sheet has had its first look on an iPhone.
 
-- [ ] **2.1 The sheet has a row for each filter — R9, R10, R18, R19**
+- [x] **2.1 The sheet has a row for each filter — R9, R10, R18, R19**
 
     **Goal:** A visitor on a phone can reach every choice of every filter with a thumb, and leaves with what they chose.
 
-    - [ ] **2.1.a Write the component tests, on the page's own filter state**
+    - [x] **2.1.a Write the component tests, on the page's own filter state**
         - The dialog's name; focus on the first row as it opens, and back on its opener as it closes; and one row open
           at a time, each saying so
         - Each row's value: "Any", and all of R7's table with every choice that is on, for a filter chosen there and for
@@ -199,7 +199,7 @@ pinned, and the sheet has had its first look on an iPhone.
         - No Year row on In theaters and Coming soon
         - Expect tests to FAIL initially
 
-    - [ ] **2.1.b Build the rows and the sheet**
+    - [x] **2.1.b Build the rows and the sheet**
         - The five rows are one component, which 3.3's pop-up uses too. The sheet is Chakra's `Drawer` from the bottom
         - Its foot and its sides keep clear of the screen's safe areas by `env(safe-area-inset-*)`, as `BottomBar.tsx`
           does at the window's foot. The film pop-up's sheet has nothing for them to copy
@@ -207,6 +207,8 @@ pinned, and the sheet has had its first look on an iPhone.
         - Its button reads "Show films" until 2.3
         - No page draws it until 2.2
         - Tests should now PASS
+        - `FilterRows.tsx` and `FilterSheet.tsx`, with `clearedFilters` in `browseDefaults.ts`. From's and To's lists
+          are drawn in the dialog, outside the rows that scroll, so neither those nor the sheet's edge cuts them
 
 - [ ] **2.2 A phone's bar opens the sheet — R1, R2, R7, R8, R9, R17, R26**
 
@@ -375,6 +377,8 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
         - Run `card-touch.spec.ts` and `card-menu-scroll.spec.ts`, which drive the menus' use of it
         - No page draws a pop-up until 3.2, so what needs a browser is tested there and in 3.3
         - Tests should now PASS
+        - `RangeMenu` keeps its list inside the dialog it finds round it, as the sheet needs. A pop-up is shorter than a
+          list, so there it has to be held to the window alone
 
 - [ ] **3.2 A wide window has every filter in its row — R1, R2, R7, R8, R12, R13, R14, R18**
 

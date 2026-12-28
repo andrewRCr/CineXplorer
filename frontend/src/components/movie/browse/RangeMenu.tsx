@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { Select, createListCollection, useSelect } from "@chakra-ui/react";
 import { filterRatings, filterYears } from "@/constants/filterBounds";
 import { touchTarget } from "@/theme/touch-target";
@@ -28,6 +29,11 @@ export default function RangeMenu({
 }: RangeMenuProps) {
   const [placement, setPlacement] = useState<"top-start" | "bottom-start">();
   const trigger = useRef<HTMLButtonElement>(null);
+  const [dialog, setDialog] = useState<HTMLElement | null>(null);
+  const attachTrigger = useCallback((button: HTMLButtonElement | null) => {
+    trigger.current = button;
+    setDialog(button?.closest<HTMLElement>('[role="dialog"]') ?? null);
+  }, []);
   const content = useRef<HTMLDivElement>(null);
   const openingKey = useRef<string | null>(null);
   const collection = useMemo(() => {
@@ -64,7 +70,7 @@ export default function RangeMenu({
     positioning: {
       placement: placement ?? "bottom-start",
       strategy: "fixed",
-      boundary: [],
+      boundary: dialog ? [dialog] : [],
       flip: false,
       sameWidth: true,
       gutter: 2,
@@ -82,11 +88,13 @@ export default function RangeMenu({
       const viewportBottom =
         viewportTop +
         (viewport?.height ?? button.ownerDocument.documentElement.clientHeight);
-      setPlacement(
-        top - viewportTop > viewportBottom - bottom
-          ? "top-start"
-          : "bottom-start",
-      );
+      const dialogBounds = dialog?.getBoundingClientRect();
+      const above =
+        top - Math.max(viewportTop, dialogBounds?.top ?? viewportTop);
+      const below =
+        Math.min(viewportBottom, dialogBounds?.bottom ?? viewportBottom) -
+        bottom;
+      setPlacement(above > below ? "top-start" : "bottom-start");
     },
     onValueChange: ({ value: [next] }) => {
       if (next) onChange(next === ANY ? "" : next);
@@ -130,13 +138,31 @@ export default function RangeMenu({
     }
   };
 
+  const list = (
+    <Select.Positioner>
+      <Select.Content
+        ref={content}
+        maxH={BROWSE_SELECT_MAX_HEIGHT}
+        bg={dialog ? "layer-03" : undefined}
+        _motionReduce={dialog ? { animation: "none" } : undefined}
+      >
+        {collection.items.map((item) => (
+          <Select.Item key={item.value} item={item} minH="8" css={touchTarget}>
+            <Select.ItemText>{item.label}</Select.ItemText>
+            <Select.ItemIndicator />
+          </Select.Item>
+        ))}
+      </Select.Content>
+    </Select.Positioner>
+  );
+
   return (
     <Select.RootProvider value={select}>
       <Select.Label srOnly>
         {end === "from" ? "From" : "To"} {filter}
       </Select.Label>
       <Select.Trigger
-        ref={trigger}
+        ref={attachTrigger}
         {...browseSelectTriggerProps("field-03")}
         borderColor="border-strong-02"
         h="8"
@@ -156,21 +182,8 @@ export default function RangeMenu({
         <Select.ValueText />
         <Select.Indicator />
       </Select.Trigger>
-      <Select.Positioner>
-        <Select.Content ref={content} maxH={BROWSE_SELECT_MAX_HEIGHT}>
-          {collection.items.map((item) => (
-            <Select.Item
-              key={item.value}
-              item={item}
-              minH="8"
-              css={touchTarget}
-            >
-              <Select.ItemText>{item.label}</Select.ItemText>
-              <Select.ItemIndicator />
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Positioner>
+      {/* keep the list in the focus trap and outside the scrolling rows */}
+      {dialog ? createPortal(list, dialog) : list}
     </Select.RootProvider>
   );
 }

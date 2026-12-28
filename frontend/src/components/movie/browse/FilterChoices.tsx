@@ -40,12 +40,12 @@ interface FilterChoicesProps {
 const gap = "0.375rem";
 const touchGap = "0.5rem";
 const touchHeight = "2.5rem";
-const touchInset = "max(4px, 0.25rem)";
+export const filterChoiceInset = "max(4px, 0.25rem)";
 const touchRowGap = `max(${touchGap}, 48px - ${touchHeight})`;
 
 // one pitch per column, less the last gap, plus room for the focus outline
 const touchWidth = (count: number) =>
-  `calc(${count * 48}px - ${touchGap} + 2 * ${touchInset})`;
+  `calc(${count * 48}px - ${touchGap} + 2 * ${filterChoiceInset})`;
 const columns = (count: number) => `repeat(${count}, minmax(0, 1fr))`;
 
 const fixedColumns: Record<FilterName, number> = {
@@ -241,10 +241,10 @@ export default function FilterChoices({
       <Flex
         direction="column"
         gap={gap}
-        p="4px"
+        px={filterChoiceInset}
+        py="4px"
         css={onTouch({
           gap: touchRowGap,
-          px: touchInset,
           py: `max(4px, ${pressRoom(touchHeight)})`,
         })}
       >

@@ -13,6 +13,18 @@ import type { SortOptionValue, BrowseParams } from "@/types/browseTypes";
  */
 export const DEFAULT_SORT: SortOptionValue = "popularity.desc";
 
+export function clearedFilters(): Omit<BrowseParams, "sortBy"> {
+    return {
+        genres: [],
+        minYear: "",
+        maxYear: "",
+        minRating: "",
+        maxRating: "",
+        language: "",
+        certifications: [],
+    };
+}
+
 /**
  * default browse parameter state - all parameters inactive
  *
@@ -22,14 +34,8 @@ export const DEFAULT_SORT: SortOptionValue = "popularity.desc";
  * - comparing against to detect "has active browse params"
  */
 export const DEFAULT_BROWSE_PARAMS: BrowseParams = {
-    genres: [],
-    minYear: "",
-    maxYear: "",
-    minRating: "",
-    maxRating: "",
+    ...clearedFilters(),
     sortBy: DEFAULT_SORT,
-    language: "",
-    certifications: [],
 };
 
 /**

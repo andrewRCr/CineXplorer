@@ -309,7 +309,7 @@ pinned, and the sheet has had its first look on an iPhone.
         - The same change on a phone that isn't an iPhone
         - Expect the iPhone's cases to FAIL initially
 
-    - [ ] **2.4.b Write `pageHold.ts`'s tests**
+    - [x] **2.4.b Write `pageHold.ts`'s tests**
         - How far down the page is, pinned and not; a pinned page moved to its top says so to the grid at once, and
           stays there as it is let go; and a page let go unmoved goes back to its place
         - Expect tests to FAIL initially
@@ -323,6 +323,8 @@ pinned, and the sheet has had its first look on an iPhone.
           (`PersonFilms.tsx`). Run `person-page.spec.ts` and `back-steps.spec.ts` for it, with `card-layout.spec.ts` and
           `back-to-results.spec.ts`
         - Tests should now PASS
+        - In so far: `pageScrollY` and `movePageToTop`, with `CardGrid` reading both its places through the first. The
+          four specs above pass. `useFoldOnScroll` needed no change. The bar's handler waits for 2.2
 
 - [ ] **2.5 The shell keeps nothing that only a phone's typed fields needed — R17, R24**
 

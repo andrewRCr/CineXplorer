@@ -1,7 +1,17 @@
 import { useRef, useState } from "react";
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, assert, beforeEach, expect, it, vi } from "vitest";
+import { preventBodyScroll } from "@zag-js/remove-scroll";
+import {
+  afterEach,
+  assert,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { movePageToTop } from "@/hooks/pageHold";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { createMockMovieListItem } from "@tests/mocks/movieData";
@@ -124,6 +134,90 @@ it("draws the rows in view after the page above a scrolled grid grows", async ()
   expect(screen.getByRole("article", movie(51))).toBeVisible();
   expect(screen.getByRole("article", movie(54))).toBeVisible();
   expect(screen.queryByRole("article", movie(61))).not.toBeInTheDocument();
+});
+
+describe("a pinned page", () => {
+  const scrollPosition = gridTop + 30 * stride + 1;
+  let pageTop: number;
+  let release: (() => void) | undefined;
+
+  beforeEach(() => {
+    pageTop = gridTop;
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone");
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => {
+        const { position, top } = document.body.style;
+        const offset =
+          position === "fixed" ? Number.parseFloat(top) : -window.scrollY;
+        return new DOMRect(0, pageTop + offset, 374, 0);
+      },
+    );
+  });
+
+  afterEach(async () => {
+    await act(async () => release?.());
+    release = undefined;
+  });
+
+  function renderGrid() {
+    renderWithRoute(
+      "/",
+      <>
+        <button
+          onClick={() => {
+            release = preventBodyScroll(document);
+            // jsdom doesn't change the window offset when the body becomes fixed
+            window.scrollTo(0, 0);
+          }}
+        >
+          Pin page
+        </button>
+        <button onClick={movePageToTop}>Move films to top</button>
+        <CardGrid movies={movies} />
+      </>,
+    );
+  }
+
+  it("keeps the films in view when the window offset drops to zero", async () => {
+    const user = userEvent.setup();
+    renderGrid();
+    await scrollTo(scrollPosition);
+    expect(screen.getByRole("article", movie(61))).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Pin page" }));
+
+    expect(screen.getByRole("article", movie(61))).toBeVisible();
+    expect(screen.queryByRole("article", movie(1))).not.toBeInTheDocument();
+  });
+
+  it("draws the films in view when the page above the pinned grid grows", async () => {
+    const user = userEvent.setup();
+    renderGrid();
+    await scrollTo(scrollPosition);
+    await user.click(screen.getByRole("button", { name: "Pin page" }));
+
+    await act(async () => {
+      pageTop = gridTop + 5 * stride;
+      geometry.resizePageAboveGrid(pageTop);
+    });
+
+    expect(screen.getByRole("article", movie(51))).toBeVisible();
+    expect(screen.getByRole("article", movie(54))).toBeVisible();
+    expect(screen.queryByRole("article", movie(61))).not.toBeInTheDocument();
+  });
+
+  it("draws the first films when the pinned page moves to its top", async () => {
+    const user = userEvent.setup();
+    renderGrid();
+    await scrollTo(scrollPosition);
+    await user.click(screen.getByRole("button", { name: "Pin page" }));
+    expect(screen.queryByRole("article", movie(1))).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Move films to top" }));
+
+    expect(screen.getByRole("article", movie(1))).toBeVisible();
+    expect(screen.queryByRole("article", movie(61))).not.toBeInTheDocument();
+  });
 });
 
 function GridWithReturn() {

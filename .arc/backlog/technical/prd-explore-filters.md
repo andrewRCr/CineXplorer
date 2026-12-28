@@ -3,7 +3,7 @@
 **Type:** Technical
 **Form:** detailed · PRD
 **Class:** Heavy
-**Status:** Pending Dependencies
+**Status:** Ready for Implementation
 **Created:** 2026-12-24
 
 **Related Work** (what each provides is in § 6):
@@ -12,6 +12,7 @@
   the 48px press and the pages' words
 - ⏳ Depends on, in part: button text kept readable when hovered and pressed in every palette, which changes the
   contrast check first
+- ⏳ Merges after: loading and the footer (`technical/loading-and-footer`), which changes some of the same files
 - ✅ Builds on: the bottom bar for phones and tablets and its fold (ADR-068), merged 2026-12-22
 
 ---
@@ -360,7 +361,7 @@ text, a row's value and "Any", Clear all, the outlines, the text and resting edg
 Text needs 4.5 to 1, and edges and rings 3 to 1. The pairs name no palette, so a new one is covered as it is added.
 
 **R26.** Browser checks kept in the repository, in Chromium. A check of a text size sets the browser's own default
-(`Page.setFontSizes`), since a size set on the page, as `setTextSize` does, doesn't move the breakpoints.
+(`atTextSizes`), since a size set on the page, as `setTextSize` does, doesn't move the breakpoints.
 
 - Each form's fit and use at the sizes criterion 1 names.
 - The accessibility scan with each form open, light and dark, with a genre row or pop-up open, and with two genres and
@@ -411,13 +412,15 @@ fixed here if a requirement covers it, and is otherwise a question for the desig
 
 - **The responsive finish.** The selected look of a subtle button, 28% gold with a gold edge and 6% of the text color
   when off (`selected` in `button.ts`); `pressArea`, an invisible layer that gives a small control a 48px press, and
-  `touchTarget` at 48px; menu rows 48px tall where touch applies; Explore's "No films match your filters." and
-  "Couldn't load these films."; and Explore's width following the text. It leaves the filters themselves alone. It
-  also changes `ShellProvider`, `useShell`, `VirtualizedMovieGrid`, `GridEmptyState`, `GridErrorState`,
-  `MovieCollectionLayout` and the browser specs' `page-geometry.ts`, so all of this work is built on a `main` that has
-  it.
+  `touchTarget` at 48px; menu rows 48px tall where touch applies, but not Explore's own sort menu's, which R8 adds here;
+  Explore's "No films match your filters." and "Couldn't load these films."; and Explore's width following the text. It
+  leaves the filters themselves alone. It also changes `ShellProvider`, `useShell`, `VirtualizedMovieGrid`,
+  `GridEmptyState`, `GridErrorState`, `MovieCollectionLayout` and the browser specs' `page-geometry.ts`, so all of this
+  work is built on a `main` that has it.
 - **Readable button text in every palette.** The contrast check takes its palette lists from the theme registry, and
   button fills that fail move. R25's pairs are added after it.
+- **Loading and the footer.** It makes a paused first read count as waiting on every page, which is the first part of
+  R21, and it changes `useScrollPersistence` first. What these filters need in the files they share comes after it.
 
 **Libraries.** Nothing is added. The sheet is Chakra's `Drawer` and the pop-ups its `Popover`, as in the film pop-up
 (`FilmControlsPopup`); From, To and Sort are `Select`; Certification's choices are checkboxes already
@@ -448,8 +451,10 @@ one over it sees the same words as for any failed read.
 
 **No API change and no new stored state.** One browser-storage key goes (R24).
 
-**Size.** About 3,000 to 4,000 changed lines, in one pull request. It stays one piece of work: the three forms share
-their parts, and none can ship alone without leaving two sets of filters.
+**Size.** About 4,000 lines added and 6,700 removed, in one pull request. That is past the project's mark of about 10,000
+changed lines for one piece of work, and it stays one. One review can hold it, since about 6,200 of the lines removed
+are whole files, most of them the old controls and their tests. The three forms share their parts, and none can ship
+alone without leaving two sets of filters on the site.
 
 ## 7. Design Considerations
 
@@ -581,3 +586,10 @@ choices with R8's look. `field-03` stays the fill of a field on `layer-02`, now 
 ## 10. Open Questions
 
 None.
+
+## Amendments
+
+- **2026-12-28, as the task list was written.** The size in § 6 now counts the old code that goes, which passes the
+  project's mark for one piece of work, with the reason it stays one. Loading and the footer joins the work this one
+  waits for, R26 names the helper that sets a browser's text size, and § 6 says that the finish leaves Explore's sort
+  menu out of its 48px rows. No requirement, decision or criterion changes.

@@ -97,6 +97,33 @@ const required: RequiredPair[] = [
             },
         ]),
     ),
+    // a mark's icon on its circle, on and off and under the pointer, over the film panel and the film pop-up
+    ...["layer-01", "layer-02"].flatMap((surface): RequiredPair[] => [
+        {
+            fg: "imdb-gold",
+            bg: "imdb-gold/28",
+            backdrop: [surface],
+            threshold: "ui",
+        },
+        {
+            fg: "foreground",
+            bg: "foreground/6",
+            backdrop: [surface],
+            threshold: "ui",
+        },
+        {
+            fg: "foreground",
+            bg: "foreground/12",
+            backdrop: [surface],
+            threshold: "ui",
+        },
+    ]),
+    // a filter's text on the page, on and off and under the pointer
+    { fg: "foreground", bg: "imdb-gold/28" },
+    { fg: "foreground", bg: "foreground/6" },
+    { fg: "foreground", bg: "foreground/12" },
+    // the edge of a filter that is on, and a gold icon with nothing behind it
+    { fg: "imdb-gold", bg: "background", threshold: "ui" },
 ];
 
 function applicable(pair: RequiredPair, theme: ThemeName) {

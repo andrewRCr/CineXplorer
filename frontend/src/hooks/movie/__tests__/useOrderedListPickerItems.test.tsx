@@ -477,6 +477,6 @@ it.each(["own films", "search"] as const)(
     );
     expect(view.result.current.error).toBeNull();
     expect(requests).toHaveLength(3);
-    expect(screen.queryByText("Server error")).toBeNull();
+    expect(screen.queryByText("Something went wrong.")).toBeNull();
   },
 );

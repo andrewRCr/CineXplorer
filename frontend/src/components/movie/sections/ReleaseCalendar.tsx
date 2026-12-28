@@ -32,7 +32,7 @@ export function ReleaseCalendar<Key extends QueryKey>({
   return (
     <FilmSection title={title} seeAll={seeAll} result={result} films={films}>
       <SimpleGrid
-        columns={{ base: 1, lg: weeks.length || 1 }}
+        columns={{ base: 1, md: 2, lg: weeks.length || 1 }}
         gap={{ base: 6, lg: 5 }}
       >
         {weeks.map((week) => (

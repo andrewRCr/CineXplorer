@@ -23,6 +23,8 @@ import { PAGINATED_SOURCES, ROUTES } from "@/constants/routes";
 import { useMovieSuggestions } from "@/hooks/movie/useMovieSuggestions";
 import { announce } from "@/lib/announcer";
 import { listItemHighlight } from "@/theme/list-item-highlight";
+import { pressRoom, touchTarget } from "@/theme/touch-target";
+import { wideBarPress } from "./barControl";
 
 type Suggestion = number | "search";
 
@@ -35,22 +37,38 @@ const optionStyle = defineStyle({
   _selected: listItemHighlight,
 });
 
+const searchRowStyle = [
+  optionStyle,
+  touchTarget,
+  defineStyle({ display: "flex", alignItems: "center" }),
+];
+
+/** in the wide bar the button is as wide as its press area, which would otherwise lie over the words in the field */
+const searchButtonStyle = [
+  wideBarPress,
+  defineStyle({ lg: { "@media (hover: none)": { minW: "48px" } } }),
+];
+
 interface SearchFieldProps {
   onSubmit?: () => void;
   autoFocus?: boolean;
   /** the text field's own id */
   id?: string;
+  /** what the field holds at first, with the caret after it */
+  startingWords?: string;
 }
 
 /** never so tall that the field's border leaves the 65px bar */
 const fieldHeight = "min(2.25rem, 54px)";
 
+/** as wide as the place it is in, which limits it */
 export default function SearchField({
   onSubmit,
   autoFocus,
   id,
+  startingWords = "",
 }: SearchFieldProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(startingWords);
   const [wantsSuggestions, setWantsSuggestions] = useState(false);
   const [highlight, setHighlight] = useState<Suggestion | null>(null);
   const { items } = useMovieSuggestions(query);
@@ -193,7 +211,6 @@ export default function SearchField({
       display="grid"
       gridTemplateColumns="minmax(0, 1fr) auto"
       alignItems="center"
-      maxW="300px"
       minW="0"
       w="100%"
       borderRadius="md"
@@ -281,6 +298,7 @@ export default function SearchField({
         size="sm"
         h={fieldHeight}
         variant="ghost"
+        css={searchButtonStyle}
         aria-label="Search"
         disabled={!trimmed}
         bg="transparent"
@@ -299,7 +317,8 @@ export default function SearchField({
           gridColumn="1 / -1"
           top="100%"
           insetInline="0"
-          mt="1"
+          // clear of the press area of the button above
+          mt={`max({spacing.1}, ${pressRoom(fieldHeight)})`}
           overflowY="auto"
           overscrollBehaviorY="contain"
           bg="popover"
@@ -330,11 +349,11 @@ export default function SearchField({
             id={optionId("search")}
             role="option"
             aria-selected={highlight === "search"}
-            css={optionStyle}
+            css={searchRowStyle}
             onPointerMove={highlightOnMouseMove("search")}
             onClick={() => choose("search")}
           >
-            {`Search for "${trimmed}"`}
+            {`Search for “${trimmed}”`}
           </Box>
         </Box>
       )}

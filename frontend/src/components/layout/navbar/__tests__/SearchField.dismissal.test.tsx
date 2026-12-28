@@ -102,7 +102,7 @@ it.each([
         expect(keyDown(input, "Escape").defaultPrevented).toBe(true);
         expect(input).toHaveFocus();
       } else if (searches.includes(action)) {
-        const last = suggestionRow(list, 'Search for "ali"');
+        const last = suggestionRow(list, "Search for “ali”");
         if (action === "Enter") await user.keyboard("{Enter}");
         else if (action === "Search button activation")
           fireEvent.click(searchButton());
@@ -111,7 +111,7 @@ it.each([
           await user.pointer({ keys: "[TouchA]", target: last });
         else {
           await user.keyboard("{ArrowUp}");
-          expectHighlight(list, 'Search for "ali"');
+          expectHighlight(list, "Search for “ali”");
           await user.keyboard("{Enter}");
         }
         expect(screen.getByLabelText("Location")).toHaveTextContent(

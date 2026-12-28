@@ -26,7 +26,7 @@ beforeEach(clearBrowserAuth);
 const films = () => HttpResponse.json([alien, aliens]);
 const firstTitle = "Alien 1979";
 const secondTitle = "Aliens 1986";
-const searchTitle = 'Search for "al"';
+const searchTitle = "Search for “al”";
 
 it("draws an inset outline only around the keyboard-highlighted suggestion in forced colors", async () => {
   holdSuggestions("al", films()).release();
@@ -78,7 +78,7 @@ it.each([
 
 it.each([
   ["a film", firstTitle, secondTitle],
-  ["the last row", searchTitle, 'Search for "ali"'],
+  ["the last row", searchTitle, "Search for “ali”"],
 ] as const)(
   "leaves %s unselected under a resting mouse when the list opens or changes",
   async (_row, atOpen, atChange) => {

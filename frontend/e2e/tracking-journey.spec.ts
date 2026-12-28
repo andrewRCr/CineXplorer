@@ -240,16 +240,19 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             if (mode === "touch") await expect(touchMenu).toBeHidden();
             await fillLog(7, "First browser viewing", false);
             const logged = page.getByRole("status", {
-                name: "Logged",
+                name: "Logged.",
                 exact: true,
             });
             await expect(
-                logged.getByText("Also removed from your watchlist.", {
+                logged.getByText("Off your watchlist.", {
                     exact: true,
                 }),
             ).toBeVisible();
             await expect(
-                logged.getByRole("button", { name: "Undo", exact: true }),
+                logged.getByRole("button", {
+                    name: `Undo, ${tracking.title}`,
+                    exact: true,
+                }),
             ).toBeVisible();
             if (mode === "touch") await expect(touchTrigger).toBeFocused();
             else

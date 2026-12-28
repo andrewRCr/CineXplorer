@@ -56,7 +56,7 @@ export async function signIn(
 ) {
     const input = controls(page, mode);
     await page.goto("/login");
-    const usernameField = page.getByLabel("Username or Email Address", {
+    const usernameField = page.getByLabel("Username or email address", {
         exact: true,
     });
     await expect(usernameField).toBeVisible();
@@ -65,7 +65,7 @@ export async function signIn(
     await input.type(page.getByLabel("Password", { exact: true }), password);
     await submitLogin(page, info, () =>
         input.activate(
-            page.getByRole("button", { name: "Login", exact: true }),
+            page.getByRole("button", { name: "Sign in", exact: true }),
         ),
     );
     await expect(
@@ -77,12 +77,17 @@ export async function signIn(
     await scanPage(page, info);
 }
 
+/** a color token as the browser draws it, with an opacity after a slash where it has one, as in `imdb-gold/28` */
 export async function color(control: Locator, token: string) {
-    return control.evaluate((element, name) => {
+    return control.evaluate((element, token) => {
+        const [name, opacity] = token.split("/");
+        const solid = `var(--chakra-colors-${name})`;
         const probe = document.createElement("span");
         probe.style.setProperty(
             "color",
-            `var(--chakra-colors-${name})`,
+            opacity
+                ? `color-mix(in srgb, ${solid} ${opacity}%, transparent)`
+                : solid,
             "important",
         );
         element.append(probe);

@@ -13,9 +13,9 @@ const film = createMockMovieSuggestion({
     year: 1979,
 });
 const authPages = [
-    ["/login", "Username or Email Address"],
-    ["/register", "Email Address"],
-    ["/forgot-password", "Email Address"],
+    ["/login", "Username or email address"],
+    ["/register", "Email address"],
+    ["/forgot-password", "Email address"],
 ] as const;
 const choices = [
     {
@@ -24,8 +24,8 @@ const choices = [
         address: "/movie/550?from=search&query=al",
     },
     {
-        row: 'Search for "al"',
-        title: 'Search Results for "al"',
+        row: "Search for “al”",
+        title: "Search results for “al”",
         address: "/search?query=al",
     },
 ];

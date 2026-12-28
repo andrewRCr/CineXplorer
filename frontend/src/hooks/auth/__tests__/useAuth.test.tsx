@@ -1079,7 +1079,7 @@ describe("password sign-in completion", () => {
       ),
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Username or Email Address" }),
+      screen.getByRole("textbox", { name: "Username or email address" }),
       "viewer",
     );
     await user.type(
@@ -1087,7 +1087,7 @@ describe("password sign-in completion", () => {
       "password",
     );
     try {
-      await user.click(screen.getByRole("button", { name: "Login" }));
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
       await actUntil("the password profile request", () => entered.wait);
       await waitFor(() =>
         expect(screen.getByLabelText("Session reads")).toHaveTextContent("1"),
@@ -1354,11 +1354,11 @@ async function expectRetiredSave(
   await waitFor(() => expect(running.state.status).toBe("error"));
   expect(isCancel(running.state.error)).toBe(true);
   expect(view.libraries).toBe(before);
-  expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+  expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
   expect(
-    screen.queryByText("Failed to update watchlist"),
+    screen.queryByText("Couldn't update your watchlist."),
   ).not.toBeInTheDocument();
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
   expect(view.result.current.state.user_on_watchlist).toBe(false);
 }
 
@@ -1524,7 +1524,7 @@ describe("user ownership changes", () => {
       view.saved.release();
       await waitFor(() => expect(running.state.status).toBe("success"));
       await waitFor(() =>
-        expect(screen.getByText("Added to watchlist")).toBeVisible(),
+        expect(screen.getByText("Added to watchlist.")).toBeVisible(),
       );
       expect(view.result.current.state.user_on_watchlist).toBe(true);
       await waitFor(() => expect(view.libraries).toBe(2));
@@ -1545,14 +1545,14 @@ describe("user ownership changes", () => {
     view.saved.release();
     await waitFor(() => expect(running.state.status).toBe("success"));
     await waitFor(() =>
-      expect(screen.getByText("Added to watchlist")).toBeVisible(),
+      expect(screen.getByText("Added to watchlist.")).toBeVisible(),
     );
     held.release();
     await waitFor(() =>
       expect(view.result.current.auth.status).toBe("anonymous"),
     );
     await waitFor(() =>
-      expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument(),
+      expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument(),
     );
     expect(view.result.current.state.user_on_watchlist).toBe(false);
     expect(view.headers).toEqual([expect.stringContaining("Bearer "), null]);
@@ -1580,16 +1580,16 @@ describe("user ownership changes", () => {
       view.saved.release();
       await waitFor(() => expect(running.state.status).toBe("success"));
       await waitFor(() =>
-        expect(screen.getByText("Added to watchlist")).toBeVisible(),
+        expect(screen.getByText("Added to watchlist.")).toBeVisible(),
       );
       held.release();
       await waitFor(() =>
-        expect(screen.getByText("Server error")).toBeVisible(),
+        expect(screen.getByText("Something went wrong.")).toBeVisible(),
       );
       expect(view.result.current.auth.status).toBe("authenticated");
       expect(localStorage.getItem("access_token")).toBe(stored);
       expect(view.result.current.state.user_on_watchlist).toBe(true);
-      expect(screen.getByText("Added to watchlist")).toBeVisible();
+      expect(screen.getByText("Added to watchlist.")).toBeVisible();
       expect(view.headers).toEqual([expect.stringContaining("Bearer ")]);
       await waitFor(() => expect(reads).toBe(2), { timeout: 3500 });
       retry.release();
@@ -1597,7 +1597,7 @@ describe("user ownership changes", () => {
         expect(view.result.current.auth.user).toEqual(profile),
       );
       expect(view.result.current.state.user_on_watchlist).toBe(true);
-      expect(screen.getByText("Added to watchlist")).toBeVisible();
+      expect(screen.getByText("Added to watchlist.")).toBeVisible();
     } finally {
       held.release();
       retry.release();
@@ -1660,7 +1660,7 @@ describe("settled sign-out reload", () => {
         expect(sessionStorage.getItem("access_token")).toBeNull();
         await expectRetiredSave(view, running);
         expect(
-          screen.queryByText("You've been logged out."),
+          screen.queryByText("You've been signed out."),
         ).not.toBeInTheDocument();
         await act(async () => {
           held.release();
@@ -1668,7 +1668,7 @@ describe("settled sign-out reload", () => {
         });
         expect(window.location.href).toBe(loginAfter(status));
         expect(
-          screen.queryByText("You've been logged out."),
+          screen.queryByText("You've been signed out."),
         ).not.toBeInTheDocument();
       } finally {
         held.release();

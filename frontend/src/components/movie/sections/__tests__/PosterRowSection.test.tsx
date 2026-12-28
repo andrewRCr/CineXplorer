@@ -173,7 +173,7 @@ it("retries only its failed read and keeps failures out of the global toast", as
   expect(
     await screen.findByText("Couldn't load these films."),
   ).toBeInTheDocument();
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("link", { name: "See all" }),
   ).not.toBeInTheDocument();

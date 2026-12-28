@@ -79,10 +79,10 @@ describe("ErrorBoundary Integration", () => {
 
     // should have action buttons
     expect(
-      screen.getByRole("button", { name: "Try Again" }),
+      screen.getByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Report Issue" }),
+      screen.getByRole("button", { name: "Report issue" }),
     ).toBeInTheDocument();
 
     // should not render the original app content

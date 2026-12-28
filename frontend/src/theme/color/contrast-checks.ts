@@ -8,6 +8,7 @@ import {
     darkGenreCheckboxBorder,
     lightActiveFilterHoverText,
 } from "./browse-filter-contrast";
+import { markOffFill, markOffHoverFill, markOnFill } from "./mark-fills";
 
 // ============================================================================
 // TYPES
@@ -94,15 +95,14 @@ const semanticPairs: TokenPair[] = [
     // the touch menu's icons in their circles: a mark that is on, and the rest
     {
         fg: "imdb-gold",
-        bg: "imdb-gold/28",
+        bg: markOnFill,
         backdrop: ["popover"],
         threshold: "ui",
     },
-    { fg: "on-popover", bg: "foreground/6", backdrop: ["popover"] },
+    { fg: "on-popover", bg: markOffFill, backdrop: ["popover"] },
 
     // button pattern tokens
     { fg: "on-button-subtle", bg: "button-subtle" },
-    { fg: "on-button-subtle-selected", bg: "button-subtle-selected" },
 
     // brand (skipped - brand colors are reference-only, not used in app UI)
     // brand colors preserve official design system values and are not validated for WCAG compliance
@@ -248,11 +248,38 @@ const interactionStates: TokenPair[] = [
     // selected states
     { fg: "foreground", bg: "layer-selected-01" },
     { fg: "foreground", bg: "layer-selected-02" },
-    { fg: "on-button-subtle-selected", bg: "button-subtle-selected" },
 
     // active/pressed states
     { fg: "foreground", bg: "layer-active-01" },
     { fg: "foreground", bg: "layer-active-02" },
+];
+
+/**
+ * category 5b: marks and filters, on and off
+ *
+ * pattern: a mark's icon on its circle over the film panel and the film pop-up, and a filter's text on its fill over
+ * the page, each when on, when off and when off and under the pointer. one that is on doesn't change under the pointer.
+ * the gold edge of a filter that is on is held on the page with the rating stars, whose gold it shares
+ */
+const marksAndFilters: TokenPair[] = [
+    ...["layer-01", "layer-02"].flatMap((surface): TokenPair[] => [
+        {
+            fg: "imdb-gold",
+            bg: markOnFill,
+            backdrop: [surface],
+            threshold: "ui",
+        },
+        ...[markOffFill, markOffHoverFill].map((bg): TokenPair => ({
+            fg: "foreground",
+            bg,
+            backdrop: [surface],
+            threshold: "ui",
+        })),
+    ]),
+    ...[markOnFill, markOffFill, markOffHoverFill].map((bg) => ({
+        fg: "foreground",
+        bg,
+    })),
 ];
 
 /**
@@ -435,6 +462,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...bordersOnSurfaces,
     ...fieldsOnSurfaces,
     ...interactionStates,
+    ...marksAndFilters,
     ...focusIndicators,
     ...barSurfaces,
     ...alertDescriptions,

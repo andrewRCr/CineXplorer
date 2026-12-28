@@ -91,7 +91,7 @@ it.each([
     startAt("/login");
 
     await screen.findByRole("link", { name: "Sign in" });
-    await screen.findByRole("textbox", { name: "Username or Email Address" });
+    await screen.findByRole("textbox", { name: "Username or email address" });
     expect(
       screen.queryByText(/You're still signed out/),
     ).not.toBeInTheDocument();
@@ -118,14 +118,14 @@ it("shows the normal Login form to a signed-out visitor arriving from Google Sea
   startAt("/login");
 
   await screen.findByRole("link", { name: "Sign in" });
-  await screen.findByRole("textbox", { name: "Username or Email Address" });
+  await screen.findByRole("textbox", { name: "Username or email address" });
   expect(screen.queryByText(/You're still signed out/)).not.toBeInTheDocument();
   expect(window.location.search).toBe("");
 });
 
 it.each([
-  ["verify", "Verify Your Email"],
-  ["reset", "Set New Password"],
+  ["verify", "Verify your email"],
+  ["reset", "Set new password"],
 ])(
   "keeps a Login %s link with a leftover Google sign-in marker",
   async (action, title) => {
@@ -179,18 +179,18 @@ it.each([
   );
   const user = userEvent.setup();
   startAt(path);
-  await screen.findByRole("textbox", { name: "Username or Email Address" });
+  await screen.findByRole("textbox", { name: "Username or email address" });
   await waitFor(() =>
     expect(new URL(document.URL).pathname + new URL(document.URL).search).toBe(
       `/login?next=${encodeURIComponent(path)}`,
     ),
   );
   await user.type(
-    screen.getByRole("textbox", { name: "Username or Email Address" }),
+    screen.getByRole("textbox", { name: "Username or email address" }),
     "viewer",
   );
   await user.type(screen.getByLabelText("Password"), "testpass123");
-  await user.click(screen.getByRole("button", { name: "Login" }));
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(
     await screen.findByRole("heading", { level: 1, name: title }),
   ).toBeVisible();
@@ -208,7 +208,9 @@ it.each([
   async (next, query) => {
     const user = userEvent.setup();
     startAt(`/login?next=${encodeURIComponent(next)}`);
-    const register = await screen.findByRole("link", { name: "Register" });
+    const register = await screen.findByRole("link", {
+      name: "Create account",
+    });
     expect(register).toHaveAttribute("href", `/register${query}`);
     expect(
       screen.getByRole("link", { name: "Forgot password?" }),
@@ -217,7 +219,7 @@ it.each([
     expect(
       within(await screen.findByText(/Already have an account/)).getByRole(
         "link",
-        { name: "Sign In" },
+        { name: "Sign in" },
       ),
     ).toHaveAttribute("href", `/login${query}`);
   },
@@ -245,15 +247,15 @@ it.each([
     const user = userEvent.setup();
     startAt(`/register?next=${encodeURIComponent(next)}`);
     await user.type(
-      await screen.findByLabelText("Email Address"),
+      await screen.findByLabelText("Email address"),
       registration.email,
     );
     await user.type(
-      screen.getByLabelText("CineXplorer Username"),
+      screen.getByLabelText("CineXplorer username"),
       "new-viewer",
     );
     await user.type(screen.getByLabelText("Password"), "Fresh-pass-42");
-    await user.click(screen.getByRole("button", { name: "Register" }));
+    await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText(/Account created!/)).toBeVisible();
     expect(window.location.pathname + window.location.search).toBe(
@@ -285,12 +287,12 @@ it.each([
       }),
     ).toHaveAttribute("href", `/login${query}`);
     await user.type(
-      screen.getByRole("textbox", { name: "Email Address" }),
+      screen.getByRole("textbox", { name: "Email address" }),
       "viewer@example.com",
     );
     await user.click(reset);
     expect(
-      await screen.findByRole("link", { name: "Back to login" }),
+      await screen.findByRole("link", { name: "Back to sign in" }),
     ).toHaveAttribute("href", `/login${query}`);
   },
 );

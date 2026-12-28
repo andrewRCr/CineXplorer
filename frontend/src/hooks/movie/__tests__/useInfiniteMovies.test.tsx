@@ -353,28 +353,7 @@ describe("useInfiniteMovies", () => {
   });
 
   describe("error states handled correctly", () => {
-    it("should expose error when fetch fails", async () => {
-      const mockError = new Error("Network error");
-      const mockFetcher = vi.fn().mockRejectedValue(mockError);
-
-      const { result } = renderHook(
-        () =>
-          useInfiniteMovies({
-            queryKey: ["movies", "test"],
-            fetcher: mockFetcher,
-          }),
-        { wrapper: createWrapper() },
-      );
-
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false);
-      });
-
-      expect(result.current.error).toBeTruthy();
-      expect(result.current.movies).toEqual([]);
-    });
-
-    it("should have isError=true on failure", async () => {
+    it("reports a failed read and holds no movies", async () => {
       const mockFetcher = vi.fn().mockRejectedValue(new Error("Failed"));
 
       const { result } = renderHook(
@@ -389,6 +368,7 @@ describe("useInfiniteMovies", () => {
       await waitFor(() => {
         expect(result.current.isError).toBe(true);
       });
+      expect(result.current.movies).toEqual([]);
     });
   });
 

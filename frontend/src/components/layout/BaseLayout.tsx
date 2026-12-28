@@ -22,7 +22,7 @@ function ContentLoading() {
   return (
     <LoadingContent
       mode="content"
-      message={`Logging in with ${google ? "Google" : "GitHub"}...`}
+      message={`Signing in with ${google ? "Google" : "GitHub"}...`}
       icon={
         google ? (
           <GoogleLogo size={64} />
@@ -44,6 +44,7 @@ export default function BaseLayout() {
       <ShellProvider key={authPage ? "auth" : "app"}>
         <NavBar />
         <Box
+          as="main"
           flex="1"
           minW="0"
           display="flex"

@@ -59,25 +59,25 @@ it.each([
     list: "Next Up",
     write: "marking a film Watched",
     action: "Watched",
-    toast: "Marked as watched",
+    toast: "Watched.",
   },
   {
     list: "Next Up",
     write: "reversing a Watched press",
     action: "Reverse",
-    toast: "Marked as not watched",
+    toast: "Not watched.",
   },
   {
     list: "Next Up",
     write: "logging a viewing",
     action: "Log",
-    toast: "Logged",
+    toast: "Logged.",
   },
   {
     list: "Favorites",
     write: "removing a Like",
     action: "Like",
-    toast: "Like removed",
+    toast: "Like removed.",
   },
 ] as const)(
   "shows saved membership in $list when its first read overlaps $write",
@@ -191,7 +191,7 @@ it.each([
         expect(button).not.toHaveAttribute("aria-disabled", "true"),
       );
       await user.click(button);
-      await screen.findByRole("status", { name: "Marked as watched" });
+      await screen.findByRole("status", { name: "Watched." });
     }
     await user.click(screen.getByRole("button", { name: "Open film lists" }));
     await readStarted.wait;

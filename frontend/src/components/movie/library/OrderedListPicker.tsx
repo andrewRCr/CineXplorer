@@ -33,6 +33,7 @@ import {
   usePendingListAdds,
 } from "@/hooks/movie/useUserMovieState";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
+import { pressArea, pressRoom, touchTarget } from "@/theme/touch-target";
 import type { MovieListItem } from "@/types/movie";
 import { hideableFocusRing, hideFocusRing } from "./hideableFocusRing";
 import { OrderedListPickerRow } from "./OrderedListPickerRow";
@@ -204,7 +205,13 @@ export function OrderedListPicker({
   const label =
     list === "next_up" ? "Add a film to Next Up" : "Add a film to Favorites";
   return (
-    <HStack flex="1" minW="0">
+    <HStack
+      flex="1"
+      // open, the field keeps room for its hint, and takes a line of its own where the heading leaves less
+      minW={expanded ? "8.25rem" : "0"}
+      flexWrap="wrap"
+      gap={`max({spacing.2}, ${pressRoom("{sizes.9}")})`}
+    >
       {(!expanded || desktop) && arrange}
       <Box ref={frame} minW="0" w={expanded ? { base: "full", md: "64" } : "8"}>
         {expanded ? (
@@ -229,6 +236,7 @@ export function OrderedListPicker({
               size="sm"
               type="button"
               {...hideableFocusRing}
+              css={[hideableFocusRing.css, pressArea()]}
               onFocus={(event) => {
                 if (!quietFocus.current) return;
                 // The tooltip respects defaultPrevented for returned focus.
@@ -354,7 +362,7 @@ function PickerField({
   const message = films.isSearching
     ? "Searching…"
     : searching && !films.error && results.length === 0
-      ? `No films match "${text.trim()}".`
+      ? `No films match “${text.trim()}”.`
       : null;
 
   return (
@@ -386,7 +394,7 @@ function PickerField({
         const id = choice.film.tmdb_id;
         const saved = saveWithResult(
           client,
-          id,
+          choice.film,
           { [mark]: true },
           nextUp ? undefined : true,
         );
@@ -415,7 +423,7 @@ function PickerField({
           <Combobox.Input asChild>
             <Input
               ref={ref}
-              placeholder="Search for a film"
+              placeholder="Find a film"
               size="sm"
               bg={fill}
               borderColor="border-strong-01"
@@ -464,6 +472,7 @@ function PickerField({
                   item={choice}
                   aria-label={choice.label}
                   cursor="pointer"
+                  css={touchTarget}
                 >
                   <Combobox.ItemText textDecoration="underline">
                     Retry

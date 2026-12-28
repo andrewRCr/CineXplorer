@@ -10,11 +10,11 @@ import { PersonPage } from "@/components/person/PersonPage";
 import { personDetailQuery } from "@/lib/queries";
 import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { personPageTitles } from "@/utilities/pageTitle";
+import { tmdbIdFrom } from "@/utilities/tmdbId";
 
 export default function PersonDetail() {
   const { id } = useParams<{ id: string }>();
-  // Number would read other forms, such as "0x1" or a blank, as somebody's ID
-  const personId = /^\d+$/.test(id ?? "") ? Number(id) : NaN;
+  const personId = tmdbIdFrom(id);
   const detail = useQuery(personDetailQuery(personId));
   const filmGrid = useRef<CardGridHandle>(null);
   const biography = useRef<CollapsibleTextHandle>(null);
@@ -25,15 +25,19 @@ export default function PersonDetail() {
       place === "films" && (filmGrid.current?.scrollToFilm(id, top) ?? false)
     );
   }, []);
-  const backLinkRef = useDetailPageState(personId, detail, prepareLanding);
+  const { backLinkRef, retryRef, onRetry } = useDetailPageState(
+    personId,
+    detail,
+    prepareLanding,
+  );
   const { data: person, error, isPending } = detail;
+  // an ID that isn't a number is never read
+  const isNotFound =
+    !Number.isSafeInteger(personId) || getErrorStatus(error) === 404;
   let title = personPageTitles.loading;
   if (!isPending) {
     if (error) {
-      title =
-        getErrorStatus(error) === 404
-          ? personPageTitles.notFound
-          : personPageTitles.error;
+      title = isNotFound ? personPageTitles.notFound : personPageTitles.error;
     } else {
       title = person?.name ?? personPageTitles.notFound;
     }
@@ -46,6 +50,9 @@ export default function PersonDetail() {
         person={person}
         error={error}
         isPending={isPending}
+        isNotFound={isNotFound}
+        onRetry={onRetry}
+        retryRef={retryRef}
         backLinkRef={backLinkRef}
         filmGridRef={filmGrid}
         biographyRef={biography}

@@ -8,6 +8,7 @@ import {
 } from "@chakra-ui/react";
 import { useNavigate, useLocation } from "react-router";
 import { ROUTES } from "@/constants/routes";
+import { pressArea } from "@/theme/touch-target";
 
 const NotFound = () => {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ const NotFound = () => {
         </Heading>
 
         <Heading as="h2" size="xl" textAlign="center" mb={4}>
-          Page Not Found
+          Page not found
         </Heading>
 
         <Text
@@ -36,7 +37,9 @@ const NotFound = () => {
           color="on-muted"
           textAlign="center"
           mb={8}
-          maxW="500px"
+          maxW="min(500px, 100%)"
+          overflowWrap="break-word"
+          textWrap="balance"
         >
           The page{" "}
           <Text as="span" fontWeight="semibold" color="foreground">
@@ -45,13 +48,23 @@ const NotFound = () => {
           doesn't exist or has been moved.
         </Text>
 
-        <VStack gap={4}>
-          <Button onClick={() => void navigate(ROUTES.HOME)} size="lg">
+        {/* at small text the buttons keep their centers 48px apart, for a finger */}
+        <VStack gap="max({spacing.4}, calc(48px - ({sizes.11} + {sizes.10}) / 2))">
+          <Button
+            onClick={() => void navigate(ROUTES.HOME)}
+            size="lg"
+            css={pressArea()}
+          >
             Go to Home
           </Button>
 
-          <Button onClick={() => void navigate(-1)} variant="ghost" size="md">
-            Go Back
+          <Button
+            onClick={() => void navigate(-1)}
+            variant="ghost"
+            size="md"
+            css={pressArea()}
+          >
+            Go back
           </Button>
         </VStack>
       </Box>

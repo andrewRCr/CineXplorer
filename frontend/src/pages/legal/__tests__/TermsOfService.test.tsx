@@ -7,6 +7,14 @@ function renderTerms() {
   renderWithRoute("/terms", <TermsOfService />, { initialRoute: "/terms" });
 }
 
+/** the box that holds the title and all of the text, which has no role */
+function legalDocument() {
+  // eslint-disable-next-line testing-library/no-node-access -- only its title leads to it
+  const box = screen.getByRole("heading", { level: 1 }).parentElement;
+  if (!box) throw new Error("Missing legal document");
+  return box;
+}
+
 it("shows one terms title and a calendar date without editorial markers", () => {
   renderTerms();
 
@@ -16,7 +24,7 @@ it("shows one terms title and a calendar date without editorial markers", () => 
   });
   expect(screen.getAllByRole("heading", { level: 1 })).toEqual([title]);
   expect(screen.getByText(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/)).toBeVisible();
-  expect(screen.getByRole("main")).not.toHaveTextContent(
+  expect(legalDocument()).not.toHaveTextContent(
     /\[(?:[A-Z]+\d+|publication date)\]|\{\{/,
   );
 });
@@ -61,7 +69,7 @@ it("links to the privacy policy and the contact email", () => {
 it("puts a biography from Wikipedia under the license named beside it", () => {
   renderTerms();
 
-  expect(screen.getByRole("main")).toHaveTextContent(
+  expect(legalDocument()).toHaveTextContent(
     "TMDB's terms govern their content, and posters and other images belong to their owners. Some biographies come from Wikipedia. Those are marked, and the license named beside them applies instead.",
   );
 });

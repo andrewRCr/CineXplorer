@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-12-16); Superseded in part by ADR-064 (the large card's crop at 50% across and 28% down)
+Accepted (2026-12-16); Superseded in part by ADR-064 (the large card's crop at 50% across and 28% down) and
+ADR-072 (the large card's fixed height of 320px from `lg` and 260px below).
 
 ## Context
 

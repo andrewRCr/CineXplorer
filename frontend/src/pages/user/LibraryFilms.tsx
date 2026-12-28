@@ -9,6 +9,7 @@ import LibrarySortSelect from "@/components/movie/library/LibrarySortSelect";
 import { filmSorts } from "@/components/movie/library/librarySort";
 import { calendarDate } from "@/components/movie/library/calendarDate";
 import type { useLibrarySort } from "@/hooks/movie/useLibrarySort";
+import { pressArea, pressAreaUnder } from "@/theme/touch-target";
 import type { MovieListItem } from "@/types/movie";
 
 function renderLastWatchedDate(movie: MovieListItem) {
@@ -76,6 +77,7 @@ const LibraryFilms = memo(function LibraryFilms({
               <Button
                 variant="subtle"
                 size="sm"
+                css={pressArea()}
                 selected={liked}
                 aria-pressed={liked}
                 onClick={() => toggle("liked", !liked)}
@@ -85,6 +87,7 @@ const LibraryFilms = memo(function LibraryFilms({
               <Button
                 variant="subtle"
                 size="sm"
+                css={pressArea()}
                 selected={rated}
                 aria-pressed={rated}
                 onClick={() => toggle("rated", !rated)}
@@ -113,7 +116,11 @@ const LibraryFilms = memo(function LibraryFilms({
           (liked || rated) && (
             <Box>
               <Text>No films match</Text>
-              <Button variant="subtle" onClick={clearFilters}>
+              <Button
+                variant="subtle"
+                css={pressAreaUnder("{sizes.10}")}
+                onClick={clearFilters}
+              >
                 Clear filters
               </Button>
             </Box>

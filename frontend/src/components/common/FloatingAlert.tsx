@@ -1,17 +1,16 @@
-import { Alert, Box, Button, IconButton, VStack } from "@chakra-ui/react";
+import { Alert, Box, Button, IconButton } from "@chakra-ui/react";
 import { FiX } from "react-icons/fi";
 import type { ReactNode } from "react";
+import { pressArea } from "@/theme/touch-target";
 
 /**
  * floating alert component
  *
  * thin wrapper around Chakra Alert for floating, dismissible alerts.
- * uses the Alert recipe for styling - this wrapper handles positioning,
- * dismiss button, and WCAG accessibility attributes.
+ * uses the Alert recipe for styling - this wrapper handles the dismiss button,
+ * the action and WCAG accessibility attributes.
  *
- * **placement:**
- * - in a form's card, above the form (sign-in, forgot password): the card's first child
- * - in `FloatingAlertContainer`: top-center over the page, without shifting its layout (registration)
+ * **placement:** in a form's card, above the form (sign-in, registration, forgot password): the card's first child
  *
  * **use for:**
  * - auth errors requiring user action
@@ -39,15 +38,13 @@ import type { ReactNode } from "react";
  *     </FloatingAlert>
  *   </Box>
  * )}
- *
- * // Floating top-center over the page
- * <FloatingAlertContainer>
- *   <FloatingAlert status="error" onDismiss={() => setError("")}>
- *     That username is taken.
- *   </FloatingAlert>
- * </FloatingAlertContainer>
  * ```
  */
+
+// a press area reaches 24px from its button's center, so at small text the message keeps further off than its usual
+// room: beside the dismiss button, and above the action
+const besideDismiss = "max({spacing.8}, calc(24px + {spacing.2.5}))";
+const underMessage = "max({spacing.2}, calc(24px - {sizes.4.5}))";
 
 type AlertStatus = "error" | "success" | "warning" | "info";
 
@@ -67,47 +64,14 @@ interface FloatingAlertProps {
   onDismiss?: () => void;
   /** optional action button (e.g., "Resend" for email verification) */
   action?: FloatingAlertAction;
-  /** container width - defaults to 480px (matches login form) */
-  width?: string;
 }
 
-/**
- * container for floating alerts - positions alerts top-center, above form content
- *
- * @param width - container width, defaults to 480px (matches the auth forms)
- */
-export const FloatingAlertContainer = ({
-  children,
-  width,
-}: {
-  children: ReactNode;
-  width?: string;
-}) => {
-  return (
-    <Box
-      position="absolute"
-      top="4"
-      left="50%"
-      transform="translateX(-50%)"
-      w={width ?? "480px"}
-      zIndex={2}
-    >
-      <VStack gap={3} align="stretch">
-        {children}
-      </VStack>
-    </Box>
-  );
-};
-
-/**
- * individual alert - place it in a form's card or inside FloatingAlertContainer
- */
 export const FloatingAlert = ({
   status,
   children,
   onDismiss,
   action,
-}: Omit<FloatingAlertProps, "width">) => {
+}: FloatingAlertProps) => {
   // error alerts get assertive ARIA for screen readers; other alerts are announced through the app's live region
   const isError = status === "error";
 
@@ -130,18 +94,28 @@ export const FloatingAlert = ({
           position="absolute"
           top={2}
           right={2}
+          css={pressArea()}
         >
           <FiX size={16} />
         </IconButton>
       )}
       <Alert.Indicator />
-      <Box flex="1" pr={onDismiss ? 8 : 0}>
-        <Alert.Description>{children}</Alert.Description>
+      {/* the column keeps to its width beside the dismiss button: the message breaks where it must, and the action's
+          words wrap */}
+      <Box flex="1" minW="0" pr={onDismiss ? besideDismiss : 0}>
+        <Alert.Description overflowWrap="anywhere">
+          {children}
+        </Alert.Description>
         {action && (
-          <Box mt={2}>
+          <Box mt={underMessage}>
             <Button
+              css={pressArea()}
               size="sm"
               variant="outline"
+              h="auto"
+              minH="9"
+              py="1"
+              whiteSpace="normal"
               aria-disabled={action.pending || undefined}
               onClick={action.onClick}
               borderColor="border-strong-02"

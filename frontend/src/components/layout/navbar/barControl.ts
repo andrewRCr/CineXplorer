@@ -1,4 +1,5 @@
 import { defineStyle } from "@chakra-ui/react";
+import { pressArea } from "@/theme/touch-target";
 
 /**
  * a control of the narrow top bar: round-ended, a full-size touch target but never so tall that its focus ring leaves
@@ -24,3 +25,6 @@ export const barControl = defineStyle({
 export const barIconControl = defineStyle({
     lgDown: { ...barControl.lgDown, flex: "0 1 3rem", px: "0" },
 });
+
+/** a press area for a control of the wide bar alone: the narrow bar's controls are sized by the bar */
+export const wideBarPress = defineStyle({ lg: pressArea() });

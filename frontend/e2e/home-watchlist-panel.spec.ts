@@ -13,6 +13,7 @@ import {
     supplyWatchlist,
     serveStill,
     signIn,
+    lead,
     textLines,
     expectWholeTitle,
     referenceLines,
@@ -22,8 +23,9 @@ import {
     expectedPanelWidth,
     panelLayout,
 } from "./home-watchlist-fixture";
-import { ancestor, boxOf } from "./page-geometry";
+import { ancestor, boxOf, textLines as textFragments } from "./page-geometry";
 import { target } from "./target";
+import { atTextSizes } from "./text-size";
 
 test.skip(target.name !== "local", "Uses a controlled watchlist and still");
 
@@ -243,7 +245,7 @@ test.describe("the wide watchlist panel", () => {
         await expect(card).toHaveText("Next upUp");
         await expect(card).toHaveAccessibleName("Next up Up");
         const heading = card.getByRole("heading", { name: "Up" });
-        const emptyFactsPanel = ancestor(heading, 2);
+        const emptyFactsPanel = ancestor(heading);
         const [titleBox, panelBox, padding] = await Promise.all([
             boxOf(heading),
             boxOf(emptyFactsPanel),
@@ -268,7 +270,7 @@ for (const { width, density, limit } of [
             deviceScaleFactor: density,
         });
 
-        test("keeps whole title lines at the foot of their box and preserves the label and facts", async ({
+        test("cuts a title past its limit at its end and preserves the label and facts", async ({
             page,
         }, info) => {
             const word = "Commonwealth";
@@ -321,10 +323,10 @@ for (const { width, density, limit } of [
                 await expectTextInsidePadding(facts, panel);
                 const lines = await textLines(heading);
                 expect(lines.shown).toEqual([
-                    ...(clipped ? [false] : []),
                     ...Array.from({ length: limit }, () => true),
+                    ...(clipped ? [false] : []),
                 ]);
-                expect(lines.aboveBox).toEqual(
+                expect(lines.belowBox).toEqual(
                     lines.shown.map((shown) => !shown),
                 );
                 if (clipped) expect(lines.overflow).toMatch(/^(hidden|clip)$/);
@@ -349,5 +351,110 @@ for (const { width, density, limit } of [
                 await scanPage(page, info);
             }
         });
+    });
+}
+
+for (const { size, test } of atTextSizes(12, 16, 20, 24)) {
+    test(`the large card grows with its title at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const title =
+            "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb";
+        await supplyWatchlist(page, () => [watchlistFilm(title, true)]);
+        await serveStill(page);
+        await signIn(page, info);
+        const card = lead(page, title);
+        const heading = card.getByRole("heading", { name: title });
+
+        // each layout's window, card height and line spacing at 16px text, and its title's size there
+        for (const { width, height, spacing, letters } of [
+            { width: 390, height: 260, spacing: 28, letters: 24 },
+            { width: 1920, height: 320, spacing: 38, letters: 30 },
+        ]) {
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 1080 });
+                await page.reload();
+                await expect(card).toHaveCSS(
+                    "height",
+                    `${Math.max(height, (height / 16) * size)}px`,
+                );
+                await scanPage(page, info);
+                const lines = await textFragments(heading);
+                if (size === 16) expect(lines).toHaveLength(3);
+                await expectWholeTitle(heading);
+                for (const [index, line] of lines.slice(1).entries())
+                    expect(
+                        (line.top - lines[index].top) /
+                            parseFloat(line.fontSize),
+                    ).toBeCloseTo(spacing / letters, 1);
+            });
+        }
+    });
+}
+
+for (const { size, test } of atTextSizes(16)) {
+    test(`the large card cuts a title only at its line limit with wide text spacing at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        // each title is opened afresh in each window
+        test.setTimeout(150000);
+        let film = watchlistFilm("Up", true);
+        await supplyWatchlist(page, () => [film]);
+        await serveStill(page);
+        await signIn(page, info);
+        const words = (count: number) =>
+            Array(count).fill("Commonwealth").join(" ");
+        for (const { width, limit } of [
+            { width: 320, limit: 6 },
+            { width: 390, limit: 6 },
+            { width: 1280, limit: 5 },
+        ])
+            for (const { title, cut } of [
+                {
+                    title: "The Assassination of Jesse James by the Coward Robert Ford",
+                },
+                {
+                    title: "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb",
+                },
+                // one word to a line, up to the limit and past it
+                { title: words(limit) },
+                { title: words(2 * limit), cut: true },
+            ])
+                await test.step(`${title}, ${width}px wide`, async () => {
+                    film = { ...watchlistFilm(title, true), genre_ids: [] };
+                    await page.setViewportSize({ width, height: 844 });
+                    await page.goto("/");
+                    const card = await expectLeadStill(page, title);
+                    await page.addStyleTag({
+                        content:
+                            "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }",
+                    });
+                    const heading = card.getByRole("heading", { name: title });
+                    await expect(async () => {
+                        const { shown } = await textLines(heading);
+                        if (cut) {
+                            expect(shown.length).toBeGreaterThan(limit);
+                            expect(shown.slice(0, limit + 1)).toEqual([
+                                ...Array<boolean>(limit).fill(true),
+                                false,
+                            ]);
+                        } else {
+                            expect(shown.length).toBeLessThanOrEqual(limit);
+                            expect(shown.every(Boolean)).toBe(true);
+                        }
+                    }).toPass({ timeout: 5000 });
+                    // nothing in the panel passes the card's own edges
+                    const outer = await boxOf(card);
+                    for (const text of ["Next up", baseFacts]) {
+                        const box = await boxOf(
+                            card.getByText(text, { exact: true }),
+                        );
+                        expect.soft(box.y).toBeGreaterThanOrEqual(outer.y);
+                        expect
+                            .soft(box.y + box.height)
+                            .toBeLessThanOrEqual(outer.y + outer.height);
+                    }
+                    await scanPage(page, info);
+                });
     });
 }

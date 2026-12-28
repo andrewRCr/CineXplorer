@@ -4,7 +4,7 @@ import * as authService from "@/services/authService";
 import { announce } from "@/lib/announcer";
 import { getErrorMessage, hasErrorStatus } from "@/utilities/axiosErrorUtils";
 
-export const SIGNED_OUT = "You've been logged out.";
+export const SIGNED_OUT = "You've been signed out.";
 const SIGN_OUT_FAILED =
     "We couldn't confirm you're signed out. Check your connection, then try again.";
 

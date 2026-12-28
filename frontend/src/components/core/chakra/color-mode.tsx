@@ -6,6 +6,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import type { ThemeProviderProps } from "next-themes";
 import * as React from "react";
 import { LuMoon, LuSun } from "react-icons/lu";
+import { pressArea } from "@/theme/touch-target";
 
 export type ColorModeProviderProps = ThemeProviderProps;
 
@@ -70,6 +71,7 @@ export const ColorModeButton = React.forwardRef<
         ref={ref}
         {...props}
         css={{
+          ...pressArea(),
           _icon: {
             width: "5",
             height: "5",

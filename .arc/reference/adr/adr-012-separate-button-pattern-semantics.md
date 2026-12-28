@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted; Superseded in part by ADR-071 (the background, text and hover colors of toggle-style subtle buttons).
 
 ## Context
 

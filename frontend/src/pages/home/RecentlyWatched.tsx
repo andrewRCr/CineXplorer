@@ -1,4 +1,4 @@
-import { Box, HStack, Image, Text } from "@chakra-ui/react";
+import { Box, HStack, Image, SimpleGrid, Text } from "@chakra-ui/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ActivityPage } from "@/services/userMovieDataService";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
@@ -22,7 +22,14 @@ export function RecentlyWatched({
       result={result}
       films={viewings}
     >
-      <Box as="ul" listStyleType="none" m={0} p={0}>
+      <SimpleGrid
+        as="ul"
+        columns={{ base: 1, md: 2 }}
+        columnGap={6}
+        listStyleType="none"
+        m={0}
+        p={0}
+      >
         {viewings.map((viewing) => (
           <HStack
             as="li"
@@ -63,6 +70,8 @@ export function RecentlyWatched({
                   to={`/movie/${viewing.tmdb_id}?from=home`}
                   color="foreground"
                   fontWeight="semibold"
+                  minH="24px"
+                  overflowWrap="anywhere"
                 >
                   {viewing.title}
                 </TextLink>
@@ -90,7 +99,7 @@ export function RecentlyWatched({
             </Box>
           </HStack>
         ))}
-      </Box>
+      </SimpleGrid>
     </FilmSection>
   );
 }

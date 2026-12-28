@@ -499,7 +499,7 @@ it("a failed deletion leaves the entry and confirmation available for retry", as
   });
   await user.click(within(dialog).getByRole("button", { name: "Delete" }));
   await waitFor(() =>
-    expect(screen.getByText("Failed to save entry")).toBeVisible(),
+    expect(screen.getByText("Couldn't save your changes.")).toBeVisible(),
   );
   expect(dialog).toBeVisible();
   expect(within(dialog).getByRole("button", { name: "Delete" })).toBeEnabled();
@@ -660,7 +660,9 @@ it("a retired user's held deletion cannot patch the next user's log or move focu
       client.getQueryData(movieEntriesQuery(550).queryKey)?.record,
     ).toEqual(response.record);
     expect(reads).toBe(2);
-    expect(screen.queryByText("Failed to save entry")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't save your changes."),
+    ).not.toBeInTheDocument();
   } finally {
     held.release();
     view.unmount();

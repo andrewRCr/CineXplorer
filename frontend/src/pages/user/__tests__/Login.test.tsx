@@ -37,7 +37,7 @@ const originalConfig = logger.getEnvironmentInfo().config;
 const failureMessage =
   "We couldn't send the email. Please try again in a few minutes.";
 const sent = "Verification email sent. Check your inbox for the link.";
-const signedOut = "You've been logged out.";
+const signedOut = "You've been signed out.";
 beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
@@ -106,11 +106,11 @@ describe("resending from an unverified sign-in", () => {
       </>,
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Username or Email Address" }),
+      screen.getByRole("textbox", { name: "Username or email address" }),
       "viewer",
     );
     await user.type(screen.getByLabelText("Password"), "testpass123");
-    await user.click(screen.getByRole("button", { name: "Login" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
     await user.click(
       await screen.findByRole("button", { name: "Resend verification" }),
     );
@@ -139,11 +139,11 @@ describe("resending from an unverified sign-in", () => {
       </>,
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Username or Email Address" }),
+      screen.getByRole("textbox", { name: "Username or email address" }),
       "viewer",
     );
     await user.type(screen.getByLabelText("Password"), "testpass123");
-    await user.click(screen.getByRole("button", { name: "Login" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
     await user.click(
       await screen.findByRole("button", { name: "Resend verification" }),
     );
@@ -178,11 +178,11 @@ describe("resending from an unverified sign-in", () => {
         </>,
       );
       await user.type(
-        screen.getByRole("textbox", { name: "Username or Email Address" }),
+        screen.getByRole("textbox", { name: "Username or email address" }),
         "viewer",
       );
       await user.type(screen.getByLabelText("Password"), "testpass123");
-      await user.click(screen.getByRole("button", { name: "Login" }));
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
       await user.click(
         await screen.findByRole("button", { name: "Resend verification" }),
       );
@@ -198,7 +198,10 @@ describe("resending from an unverified sign-in", () => {
       ).toBeVisible();
       if (outcome !== 503)
         expect(screen.queryByText(failureMessage)).not.toBeInTheDocument();
-      else expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+      else
+        expect(
+          screen.queryByText("Something went wrong."),
+        ).not.toBeInTheDocument();
     },
   );
 
@@ -225,11 +228,11 @@ describe("resending from an unverified sign-in", () => {
       </>,
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Username or Email Address" }),
+      screen.getByRole("textbox", { name: "Username or email address" }),
       "viewer",
     );
     await user.type(screen.getByLabelText("Password"), "testpass123");
-    await user.click(screen.getByRole("button", { name: "Login" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
     for (const gateFor of held) {
       await user.click(
         await screen.findByRole("button", { name: "Resend verification" }),
@@ -260,11 +263,11 @@ describe("resending from an unverified sign-in", () => {
       </>,
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Username or Email Address" }),
+      screen.getByRole("textbox", { name: "Username or email address" }),
       "viewer",
     );
     await user.type(screen.getByLabelText("Password"), "testpass123");
-    await user.click(screen.getByRole("button", { name: "Login" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
     await user.click(
       await screen.findByRole("button", { name: "Resend verification" }),
     );
@@ -303,17 +306,17 @@ describe("signing in with a password", () => {
       </>,
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Username or Email Address" }),
+      screen.getByRole("textbox", { name: "Username or email address" }),
       "viewer",
     );
     await user.type(screen.getByLabelText("Password"), "wrongpass1");
-    await user.click(screen.getByRole("button", { name: "Login" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Logging in..." }),
+        screen.getByRole("button", { name: "Signing in..." }),
       ).toBeVisible(),
     );
-    expect(screen.getAllByText("Logging in...")).toHaveLength(1);
+    expect(screen.getAllByText("Signing in...")).toHaveLength(1);
     expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
     held.release();
     await waitFor(() => expectErrorInCard("Invalid username or password."));
@@ -342,7 +345,7 @@ describe("notices the sign-in page opens with", () => {
 
   it("shows a new account's next step in the card", async () => {
     const created =
-      "Account created! Check your email to verify your account before logging in.";
+      "Account created! Check your email to verify your account before signing in.";
     renderLoginWith({
       pathname: "/login",
       state: { registrationSuccess: true, message: created },
@@ -356,7 +359,7 @@ describe("notices the sign-in page opens with", () => {
   it("shows an expired session in the card", async () => {
     window.history.replaceState({}, "", "/login?session_expired=true");
     renderLoginWith("/login?session_expired=true");
-    const expired = "Session expired. Please log in again.";
+    const expired = "Session expired. Please sign in again.";
     // the card shows it at once; the live region, new with the page, waits until screen readers track it
     await screen.findByText(expired);
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
@@ -364,12 +367,12 @@ describe("notices the sign-in page opens with", () => {
   });
 
   it("keeps a notice when focus leaves an empty field", async () => {
-    const expired = "Session expired. Please log in again.";
+    const expired = "Session expired. Please sign in again.";
     window.history.replaceState({}, "", "/login?session_expired=true");
     renderLoginWith("/login?session_expired=true");
     await waitFor(() => expectNotice(expired));
     expect(
-      screen.getByRole("textbox", { name: "Username or Email Address" }),
+      screen.getByRole("textbox", { name: "Username or email address" }),
     ).toHaveFocus();
     const user = userEvent.setup();
     await user.tab({ shift: true });
@@ -403,7 +406,7 @@ describe("notices the sign-in page opens with", () => {
       await userEvent
         .setup()
         .click(
-          await screen.findByRole("button", { name: "Complete Verification" }),
+          await screen.findByRole("button", { name: "Complete verification" }),
         );
       await waitFor(() => expect(reports).toHaveLength(1));
       const report = reports[0] ?? "";
@@ -435,10 +438,10 @@ describe("notices the sign-in page opens with", () => {
     renderLoginWith("/login?verify=verify-key");
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Complete Verification" }),
+      await screen.findByRole("button", { name: "Complete verification" }),
     );
     // heard while the dialog still shows its success: the live region sits outside the dialog's page hiding
-    const verified = "Email verified. You can now log in.";
+    const verified = "Email verified. You can now sign in.";
     await waitFor(() => expectNotice(verified));
     expect(screen.getByRole("dialog")).toBeVisible();
     await waitFor(
@@ -446,11 +449,11 @@ describe("notices the sign-in page opens with", () => {
       { timeout: 3000 },
     );
     expect(
-      screen.getByRole("textbox", { name: "Username or Email Address" }),
+      screen.getByRole("textbox", { name: "Username or email address" }),
     ).toHaveValue("viewer@example.com");
   });
 
-  const reset = "Password reset. You can now log in with your new password.";
+  const reset = "Password reset. You can now sign in with your new password.";
 
   /** opens the reset dialog, submits a new password the server accepts without signing in, and returns the dialog */
   async function submitPasswordReset(user: ReturnType<typeof userEvent.setup>) {
@@ -462,15 +465,17 @@ describe("notices the sign-in page opens with", () => {
     window.history.replaceState({}, "", "/login?reset=reset-key");
     renderLoginWith("/login?reset=reset-key");
     const dialog = await screen.findByRole("dialog", {
-      name: "Set New Password",
+      name: "Set new password",
     });
-    const password = within(dialog).getByLabelText("New Password");
-    const confirm = within(dialog).getByLabelText("Confirm Password");
+    const password = within(dialog).getByLabelText("New password");
+    const confirm = within(dialog).getByLabelText("Confirm password");
+    for (const field of [password, confirm])
+      expect(field).toHaveAttribute("autocomplete", "new-password");
     await waitFor(() => expect(confirm).toBeVisible());
     await user.type(password, "Fresh-pass-42");
     await user.type(confirm, "Fresh-pass-42");
     await user.click(
-      within(dialog).getByRole("button", { name: "Reset Password" }),
+      within(dialog).getByRole("button", { name: "Reset password" }),
     );
     return dialog;
   }
@@ -533,11 +538,11 @@ describe("returning to the requested page", () => {
     );
     const user = userEvent.setup();
     await user.type(
-      await screen.findByRole("textbox", { name: "Username or Email Address" }),
+      await screen.findByRole("textbox", { name: "Username or email address" }),
       "viewer",
     );
     await user.type(screen.getByLabelText("Password"), "testpass123");
-    await user.click(screen.getByRole("button", { name: "Login" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
   }
 
   it("returns there after a password sign-in", async () => {
@@ -699,7 +704,7 @@ describe("signed-out notice", () => {
       // another press sends nothing more, and signing in waits for the answer
       expect(again).toHaveAttribute("aria-disabled", "true");
       await user.click(again);
-      for (const name of ["Login", "Google", "GitHub"])
+      for (const name of ["Sign in", "Google", "GitHub"])
         expect(screen.getByRole("button", { name })).toBeDisabled();
       attempts[0]?.held.release();
       await waitFor(() => expectErrorInCard(failed));
@@ -738,7 +743,7 @@ describe("signed-out notice", () => {
       await user.click(screen.getByRole("button", { name: "Dismiss" }));
       held.release();
       await waitFor(() =>
-        expect(screen.getByRole("button", { name: "Login" })).toBeEnabled(),
+        expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled(),
       );
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
@@ -756,11 +761,11 @@ describe("signed-out notice", () => {
       expect(
         await screen.findByRole("heading", { name: "Home after sign-in" }),
       ).toBeVisible();
+      // apart, since only the first sentence is the notice's title
       expect(
-        await screen.findByText(
-          "We couldn't sign you out. You're still signed in.",
-        ),
+        await screen.findByText("We couldn't sign you out."),
       ).toBeInTheDocument();
+      expect(screen.getByText("You're still signed in.")).toBeInTheDocument();
     });
   });
 });
@@ -778,13 +783,29 @@ describe("the sign-in page heading", () => {
     );
   }
 
-  it("gives the form one visually hidden heading", async () => {
+  it("shows one heading at the top of the form", async () => {
     renderSignIn();
-    await screen.findByRole("textbox", { name: "Username or Email Address" });
+    const username = await screen.findByRole<HTMLInputElement>("textbox", {
+      name: "Username or email address",
+    });
     const heading = screen.getByRole("heading", { level: 1, name: "Sign in" });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(getComputedStyle(heading).position).toBe("absolute");
-    expect(getComputedStyle(heading).width).toBe("1px");
+    expect(getComputedStyle(heading).position).not.toBe("absolute");
+    expect(username.form).toContainElement(heading);
+    expect(heading.compareDocumentPosition(username)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("tells a password manager which account the form signs in to", async () => {
+    renderSignIn();
+    expect(
+      await screen.findByRole("textbox", { name: "Username or email address" }),
+    ).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByLabelText("Password", { exact: true })).toHaveAttribute(
+      "autocomplete",
+      "current-password",
+    );
   });
 
   it.each(["google", "github"])(
@@ -801,14 +822,14 @@ describe("the sign-in page heading", () => {
       renderSignIn();
       expect(
         screen.getByText(
-          `Logging in with ${provider === "google" ? "Google" : "GitHub"}...`,
+          `Signing in with ${provider === "google" ? "Google" : "GitHub"}...`,
         ),
       ).toBeVisible();
       expect(
         screen.queryByRole("heading", { level: 1 }),
       ).not.toBeInTheDocument();
       held.release();
-      await screen.findByRole("textbox", { name: "Username or Email Address" });
+      await screen.findByRole("textbox", { name: "Username or email address" });
     },
   );
 });

@@ -55,7 +55,7 @@ export function LargeFilmCard({
   const [facts, setFacts] = useState(baseFacts);
   const cardRef = useRef<HTMLAnchorElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const labelRef = useRef<HTMLParagraphElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useLayoutEffect(() => {
@@ -128,13 +128,17 @@ export function LargeFilmCard({
     <Link
       asChild
       color="foreground"
-      display="block"
+      display="flex"
+      flexDirection="column"
+      alignItems="flex-start"
+      justifyContent="flex-end"
       position="relative"
       textDecoration="none"
       bg="layer-01"
       borderRadius="lg"
       overflow="hidden"
-      h={{ base: "260px", lg: "320px" }}
+      // a title at its line limit fits, and a reader's own line spacing makes the card taller
+      minH={{ base: "max(260px, 16.25rem)", lg: "max(320px, 20rem)" }}
       _hover={{ textDecoration: "none" }}
     >
       <RouterLink ref={cardRef} to={homeFilmPath(film.tmdb_id)}>
@@ -150,44 +154,42 @@ export function LargeFilmCard({
         )}
         <Flex
           ref={panelRef}
-          position="absolute"
-          left={0}
-          bottom={{ base: 0, lg: "24px" }}
+          position="relative"
+          mb={{ lg: "24px" }}
           w={{ base: "100%", lg: `var(--film-panel-width, ${widePanelWidth})` }}
           maxW={{ lg: widePanelWidth }}
-          maxH={{ base: "100%", lg: "calc(100% - 24px)" }}
           bg="background/90"
           direction="column"
-          justify="flex-end"
           gap={1}
           py={{ base: 3, lg: 4 }}
           px={{ base: 4, lg: 6 }}
         >
-          <Text ref={labelRef} color="on-muted" textStyle="sm" flexShrink={0}>
+          {/* plain boxes, since a reader's own spacing adds room under a paragraph, which the title would give up */}
+          <Text
+            as="div"
+            ref={labelRef}
+            color="on-muted"
+            textStyle="sm"
+            flexShrink={0}
+          >
             {label}
           </Text>
-          <Flex
-            direction="column"
-            justify="flex-end"
-            lineHeight={{ base: "28px", lg: "38px" }}
-            maxH={{ base: facts ? "6lh" : "7lh", lg: facts ? "5lh" : "6lh" }}
-            overflow="clip"
+          <Heading
+            as="h3"
+            ref={titleRef}
+            color="foreground"
+            size={{ base: "2xl", lg: "3xl" }}
+            lineHeight={{ base: "1.75rem", lg: "2.375rem" }}
+            overflowWrap="anywhere"
+            lineClamp={{ base: facts ? 6 : 7, lg: facts ? 5 : 6 }}
+            // lineClamp sets plain wrapping at each width it is given for, so the balance is set again at each
+            textWrap={{ base: "balance", lg: "balance" }}
           >
-            <Heading
-              as="h3"
-              ref={titleRef}
-              color="foreground"
-              size={{ base: "2xl", lg: "3xl" }}
-              lineHeight="inherit"
-              overflowWrap="anywhere"
-              textWrap="balance"
-              flexShrink={0}
-            >
-              {film.title}
-            </Heading>
-          </Flex>
+            {film.title}
+          </Heading>
           {facts && (
             <Text
+              as="div"
               color="on-muted"
               textStyle="sm"
               whiteSpace="nowrap"

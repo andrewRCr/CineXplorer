@@ -320,3 +320,85 @@ export async function expectInsideViewport(control: Locator) {
     expect(box.x + box.width).toBeLessThanOrEqual(360);
     expect(box.y + box.height).toBeLessThanOrEqual(800);
 }
+
+/** a drawn moment of the narrow top bar as its search opens or closes: the field's sides and the others' opacity */
+interface SearchMoment {
+    left: number | null;
+    right: number | null;
+    others: number[];
+}
+
+/**
+ * has the next click or key press note how the narrow top bar's search opens or closes, in the first frame after it:
+ * what has focus, how long each movement in the bar takes, and the bar at their start, halfway and at their end, with
+ * the opacity of the controls given. the movements are stopped to be read, then let go to their end. read it with
+ * `evaluate`.
+ */
+export async function noteSearchChange(
+    page: Page,
+    on: "click" | "keydown",
+    others: Locator[],
+) {
+    const controls = await Promise.all(
+        others.map((control) => control.elementHandle()),
+    );
+    return page.evaluateHandle(
+        ({ on, controls }) => {
+            const opacityOf = (control: Element | null) => {
+                let opacity = control?.isConnected ? 1 : 0;
+                for (let node = control; node; node = node.parentElement)
+                    opacity *= Number(getComputedStyle(node).opacity);
+                return opacity;
+            };
+            const read = () => {
+                const focused = document.activeElement;
+                const form =
+                    focused instanceof HTMLInputElement ? focused.form : null;
+                const movements = (
+                    document
+                        .querySelector("header")
+                        ?.getAnimations({ subtree: true }) ?? []
+                ).filter(
+                    (movement) =>
+                        !(movement instanceof CSSTransition) ||
+                        // a button's own changes, of its color or its focus ring, aren't the search's
+                        /^(opacity|visibility|width|margin|transform)/.test(
+                            movement.transitionProperty,
+                        ),
+                );
+                const durations = movements.map((movement) =>
+                    Number(movement.effect?.getTiming().duration),
+                );
+                movements.forEach((movement) => movement.pause());
+                const moments = [0, 0.5, 1].map((part): SearchMoment => {
+                    movements.forEach((movement, index) => {
+                        if (part === 1) movement.finish();
+                        else movement.currentTime = durations[index] * part;
+                    });
+                    const box = form?.getBoundingClientRect();
+                    return {
+                        left: box?.left ?? null,
+                        right: box?.right ?? null,
+                        others: controls.map(opacityOf),
+                    };
+                });
+                return {
+                    focus: form ? "field" : focused?.ariaLabel,
+                    durations,
+                    moments,
+                };
+            };
+            // held in an object, since a promise itself would be waited for before the click or the key
+            return {
+                change: new Promise<ReturnType<typeof read>>((resolve) =>
+                    window.addEventListener(
+                        on,
+                        () => requestAnimationFrame(() => resolve(read())),
+                        { once: true },
+                    ),
+                ),
+            };
+        },
+        { on, controls },
+    );
+}

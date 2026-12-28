@@ -1,6 +1,11 @@
 import { Code, Link, List, Table, Text } from "@chakra-ui/react";
 import { TextLink } from "@/components/common";
-import { LegalDocument, LegalHeading, LegalTableRegion } from "./LegalDocument";
+import {
+  ContactLink,
+  LegalDocument,
+  LegalHeading,
+  LegalTableRegion,
+} from "./LegalDocument";
 
 export default function PrivacyPolicy() {
   return (
@@ -12,11 +17,7 @@ export default function PrivacyPolicy() {
         CineXplorer is a free movie-discovery website run as a personal project
         by Andrew Creekmore. This policy explains what the site collects, why,
         who else handles it, how long it's kept, and what you can ask for.
-        Questions or requests:{" "}
-        <Link href="mailto:cinexplorer@andrewcreekmore.dev" variant="underline">
-          cinexplorer@andrewcreekmore.dev
-        </Link>
-        .
+        Questions or requests: <ContactLink />.
       </Text>
       <LegalHeading as="h2">The short version</LegalHeading>
       <List.Root ps={6} gap={2}>
@@ -271,15 +272,16 @@ export default function PrivacyPolicy() {
         The site sends email only when it's part of using an account. If you
         sign up with an email address and password, we send a verification email
         when you sign up (and again if you ask) and a welcome email once you've
-        verified. We also send password-reset emails. If someone asks for a
-        password reset for an address that has no active account, we email that
-        address to say so. If you try to sign in with a Google account that
-        hasn't been linked to CineXplorer and Google sends an unverified email
-        address that matches an existing account, we email that address a link
-        to start password recovery. We limit how often we send this notice.
-        Beyond these, we'd write to you only about the service itself, such as a
-        change to this policy or the site closing, through the same email
-        provider. We don't send newsletters or marketing.
+        verified. We also send password-reset emails, and one to tell you when
+        your password has been changed that way. If someone asks for a password
+        reset for an address that has no active account, we email that address
+        to say so. If you try to sign in with a Google account that hasn't been
+        linked to CineXplorer and Google sends an unverified email address that
+        matches an existing account, we email that address a link to start
+        password recovery. We limit how often we send this notice. Beyond these,
+        we'd write to you only about the service itself, such as a change to
+        this policy or the site closing, through the same email provider. We
+        don't send newsletters or marketing.
       </Text>
       <LegalHeading as="h2">Cookies and browser storage</LegalHeading>
       <Text>
@@ -507,49 +509,28 @@ export default function PrivacyPolicy() {
       <List.Root ps={6} gap={2}>
         <List.Item>
           <strong>See or correct your data.</strong> To see, correct or get a
-          copy of what we hold about you, write to{" "}
-          <Link
-            href="mailto:cinexplorer@andrewcreekmore.dev"
-            variant="underline"
-          >
-            cinexplorer@andrewcreekmore.dev
-          </Link>
-          .
+          copy of what we hold about you, write to <ContactLink />.
         </List.Item>
         <List.Item>
           <strong>Delete your account.</strong> The site has no delete button
-          yet. Write to{" "}
-          <Link
-            href="mailto:cinexplorer@andrewcreekmore.dev"
-            variant="underline"
-          >
-            cinexplorer@andrewcreekmore.dev
-          </Link>{" "}
-          from your account's email address, and we'll delete your account, its
-          email addresses, its linked Google or GitHub sign-ins, and your movie
-          lists and their record of changes within 30 days. Copies remain in
-          backups for 30 days, then are deleted within about a day, and remain
-          in server logs until they're overwritten. Admin activity records,
-          including records with your email address, can remain after your
-          account is deleted. Deleting your account ends access to it. Existing
-          sessions can retain the sign-in details described above, including
-          your provider account ID. Session and refresh-token records can remain
-          on our server until the nightly cleanup after they expire. Starting
-          another Google or GitHub sign-in in the same browser can extend the
-          session record's expiry.
+          yet. Write to <ContactLink /> from your account's email address, and
+          we'll delete your account, its email addresses, its linked Google or
+          GitHub sign-ins, and your movie lists and their record of changes
+          within 30 days. Copies remain in backups for 30 days, then are deleted
+          within about a day, and remain in server logs until they're
+          overwritten. Admin activity records, including records with your email
+          address, can remain after your account is deleted. Deleting your
+          account ends access to it. Existing sessions can retain the sign-in
+          details described above, including your provider account ID. Session
+          and refresh-token records can remain on our server until the nightly
+          cleanup after they expire. Starting another Google or GitHub sign-in
+          in the same browser can extend the session record's expiry.
         </List.Item>
         <List.Item>
           <strong>Google and GitHub sign-in.</strong> You can remove
           CineXplorer's access in your Google or GitHub settings, as described
           above. To unlink a Google or GitHub sign-in from your account, or
-          delete what we keep from it, write to{" "}
-          <Link
-            href="mailto:cinexplorer@andrewcreekmore.dev"
-            variant="underline"
-          >
-            cinexplorer@andrewcreekmore.dev
-          </Link>
-          .
+          delete what we keep from it, write to <ContactLink />.
         </List.Item>
         <List.Item>
           <strong>Reset your password</strong> from the sign-in page.
@@ -561,11 +542,8 @@ export default function PrivacyPolicy() {
         for, and we keep server logs, error reports and abuse limits because we
         have a legitimate interest in keeping the site secure and working. You
         can ask to access, correct, delete or receive a copy of your data, and
-        to object to or restrict how we use it, by writing to{" "}
-        <Link href="mailto:cinexplorer@andrewcreekmore.dev" variant="underline">
-          cinexplorer@andrewcreekmore.dev
-        </Link>
-        . You also have the right to complain to your local data-protection
+        to object to or restrict how we use it, by writing to <ContactLink />.
+        You also have the right to complain to your local data-protection
         authority (in the UK, the Information Commissioner's Office).
       </Text>
       <LegalHeading as="h2">Security</LegalHeading>
@@ -580,11 +558,7 @@ export default function PrivacyPolicy() {
       <Text>
         CineXplorer isn't meant for children under 13. We don't knowingly
         collect personal data from them; if you believe a child has created an
-        account, write to{" "}
-        <Link href="mailto:cinexplorer@andrewcreekmore.dev" variant="underline">
-          cinexplorer@andrewcreekmore.dev
-        </Link>{" "}
-        and we'll delete it.
+        account, write to <ContactLink /> and we'll delete it.
       </Text>
       <LegalHeading as="h2">Where your data is processed</LegalHeading>
       <Text>
@@ -600,10 +574,7 @@ export default function PrivacyPolicy() {
       </Text>
       <LegalHeading as="h2">Contact</LegalHeading>
       <Text>
-        Andrew Creekmore,{" "}
-        <Link href="mailto:cinexplorer@andrewcreekmore.dev" variant="underline">
-          cinexplorer@andrewcreekmore.dev
-        </Link>
+        Andrew Creekmore, <ContactLink />
       </Text>
     </LegalDocument>
   );

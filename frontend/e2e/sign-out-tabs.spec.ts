@@ -27,15 +27,15 @@ for (const rememberMe of [false, true]) {
         test.setTimeout(90000);
         await page.goto("/login");
         await page
-            .getByLabel("Username or Email Address", { exact: true })
+            .getByLabel("Username or email address", { exact: true })
             .fill(tracking.username);
         await page
             .getByLabel("Password", { exact: true })
             .fill(tracking.password);
         if (rememberMe)
-            await page.getByText("Remember Me", { exact: true }).click();
+            await page.getByText("Remember me", { exact: true }).click();
         await submitLogin(page, info, () =>
-            page.getByRole("button", { name: "Login", exact: true }).click(),
+            page.getByRole("button", { name: "Sign in", exact: true }).click(),
         );
         const account = (tab: Page) =>
             tab.getByRole("button", { name: tracking.username });
@@ -106,13 +106,15 @@ for (const from of ["a copy of the tab", "a password sign-in", "GitHub"]) {
         const signIn = async (tab: Page) => {
             await tab.goto("/login");
             await tab
-                .getByLabel("Username or Email Address", { exact: true })
+                .getByLabel("Username or email address", { exact: true })
                 .fill(tracking.username);
             await tab
                 .getByLabel("Password", { exact: true })
                 .fill(tracking.password);
             await submitLogin(tab, info, () =>
-                tab.getByRole("button", { name: "Login", exact: true }).click(),
+                tab
+                    .getByRole("button", { name: "Sign in", exact: true })
+                    .click(),
             );
             await expect(account(tab)).toBeVisible();
         };

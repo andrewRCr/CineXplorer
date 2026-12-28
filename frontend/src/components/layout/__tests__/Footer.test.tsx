@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { render, screen, within } from "@tests/helpers/test-renderer";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import Footer from "../Footer";
 
 // mock the TMDB logo import
@@ -56,7 +57,7 @@ describe("Footer Component", () => {
     it("renders TMDB logo image", () => {
       render(<Footer />);
 
-      const logo = screen.getByAltText("TMDB Logo");
+      const logo = screen.getByAltText("TMDB logo");
       expect(logo).toBeInTheDocument();
       expect(logo).toHaveAttribute("src", "/mock-tmdb-logo.svg");
     });
@@ -91,7 +92,7 @@ describe("Footer Component", () => {
       const tmdbLink = screen.getByRole("link", {
         name: "TMDB API Documentation",
       });
-      const logo = screen.getByAltText("TMDB Logo");
+      const logo = screen.getByAltText("TMDB logo");
 
       expect(tmdbLink).toContainElement(logo);
     });
@@ -101,21 +102,21 @@ describe("Footer Component", () => {
     it("renders TMDB logo with correct styling attributes", () => {
       render(<Footer />);
 
-      const logo = screen.getByAltText("TMDB Logo");
+      const logo = screen.getByAltText("TMDB logo");
       expect(logo).toHaveStyle({ height: "18px", opacity: "0.7" });
     });
 
     it("provides meaningful alt text for screen readers", () => {
       render(<Footer />);
 
-      const logo = screen.getByAltText("TMDB Logo");
-      expect(logo).toHaveAccessibleName("TMDB Logo");
+      const logo = screen.getByAltText("TMDB logo");
+      expect(logo).toHaveAccessibleName("TMDB logo");
     });
 
     it("handles logo as clickable element within link", () => {
       render(<Footer />);
 
-      const logo = screen.getByAltText("TMDB Logo");
+      const logo = screen.getByAltText("TMDB logo");
       const link = screen.getByRole("link", { name: "TMDB API Documentation" });
 
       // logo should be inside the clickable link
@@ -166,7 +167,7 @@ describe("Footer Component", () => {
       const tmdbLink = screen.getByRole("link", {
         name: "TMDB API Documentation",
       });
-      const logo = screen.getByAltText("TMDB Logo");
+      const logo = screen.getByAltText("TMDB logo");
       expect(tmdbLink).toContainElement(logo);
     });
   });
@@ -212,7 +213,7 @@ describe("Footer Component", () => {
       ).toBeInTheDocument();
 
       // image should have alt text
-      expect(screen.getByAltText("TMDB Logo")).toBeInTheDocument();
+      expect(screen.getByAltText("TMDB logo")).toBeInTheDocument();
     });
 
     it("maintains focus order for keyboard navigation", () => {
@@ -281,7 +282,7 @@ describe("Footer Component", () => {
       expect(
         screen.getByRole("link", { name: "TMDB API Documentation" }),
       ).toBeInTheDocument();
-      expect(screen.getByAltText("TMDB Logo")).toBeInTheDocument();
+      expect(screen.getByAltText("TMDB logo")).toBeInTheDocument();
     });
 
     it("uses proper HTML semantics", () => {
@@ -295,7 +296,7 @@ describe("Footer Component", () => {
       expect(link).toBeInTheDocument();
 
       // should contain proper image element
-      const img = screen.getByAltText("TMDB Logo");
+      const img = screen.getByAltText("TMDB logo");
       expect(img).toBeInTheDocument();
     });
   });
@@ -305,7 +306,7 @@ describe("Footer Component", () => {
       // component should render even if logo fails to load
       render(<Footer />);
 
-      const logo = screen.getByAltText("TMDB Logo");
+      const logo = screen.getByAltText("TMDB logo");
       expect(logo).toBeInTheDocument();
 
       // component structure should remain intact
@@ -374,4 +375,15 @@ it.each([
   expect(link).toHaveAttribute("href", path);
   await user.click(link);
   expect(screen.getByRole("heading", { name: label })).toBeVisible();
+});
+
+it("sets its plain text in the weight of its links", () => {
+  render(<Footer />, { system: styleSystem });
+  const weightOf = (element: HTMLElement) =>
+    getComputedStyle(element).fontWeight;
+  const links = weightOf(screen.getByRole("link", { name: "Privacy Policy" }));
+  expect(weightOf(screen.getByText(copyrightNotice()))).toBe(links);
+  expect(weightOf(screen.getByText(/^This product uses the TMDB API/))).toBe(
+    links,
+  );
 });

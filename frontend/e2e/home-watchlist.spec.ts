@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { gate } from "../tests/helpers/web-locks";
 import {
     createMockCatalogueFilm,
@@ -15,6 +16,7 @@ import {
     baseFacts,
     watchlistFilm,
     supplyWatchlist,
+    serveStill,
     signIn,
     lead,
     expectStill,
@@ -25,6 +27,7 @@ import {
 } from "./home-watchlist-fixture";
 import { ancestor, boxOf, decorativeImages, paintsAt } from "./page-geometry";
 import { expectSettledBelowTheBar, withRing } from "./settled-focus";
+import { firstWholeRowItem } from "./row-focus-geometry";
 import { target } from "./target";
 
 test.skip(target.name !== "local", "Uses a controlled watchlist and still");
@@ -564,7 +567,7 @@ test("keeps Home still while a film below the watchlist is marked, and catches u
     await page.keyboard.press("Enter");
     await readAgain;
     await expect(
-        page.getByText("Removed from watchlist", { exact: true }),
+        page.getByText("Removed from watchlist.", { exact: true }),
     ).toBeVisible();
     await expect(watchlist.getByRole("article")).toBeVisible();
     expect(await boxOf(card)).toEqual(before);
@@ -579,16 +582,21 @@ test("keeps Home still while a film below the watchlist is marked, and catches u
     await expect(watchlist).toBeHidden();
 });
 
-test("pages Home's desktop row by whole cards and leaves the whole list ring when Next reaches the end", async ({
+test("pages Home's desktop row by whole cards and keeps the first whole poster focused when Next reaches the end", async ({
     page,
 }, info) => {
-    await page.setViewportSize({ width: 1280, height: 844 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     const films = Array.from({ length: 13 }, (_, index) => ({
         ...watchlistFilm(`Card ${index + 1}`, false, id + index),
         backdrop_path: null,
     }));
-    await supplyWatchlist(page, () => films);
+    await serveStill(page);
+    await supplyWatchlist(page, () => [
+        watchlistFilm("Featured film", false, id - 1),
+        ...films,
+    ]);
     await signIn(page, info);
+    await expect(lead(page, "Featured film")).toBeVisible();
     const region = page.getByRole("region", {
         name: "Your watchlist",
         exact: true,
@@ -629,25 +637,26 @@ test("pages Home's desktop row by whole cards and leaves the whole list ring whe
     await expect(next).toBeVisible();
     expect((await boxOf(previous)).x - row.x).toBeCloseTo(nextInset, 0);
 
-    // reach Next by keyboard: Firefox rings the list only when the arrow it takes focus from had a ring
     await previous.focus();
     await page.keyboard.press("Tab");
     await expect(next).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(next).toHaveCount(0);
     await expect(previous).toBeVisible();
-    await expect(list).toBeFocused();
+    const item = await firstWholeRowItem(list);
+    const link = item.getByRole("link").first();
+    await expect(link).toBeFocused();
     await expect(list).toHaveAccessibleName("Your watchlist");
-    await expect(list).toHaveCSS("outline-style", "solid");
-    await expect(list).toHaveCSS("outline-width", "2px");
-    await expect(list).toHaveCSS("outline-offset", "2px");
+    await expect(link).toHaveCSS("outline-style", "solid");
+    await expect(link).toHaveCSS("outline-width", "2px");
+    await expect(link).toHaveCSS("outline-offset", "2px");
     await expectSettledBelowTheBar(
         page,
-        list,
-        844,
-        "the list and its focus ring fit below the bar",
+        link,
+        800,
+        "the poster and its focus ring fit below the bar",
     );
-    const ring = await withRing(list);
+    const ring = await withRing(link);
     expect(ring.left).toBeGreaterThanOrEqual(0);
     expect(ring.right).toBeLessThanOrEqual(1280);
     await scanPage(page, info);
@@ -682,9 +691,12 @@ test("keeps a quick second click on an arrow that has just gone from opening the
     await expect(next).toHaveCount(0);
     await clickThere();
     await expect(page).toHaveURL(/\/$/);
-    await expect(
-        page.getByRole("list", { name: "Your watchlist", exact: true }),
-    ).toBeFocused();
+    const list = page.getByRole("list", {
+        name: "Your watchlist",
+        exact: true,
+    });
+    const first = await firstWholeRowItem(list);
+    await expect(first.getByRole("link").first()).toBeFocused();
 
     await page.evaluate(() => {
         for (const animation of document.getAnimations())
@@ -830,5 +842,82 @@ for (const { width, density, size, nextUp } of [
                 held.release();
             }
         });
+    });
+}
+
+/** each item's row by its top, its row by its foot, and its column, all counted from 0 */
+async function gridPlaces(items: Locator) {
+    const boxes = await items.evaluateAll((elements) =>
+        elements.map((element) => {
+            const { left, top, bottom } = element.getBoundingClientRect();
+            return [top, bottom, left].map(Math.round);
+        }),
+    );
+    const order = [0, 1, 2].map((edge) =>
+        [...new Set(boxes.map((box) => box[edge]))].sort((a, b) => a - b),
+    );
+    return boxes.map((box) =>
+        box.map((value, edge) => order[edge].indexOf(value)),
+    );
+}
+
+/** the places of items that fill a number of columns row by row, each row's items ending level */
+function readAcross(count: number, columns: number) {
+    return Array.from({ length: count }, (_, index) => {
+        const row = Math.floor(index / columns);
+        return [row, row, index % columns];
+    });
+}
+
+for (const { width, weekColumns } of [
+    { width: 820, weekColumns: 2 },
+    { width: 1280, weekColumns: 4 },
+]) {
+    test(`reads Home's recent viewings across two columns and its opening weeks across ${weekColumns} at ${width}px`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width, height: 844 });
+        await supplyWatchlist(page, () => []);
+        await page.route("**/api/user-movie-data/entries?*", (route) =>
+            route.fulfill({
+                json: {
+                    page: 1,
+                    total_pages: 1,
+                    total_results: 5,
+                    results: Array.from({ length: 5 }, (_, index) => ({
+                        id: index + 1,
+                        tmdb_id: id + index,
+                        // the first title wraps, so its row is taller than its neighbor's text
+                        title: index
+                            ? `Viewing ${index + 1}`
+                            : "A long title that wraps again and again ".repeat(
+                                  4,
+                              ),
+                        watched_on: `2026-11-${14 - index}`,
+                        rewatch: false,
+                        rating: null,
+                        review: null,
+                        poster_path: null,
+                        release_date: "2020-01-01",
+                    })),
+                },
+            }),
+        );
+        await signIn(page, info);
+        const viewings = page
+            .getByRole("region", { name: "Recently watched", exact: true })
+            .getByRole("listitem");
+        const weeks = ancestor(
+            page
+                .getByRole("region", { name: "Most anticipated", exact: true })
+                .getByRole("heading", { level: 3 }),
+        );
+        await expect(viewings).toHaveCount(5);
+        await expect(weeks).toHaveCount(4);
+        await expect.poll(() => gridPlaces(viewings)).toEqual(readAcross(5, 2));
+        await expect
+            .poll(() => gridPlaces(weeks))
+            .toEqual(readAcross(4, weekColumns));
+        await scanPage(page, info);
     });
 }

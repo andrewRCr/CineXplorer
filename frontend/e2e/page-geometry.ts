@@ -22,6 +22,29 @@ export async function boxOf(element: Locator) {
     return box;
 }
 
+/**
+ * found elements' boxes, all read in one step. use it to compare elements while the page may still move them, as when
+ * a row above them takes its new height just after the window is resized.
+ */
+export async function boxesAtOnce(
+    page: Page,
+    elements: Locator[],
+): Promise<Rect[]> {
+    const handles = await Promise.all(
+        elements.map((element) => element.elementHandle()),
+    );
+    return page.evaluate(
+        (found) =>
+            found.map((element) => {
+                if (!element) throw new Error("Expected the element to exist");
+                const { left, top, right, bottom } =
+                    element.getBoundingClientRect();
+                return { left, top, right, bottom };
+            }),
+        handles,
+    );
+}
+
 /** scrolls the page until the element's middle is the window's, whatever scroll margins the element has */
 export async function centerInWindow(element: Locator) {
     await element.evaluate((target) => {
@@ -146,6 +169,21 @@ export async function markSelectionOnNextClick(page: Page) {
 /** images with empty alt text, which are decorative and so have no role to find them by */
 export function decorativeImages(scope: Locator) {
     return scope.locator('img[alt=""]');
+}
+
+/** the handle a found row is dragged by, which is hidden from assistive technology and so has no role */
+export function dragHandle(row: Locator) {
+    return row.locator("[data-drag-handle]");
+}
+
+/** what is drawn of a found rating star, whose own box is the larger place it is pressed in */
+export function drawnStar(star: Locator) {
+    return star.locator("svg").first();
+}
+
+/** the shapes a found icon is made of */
+export function shapesOf(icon: Locator) {
+    return icon.locator("path");
 }
 
 /** the element a number of levels above a found element, for boxes that have no role or name of their own */
@@ -374,6 +412,39 @@ export function dateSlots(scope: Locator) {
     return scope.getByTestId("film-date-slot");
 }
 
+/** the page behind a found dialog, as the backdrop drawn under the box the dialog sits in */
+export function backdropOf(dialog: Locator) {
+    return dialog.locator("xpath=../preceding-sibling::*[1]");
+}
+
+/**
+ * how a found dialog holds its heading, body and any buttons: the room each part keeps at its left and right, how much
+ * of the body is out of sight until it is scrolled, and the height left empty under what the body holds
+ */
+export function dialogParts(dialog: Locator) {
+    return dialog.evaluate((element) => {
+        // the close button lies over the parts, out of their flow
+        const parts = Array.from(element.children).filter(
+            (part) => getComputedStyle(part).position !== "absolute",
+        );
+        const [, body] = parts;
+        const held = body?.lastElementChild;
+        if (!held)
+            throw new Error("Expected a heading and a body with content");
+        return {
+            sides: parts.flatMap((part) => {
+                const { paddingLeft, paddingRight } = getComputedStyle(part);
+                return [paddingLeft, paddingRight];
+            }),
+            hidden: body.scrollHeight - body.clientHeight,
+            empty:
+                body.getBoundingClientRect().bottom -
+                parseFloat(getComputedStyle(body).paddingBottom) -
+                held.getBoundingClientRect().bottom,
+        };
+    });
+}
+
 /** a found element's bottom edge in the window, in whole pixels */
 export const footOf = async (part: Locator) => {
     const { y, height } = await boxOf(part);
@@ -382,3 +453,86 @@ export const footOf = async (part: Locator) => {
 
 /** a found element's top edge in the window, in whole pixels */
 export const topOf = async (part: Locator) => Math.round((await boxOf(part)).y);
+
+/** the most that a found element, or any part of it a visitor can scroll, holds past its own width */
+export function hiddenSideways(scope: Locator) {
+    return scope.evaluate((element) =>
+        Math.max(
+            ...[element, ...Array.from(element.querySelectorAll("*"))]
+                .filter(
+                    (part) =>
+                        part === element ||
+                        /^(auto|scroll)$/.test(
+                            getComputedStyle(part).overflowX,
+                        ),
+                )
+                .map((part) => part.scrollWidth - part.clientWidth),
+        ),
+    );
+}
+
+/**
+ * what a found control's press area lies over, within 24px of its center: text it isn't named by, and other controls
+ * where they are drawn. a press there would reach the control instead.
+ */
+export function coveredBy(control: Locator) {
+    return control.evaluate((target) => {
+        const own = target.getBoundingClientRect();
+        const x = own.left + own.width / 2;
+        const y = own.top + own.height / 2;
+        const area = {
+            left: Math.min(own.left, x - 24),
+            right: Math.max(own.right, x + 24),
+            top: Math.min(own.top, y - 24),
+            bottom: Math.max(own.bottom, y + 24),
+        };
+        const isCovered = (element: Element | null, box: DOMRect) => {
+            const left = Math.max(box.left, area.left);
+            const right = Math.min(box.right, area.right);
+            const top = Math.max(box.top, area.top);
+            const bottom = Math.min(box.bottom, area.bottom);
+            // boxes that meet at a fraction of a pixel don't share a press
+            if (right - left < 1 || bottom - top < 1) return false;
+            // hidden or cut off, it isn't among the elements a press could reach there
+            const reached = document.elementsFromPoint(
+                (left + right) / 2,
+                (top + bottom) / 2,
+            );
+            return (
+                target.contains(reached[0] ?? null) &&
+                element !== null &&
+                reached.includes(element)
+            );
+        };
+        const covered: string[] = [];
+        const range = document.createRange();
+        const walker = document.createTreeWalker(
+            document.body,
+            NodeFilter.SHOW_TEXT,
+        );
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent?.trim() || target.contains(node)) continue;
+            range.selectNodeContents(node);
+            if (
+                Array.from(range.getClientRects()).some((line) =>
+                    isCovered(node.parentElement, line),
+                )
+            )
+                covered.push(node.textContent.trim());
+        }
+        for (const other of Array.from(
+            document.querySelectorAll("a[href], button, input"),
+        ))
+            if (
+                !target.contains(other) &&
+                !other.contains(target) &&
+                isCovered(other, other.getBoundingClientRect())
+            )
+                covered.push(
+                    other.getAttribute("aria-label") ??
+                        other.textContent?.trim() ??
+                        other.tagName,
+                );
+        return covered;
+    });
+}

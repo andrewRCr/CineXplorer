@@ -28,17 +28,17 @@ describe("Login email links", () => {
 
   async function submitReset(user: ReturnType<typeof userEvent.setup>) {
     const dialog = within(
-      await screen.findByRole("dialog", { name: "Set New Password" }),
+      await screen.findByRole("dialog", { name: "Set new password" }),
     );
-    await user.type(dialog.getByLabelText("New Password"), "Fresh-pass-42");
-    await user.type(dialog.getByLabelText("Confirm Password"), "Fresh-pass-42");
-    await user.click(dialog.getByRole("button", { name: "Reset Password" }));
+    await user.type(dialog.getByLabelText("New password"), "Fresh-pass-42");
+    await user.type(dialog.getByLabelText("Confirm password"), "Fresh-pass-42");
+    await user.click(dialog.getByRole("button", { name: "Reset password" }));
     return dialog;
   }
 
   it.each([
-    ["verify", "Verify Your Email"],
-    ["reset", "Set New Password"],
+    ["verify", "Verify your email"],
+    ["reset", "Set new password"],
   ])(
     "keeps a signed-in visitor on a %s link until Cancel",
     async (action, name) => {
@@ -82,17 +82,17 @@ describe("Login email links", () => {
     await userEvent
       .setup()
       .click(
-        await screen.findByRole("button", { name: "Complete Verification" }),
+        await screen.findByRole("button", { name: "Complete verification" }),
       );
 
     await waitFor(() =>
       expect(screen.getByText("Email verified.")).toBeVisible(),
     );
-    const dialog = screen.getByRole("dialog", { name: "Verify Your Email" });
+    const dialog = screen.getByRole("dialog", { name: "Verify your email" });
     expect(within(dialog).getByText("Verification complete")).toBeVisible();
     expect(window.location.pathname + window.location.search).toBe("/login");
     expect(
-      screen.queryByText("Email verified. You can now log in."),
+      screen.queryByText("Email verified. You can now sign in."),
     ).not.toBeInTheDocument();
     expect(
       await screen.findByRole("heading", home, { timeout: 3000 }),
@@ -115,12 +115,12 @@ describe("Login email links", () => {
     );
     expect(dialog.getByText("Password reset successfully!")).toBeVisible();
     expect(
-      dialog.queryByText("You can now log in with your new password."),
+      dialog.queryByText("You can now sign in with your new password."),
     ).not.toBeInTheDocument();
     expect(window.location.pathname).toBe("/login");
     expect(
       screen.queryByText(
-        "Password reset. You can now log in with your new password.",
+        "Password reset. You can now sign in with your new password.",
       ),
     ).not.toBeInTheDocument();
     expect(
@@ -153,7 +153,9 @@ describe("Login email links", () => {
       await submitReset(user);
       await received.wait;
       await user.keyboard("{Escape}");
-      await user.click(await screen.findByRole("link", { name: "Register" }));
+      await user.click(
+        await screen.findByRole("link", { name: "Create account" }),
+      );
       expect(
         await screen.findByRole("heading", {
           level: 1,
@@ -165,7 +167,7 @@ describe("Login email links", () => {
     }
 
     await waitFor(
-      () => expect(screen.getByText("You are now logged in.")).toBeVisible(),
+      () => expect(screen.getByText("You are now signed in.")).toBeVisible(),
       { timeout: 3000 },
     );
     expect(screen.getByText("Password reset successfully!")).toBeVisible();
@@ -204,7 +206,7 @@ describe("Login email links", () => {
     await userEvent
       .setup()
       .click(
-        await screen.findByRole("button", { name: "Complete Verification" }),
+        await screen.findByRole("button", { name: "Complete verification" }),
       );
     expect(await screen.findByText("Verification complete")).toBeVisible();
     expect(window.location.pathname + window.location.search).toBe("/login");
@@ -226,11 +228,11 @@ describe("Login email links", () => {
     startSignedInAt("/login?verify=expired-email-key");
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Complete Verification" }),
+      await screen.findByRole("button", { name: "Complete verification" }),
     );
 
     const dialog = within(
-      await screen.findByRole("dialog", { name: "Verification Failed" }),
+      await screen.findByRole("dialog", { name: "Verification failed" }),
     );
     expect(dialog.getByText("The link expired.")).toBeVisible();
     expect(window.location.pathname + window.location.search).toBe("/login");
@@ -240,8 +242,8 @@ describe("Login email links", () => {
   });
 
   it.each([
-    ["verify", "Verify Your Email"],
-    ["reset", "Set New Password"],
+    ["verify", "Verify your email"],
+    ["reset", "Set new password"],
   ])(
     "opens a %s link in the already-mounted Login page",
     async (action, name) => {
@@ -277,7 +279,7 @@ describe("Login email links", () => {
     const user = userEvent.setup();
     startAt("/login?verify=first-key");
     await user.click(
-      await screen.findByRole("button", { name: "Complete Verification" }),
+      await screen.findByRole("button", { name: "Complete verification" }),
     );
     expect(await screen.findByText("First address verified")).toBeVisible();
     expect(
@@ -286,7 +288,7 @@ describe("Login email links", () => {
     openLink("/login?verify=second-key");
 
     await user.click(
-      await screen.findByRole("button", { name: "Complete Verification" }),
+      await screen.findByRole("button", { name: "Complete verification" }),
     );
     expect(await screen.findByText("Second address verified")).toBeVisible();
   });
@@ -294,27 +296,27 @@ describe("Login email links", () => {
   it("replaces verification with reset and starts fresh for a different reset key", async () => {
     const user = userEvent.setup();
     startAt("/login?verify=first-key");
-    await screen.findByRole("dialog", { name: "Verify Your Email" });
+    await screen.findByRole("dialog", { name: "Verify your email" });
     openLink("/login?reset=first-reset-key");
     const first = within(
-      await screen.findByRole("dialog", { name: "Set New Password" }),
+      await screen.findByRole("dialog", { name: "Set new password" }),
     );
     await waitFor(() =>
       expect(
-        screen.queryByRole("dialog", { name: "Verify Your Email" }),
+        screen.queryByRole("dialog", { name: "Verify your email" }),
       ).not.toBeInTheDocument(),
     );
-    await user.type(first.getByLabelText("New Password"), "short");
-    await user.click(first.getByRole("button", { name: "Reset Password" }));
+    await user.type(first.getByLabelText("New password"), "short");
+    await user.click(first.getByRole("button", { name: "Reset password" }));
     expect(
       first.getByText("Password must be at least 8 characters"),
     ).toBeVisible();
 
     openLink("/login?reset=second-reset-key");
     const second = within(
-      await screen.findByRole("dialog", { name: "Set New Password" }),
+      await screen.findByRole("dialog", { name: "Set new password" }),
     );
-    expect(second.getByLabelText("New Password")).toHaveValue("");
+    expect(second.getByLabelText("New password")).toHaveValue("");
     expect(
       second.queryByText("Password must be at least 8 characters"),
     ).not.toBeInTheDocument();

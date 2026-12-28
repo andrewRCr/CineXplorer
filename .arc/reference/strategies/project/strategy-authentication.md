@@ -435,6 +435,13 @@ username that is someone else's email address: their own reset clears it.
 Redis holds the counts, so one starts again if Redis restarts or, when full, drops it as long unused. `LoginThrottle`
 refuses sign-in while Redis is unavailable.
 
+### Password Reset Notice
+
+After a reset, `CustomAccountAdapter.send_notification_mail` emails the account's primary address that its password was
+changed, so an owner learns of a reset they didn't make. allauth calls it for other account changes too, such as a
+linked provider, and gives the visitor's IP address and browser; the adapter sends only this notice, without them. If
+it can't be sent, the reset stands and the failure is logged by user ID. A password set in Django's admin sends none.
+
 ### User Isolation
 
 **Database level**:
@@ -906,6 +913,11 @@ users without verifying them.
    - The account's other name, a sign-in already made and a provider sign-in still let its owner in
    - After a password reset the email address works at once, and the username once its 15 minutes are up
    - A deactivated account is refused like a wrong password
+
+10. **Password Reset Notice Tests** (`backend/apps/authentication/tests/integration/test_password_reset_notice.py`):
+    - A reset tells the account's owner, without the visitor's IP address or browser; a refused one sends nothing
+    - The reset stands when its notice can't be sent, and the log names no address
+    - Linking a provider sends nothing
 
 **Test Helpers** (`backend/apps/core/tests/test_helpers.py`):
 

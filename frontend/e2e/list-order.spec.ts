@@ -117,7 +117,7 @@ async function signIn(
     password: string,
 ) {
     await page.goto("/login");
-    const usernameField = page.getByLabel("Username or Email Address", {
+    const usernameField = page.getByLabel("Username or email address", {
         exact: true,
     });
     await expect(usernameField).toBeVisible();
@@ -125,7 +125,7 @@ async function signIn(
     await usernameField.fill(username);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
     await expect(
         page
@@ -425,6 +425,35 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
         });
         await reverseLikeAt("last", initialOrder);
 
+        await test.step("Mark a Next Up film Watched, then put it back with Undo", async () => {
+            const card = filmCard(row, first);
+            await hoverCard(card, first);
+            await saveFromPage(page, first, () =>
+                card
+                    .getByRole("button", { name: "Watched", exact: true })
+                    .click(),
+            );
+            const watched = page.getByRole("status", {
+                name: "Watched.",
+                exact: true,
+            });
+            await expect(watched).toBeVisible();
+            await expect(
+                watched.getByText("Off your watchlist.", { exact: true }),
+            ).toBeVisible();
+            await expectOrder(row, [second]);
+            await saveFromPage(page, first, () =>
+                watched.getByRole("button", { name: /^Undo/ }).click(),
+            );
+            await expect(
+                page.getByRole("status", {
+                    name: "Added to Next Up.",
+                    exact: true,
+                }),
+            ).toBeVisible();
+            await expectOrder(row, initialOrder);
+        });
+
         const favorites = page.getByRole("region", {
             name: "Favorites",
             exact: true,
@@ -458,7 +487,7 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
                         document.activeElement?.getAttribute("role") ===
                             "combobox" &&
                         document.activeElement.getAttribute("placeholder") ===
-                            "Search for a film",
+                            "Find a film",
                 ),
             ).toBe(true);
             await expect(search).toHaveValue("");
@@ -1196,7 +1225,7 @@ async function expectFieldRevealsFilm(
             () =>
                 document.activeElement?.getAttribute("role") === "combobox" &&
                 document.activeElement.getAttribute("placeholder") ===
-                    "Search for a film",
+                    "Find a film",
         ),
     ).toBe(true);
 
@@ -1236,7 +1265,7 @@ async function expectFieldRevealsFilm(
     await page.keyboard.press("Tab");
     await expectFocusRing(button);
     await expect(
-        page.getByRole("status", { name: "Added to Next Up" }),
+        page.getByRole("status", { name: "Added to Next Up." }),
     ).toBeVisible();
     await expectWhollyInList(row, filmCard(row, film), "x");
     expect(await row.evaluate(() => window.scrollY)).toBe(scrollY);

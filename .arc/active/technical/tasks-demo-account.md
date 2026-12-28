@@ -205,27 +205,27 @@ _Mode:_ `slice` — closes on demos deleted by the nightly job, and on a rollbac
 _Exit criterion:_ on a local stack holding demos, the guide's rollback steps delete them and reverse the migration, and
 the version before this one signs in and saves.
 
-- [ ] **2.1 `delete_demos` deletes each demo whose time has passed — R14 to R16**
+- [x] **2.1 `delete_demos` deletes each demo whose time has passed — R14 to R16**
 
     **Goal:** No demo goes before the time its visitor was told, none outlives a working night, and one that sticks
     doesn't hold up the others.
 
-    - [ ] **2.1.a Write tests in `backend/apps/demo/tests/integration/`**
-        - A second before its end a demo stays; at its end the user, films, entries and changes are gone, other accounts
-          have theirs, and its refresh token records stay without a user
-        - Past its end and before a run, a demo still signs in, renews and saves
-        - One that can't be deleted leaves the rest deleted. The command then fails with the number left and the errors'
-          types, and that user's ID is in neither its output nor its logs. Block the delete with a real foreign key, in
-          a table the test makes, since the database's error then quotes the ID
+    - [x] **2.1.a Write tests in `backend/apps/demo/tests/integration/test_delete_demos.py`**
+        - A second before its end a demo stays; at its end the user, films, entries and changes are gone, another account
+          has its own, and the demo's refresh token record stays without a user
+        - Two days past its end and before a run, a demo still renews its sign-in, saves and reads its profile
+        - One that can't be deleted leaves the rest deleted, one tried after it included. The command then fails with the
+          number left and the error's type, and that user's ID is in neither its output, its logs nor the error's
+          context. A real foreign key in a table the test makes blocks the delete
         - `--all` deletes demos that aren't due, and no other account; a `demo-` username made with the form stays
-        - Concurrency, as `test_delete_concurrency.py` stages it: a first save for another film, made while a demo is
-          being deleted, fails or finishes first, and leaves no row behind
-        - Expect tests to FAIL initially
+        - Concurrency, in three orders: a first save for another film made during the deletion fails and leaves no row,
+          one already under way finishes and is deleted, and so does a viewing being saved to a film already there
+        - Each guarantee was seen failing with the finished command broken one way at a time, eleven in all
 
-    - [ ] **2.1.b Write the command - tests should now PASS**
+    - [x] **2.1.b Write the command**
         - For each demo, one transaction: lock the user with a plain `select_for_update()`, delete its records with
-          `UserMovieDataService.delete_records`, then the user
-        - A demo is due by 1.1's function, never by a second rule in the query
+          `UserMovieDataService.delete_records`, then the user. A demo that something else has deleted since is skipped
+        - A demo is due by 1.1's function alone
         - It prints the number deleted, and raises `CommandError` once it has tried them all
 
 - [ ] **2.2 The nightly job deletes demos before it refreshes cards — R17, R18, R32**

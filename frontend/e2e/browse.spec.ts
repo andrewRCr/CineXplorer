@@ -178,3 +178,45 @@ test.describe("a phone", () => {
         await expect(first).toBeInViewport();
     });
 });
+
+test("a corrected Explore address keeps one request and one history entry", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "Serves its own browse results");
+    const requests: Record<string, string>[] = [];
+    await page.route("**/api/movies/browse?*", (route) => {
+        requests.push(
+            Object.fromEntries(new URL(route.request().url()).searchParams),
+        );
+        return route.fulfill({ json: moviePage(1, 1, null) });
+    });
+
+    await page.goto("/privacy");
+    await page.goto(
+        "/browse?genres=28junk,27,27&minYear=no&maxYear=1999&minRating=4.35&source=link",
+    );
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: "Popular horror films, through 1999",
+        }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(
+        "/browse?source=link&genres=27&maxYear=1999&minRating=4.4",
+    );
+    await expect(
+        page.getByRole("article", { name: "Movie 1", exact: true }),
+    ).toBeVisible();
+    expect(requests).toEqual([
+        {
+            page: "1",
+            genres: "27",
+            release_date_lte: "1999-12-31",
+            sort_by: "popularity.desc",
+            vote_average_gte: "4.4",
+        },
+    ]);
+
+    await page.goBack();
+    await expect(page).toHaveURL("/privacy");
+});

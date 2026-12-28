@@ -186,6 +186,14 @@ const scenarios = [
         "discard",
     ],
     [
+        "Browse drops an unknown genre",
+        "/login",
+        "/browse?genres=99999,27",
+        "/browse?genres=27",
+        "All films",
+        "discard",
+    ],
+    [
         "encoded sign-in path",
         "/lo%67in",
         "/browse",

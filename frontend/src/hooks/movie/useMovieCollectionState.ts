@@ -74,11 +74,13 @@ export const useMovieCollectionState = ({
     // URL management (only if enabled)
     const urlState = useMovieCollectionUrl(
         enableUrlSync ? discardFilterDrafts : undefined,
+        enableUrlSync && releaseWindow !== null,
     );
 
     // extract specific functions for stable dependencies
     const {
         browseParams: urlBrowseParams,
+        isExact,
         handleBrowseParamsChange: urlHandleBrowseParamsChange,
     } = urlState;
 
@@ -124,12 +126,16 @@ export const useMovieCollectionState = ({
         setLocalBrowseParams(browseParams);
     // render corrected values before the first fetch, then replace all fixed URL fields together
     useEffect(() => {
-        if (enableUrlSync && (needsYearReset || needsSortReset))
+        if (
+            enableUrlSync &&
+            (needsYearReset || needsSortReset || isExact === false)
+        )
             urlHandleBrowseParamsChange(browseParams, "normalize");
     }, [
         enableUrlSync,
         needsYearReset,
         needsSortReset,
+        isExact,
         browseParams,
         urlHandleBrowseParamsChange,
     ]);

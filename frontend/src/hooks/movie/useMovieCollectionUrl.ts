@@ -18,6 +18,7 @@ import { type BrowseParams, BROWSE_PARAM_KEYS } from "@/types/browseTypes";
 import {
     parseBrowseParamsFromUrl,
     generateBrowseUrl,
+    readBrowseParams,
 } from "@/utilities/browseUrlSync";
 
 function readHistoryKey(navigator: object): string | undefined {
@@ -43,16 +44,23 @@ function readHistoryKey(navigator: object): string | undefined {
  * note: pagination is handled internally by TanStack Query (infinite scroll),
  * not via URL params.
  */
-export const useMovieCollectionUrl = (discardFilterDrafts?: () => void) => {
+export const useMovieCollectionUrl = (
+    discardFilterDrafts?: () => void,
+    readStrictly = false,
+) => {
     const location = useLocation();
     const navigate = useNavigate();
     const navigationType = useNavigationType();
     const { navigator } = useContext(UNSAFE_NavigationContext);
 
-    const browseParams = useMemo(
-        () => parseBrowseParamsFromUrl(location.search),
-        [location.search],
+    const reading = useMemo<{ browseParams: BrowseParams; isExact?: boolean }>(
+        () =>
+            readStrictly
+                ? readBrowseParams(location.search)
+                : { browseParams: parseBrowseParamsFromUrl(location.search) },
+        [location.search, readStrictly],
     );
+    const { browseParams } = reading;
     const pendingUpdate = useRef<{
         sourceKey: string;
         replacementKey: string | undefined;
@@ -114,6 +122,8 @@ export const useMovieCollectionUrl = (discardFilterDrafts?: () => void) => {
             const isPendingReplacement =
                 pending !== null && pending.replacementKey === historyKey;
 
+            if (reason === "normalize" && isPendingReplacement) return;
+
             // a link or Back can change history before its location renders
             if (
                 historyKey !== undefined &&
@@ -131,27 +141,16 @@ export const useMovieCollectionUrl = (discardFilterDrafts?: () => void) => {
                     ? newParamsOrUpdater(previousParams)
                     : { ...previousParams, ...newParamsOrUpdater };
 
-            // generate browse params portion of URL
-            const browseQueryString = generateBrowseUrl(newParams);
-
-            // preserve non-browse params (e.g., "query" for movie search)
             const currentParams = new URLSearchParams(location.search);
-
-            // build final URL: non-browse params + browse params
+            for (const key of BROWSE_PARAM_KEYS) currentParams.delete(key);
             const finalParams = new URLSearchParams();
-
-            // first, add non-browse params from current URL
             currentParams.forEach((value, key) => {
-                if (!BROWSE_PARAM_KEYS.includes(key as keyof BrowseParams)) {
-                    finalParams.set(key, value);
-                }
+                if (readStrictly) finalParams.append(key, value);
+                else finalParams.set(key, value);
             });
-
-            // then, merge in browse params
-            const browseParams_ = new URLSearchParams(browseQueryString);
-            browseParams_.forEach((value, key) => {
-                finalParams.set(key, value);
-            });
+            new URLSearchParams(generateBrowseUrl(newParams)).forEach(
+                (value, key) => finalParams.set(key, value),
+            );
 
             void navigate(
                 `${location.pathname}?${finalParams.toString()}`,
@@ -176,11 +175,12 @@ export const useMovieCollectionUrl = (discardFilterDrafts?: () => void) => {
             location.search,
             navigate,
             navigator,
+            readStrictly,
         ],
     );
 
     return {
-        browseParams,
+        ...reading,
         handleBrowseParamsChange,
     };
 };

@@ -41,7 +41,7 @@ _Mode:_ `layer` — closes on the address reader, each filter's value in words a
 _Exit criterion:_ every damaged address criterion 7 names gives the title and the one request R22 asks for, and each
 filter's choices work by themselves in component tests. The controls show those addresses from Phases 2 and 3.
 
-- [ ] **1.1 Explore's addresses are read strictly — R22**
+- [x] **1.1 Explore's addresses are read strictly — R22**
 
     **Goal:** Whatever an address holds, Explore's title and its request agree, and its controls are given the same
     values.
@@ -53,7 +53,7 @@ filter's choices work by themselves in component tests. The controls show those 
           Owner before it is built
         - Merged at `9d812b17`. Since `e6cea31d` it changes only `phone-dialogs.spec.ts`, which no task here names
 
-    - [ ] **1.1.b Write the reader's tests in `browseUrlSync.test.ts`**
+    - [x] **1.1.b Write the reader's tests in `browseUrlSync.test.ts`**
         - Each fault criterion 7 names, one case each, with what R22 keeps: `minYear=2005&maxYear=2005`, one bound
           alone, `minYear=no&maxYear=1999`, an unknown value of each kind, `28junk`, a repeated genre, a repeated key,
           7.12345678, 7.0, .5 and .35, 8 to 5, and years outside the bounds at both ends
@@ -63,7 +63,7 @@ filter's choices work by themselves in component tests. The controls show those 
         - `parseBrowseParamsFromUrl`'s own cases stay as they are, since Search and `/browse/sequential` keep it
         - Expect tests to FAIL initially
 
-    - [ ] **1.1.c Write the page's tests**
+    - [x] **1.1.c Write the page's tests**
         - On Explore's own route with its requests served, as `grid-test-utils.tsx` does, since
           `useMovieCollectionState.test.tsx` replaces the address hook: each address criterion 7 names gives its title
           and one request, both with the corrected values. Each that isn't exact is replaced once. One year alone and
@@ -73,21 +73,25 @@ filter's choices work by themselves in component tests. The controls show those 
         - The replacement carries `urlNormalization`'s state. Search reads its address, and resets its sort, as today
         - `catalogTitle.test.ts` reads its addresses through the new reader
         - Expect tests to FAIL initially
+        - In `ExploreAddress.test.tsx`, beside the grid's own tests
 
-    - [ ] **1.1.d Build the reader and use it on the three pages**
+    - [x] **1.1.d Build the reader and use it on the three pages**
         - A second function beside `parseBrowseParamsFromUrl` returns the filters and whether the address was exact. An
           address is exact when each filter key holds just what `generateBrowseUrl` would write for those filters
         - `useMovieCollectionState` uses it where `releaseWindow` is set. `needsYearReset`, `needsSortReset` and an
           address that isn't exact share the one effect that calls `urlHandleBrowseParamsChange(…, "normalize")`
         - The last year To offers, the end of this decade, comes from one place that 1.2 and 1.3 read too
         - Tests should now PASS
+        - `readBrowseParams` in `browseUrlSync.ts`. Other keys in the address stay, repeated ones too. A replacement
+          already on its way isn't sent again
 
-    - [ ] **1.1.e Check it in a browser**
+    - [x] **1.1.e Check it in a browser**
         - `browse.spec.ts`: a damaged address shows the right title, sends one request, is corrected in place, and Back
           leaves the page
         - `sign-in-log-redirect.spec.ts`: beside its unsupported year, a return address with an unknown genre keeps the
           review opened as the sign-in ends
         - Run both, with `back-to-results.spec.ts`
+        - With strict reading switched off, both new cases failed
 
 - [x] **1.2 A filter's value reads the same wherever it shows — R3, R7**
 

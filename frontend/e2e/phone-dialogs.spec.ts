@@ -241,6 +241,15 @@ async function emailDialogs(page: Page): Promise<DialogState[]> {
             },
         },
         {
+            name: "The email dialog opened again",
+            dialog: waiting,
+            maxWidth: 400,
+            wide: [210, 160, 400, 260],
+            reach: async () => {
+                await page.goto("/login?verify=second-key");
+            },
+        },
+        {
             name: "The email dialog failed",
             dialog: page.getByRole("dialog", {
                 name: "Verification failed",
@@ -258,7 +267,6 @@ async function emailDialogs(page: Page): Promise<DialogState[]> {
                         },
                     }),
                 );
-                await page.goto("/login?verify=second-key");
                 await verify();
             },
         },
@@ -351,6 +359,15 @@ async function passwordDialogs(page: Page): Promise<DialogState[]> {
             },
         },
         {
+            name: "The password dialog opened again",
+            dialog: form,
+            maxWidth: 400,
+            wide: [210, 160, 400, 432],
+            reach: async () => {
+                await page.goto("/login?reset=second-key");
+            },
+        },
+        {
             name: "The password dialog failed",
             dialog: page.getByRole("dialog", {
                 name: "Reset failed",
@@ -363,7 +380,6 @@ async function passwordDialogs(page: Page): Promise<DialogState[]> {
                 await page.route(path, (route) =>
                     route.fulfill({ status: 400, json: {} }),
                 );
-                await page.goto("/login?reset=second-key");
                 await send();
             },
         },

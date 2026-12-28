@@ -4,7 +4,7 @@
 **Created:** 2026-12-28
 **Branch:** `technical/explore-filters`
 **Base Branch:** `main` (built on `technical/responsive-finish` until that merges)
-**Status:** Pending
+**Status:** In Progress
 
 ## Overview
 

@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, Outlet } from "react-router";
 import { Box } from "@chakra-ui/react";
 import type { BrowseParams } from "@/types/browseTypes";
@@ -14,6 +14,7 @@ import PageHeader from "@/components/movie/collection/PageHeader";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
 import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
+import type { ShownFilms } from "./shownFilms";
 
 // better prop patterns with discriminated unions and required/optional groups
 type BrowseControlsConfig =
@@ -49,6 +50,7 @@ const MovieCollectionLayout = ({
 }: MovieCollectionLayoutProps) => {
   const location = useLocation();
   const filterPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
+  const [, reportShown] = useState<ShownFilms>();
 
   // get fetcher and source based on current route
   // pass location.search to ensure React Router location is the source of truth
@@ -56,7 +58,10 @@ const MovieCollectionLayout = ({
     fetcher: routeFetcher,
     source: routeSource,
     title: routeTitle,
-  } = getFetcherAndSource(location.pathname, location.search);
+  } = useMemo(
+    () => getFetcherAndSource(location.pathname, location.search),
+    [location.pathname, location.search],
+  );
 
   // use provided props or route-based defaults
   const actualFetcher = fetcher || routeFetcher;
@@ -115,6 +120,7 @@ const MovieCollectionLayout = ({
       enhancedFetcher,
       // browseParams for TanStack Query cache key (filter changes invalidate cache)
       browseParams,
+      reportShown,
     };
   }, [
     actualFetcher,
@@ -124,6 +130,7 @@ const MovieCollectionLayout = ({
     renderPageHeader,
     enhancedFetcher,
     browseParams,
+    reportShown,
   ]);
 
   return (

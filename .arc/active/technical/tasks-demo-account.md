@@ -243,15 +243,14 @@ the version before this one signs in and saves.
         - No other branch touches the script. The cleanup of old images and deploy logs, when it comes, goes after it
         - The settings template's note on the nightly job lists all four of its commands
 
-- [ ] **2.3 Each deploy stores the sample's cards — R11, R32**
+- [x] **2.3 Each deploy stores the sample's cards — R11, R32**
 
     **Goal:** The first visitor after any deploy finds the demo ready, and a TMDB failure doesn't stop the deploy.
 
-    - [ ] **2.3.a Change `test_deploy.py`:** its `docker` stand-in learns `store_demo_films` and expects it between
+    - [x] **2.3.a Change `test_deploy.py`:** its `docker` stand-in knows `store_demo_films` and expects it between
       `sync_blacklist` and `configure_site`
-        - Expect tests to FAIL initially
 
-    - [ ] **2.3.b Add the command to `deploy.sh` - tests should now PASS** (run by hand, as in 2.2.b)
+    - [x] **2.3.b Add the command to `deploy.sh`,** inside the step that migrates, so CI's six markers stay as they are
 
 - [x] **2.4 The admin tells demos from people's accounts — R30**
 

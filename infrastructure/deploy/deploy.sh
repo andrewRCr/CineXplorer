@@ -59,6 +59,8 @@ compose up -d --wait --no-recreate db
 )
 compose run --rm backend python manage.py migrate
 compose run --rm backend python manage.py sync_blacklist
+# names the films TMDB fails on and still succeeds, so TMDB can't stop a deploy
+compose run --rm backend python manage.py store_demo_films
 
 printf '==> 4 Configure Site\n'
 compose run --rm backend python manage.py configure_site

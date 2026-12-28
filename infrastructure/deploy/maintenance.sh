@@ -2,11 +2,16 @@
 # the service holds the operations lock and supplies ops.env as the environment
 set -euo pipefail
 umask 077
-output=$(mktemp /tmp/cinexplorer-maintenance.XXXXXX)
+scratch=$(mktemp -d /tmp/cinexplorer-maintenance.XXXXXX)
+output=$scratch/output
+cleanup_due=false
 finish() {
     status=$?
     trap - EXIT
     set +e
+    if "$cleanup_due" && ! clean_deployments > "$scratch/cleanup-output" 2>&1; then
+        cat "$scratch/cleanup-output" >&2
+    fi
     if ((status != 0)); then
         tail -n 20 "$output" >&2
         if [[ -n ${MAINTENANCE_PING_URL:-} ]]; then
@@ -14,7 +19,8 @@ finish() {
                 --connect-timeout 10 --max-time 30 --data-binary @- "${MAINTENANCE_PING_URL%/}/fail"
         fi
     fi
-    rm -f "$output"
+    rm -f -- "$scratch"/*
+    rmdir -- "$scratch"
     exit "$status"
 }
 trap finish EXIT
@@ -25,9 +31,9 @@ compose() { docker compose -f docker-compose.prod.yml --env-file /opt/cinexplore
 clean_deploy_images() {
     local history_file=/opt/cinexplorer/deploy-history.log
     [[ -s $history_file ]] || return 0
-    local history revision tag
+    local revision tag
     local -A retained_tags=()
-    history=$(tac -- "$history_file") || return 1
+    tac -- "$history_file" > "$scratch/history" || return 1
     while read -r _ _ _ _ revision tag; do
         if [[ ! $revision =~ ^[0-9a-f]{40}$ || $tag != "sha-${revision:0:7}" ]]; then
             printf 'Could not read a deploy version from deployment history.\n' >&2
@@ -37,53 +43,114 @@ clean_deploy_images() {
         if ((${#retained_tags[@]} == 3)); then
             break
         fi
-    done <<< "$history"
-
-    local container_list used_images='' images repository image failed=0
-    local -a containers
-    container_list=$(docker container ls --all --quiet --no-trunc) || return 1
-    if [[ -n $container_list ]]; then
-        mapfile -t containers <<< "$container_list"
-        used_images=$(docker container inspect --format '{{.Image}}' "${containers[@]}") || return 1
+    done < "$scratch/history" || return 1
+    if (("${#retained_tags[@]}" == 0)); then
+        printf 'Could not confirm retained deployment versions.\n' >&2
+        return 1
     fi
-    images=$(docker image ls --no-trunc --format '{{.Repository}} {{.Tag}} {{.ID}}') || return 1
+
+    local image_id='^sha256:[0-9a-f]{64}$'
+    local repository image reference lookup failed=0
+    local -a containers used_images removal_candidates=()
+    docker container ls --all --quiet --no-trunc > "$scratch/containers" || return 1
+    mapfile -t containers < "$scratch/containers" || return 1
+    : > "$scratch/used-images" || return 1
+    if (("${#containers[@]}" > 0)); then
+        docker container inspect --format '{{.Image}}' "${containers[@]}" > "$scratch/used-images" || return 1
+        mapfile -t used_images < "$scratch/used-images" || return 1
+        if (("${#used_images[@]}" != "${#containers[@]}")); then
+            printf 'Could not confirm container image references.\n' >&2
+            return 1
+        fi
+        for image in "${used_images[@]}"; do
+            if [[ ! $image =~ $image_id ]]; then
+                printf 'Could not confirm container image references.\n' >&2
+                return 1
+            fi
+        done
+    fi
+    docker image ls --no-trunc --format '{{.Repository}} {{.Tag}} {{.ID}}' > "$scratch/images" || return 1
     while read -r repository tag image; do
         case "$repository" in
             ghcr.io/andrewrcr/cinexplorer-backend|ghcr.io/andrewrcr/cinexplorer-web) ;;
             *) continue ;;
         esac
         [[ $tag =~ ^sha-[0-9a-f]{7}$ && -z ${retained_tags[$tag]+kept} ]] || continue
-        if grep -Fqx -- "$image" <<< "$used_images"; then continue; fi
-        if ! docker image rm --no-prune "$repository:$tag" >/dev/null; then
-            printf 'Could not remove deployment image %s:%s.\n' "$repository" "$tag" >&2
-            failed=1
+        if [[ ! $image =~ $image_id ]]; then
+            printf 'Could not confirm deployment image ID for %s:%s.\n' "$repository" "$tag" >&2
+            return 1
         fi
-    done <<< "$images"
-    return "$failed"
-}
-
-clean_deploy_logs() {
-    local status_name='^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{7}\.[[:alnum:]]{6}\.status$'
-    local now modified result status_file log failed=0
-    now=$(date +%s) || return 1
-    for status_file in /opt/cinexplorer/deploy-logs/*.status; do
-        [[ -f $status_file && ! -L $status_file && ${status_file##*/} =~ $status_name ]] || continue
-        if ! modified=$(stat -c %Y -- "$status_file") || ! result=$(cat -- "$status_file"); then
-            failed=1
+        if grep -Fqx -- "$image" "$scratch/used-images"; then
             continue
+        else
+            lookup=$?
+            if ((lookup != 1)); then
+                printf 'Could not check container references for %s:%s.\n' "$repository" "$tag" >&2
+                return 1
+            fi
         fi
-        [[ $result =~ ^(0|[1-9][0-9]{0,2})$ ]] || continue
-        ((result <= 255)) || continue
-        ((now - modified >= 30 * 24 * 60 * 60)) || continue
-        log=${status_file%.status}
-        [[ ! -L $log && ( ! -e $log || -f $log ) ]] || continue
-        if ! rm -f -- "$log" || ! rm -f -- "$status_file"; then
+        removal_candidates+=("$repository:$tag")
+    done < "$scratch/images" || return 1
+
+    for reference in "${removal_candidates[@]}"; do
+        if ! docker image rm --no-prune "$reference" >/dev/null; then
+            printf 'Could not remove deployment image %s.\n' "$reference" >&2
             failed=1
         fi
     done
     return "$failed"
 }
 
+clean_deploy_logs() {
+    local status_name='^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{7}\.[[:alnum:]]{6}\.status$'
+    local now modified result comparison status_file log failed=0
+    now=$(date +%s) || return 1
+    find -H /opt/cinexplorer/deploy-logs -maxdepth 1 -type f -name '*.status' -print0 |
+        sort -z > "$scratch/status-files" || return 1
+    while IFS= read -r -d '' status_file; do
+        [[ -f $status_file && ! -L $status_file && ${status_file##*/} =~ $status_name ]] || continue
+        if ! modified=$(stat -c %Y -- "$status_file"); then
+            failed=1
+            continue
+        fi
+        ((now - modified >= 30 * 24 * 60 * 60)) || continue
+        if ! cat -- "$status_file" > "$scratch/status"; then
+            failed=1
+            continue
+        fi
+        IFS= read -r result < "$scratch/status" || continue
+        [[ $result =~ ^(0|[1-9][0-9]{0,2})$ ]] || continue
+        ((result <= 255)) || continue
+        # read skips NUL bytes, so compare the full record before trusting the outcome
+        printf '%s\n' "$result" > "$scratch/expected-status" || return 1
+        if cmp -s "$scratch/expected-status" "$scratch/status"; then
+            log=${status_file%.status}
+        else
+            comparison=$?
+            if ((comparison != 1)); then
+                printf 'Could not verify deployment status %s.\n' "$status_file" >&2
+                failed=1
+            fi
+            continue
+        fi
+        [[ ! -L $log && ( ! -e $log || -f $log ) ]] || continue
+        if ! rm -f -- "$log" || ! rm -f -- "$status_file"; then
+            failed=1
+        fi
+    done < "$scratch/status-files" || return 1
+    return "$failed"
+}
+
+clean_deployments() {
+    local failed=0
+    printf 'Deployment cleanup:\n'
+    clean_deploy_images || failed=1
+    clean_deploy_logs || failed=1
+    return "$failed"
+}
+
+# a failed application task leaves cleanup to the exit handler
+cleanup_due=true
 printf 'Cleaning expired refresh tokens.\n'
 printf 'Expired-token cleanup:\n' > "$output"
 compose exec -T backend python manage.py flushexpiredtokens >> "$output" 2>&1
@@ -98,11 +165,8 @@ compose exec -T backend python manage.py refresh_movie_cards >> "$output" 2>&1
 cat "$output"
 
 printf 'Removing old deployment images and logs.\n'
-printf 'Deployment cleanup:\n' > "$output"
-cleanup_failed=0
-clean_deploy_images >> "$output" 2>&1 || cleanup_failed=1
-clean_deploy_logs >> "$output" 2>&1 || cleanup_failed=1
-((cleanup_failed == 0)) || exit "$cleanup_failed"
+cleanup_due=false
+clean_deployments > "$output" 2>&1
 
 printf 'Reporting maintenance success.\n'
 printf 'Maintenance heartbeat:\n' > "$output"

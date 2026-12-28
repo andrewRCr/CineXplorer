@@ -45,7 +45,8 @@ const NotFound = () => {
           <Text as="span" fontWeight="semibold" color="foreground">
             {location.pathname}
           </Text>{" "}
-          doesn't exist or has been moved.
+          {/* the last two words stay together, so neither ends up alone on the last line */}
+          doesn't exist or has been&nbsp;moved.
         </Text>
 
         {/* at small text the buttons keep their centers 48px apart, for a finger */}

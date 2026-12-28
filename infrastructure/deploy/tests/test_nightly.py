@@ -124,11 +124,11 @@ unset BASH_ENV
 read() {
     case $(/usr/bin/readlink "/proc/$$/fd/0") in
         */cinexplorer-maintenance.*/"$FAIL_STEP")
-            if [[ ${SNAPSHOT_READ_ONCE:-} == yes ]]; then
+            SNAPSHOT_READS=$((${SNAPSHOT_READS:-0} + 1))
+            if ((SNAPSHOT_READS == ${FAIL_READ_NUMBER:-2})); then
                 builtin read "$@" 0<&-
                 return $?
             fi
-            SNAPSHOT_READ_ONCE=yes
             ;;
     esac
     builtin read "$@"
@@ -406,6 +406,82 @@ touch -d '31 days ago' {later} {later}.status
         self.assertNotIn("20260101T000000Z-aaaaaaa.old001", result.deploy_logs)
         self.assertIn(later, result.deploy_logs)
         self.assertIn(f"{later}.status", result.deploy_logs)
+
+    def test_maintenance_keeps_images_when_container_list_is_unreadable(self) -> None:
+        result = self.run_job(
+            "maintenance",
+            "containers",
+            DEPLOY_CLEANUP
+            + INTERRUPTED_SNAPSHOT_READ
+            + r"""
+cat >> /fixture-state/job-bash-environment <<'ENV'
+FAIL_READ_NUMBER=1
+mapfile() {
+    if [[ $(/usr/bin/readlink "/proc/$$/fd/0") == */cinexplorer-maintenance.*/containers ]]; then
+        builtin mapfile "$@" 0<&-
+    else
+        builtin mapfile "$@"
+    fi
+}
+ENV
+""",
+        )
+
+        self.assertEqual(result.status, 1)
+        self.assertEqual(result.urls, "https://heartbeat.fixture/maintenance/fail\n")
+        self.assertIn("Could not read the complete container list", result.body)
+        self.assertFalse(
+            any(event.startswith("removed-image:") for event in result.events)
+        )
+        self.assertNotIn("20260101T000000Z-aaaaaaa.old001", result.deploy_logs)
+
+    def test_maintenance_keeps_images_when_image_list_read_is_interrupted(self) -> None:
+        result = self.run_job(
+            "maintenance",
+            "images",
+            DEPLOY_CLEANUP
+            + INTERRUPTED_SNAPSHOT_READ
+            + "\nprintf 'FAIL_READ_NUMBER=3\\n' >> /fixture-state/job-bash-environment\n",
+        )
+
+        self.assertEqual(result.status, 1)
+        self.assertEqual(result.urls, "https://heartbeat.fixture/maintenance/fail\n")
+        self.assertIn("Could not read the complete deployment image list", result.body)
+        self.assertFalse(
+            any(event.startswith("removed-image:") for event in result.events)
+        )
+        self.assertNotIn("20260101T000000Z-aaaaaaa.old001", result.deploy_logs)
+
+    def test_maintenance_reports_unreadable_status_and_expires_later_log(self) -> None:
+        unreadable = "20251231T000000Z-aaaaaaa.old000"
+        result = self.run_job(
+            "maintenance",
+            setup=DEPLOY_CLEANUP
+            + f"\nprintf '0\\n' > {unreadable}.status\n"
+            + f"touch -d '31 days ago' {unreadable} {unreadable}.status\n"
+            + r"""
+cat > /fixture-state/job-bash-environment <<'ENV'
+unset BASH_ENV
+cat() {
+    /usr/bin/cat "$@" || return $?
+    if [[ ${!#} == */20251231T000000Z-aaaaaaa.old000.status ]]; then
+        snapshot=$(/usr/bin/readlink "/proc/$$/fd/1")
+        [[ $snapshot == /tmp/cinexplorer-maintenance.*/status ]] || return 98
+        rm -- "$snapshot"
+    fi
+}
+ENV
+""",
+        )
+
+        self.assertEqual(result.status, 1)
+        self.assertEqual(result.urls, "https://heartbeat.fixture/maintenance/fail\n")
+        self.assertIn("Could not verify deployment status", result.body)
+        self.assertIn(unreadable, result.body)
+        self.assertIn(unreadable, result.deploy_logs)
+        self.assertIn(f"{unreadable}.status", result.deploy_logs)
+        self.assertNotIn("20260101T000000Z-aaaaaaa.old001", result.deploy_logs)
+        self.assertNotIn("20260101T000000Z-aaaaaaa.old001.status", result.deploy_logs)
 
     def test_maintenance_reports_unreadable_log_directory(self) -> None:
         result = self.run_job("maintenance", setup=DEPLOY_CLEANUP + "\nchmod 0300 .\n")

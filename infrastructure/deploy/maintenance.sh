@@ -56,10 +56,19 @@ clean_deploy_images() {
     fi
 
     local image_id='^sha256:[0-9a-f]{64}$'
-    local repository image reference lookup failed=0
-    local -a containers used_images removal_candidates=()
+    local inventory_end=$scratch/end-of-inventory
+    local container repository image reference lookup failed=0
+    local -a containers=() used_images removal_candidates=()
     docker container ls --all --quiet --no-trunc > "$scratch/containers" || return 1
-    mapfile -t containers < "$scratch/containers" || return 1
+    printf '%s\n' "$inventory_end" >> "$scratch/containers" || return 1
+    while true; do
+        if ! IFS= read -r container; then
+            printf 'Could not read the complete container list.\n' >&2
+            return 1
+        fi
+        [[ $container == "$inventory_end" ]] && break
+        containers+=("$container")
+    done < "$scratch/containers" || return 1
     : > "$scratch/used-images" || return 1
     if (("${#containers[@]}" > 0)); then
         docker container inspect --format '{{.Image}}' "${containers[@]}" > "$scratch/used-images" || return 1
@@ -76,7 +85,13 @@ clean_deploy_images() {
         done
     fi
     docker image ls --no-trunc --format '{{.Repository}} {{.Tag}} {{.ID}}' > "$scratch/images" || return 1
-    while read -r repository tag image; do
+    printf '%s\n' "$inventory_end" >> "$scratch/images" || return 1
+    while true; do
+        if ! read -r repository tag image; then
+            printf 'Could not read the complete deployment image list.\n' >&2
+            return 1
+        fi
+        [[ $repository == "$inventory_end" && -z $tag ]] && break
         case "$repository" in
             ghcr.io/andrewrcr/cinexplorer-backend|ghcr.io/andrewrcr/cinexplorer-web) ;;
             *) continue ;;
@@ -131,10 +146,17 @@ clean_deploy_logs() {
             failed=1
             continue
         fi
-        IFS= read -r result < "$scratch/status" || continue
-        [[ $result =~ ^(0|[1-9][0-9]{0,2})$ ]] || continue
-        ((result <= 255)) || continue
-        # read skips NUL bytes, so compare the full record before trusting the outcome
+        if result=$(grep -a -m 1 -E '^(0|[1-9][0-9]{0,2})$' "$scratch/status"); then
+            ((result <= 255)) || continue
+        else
+            comparison=$?
+            if ((comparison != 1)); then
+                printf 'Could not verify deployment status %s.\n' "$status_file" >&2
+                failed=1
+            fi
+            continue
+        fi
+        # verify that the complete record is exactly one newline-terminated exit code
         printf '%s\n' "$result" > "$scratch/expected-status" || return 1
         if cmp -s "$scratch/expected-status" "$scratch/status"; then
             log=${status_file%.status}

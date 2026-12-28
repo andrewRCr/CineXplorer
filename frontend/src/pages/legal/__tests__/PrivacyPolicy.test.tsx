@@ -87,8 +87,8 @@ it("shows one policy title and a calendar date without editorial markers", () =>
 it("explains retention of deployment logs with known and unknown outcomes", () => {
   renderPolicy();
 
-  expect(screen.getByRole("main")).toHaveTextContent(
-    /Deployment logs:.*30 days after a recorded outcome.*logs without a recorded outcome for investigation/,
+  expect(policyItem("Deployment logs:")).toHaveTextContent(
+    "We remove logs during nightly maintenance 30 days after a recorded outcome and keep logs without a recorded outcome for investigation.",
   );
 });
 

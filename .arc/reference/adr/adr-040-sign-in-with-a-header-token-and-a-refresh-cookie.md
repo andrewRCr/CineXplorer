@@ -113,6 +113,17 @@ refused to renew it as signed out, which revokes its refresh token in the databa
 sign-out in the browser, for each tab to compare with its token, was not taken: it needs another storage key and leaves
 a copied token working.
 
+**Amendment (2026-12-28):** A demo account, which a visitor starts with one press and no form, is signed in with the same
+two tokens. The server issues them itself, since a demo has no password to check. It is remembered without being asked:
+the access token goes to local storage and the cookie lasts 14 days. A sign-in kept for its tab alone was not taken,
+because a film opened in a new tab would then be signed out. Both tokens carry a mark, set from the account each time
+one is issued, so page scripts can tell a demo from the access token alone. Starting a demo ends whatever other sign-in
+the browser holds, a provider's session, a password sign-in or another demo, as signing out does, and the demo gets a
+sign-in ID of its own instead of joining the last one. Leaving the other sign-in under the demo was not taken: a
+provider's session could come back when the demo ends. It ends last, once the demo's account, films and tokens exist, so
+a start that is refused or fails signs nobody out. If only that last step fails, it is logged and the demo goes on,
+since its cookie has replaced the earlier one.
+
 ## References
 
 - `.arc/reference/strategies/project/strategy-authentication.md`

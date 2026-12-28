@@ -996,6 +996,31 @@ export interface paths {
         patch: operations["apps_user_movie_data_api_edit_movie_entry"];
         trace?: never;
     };
+    "/api/demo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Demo
+         * @description Make a demo account filled with sample films, and sign the visitor in to it.
+         *
+         *     The answer is a password sign-in's: the access token in the body and the refresh token in
+         *     its HttpOnly cookie, kept between browser sessions. Any other sign-in the browser holds ends
+         *     once the demo is made. A start that fails makes nothing and leaves that sign-in as it was.
+         *     The account and everything in it are deleted one to two days later.
+         */
+        post: operations["apps_demo_api_start_demo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2476,6 +2501,17 @@ export interface components {
         UserMovieEntryWriteResponseSchema: {
             entry: components["schemas"]["UserMovieEntrySchema"];
             record: components["schemas"]["UserMovieDataSchema"];
+        };
+        /**
+         * DemoStartSchema
+         * @description What a new demo needs to know about its visitor.
+         */
+        DemoStartSchema: {
+            /**
+             * Time Zone
+             * @description The visitor's IANA time zone, from whose today the demo's days count
+             */
+            time_zone: string;
         };
     };
     responses: never;
@@ -4191,6 +4227,48 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+        };
+    };
+    apps_demo_api_start_demo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoStartSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponseSchema"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

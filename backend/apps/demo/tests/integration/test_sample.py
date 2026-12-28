@@ -9,9 +9,9 @@ import pytest
 from freezegun import freeze_time
 
 from apps.core.exceptions import ServiceUnavailableError
-from apps.core.models import Movie
 from apps.demo.services.sample_writer import write_sample
 from apps.demo.tests import expected_sample as expected
+from apps.demo.tests.test_helpers import store_cards
 from apps.user_movie_data.models import UserMovieChange, UserMovieData, UserMovieEntry
 from apps.user_movie_data.schemas import (
     ActivityQuerySchema,
@@ -32,15 +32,6 @@ BEHIND = ("Pacific/Honolulu", datetime(2026, 12, 28, 5, tzinfo=UTC), date(2026, 
 in_each_zone = pytest.mark.parametrize(
     ("zone_name", "now", "today"), [AHEAD, BEHIND], ids=["ahead of UTC", "behind UTC"]
 )
-
-
-def store_cards(*missing: int) -> None:
-    assert len(set(expected.EVERY_FILM)) == 36
-    Movie.objects.bulk_create(
-        Movie(tmdb_id=film, title=f"Film {film}", release_date=date(2000, 1, 1))
-        for film in expected.EVERY_FILM
-        if film not in missing
-    )
 
 
 def fill(zone_name: str, now: datetime) -> User:

@@ -596,6 +596,25 @@ class AuthenticationService:
         self, request: HttpRequest, response: HttpResponse
     ) -> tuple[int, dict[str, object]]:
         """end the browser's session, and its refresh token and cookie"""
+        self.end_browser_sign_in(request)
+        jwt_settings = self._jwt_settings_provider()
+        response.set_cookie(
+            jwt_settings.refresh_token_name,
+            "",
+            max_age=0,
+            httponly=True,
+            secure=True,
+            samesite=jwt_settings.samesite,
+            path="/",
+            domain=None,
+        )
+        return 200, {"message": "Logged out successfully."}
+
+    def end_browser_sign_in(self, request: HttpRequest) -> None:
+        """end the browser's session and its password sign-in, leaving the refresh cookie
+
+        the answer clears that cookie or replaces it, as the caller needs.
+        """
         # another tab's provider sign-in may be using a session nobody is signed in through
         if SESSION_KEY in request.session:
             end_session(request)
@@ -610,19 +629,8 @@ class AuthenticationService:
                 pass
             else:
                 # a successful sign-out must persist revocation.
-                # storage errors reach the API handler.
+                # storage errors reach the caller.
                 refresh.blacklist()
-        response.set_cookie(
-            jwt_settings.refresh_token_name,
-            "",
-            max_age=0,
-            httponly=True,
-            secure=True,
-            samesite=jwt_settings.samesite,
-            path="/",
-            domain=None,
-        )
-        return 200, {"message": "Logged out successfully."}
 
     # =========================================================================
     # profile operations

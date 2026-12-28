@@ -4392,6 +4392,59 @@
           }
         ]
       }
+    },
+    "/api/demo/": {
+      "post": {
+        "operationId": "apps_demo_api_start_demo",
+        "summary": "Start Demo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Make a demo account filled with sample films, and sign the visitor in to it.\n\nThe answer is a password sign-in's: the access token in the body and the refresh token in\nits HttpOnly cookie, kept between browser sessions. Any other sign-in the browser holds ends\nonce the demo is made. A start that fails makes nothing and leaves that sign-in as it was.\nThe account and everything in it are deleted one to two days later.",
+        "tags": [
+          "Demo"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoStartSchema"
+              }
+            }
+          },
+          "required": true
+        }
+      }
     }
   },
   "components": {
@@ -8081,6 +8134,21 @@
           "record"
         ],
         "title": "UserMovieEntryWriteResponseSchema",
+        "type": "object"
+      },
+      "DemoStartSchema": {
+        "description": "What a new demo needs to know about its visitor.",
+        "properties": {
+          "time_zone": {
+            "description": "The visitor's IANA time zone, from whose today the demo's days count",
+            "title": "Time Zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time_zone"
+        ],
+        "title": "DemoStartSchema",
         "type": "object"
       }
     },

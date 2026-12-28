@@ -124,41 +124,41 @@ each demo's Watchlist, Library and History read back as the PRD's Appendix has t
 
     - [x] **1.4.c Checks:** `list-order.spec.ts` and `library.spec.ts`, which use the seeded database, pass
 
-- [ ] **1.5 A start makes the demo, signs it in and ends the earlier sign-in — R3 to R6, R12**
+- [x] **1.5 A start makes the demo, signs it in and ends the earlier sign-in — R3 to R6, R12**
 
     **Goal:** After a start the browser holds one sign-in, the demo's, and after a start that failed it holds the one it
     had.
 
-    - [ ] **1.5.a Write tests in `backend/apps/demo/tests/integration/`**
+    - [x] **1.5.a Write tests in `backend/apps/demo/tests/integration/test_start.py`**
         - `POST /api/demo/` answers 200 with `TokenResponseSchema`, `email_verified` false and a 14-day cookie. The
           account has R1's shape, and the log has a line with its ID
         - The profile and each personal list work with its token, on a database that has only been seeded
         - A missing and an unknown time zone answer 422
         - Started over a password sign-in, over a provider's session and over another demo: the earlier sign-in's tokens
-          and session no longer work, and the cookie in the answer is the new demo's
-        - The new demo has a sign-in ID of its own
+          and session no longer work, the cookie in the answer is the new demo's, and so is the sign-in ID
         - When the account, the sample or the tokens fail, there is no account and the earlier sign-in still works. When
-          only ending the earlier sign-in fails, that is logged by type and the demo starts
-        - Nobody else reaches a demo. `/api/token/` answers its username as it does a wrong password, 401. A password
-          reset asked with the account's own stored address, which is blank, is refused and sends nothing. A first Google
-          or GitHub sign-in makes an account of its own. A `demo-` username made with the form has no `demo_ends_at`
-        - Expect tests to FAIL initially, that last group excepted. Show each of its tests failing once: the first
-          against a demo given a usable password, which answers 403 for the address it hasn't verified; the reset against
-          one given an address, which is sent a reset link; the provider's sign-in against one given that sign-in's
-          address; and the last against an account given the flag
+          only ending the earlier sign-in fails, that is logged by type and the demo starts. The failures are real: the
+          test database is made to refuse the rows
+        - Nobody else reaches a demo: `/api/token/` answers its username as it does an unknown one, a reset asked with
+          its blank address is refused and sends nothing, a first Google or GitHub sign-in makes an account of its own,
+          and a `demo-` username made with the form has no `demo_ends_at`
+        - Each guarantee was seen failing with the finished code broken one way at a time, nine in all: a usable
+          password, an address, the flag on every account, no transaction, the earlier sign-in ended first, kept or
+          joined, a demo not remembered, and the last step's failure not caught
 
-    - [ ] **1.5.b Split `AuthenticationService.logout`**
-        - One method ends the browser's session and its password sign-in; `logout` calls it and then clears the cookie.
-          A start uses the first alone, since clearing the cookie would remove the demo's
+    - [x] **1.5.b Split `AuthenticationService.logout`**
+        - `end_browser_sign_in` ends the browser's session and its password sign-in; `logout` calls it and then clears
+          the cookie. A start uses the first alone, since clearing the cookie would remove the demo's
         - `test_logout.py` and `test_ended_sign_ins.py` pass unchanged
 
-    - [ ] **1.5.c Write the start's service and its route - tests should now PASS**
-        - One transaction holds the account, the sample and the tokens. The earlier sign-in ends after it commits
+    - [x] **1.5.c Write the start's service and its route**
+        - `DemoService.start`: one transaction holds the account, the sample and the tokens. The earlier sign-in ends
+          after it commits
         - The router joins `config/api.py` at `/demo`, with `auth=None` and `TimeZoneName` in its schema
 
-    - [ ] **1.5.d Regenerate the API types,** as in 1.1.c
+    - [x] **1.5.d Regenerate the API types,** as in 1.1.c
 
-    - [ ] **1.5.e Amend ADR-040** with one dated amendment for D5 and D6: a demo is signed in as "Remember me" does, and
+    - [x] **1.5.e Amend ADR-040** with one dated amendment for D5 and D6: a demo is signed in as "Remember me" does, and
       a start ends the browser's other sign-in, last
 
 - [ ] **1.6 Each limit refuses a start and leaves everything as it was — R7**

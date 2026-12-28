@@ -1,4 +1,4 @@
-import { Box, HStack, Image, SimpleGrid, Text } from "@chakra-ui/react";
+import { Box, HStack, SimpleGrid, Text } from "@chakra-ui/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ActivityPage } from "@/services/userMovieDataService";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
@@ -6,6 +6,7 @@ import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { TextLink } from "@/components/common";
 import { RatingStars } from "@/components/movie/RatingStars";
 import { RewatchIcon } from "@/components/movie/RewatchIcon";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { calendarDate } from "@/components/movie/library/calendarDate";
 import { ROUTES } from "@/constants/routes";
 
@@ -40,30 +41,23 @@ export function RecentlyWatched({
             borderBottomWidth="1px"
             borderColor="border-subtle-01"
           >
-            <Box
-              w="12"
-              h="18"
-              flexShrink={0}
-              overflow="hidden"
-              borderRadius="sm"
-            >
-              {viewing.poster_path ? (
-                <Image
-                  src={`https://image.tmdb.org/t/p/w92${viewing.poster_path}`}
-                  alt=""
-                  w="100%"
-                  h="100%"
-                  objectFit="cover"
-                />
-              ) : (
+            <TmdbPicture
+              src={
+                viewing.poster_path
+                  ? `https://image.tmdb.org/t/p/w92${viewing.poster_path}`
+                  : undefined
+              }
+              alt=""
+              boxProps={{ w: "12", h: "18", flexShrink: 0, borderRadius: "sm" }}
+              fallback={
                 <PosterPlaceholder
                   w="100%"
                   h="100%"
                   aria-hidden="true"
                   focusable="false"
                 />
-              )}
-            </Box>
+              }
+            />
             <Box minW={0}>
               <HStack gap={2} flexWrap="wrap">
                 <TextLink

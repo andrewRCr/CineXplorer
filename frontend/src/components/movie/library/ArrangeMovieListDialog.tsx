@@ -14,11 +14,11 @@ import {
   Dialog,
   Drawer,
   IconButton,
-  Image,
   Portal,
   Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { useMutation } from "@tanstack/react-query";
 import { LuGripHorizontal, LuX } from "react-icons/lu";
 import { toaster } from "@/components/core/chakra/toaster";
@@ -189,17 +189,17 @@ const ArrangeFilm = memo(function ArrangeFilm({
             />
           </Box>
           {movie.poster_path && (
-            <Image
+            <TmdbPicture
               src={`https://image.tmdb.org/t/p/w92${movie.poster_path}`}
               alt=""
-              draggable={false}
-              loading="lazy"
-              w="7"
-              h="10"
-              flexShrink="0"
-              objectFit="cover"
-              borderRadius="sm"
-              css={{ [narrowList]: { order: "-1" } }}
+              imageProps={{ draggable: false, loading: "lazy" }}
+              boxProps={{
+                w: "7",
+                h: "10",
+                flexShrink: "0",
+                borderRadius: "sm",
+                css: { [narrowList]: { order: "-1" } },
+              }}
             />
           )}
           <Box
@@ -210,7 +210,7 @@ const ArrangeFilm = memo(function ArrangeFilm({
                 order: "-1",
                 flexBasis: "100%",
                 // leaves room for the poster, and none for a control
-                "img + &": { flexBasis: "calc(100% - {sizes.10})" },
+                "span + &": { flexBasis: "calc(100% - {sizes.10})" },
               },
             }}
           >

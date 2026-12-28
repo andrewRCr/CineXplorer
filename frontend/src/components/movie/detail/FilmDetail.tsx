@@ -4,7 +4,6 @@ import {
   Box,
   Container,
   Grid,
-  Image,
   Stack,
   useBreakpointValue,
 } from "@chakra-ui/react";
@@ -14,6 +13,7 @@ import {
   keepPageFocusInView,
 } from "@/components/core/keepFocusInView";
 import { pageContainerProps } from "@/components/layout/pageContainer";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
@@ -93,7 +93,6 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
     movie.backdrop_path === failedStill ? null : movie.backdrop_path;
   const posterPath =
     movie.poster_path === failedPoster ? null : movie.poster_path;
-  const posterSrc = `https://image.tmdb.org/t/p/w342${posterPath}`;
   const posterName = `Poster for ${movie.title}`;
   const overlap = stillPath ? posterOverlap : 0;
   const credits = filmCredits(movie.cast, movie.crew);
@@ -155,37 +154,39 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
               ref={backLinkRef}
             />
           </Box>
-          <Box
-            gridColumn={1}
-            gridRow={phone ? titleRow : leftColumnRows}
-            alignSelf="start"
-            w="full"
-            aspectRatio="2 / 3"
-            borderRadius="md"
-            overflow="hidden"
-            mt={overlap ? `-${overlap}px` : undefined}
-            zIndex={overlap ? 1 : undefined}
-          >
-            {posterPath ? (
-              // the larger poster from 2x exactly, where a density list would let the browser take it sooner
-              <Box as="picture" display="contents">
-                <source
-                  media="(min-resolution: 2dppx)"
-                  srcSet={`https://image.tmdb.org/t/p/w500${posterPath}`}
-                />
-                <Image
-                  src={posterSrc}
-                  alt={posterName}
-                  w="full"
-                  h="full"
-                  objectFit="cover"
-                  onError={() => setFailedPoster(movie.poster_path ?? null)}
-                />
-              </Box>
-            ) : (
+          {/* the larger poster from 2x exactly, where a density list would let the browser take it sooner */}
+          <TmdbPicture
+            src={
+              posterPath
+                ? `https://image.tmdb.org/t/p/w342${posterPath}`
+                : undefined
+            }
+            sources={
+              posterPath
+                ? [
+                    {
+                      media: "(min-resolution: 2dppx)",
+                      srcSet: `https://image.tmdb.org/t/p/w500${posterPath}`,
+                    },
+                  ]
+                : undefined
+            }
+            alt={posterName}
+            boxProps={{
+              gridColumn: 1,
+              gridRow: phone ? titleRow : leftColumnRows,
+              alignSelf: "start",
+              w: "full",
+              aspectRatio: "2 / 3",
+              borderRadius: "md",
+              mt: overlap ? `-${overlap}px` : undefined,
+              zIndex: overlap ? 1 : undefined,
+            }}
+            onError={() => setFailedPoster(movie.poster_path ?? null)}
+            fallback={
               <PosterPlaceholder w="full" h="full" aria-label={posterName} />
-            )}
-          </Box>
+            }
+          />
           <Stack
             gridColumn={desktop ? "2 / -1" : 2}
             gridRow={titleRow}

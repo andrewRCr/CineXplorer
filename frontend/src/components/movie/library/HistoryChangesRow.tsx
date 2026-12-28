@@ -7,11 +7,11 @@ import {
   Button,
   defineStyle,
   HStack,
-  Image,
   Spinner,
   Text,
 } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { TextLink } from "@/components/common";
 import { RatingStars } from "@/components/movie/RatingStars";
 import {
@@ -53,24 +53,23 @@ const groupLabels = {
 };
 function TinyPoster({ film }: { film: HistoryChangeFilm }) {
   return (
-    <Box w="6" h="9" flexShrink={0} overflow="hidden" borderRadius="sm">
-      {film.poster_path ? (
-        <Image
-          src={`https://image.tmdb.org/t/p/w92${film.poster_path}`}
-          alt=""
-          w="100%"
-          h="100%"
-          objectFit="cover"
-        />
-      ) : (
+    <TmdbPicture
+      src={
+        film.poster_path
+          ? `https://image.tmdb.org/t/p/w92${film.poster_path}`
+          : undefined
+      }
+      alt=""
+      boxProps={{ w: "6", h: "9", flexShrink: 0, borderRadius: "sm" }}
+      fallback={
         <PosterPlaceholder
           w="100%"
           h="100%"
           aria-hidden="true"
           focusable="false"
         />
-      )}
-    </Box>
+      }
+    />
   );
 }
 export function HistoryChangeRow({

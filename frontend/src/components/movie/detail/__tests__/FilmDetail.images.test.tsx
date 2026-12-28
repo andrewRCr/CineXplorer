@@ -1,3 +1,5 @@
+import { expectWaitingPicture, pictureBox } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import { afterEach, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
@@ -51,6 +53,7 @@ async function show(width: number, movie = film) {
   serve(movie);
   renderWithRoute("/movie/:id", <MovieDetail />, {
     initialRoute: filmPath(movie),
+    system: styleSystem,
   });
   await filmHeading(movie);
 }
@@ -89,6 +92,7 @@ it.each([1280, 800])(
 
     expect(screen.queryByAltText("")).toHaveAttribute("src", stillUrl);
     const image = screen.getByAltText("");
+    expectWaitingPicture(image, "background");
     expect(image).toHaveAttribute("alt", "");
     expect(image).not.toHaveAttribute("srcset");
     const sources = pictureSources();
@@ -125,11 +129,9 @@ it("places the band's still by the film's aim before it loads", async () => {
   await show(width, { ...film, backdrop_aim: aim });
 
   const image = screen.getByAltText("");
-  // eslint-disable-next-line testing-library/no-node-access -- the picture sets the frame for the still
-  const picture = image.parentElement;
-  if (!picture) throw new Error("Expected the still's picture");
-  picture.style.width = `${width}px`;
-  picture.style.height = `${height}px`;
+  const box = pictureBox(image);
+  box.style.width = `${width}px`;
+  box.style.height = `${height}px`;
 
   const scaledHeight = width / aim.aspect;
   const top = Math.max(
@@ -240,6 +242,7 @@ it.each([1280, 800])(
   async (width) => {
     await show(width);
 
+    expectWaitingPicture(poster());
     expect(poster()).toHaveAttribute("alt", posterName);
   },
 );

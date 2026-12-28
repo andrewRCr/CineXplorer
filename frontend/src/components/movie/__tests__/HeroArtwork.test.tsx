@@ -1,5 +1,8 @@
+import { expectWaitingPicture, pictureBox } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
+import { Theme } from "@chakra-ui/react";
 import { expect, it } from "vitest";
-import { render, screen } from "@tests/helpers/test-renderer";
+import { fireEvent, render, screen } from "@tests/helpers/test-renderer";
 import { HeroArtwork } from "@/components/movie/HeroArtwork";
 
 const tmdb = (size: string) => `https://image.tmdb.org/t/p/${size}/still.jpg`;
@@ -79,13 +82,6 @@ it("gives the narrow layout w1280 alone, at any density", () => {
   });
 });
 
-function stillPicture(image: HTMLElement) {
-  // eslint-disable-next-line testing-library/no-node-access -- the picture sets the frame for the still
-  const picture = image.parentElement;
-  if (!picture) throw new Error("Expected the still's picture");
-  return picture;
-}
-
 it.each([
   ["in a wide frame", 720, 240, 0.5, 0.375],
   ["in a narrow frame", 300, 240, 0.5, 0.5],
@@ -99,7 +95,7 @@ it.each([
   const artwork = { path: "/still.jpg", aim: { x, y, aspect } };
   render(<HeroArtwork {...artwork} contained={false} onError={() => {}} />);
   const image = screen.getByAltText("");
-  const picture = stillPicture(image);
+  const picture = pictureBox(image);
   picture.style.width = `${width}px`;
   picture.style.height = `${height}px`;
 
@@ -125,7 +121,7 @@ it.each([undefined, null])("keeps the default crop with aim %s", (aim) => {
   const image = screen.getByAltText("");
   expect(getComputedStyle(image).objectPosition).toBe("50% 28%");
   expect(
-    getComputedStyle(stillPicture(image)).getPropertyValue("container-type"),
+    getComputedStyle(pictureBox(image)).getPropertyValue("container-type"),
   ).not.toBe("size");
 });
 
@@ -148,7 +144,7 @@ it("centers the whole still even when it has an aim", () => {
   const artwork = { path: "/still.jpg", aim: { x: 0.5, y: 0.375, aspect: 2 } };
   render(<HeroArtwork {...artwork} contained onError={() => {}} />);
   const image = screen.getByAltText("");
-  const picture = stillPicture(image);
+  const picture = pictureBox(image);
   picture.style.width = "720px";
   picture.style.height = "240px";
 
@@ -158,4 +154,22 @@ it("centers the whole still even when it has an aim", () => {
   expect(getComputedStyle(picture).getPropertyValue("container-type")).not.toBe(
     "size",
   );
+});
+
+it("holds a dark box for the hero still and leaves the box if the still fails", () => {
+  render(
+    <Theme appearance="dark">
+      <HeroArtwork
+        contained={false}
+        path="/hero-still.jpg"
+        onError={() => {}}
+      />
+    </Theme>,
+    { system: styleSystem },
+  );
+  const still = screen.getByAltText("");
+  const box = expectWaitingPicture(still, "background");
+  fireEvent.error(still);
+  expect(screen.queryByAltText("")).not.toBeInTheDocument();
+  expect(box).toBeEmptyDOMElement();
 });

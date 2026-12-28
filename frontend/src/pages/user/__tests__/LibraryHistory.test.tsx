@@ -1,3 +1,7 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
+import { render } from "@tests/helpers/test-renderer";
+import HistoryEntryRow from "@/components/movie/library/HistoryEntryRow";
 import { useState } from "react";
 import { Route, Routes, useNavigate, useSearchParams } from "react-router";
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
@@ -6,7 +10,13 @@ import { clearLibraryScrollMemory } from "@/components/movie/library/libraryScro
 import { beginUserChange } from "@/lib/session";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -551,4 +561,17 @@ describe("measured History returns", () => {
       }
     },
   );
+});
+
+it("keeps a failed history-entry poster's box with a decorative placeholder", () => {
+  const entry = historyEntry(5, { poster_path: "/history-entry-poster.jpg" });
+  render(<HistoryEntryRow entry={entry} showDay />, { system: styleSystem });
+  const row = screen.getByRole("article", { name: entry.title });
+  const image = within(row).getByAltText("");
+  const box = expectWaitingPicture(image);
+  fireEvent.error(image);
+  expect(within(row).queryByAltText("")).not.toBeInTheDocument();
+  const placeholder = within(box).getByRole("img", { hidden: true });
+  expect(placeholder).toHaveAttribute("aria-hidden", "true");
+  expect(placeholder).toBeVisible();
 });

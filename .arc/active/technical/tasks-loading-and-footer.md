@@ -264,11 +264,11 @@ fade.
         - A picture is hidden by its opacity alone until it loads, then fades by `Element.animate` in `pictureFade`'s time
         - The card's zoom on hover is on the box, and `failedPosterPath` works as before
 
-- [ ] **2.7 The other twelve places draw their pictures through it — R30, R31, R39**
+- [x] **2.7 The other twelve places draw their pictures through it — R30, R31, R39**
 
     **Goal:** No picture from TMDB anywhere on the site leaves a gap or pops in.
 
-    - [ ] **2.7.a Extend each place's tests**
+    - [x] **2.7.a Extend each place's tests**
         - Before its picture loads, each shows its box. After a failure, it shows what this table says:
 
           | Place | Box | After a failure |
@@ -280,23 +280,20 @@ fade.
           | `ArrangeMovieListDialog` | `layer-02` | The box alone |
 
         - A case in `page-opening.spec.ts` at `deviceScaleFactor: 2`: after a film opened from its address, which draws
-          `w500`, its card's `w342` fades in once and is there at once the next time
-        - `MoviePicker.test.tsx`, `MovieSuggestionRow.test.tsx` and `PersonCard.test.tsx` expect a picture to be
-          visible. Each reports it as loaded first
-        - Expect tests to FAIL initially
+          `w500`, its card's `w342` fades in once and is there at once the next time. It passes in all three browsers
+        - `pictureBox` and `expectWaitingPicture` join `loadPicture` in `tests/helpers/picture.ts`. Tests that expect a
+          picture to be visible report it as loaded first
+        - `home-watchlist-fixture.ts` waits for the still's fade to end before it reads the still's pixels
 
-    - [ ] **2.7.b Move them over**
-        - `ArrangeMovieListDialog` styles its title by the picture before it (`"img + &"`), so that rule takes the new
-          element. `EntryForm`'s picture sets a width and no height, so its box needs the poster's 2:3
-        - `PersonCard`'s picture is round. The suggestions' rows and `PersonCard` hold their pictures inside a `span` or
-          a link, so the box must be an element those allow. `FilmDetail` and `HeroArtwork` keep their `picture` and its
-          sources
-        - `LargeFilmCard` is as tall as its text needs, so the picture's box stays out of its layout, as `HeroArtwork`
-          is today
-        - Afterwards a search for `image.tmdb.org` finds no Chakra `Image` outside the component
-        - Run `movie-detail.spec.ts`, `still-placement.spec.ts`, `person-page.spec.ts`, `home-watchlist.spec.ts`,
-          `list-order.spec.ts`, `search-suggestions.spec.ts` and `page-opening.spec.ts`
-        - Tests should now PASS
+    - [x] **2.7.b Move them over**
+        - Each place keeps its size, corners, sources and alternative text, now on the picture's box. `EntryForm`'s box
+          has the poster's 2:3, and `ArrangeMovieListDialog`'s title makes room for the box beside it
+        - `HeroArtwork` always draws a `picture`, so an image isn't built again where its sources come and go.
+          `TmdbPicture` takes an empty list of sources for that
+        - A failed poster in a suggestion now shows the placeholder, whose lettering the accessibility scan read as text
+          of the option that its name doesn't hold. `MovieSuggestionRow` draws the placeholder by reference, which also
+          covers a film with no poster
+        - No Chakra `Image` outside the component draws an address on `image.tmdb.org`
 
 - [x] **2.8 Text shows from the first frame, in smaller font files — R7, R8, R40**
 

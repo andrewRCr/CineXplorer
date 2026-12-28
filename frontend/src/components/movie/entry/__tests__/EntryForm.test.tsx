@@ -1,8 +1,11 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   act,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -1464,3 +1467,17 @@ it.each([false, true])(
     expect(rewatch()).not.toBeChecked();
   },
 );
+
+it("reserves a 2:3 poster and shows the unavailable poster if it fails", async () => {
+  log();
+  render(<Probe film={{ ...film, posterPath: "/entry-poster.jpg" }} />, {
+    system: styleSystem,
+  });
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  const poster = screen.getByAltText("");
+  const box = expectWaitingPicture(poster);
+  expect(box).toHaveStyle({ aspectRatio: "2 / 3" });
+  fireEvent.error(poster);
+  expect(screen.getByRole("img", { name: "Poster unavailable" })).toBeVisible();
+  expect(screen.queryByAltText("")).not.toBeInTheDocument();
+});

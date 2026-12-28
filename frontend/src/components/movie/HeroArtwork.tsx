@@ -1,6 +1,6 @@
-import { Box, Image } from "@chakra-ui/react";
 import type { FeaturedMovie } from "@/services/movieService";
 import type { MovieDetail } from "@/types/movie";
+import { TmdbPicture } from "./TmdbPicture";
 
 /**
  * where TMDB's original replaces w1280. Home's hero, left without a rule, takes the original for a large window when
@@ -59,30 +59,29 @@ export function HeroArtwork({
       ? null
       : HOME_CROPPED_MEDIA;
   return (
-    <Box
-      as="picture"
-      position="absolute"
-      inset={0}
-      css={aimed ? { containerType: "size" } : undefined}
-    >
-      {originalMedia && <source media={originalMedia} srcSet={original} />}
-      <Image
-        src={w1280}
-        srcSet={sources ? undefined : `${w1280} 1x, ${original} 2x`}
-        alt=""
-        w="100%"
-        h="100%"
-        objectFit={contained ? "contain" : "cover"}
-        objectPosition={
-          aimed
-            ? aimedPosition(aimed)
-            : contained
-              ? "center"
-              : `${flipped ? 100 - x : x}% ${focusPoint?.y ?? 28}%`
-        }
-        transform={flipped ? "scaleX(-1)" : undefined}
-        onError={onError}
-      />
-    </Box>
+    <TmdbPicture
+      src={w1280}
+      srcSet={sources ? undefined : `${w1280} 1x, ${original} 2x`}
+      sources={
+        originalMedia ? [{ media: originalMedia, srcSet: original }] : []
+      }
+      alt=""
+      boxProps={{
+        position: "absolute",
+        inset: 0,
+        bg: sources === "card" ? "layer-01" : "background",
+        css: aimed ? { containerType: "size" } : undefined,
+      }}
+      imageProps={{
+        objectFit: contained ? "contain" : "cover",
+        objectPosition: aimed
+          ? aimedPosition(aimed)
+          : contained
+            ? "center"
+            : `${flipped ? 100 - x : x}% ${focusPoint?.y ?? 28}%`,
+        transform: flipped ? "scaleX(-1)" : undefined,
+      }}
+      onError={onError}
+    />
   );
 }

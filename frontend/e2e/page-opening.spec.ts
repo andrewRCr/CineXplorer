@@ -176,6 +176,103 @@ test("Home's headline uses a stand-in until its font loads", async ({
     }
 });
 
+test.describe("poster sizes in a dense tab", () => {
+    test.use({
+        deviceScaleFactor: 2,
+        viewport: { width: 1280, height: 800 },
+        reducedMotion: "no-preference",
+    });
+
+    test("fades each poster address once", async ({ page }, info) => {
+        const tmdb = "https://image.tmdb.org/t/p";
+        const detail = gate();
+        const firstCard = gate();
+        const returningCard = gate();
+        let cardRequests = 0;
+        await serveFilmImages(page);
+        for (const [width, held] of [
+            [500, () => detail.wait],
+            [
+                342,
+                () =>
+                    ++cardRequests === 1 ? firstCard.wait : returningCard.wait,
+            ],
+        ] as const) {
+            await page.route(
+                `${tmdb}/w${width}/poster-1.jpg`,
+                async (route) => {
+                    await held();
+                    await route.fulfill({
+                        contentType: "image/svg+xml",
+                        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width * 1.5}"><rect width="100%" height="100%"/></svg>`,
+                    });
+                },
+            );
+        }
+
+        const filmPoster = page.getByRole("img", {
+            name: "Poster for Movie 1",
+        });
+        const cardPoster = page
+            .getByRole("article", { name: "Movie 1", exact: true })
+            .getByRole("img", { name: "Movie 1", exact: true });
+        try {
+            await page.goto("/movie/1", { waitUntil: "domcontentloaded" });
+            await expect(filmPoster).toHaveCSS("opacity", "0");
+            detail.release();
+            await expect(filmPoster).toHaveCSS("opacity", "1");
+            await expect(filmPoster).toHaveJSProperty(
+                "currentSrc",
+                `${tmdb}/w500/poster-1.jpg`,
+            );
+            await scanPage(page, info);
+
+            await page
+                .getByRole("banner")
+                .getByRole("link", { name: "Explore", exact: true })
+                .click();
+            await expect(cardPoster).toHaveCSS("opacity", "0");
+            const box = await boxOf(cardPoster);
+            const fade = await cardPoster.evaluateHandle((image) => ({
+                onLoad: new Promise<number>((resolve) => {
+                    image.addEventListener(
+                        "load",
+                        () => {
+                            resolve(image.getAnimations().length);
+                        },
+                        { once: true },
+                    );
+                }),
+            }));
+            firstCard.release();
+            expect(await fade.evaluate(({ onLoad }) => onLoad)).toBe(1);
+            await expect(cardPoster).toHaveCSS("opacity", "1");
+            await expect(cardPoster).toHaveJSProperty(
+                "currentSrc",
+                `${tmdb}/w342/poster-1.jpg`,
+            );
+            expect(await boxOf(cardPoster)).toEqual(box);
+            await scanPage(page, info);
+
+            await cardPoster.click();
+            await expect(filmPoster).toBeVisible();
+            await page.goBack();
+            await expect(cardPoster).toHaveCSS("opacity", "1");
+            expect(
+                await cardPoster.evaluate(
+                    (image) => image.getAnimations().length,
+                ),
+            ).toBe(0);
+            returningCard.release();
+            await scanPage(page, info);
+        } finally {
+            detail.release();
+            firstCard.release();
+            returningCard.release();
+        }
+    });
+});
+
 for (const reduced of [true, false]) {
     const preference = reduced ? "reduce" : "no-preference";
     test.describe(`with reduced motion set to ${preference}`, () => {

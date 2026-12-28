@@ -1,5 +1,6 @@
 import { useState, type Ref } from "react";
-import { Box, Grid, Heading, Image, Stack, Text } from "@chakra-ui/react";
+import { Box, Grid, Heading, Stack, Text } from "@chakra-ui/react";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
 import { calendarDate } from "@/components/movie/library/calendarDate";
 import { getInitials } from "@/lib/getInitials";
@@ -52,15 +53,16 @@ export function PersonHeader({
       rowGap={hasBiography ? "4" : undefined}
     >
       {portrait ? (
-        <Image
-          w={{ base: "124px", md: "200px" }}
-          gridRow={hasBiography ? { md: "span 2" } : undefined}
-          aspectRatio="2 / 3"
-          borderRadius="md"
-          objectFit="cover"
-          objectPosition="50% 20%"
+        <TmdbPicture
           src={`https://image.tmdb.org/t/p/h632${path}`}
           alt={`Photo of ${name}`}
+          boxProps={{
+            w: { base: "124px", md: "200px" },
+            gridRow: hasBiography ? { md: "span 2" } : undefined,
+            aspectRatio: "2 / 3",
+            borderRadius: "md",
+          }}
+          imageProps={{ objectPosition: "50% 20%" }}
           onError={() => setFailedProfilePath(path)}
         />
       ) : (

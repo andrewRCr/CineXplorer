@@ -24,6 +24,7 @@ interface PictureRequestProps {
   srcSet?: string;
   sizes?: string;
   alt: string;
+  /** pass an empty list to keep the picture element with only its img */
   sources?: readonly PictureSource[];
   imageProps?: Omit<
     ImageProps,
@@ -155,7 +156,7 @@ function PictureRequest({
       style={{ ...imageProps?.style, opacity: visibleOnMount ? undefined : 0 }}
     />
   );
-  return sources?.length ? (
+  return sources ? (
     <Box as="picture" display="contents">
       {sources.map((source, index) => (
         <source key={index} {...source} />

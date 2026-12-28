@@ -4,6 +4,7 @@ import { vi } from "vitest";
 export function measuredCollectionGeometry(
     // a controllable delivery boundary lets tests finish measuring before observing scroll
     scheduleMeasurement: (deliver: () => void) => void = queueMicrotask,
+    rowHeight = 300,
 ) {
     let measurable = true;
     let gridTop = 0;
@@ -40,7 +41,7 @@ export function measuredCollectionGeometry(
                 return;
             scheduleMeasurement(() => {
                 if (!this.targets.has(target) || !measurable) return;
-                this.deliver(target, 300);
+                this.deliver(target, rowHeight);
             });
         }
         unobserve(target: Element) {
@@ -59,7 +60,9 @@ export function measuredCollectionGeometry(
     );
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
         function (this: HTMLElement) {
-            return this.hasAttribute("data-index") && measurable ? 300 : 0;
+            return this.hasAttribute("data-index") && measurable
+                ? rowHeight
+                : 0;
         },
     );
     vi.spyOn(window, "scrollTo").mockImplementation(

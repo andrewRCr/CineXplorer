@@ -213,6 +213,8 @@ fade.
           films in the browser still starts at its place
         - `useMeasuredLibrary` no longer saves its row heights when it leaves while waiting. It had none then, and wrote
           over the ones the return needs
+        - A list keeps its place when every row is as tall as its estimate. Its record of heights is empty then, and
+          `canRestoreLibrary` took that for no place saved, as at 1280px in WebKit and Firefox
 
     - [x] **2.4.c Add the returns to `page-opening.spec.ts`**
         - The browser's Back to each page of 2.2.d and 2.3.c at both sizes, each held: the footer out of view, the page

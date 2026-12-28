@@ -471,6 +471,28 @@ describe("measured History returns", () => {
       transform: "translateY(6000px)",
     });
   });
+  it("restores a deep position when every row is as tall as its estimate", async () => {
+    measuredCollectionGeometry(undefined, 100);
+    journey();
+    await screen.findByRole("link", { name: "Entry 1" });
+    for (let offset = 500; offset <= 2000; offset += 500)
+      await scrollLibrary(offset);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    });
+    expect(entryRow("Entry 20")).toHaveStyle({
+      transform: "translateY(2000px)",
+    });
+    await userEvent
+      .setup()
+      .click(screen.getByRole("link", { name: "Entry 20" }));
+    await screen.findByRole("heading", { name: "Film detail" });
+    await scrollLibrary(0);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("link", { name: "Back to History" }));
+    await waitFor(() => expect(window.scrollY).toBe(2000));
+  });
   it("keeps an entry's measured height when a logged viewing adds a row before it", async () => {
     let changed = false;
     server.use(

@@ -105,27 +105,24 @@ each demo's Watchlist, Library and History read back as the PRD's Appendix has t
         - It reads the stored cards once, and raises `ServiceUnavailableError` before it writes when one of Next Up's
           four is missing
 
-- [ ] **1.4 The sample's cards are stored ahead of any visitor — R11, R12**
+- [x] **1.4 The sample's cards are stored ahead of any visitor — R11, R12**
 
     **Goal:** No visitor waits for TMDB, and a development or CI database can start demos without it.
 
-    - [ ] **1.4.a Write tests**
-        - `store_demo_films`, with `TMDBStub` and `StillStub`: it fetches the films with no card and those never filled,
-          leaves filled ones alone, and finds the aims of Next Up's four stills that have no record. Run again, it asks
-          for nothing
-        - With some films failing, and with TMDB down, it names each film it missed, stores the others and exits with
-          success
-        - `test_seed_dev_data.py`: every sample film has a card with its title and release date, and one already stored
-          is left alone
-        - Expect tests to FAIL initially
+    - [x] **1.4.a Write tests**
+        - `test_store_demo_films.py`, with `TMDBStub` and `StillStub`: it fetches the films with no card and those never
+          filled, leaves filled ones alone, and finds the aims of Next Up's stills that have no record. Run again, it
+          asks for nothing. With some films failing, a still failing, and TMDB down, it names each film it missed, stores
+          the others and exits with success
+        - `test_seed_dev_data.py`: every sample film has an unfilled card with its title and release date, and one
+          already stored is left alone
 
-    - [ ] **1.4.b Write `store_demo_films`, and seed the films in `seed_dev_data` - tests should now PASS**
-        - The command follows `refresh_movie_cards`: `TMDBApiClient`, `movie_card_fields`, `handle_tmdb_api_error` and
-          `StillAimService.aim_for`, each client handed in. It fills `refreshed_at`
-        - Run it once on this worktree's stack with a TMDB key: all 36 films resolve, and their titles and dates match
-          the data. This is the only check of 1.3.b's data against TMDB
+    - [x] **1.4.b Write `store_demo_films`, and seed the films in `seed_dev_data`**
+        - The command follows `refresh_movie_cards`, with each client handed in. It fills `refreshed_at`
+        - Run on this worktree's stack against TMDB: all 36 films resolved in 3 seconds, their titles and dates match
+          the data, and the four Next Up stills have aims. A second run fetched nothing
 
-    - [ ] **1.4.c Checks:** `list-order.spec.ts` and `library.spec.ts`, which use the seeded database
+    - [x] **1.4.c Checks:** `list-order.spec.ts` and `library.spec.ts`, which use the seeded database, pass
 
 - [ ] **1.5 A start makes the demo, signs it in and ends the earlier sign-in — R3 to R6, R12**
 

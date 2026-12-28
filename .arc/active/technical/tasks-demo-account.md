@@ -77,33 +77,33 @@ each demo's Watchlist, Library and History read back as the PRD's Appendix has t
           write their own log lines
         - The sign-in tests pass unchanged
 
-- [ ] **1.3 The sample is written as the Appendix lists it — R9, R10**
+- [x] **1.3 The sample is written as the Appendix lists it — R9, R10**
 
     **Goal:** A demo looks like a person's own account on the day it is opened, wherever its visitor is.
 
-    - [ ] **1.3.a Write tests in `backend/apps/demo/tests/integration/`, with the clock held**
-        - In `Pacific/Kiritimati` at a moment when its day is ahead of UTC's, and in `Pacific/Honolulu` at one when it
-          is behind, the services behind the pages return the Appendix's films in its order: Watchlist, Next Up,
-          Favorites, Library, Home's recent viewings and History, with their days, ratings, likes, rewatch and reviews
-        - The expected values are typed from the Appendix, never read from the data the code uses
-        - Times are noon in the zone, and films of one day are a minute apart, counted once per day over the whole
-          Appendix, the first listed latest: 71 days ago holds six additions and then nine marks
+    - [x] **1.3.a Write tests in `backend/apps/demo/tests/integration/test_sample.py`, with the clock held**
+        - In `Pacific/Kiritimati` while its day is ahead of UTC's, and in `Pacific/Honolulu` while its day is behind, the
+          services behind the pages return the Appendix's films in its order: Watchlist, Next Up, Favorites, Library,
+          Home's recent viewings and History, with their days, ratings, likes, rewatch and reviews
+        - The expected values are typed from the Appendix in `tests/expected_sample.py`, never read from the data the
+          code uses
+        - Films of one day run back from noon in the zone a minute apart, counted once per day over the whole Appendix:
+          71 days ago holds six additions and then nine marks
         - History has the 21 changes, none of them from an entry, and the 15 viewings
-        - With Arrival's card missing, which is a Favorite with a rewatch and a review, that film alone is absent
-          everywhere and the rest keep their order. The gap it leaves in Favorites' ranks is harmless: leaving a list
-          leaves one too
-        - With a Next Up card missing, nothing is written
-        - Expect tests to FAIL initially
+        - With Arrival's card missing, that film alone is absent everywhere and the rest keep their order. With any one
+          of the Next Up cards missing, nothing is written
 
-    - [ ] **1.3.b Add the app `backend/apps/demo/` and the sample's data**
-        - One module of constants, with no imports from other apps: each film's TMDB ID, title and release date, and
-          what the Appendix says of it. The Appendix gives no release dates, so take those and the titles from TMDB
-        - Register the app in `INSTALLED_APPS`. It has no models
+    - [x] **1.3.b Add the app `backend/apps/demo/` and the sample's data**
+        - `sample.py` holds constants alone and imports no other app. Titles and release dates were read from TMDB, and
+          every title is the Appendix's
+        - The app is in `INSTALLED_APPS`. It has no models
 
-    - [ ] **1.3.c Write the sample's rows - tests should now PASS**
-        - One service function takes the user and the zone and writes `UserMovieData`, `UserMovieEntry` and
-          `UserMovieChange` with `bulk_create`, inside the caller's transaction. Ratings are stored doubled
-        - It reads the stored cards once, and raises before it writes when one of Next Up's four is missing (1.6)
+    - [x] **1.3.c Write the sample's rows**
+        - `write_sample` in `services/sample_writer.py` takes the user and the zone and writes `UserMovieData`,
+          `UserMovieEntry` and `UserMovieChange` with `bulk_create`, inside the caller's transaction. Ratings are stored
+          doubled
+        - It reads the stored cards once, and raises `ServiceUnavailableError` before it writes when one of Next Up's
+          four is missing
 
 - [ ] **1.4 The sample's cards are stored ahead of any visitor — R11, R12**
 

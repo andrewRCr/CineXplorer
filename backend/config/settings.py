@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "apps.movie",
     "apps.users",
     "apps.user_movie_data",
+    "apps.demo",
 ]
 
 MIDDLEWARE = [

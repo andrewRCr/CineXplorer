@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { Link, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@tests/helpers/test-renderer";
+import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
 import LoadingContent from "../LoadingContent";
 
@@ -117,3 +118,24 @@ it("shows the provider logo and its message immediately in the held area", () =>
   if (!area) throw new Error("Expected the provider's held area");
   expect(getComputedStyle(area).minHeight).toBe(`${window.innerHeight}px`);
 });
+
+it.each(["spinner", "provider logo"])(
+  "stands at the top once while loading areas with a %s hand over",
+  async (kind) => {
+    measuredCollectionGeometry();
+    const icon = kind === "provider logo" ? <img alt="Google" /> : undefined;
+    window.scrollTo(0, 500);
+    const { rerender } = render(<LoadingContent key="code" icon={icon} />);
+    expect(window.scrollY).toBe(0);
+
+    window.scrollTo(0, 200);
+    rerender(<LoadingContent key="content" icon={icon} />);
+    advance(1000);
+    expect(window.scrollY).toBe(200);
+
+    rerender(<h1>Ready</h1>);
+    await Promise.resolve();
+    rerender(<LoadingContent key="again" icon={icon} />);
+    expect(window.scrollY).toBe(0);
+  },
+);

@@ -14,7 +14,7 @@ import { http } from "msw/http";
 import userEvent from "@testing-library/user-event";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { beginUserChange } from "@/lib/session";
-import { orderedMovieListQuery } from "@/lib/queries";
+import { libraryPagesQuery, orderedMovieListQuery } from "@/lib/queries";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { BackToCollectionLink } from "@/components/navigation/BackToCollectionLink";
 import Watchlist from "@/pages/user/Watchlist";
@@ -87,11 +87,25 @@ function Detail({ path }: { path: string }) {
       >
         Clear cached Next Up
       </button>
+      <button
+        onClick={() =>
+          client.removeQueries({
+            queryKey: libraryPagesQuery({
+              watchlist: true,
+              next_up: false,
+              sort: "added",
+              direction: "desc",
+            }).queryKey,
+          })
+        }
+      >
+        Clear cached Later
+      </button>
       <output>{status}</output>
     </>
   );
 }
-function page(path: string) {
+function page(path: string, reactStrictMode = false) {
   return render(
     <TestProviders>
       <MemoryRouter initialEntries={["/browse", path]}>
@@ -107,6 +121,7 @@ function page(path: string) {
         </AuthContextProvider>
       </MemoryRouter>
     </TestProviders>,
+    { reactStrictMode },
   );
 }
 function BrowserBack() {
@@ -138,74 +153,85 @@ async function openFromDeep() {
   geometry.stopMeasuring();
 }
 
-it("restores the saved scroll position and rows when Next Up finishes after returning", async () => {
-  const nextUpStarted = gate();
-  const nextUpPending = gate();
-  let holdNextUpOnReturn = false;
-  let aboveHeight = 316;
-  vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
-    () => new DOMRect(0, aboveHeight - window.scrollY, 374, 0),
-  );
-  const ranked = storedFilm(100);
-  ranked.user_movie_data = createMockUserMovieData({
-    ...ranked.user_movie_data,
-    user_next_up: true,
-  });
-  const movies = [
-    ...Array.from({ length: 99 }, (_, index) => storedFilm(index + 1)),
-    ranked,
-  ];
-  server.use(
-    http.get(`${apiBaseUrl}/user-movie-data/movies`, async ({ request }) => {
-      const params = new URL(request.url).searchParams;
-      if (
-        holdNextUpOnReturn &&
-        params.get("next_up") === "true" &&
-        params.get("sort") === "place"
-      ) {
-        nextUpStarted.release();
-        await nextUpPending.wait;
-      }
-      return libraryMoviesResponse(request, movies);
-    }),
-  );
-  page("/watchlist");
-  const nextUp = await screen.findByRole("region", { name: "Next Up" });
-  expect(
-    await within(nextUp).findByRole("article", { name: "Film 100" }),
-  ).toBeVisible();
-  await openFromDeep();
-  const user = userEvent.setup();
-  await user.click(
-    screen.getByRole("button", { name: "Clear cached Next Up" }),
-  );
-  holdNextUpOnReturn = true;
-  aboveHeight = 0;
-  try {
-    await user.click(screen.getByRole("link", { name: "Back to Watchlist" }));
-    await act(async () => {
-      await nextUpStarted.wait;
+it.each(["Next Up", "Later"])(
+  "returns at the top while %s waits, then restores the saved position and rows",
+  async (list) => {
+    const listStarted = gate();
+    const listPending = gate();
+    let holdListOnReturn = false;
+    let aboveHeight = 316;
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+      () => new DOMRect(0, aboveHeight - window.scrollY, 374, 0),
+    );
+    const ranked = storedFilm(100);
+    ranked.user_movie_data = createMockUserMovieData({
+      ...ranked.user_movie_data,
+      user_next_up: true,
     });
-    aboveHeight = 316;
-  } finally {
-    nextUpPending.release();
-  }
-
-  const returnedNextUp = await screen.findByRole("region", { name: "Next Up" });
-  expect(
-    await within(returnedNextUp).findByRole("article", { name: "Film 100" }),
-  ).toBeVisible();
-  const grid = await screen.findByRole("grid", { name: "Films" });
-  await waitFor(() => {
-    expect(window.scrollY).toBe(6500);
-    const firstRenderedRow = within(grid).getAllByRole("row")[0];
-    if (!firstRenderedRow) throw new Error("Missing first returned row");
+    const movies = [
+      ...Array.from({ length: 99 }, (_, index) => storedFilm(index + 1)),
+      ranked,
+    ];
+    server.use(
+      http.get(`${apiBaseUrl}/user-movie-data/movies`, async ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        if (
+          holdListOnReturn &&
+          (list === "Next Up"
+            ? params.get("sort") === "place"
+            : params.get("next_up") === "false")
+        ) {
+          listStarted.release();
+          await listPending.wait;
+        }
+        return libraryMoviesResponse(request, movies);
+      }),
+    );
+    page("/watchlist", true);
+    const nextUp = await screen.findByRole("region", { name: "Next Up" });
     expect(
-      within(firstRenderedRow).getByRole("article", { name: "Film 35" }),
+      await within(nextUp).findByRole("article", { name: "Film 100" }),
     ).toBeVisible();
-    expect(firstRenderedRow).toHaveStyle({ transform: "translateY(5440px)" });
-  });
-});
+    await openFromDeep();
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: `Clear cached ${list}` }),
+    );
+    holdListOnReturn = true;
+    await scrollLibrary(1800);
+    if (list === "Next Up") aboveHeight = 0;
+    try {
+      await user.click(screen.getByRole("link", { name: "Back to Watchlist" }));
+      await act(async () => {
+        await listStarted.wait;
+      });
+      expect(
+        screen.getByRole("status", { name: "Loading films" }),
+      ).toBeVisible();
+      expect(window.scrollY).toBe(0);
+      aboveHeight = 316;
+    } finally {
+      listPending.release();
+    }
+
+    const returnedNextUp = await screen.findByRole("region", {
+      name: "Next Up",
+    });
+    expect(
+      await within(returnedNextUp).findByRole("article", { name: "Film 100" }),
+    ).toBeVisible();
+    const grid = await screen.findByRole("grid", { name: "Films" });
+    await waitFor(() => {
+      expect(window.scrollY).toBe(6500);
+      const firstRenderedRow = within(grid).getAllByRole("row")[0];
+      if (!firstRenderedRow) throw new Error("Missing first returned row");
+      expect(
+        within(firstRenderedRow).getByRole("article", { name: "Film 35" }),
+      ).toBeVisible();
+      expect(firstRenderedRow).toHaveStyle({ transform: "translateY(5440px)" });
+    });
+  },
+);
 
 for (const path of ["/watchlist", "/library"]) {
   for (const mode of ["restore", "fresh", "reload", "user"]) {

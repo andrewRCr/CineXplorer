@@ -368,7 +368,7 @@ describe("VirtualizedMovieGrid", () => {
     expect(screen.queryByRole("article", movie(1))).not.toBeInTheDocument();
   });
 
-  it("returns past the loading grid's end once results held back arrive", async () => {
+  it("waits at the top and returns past the loading grid's end once results arrive", async () => {
     serveBrowse(() => firstPage);
     const visit = renderGrid();
     await screen.findByRole("article", movie(1));
@@ -378,7 +378,8 @@ describe("VirtualizedMovieGrid", () => {
       expect.stringContaining('"position":1200'),
     );
     visit.unmount();
-    await scrollTo(0);
+    // the browser has clamped the previous page's scroll to the loading grid's end
+    await scrollTo(600);
 
     // the loading grid is shorter than the saved position, so the browser stops a scroll at its end
     const placeScroll = vi.mocked(window.scrollTo).getMockImplementation();
@@ -396,8 +397,7 @@ describe("VirtualizedMovieGrid", () => {
       pathname: "/browse",
       state: { restoreScroll: true },
     });
-    // the grid has placed itself at the position, and stopped short of it
-    expect(window.scrollY).toBe(600);
+    expect(window.scrollY).toBe(0);
 
     // results held back for longer than the save delay
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)));

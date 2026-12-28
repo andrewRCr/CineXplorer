@@ -191,34 +191,34 @@ fade.
         - Explore, offline, asked for a sort it hasn't read: placeholders and no request, then one request and its films
           once it is back online
 
-- [ ] **2.4 A waiting page stands at its top, and a return finds its place once the content is in — R2, R40, R41**
+- [x] **2.4 A waiting page stands at its top, and a return finds its place once the content is in — R2, R40, R41**
 
     **Goal:** The footer is out of view on the way back too, and nobody loses their place.
 
-    - [ ] **2.4.a Change the tests**
-        - `useScrollPersistence.test.tsx`: a waiting return starts at 0, keeps the saved position untouched, and goes to
-          it when the results arrive. One whose results are already there goes straight to it, as today
-        - `LibraryScrollReturn.test.tsx`: the same through `useMeasuredLibrary`
-        - `MovieDetail.landing.test.tsx` and `PersonDetail.landing.test.tsx`: a waiting page with a landing stands at
-          its top, then lands. A visitor who moved the focus meanwhile stays where they are
-        - `Home.test.tsx`: Home opens at its top on the browser's Back too, and a press of its own link still isn't a
-          visit
-        - Expect tests to FAIL initially
+    - [x] **2.4.a Change the tests**
+        - `useScrollPersistence.test.tsx` and `LibraryScrollReturn.test.tsx`: a waiting return stands at 0, keeps the
+          saved position, and goes to it when the results arrive. One whose results are there goes straight to it
+        - `LibraryScrollReturn.test.tsx` holds back Next Up and then the grid itself, in React's strict mode, which
+          found the lost row heights that 2.4.b fixes
+        - `MovieDetail.landing.test.tsx`, `PersonDetail.landing.test.tsx` and `Home.test.tsx`: a waiting landing, a
+          visitor who has moved the focus, and Home at its top on every visit
 
-    - [ ] **2.4.b Stand every wait at the top**
-        - The held area scrolls to the top as its wait starts. Without that, the browser clamps the last page's scroll
-          to the new page's end, and the footer shows
-        - `useScrollPersistence` gives `initialOffset` 0 while it waits, in place of the end of the placeholders.
-          `returnPending()` already keeps the saved position from being overwritten
-        - `useDetailLanding` goes to the top while its page is pending with a landing, and not when the data is there
-        - `Home.tsx` drops its exception for `NavigationType.Pop`
-        - Tests should now PASS
+    - [x] **2.4.b Stand every wait at the top**
+        - `scrollToPageTop` in `usePageWait.ts` goes to the top at once, before the frame is drawn, and only as a wait
+          starts. A visitor who scrolls during the wait keeps their scroll as one area gives way to another, a sign-in
+          provider's included
+        - `useScrollPersistence` starts a waiting grid at 0, and `useDetailLanding` a waiting page with a landing.
+          `Home.tsx` has no exception for the browser's Back
+        - `VirtualizedMovieGrid` says whether its data is in, not whether its rows are measured, so a return with its
+          films in the browser still starts at its place
+        - `useMeasuredLibrary` no longer saves its row heights when it leaves while waiting. It had none then, and wrote
+          over the ones the return needs
 
-    - [ ] **2.4.c Add the returns to `page-opening.spec.ts`**
-        - Back from far down another page to each page of 2.2.d and 2.3.c, with its read held: the footer out of view,
-          the page at its top and still below the top bar while it waits, then its place where it keeps one. R2's limit,
-          a return far down Explore or Search after the browser has lost the list, is left out
-        - Run it with `back-to-results.spec.ts`, `back-steps.spec.ts` and `phone-fold.spec.ts`
+    - [x] **2.4.c Add the returns to `page-opening.spec.ts`**
+        - The browser's Back to each page of 2.2.d and 2.3.c at both sizes, each held: the footer out of view, the page
+          at its top and still, then its place where it keeps one
+        - The site's own Back link to a held film, person, Explore and Watchlist, which land on the link or the scroll
+          they left
 
 - [ ] **2.5 A new page fades in, a return shows at once, and the bars never change — R26, R28, R29, R32, R39, R40**
 

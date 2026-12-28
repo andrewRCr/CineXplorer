@@ -121,7 +121,9 @@ it.each([
 ] as const)(
   "draws and focuses $scenario in the last row out of 200 films",
   async ({ place }) => {
+    window.scrollTo(0, 1200);
     show(place, 199);
+    expect(window.scrollY).toBe(0);
 
     const grid = within(await screen.findByRole("region", { name: "Films" }));
     const poster = await grid.findByRole("link", { name: "Film 199" });
@@ -145,7 +147,9 @@ it("keeps the visitor's place while the focused loading link hands focus to the 
       return HttpResponse.json(profile);
     }),
   );
+  window.scrollTo(0, 1200);
   show("films", 199);
+  expect(window.scrollY).toBe(0);
   await userEvent.setup().tab();
   expect(screen.getByRole("link", { name: "Back to Low Tide" })).toHaveFocus();
   window.scrollTo(0, 350);

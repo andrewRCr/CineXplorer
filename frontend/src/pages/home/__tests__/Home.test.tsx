@@ -27,6 +27,7 @@ import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { gate } from "@tests/helpers/web-locks";
+import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import Home from "@/pages/home/Home";
 import { homeHandlers } from "./homeFixtures";
@@ -328,10 +329,9 @@ function BrowserBack() {
   return <button onClick={() => void navigate(-1)}>Browser back</button>;
 }
 
-it("opens at its top on a new visit, and leaves the page where it is on a return or a press of its own link", async () => {
+it("opens at its top on every visit and keeps its place when its own link is pressed", async () => {
   const user = userEvent.setup();
-  const scrolled = vi.mocked(window.scrollTo);
-  scrolled.mockClear();
+  measuredCollectionGeometry();
   render(
     <AuthContextProvider>
       <Routes>
@@ -346,18 +346,21 @@ it("opens at its top on a new visit, and leaves the page where it is on a return
   const settled = () =>
     screen.findByRole("heading", { name: "Popular in theaters" });
   await settled();
-  expect(scrolled).not.toHaveBeenCalled();
-
   await user.click(screen.getByRole("link", { name: "Leave Home" }));
+  window.scrollTo(0, 600);
   await user.click(screen.getByRole("link", { name: "Go Home" }));
   await settled();
-  expect(scrolled.mock.calls).toEqual([[0, 0]]);
+  expect(window.scrollY).toBe(0);
 
+  window.scrollTo(0, 250);
   await user.click(screen.getByRole("link", { name: "Go Home" }));
+  expect(window.scrollY).toBe(250);
+
   await user.click(screen.getByRole("link", { name: "Leave Home" }));
+  window.scrollTo(0, 600);
   await user.click(screen.getByRole("button", { name: "Browser back" }));
   await settled();
-  expect(scrolled).toHaveBeenCalledTimes(1);
+  expect(window.scrollY).toBe(0);
 });
 
 it("holds the nothing-saved set after a first save and shows the watchlist on the next visit", async () => {

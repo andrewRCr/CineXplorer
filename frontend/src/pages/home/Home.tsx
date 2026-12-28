@@ -1,10 +1,11 @@
-import { useLayoutEffect, useState } from "react";
-import { NavigationType, useNavigationType } from "react-router";
+import { useLayoutEffect } from "react";
+import { useLocation } from "react-router";
 import { getChangeCount } from "@/lib/session";
 import { SignedInHome } from "./SignedInHome";
 import { Container } from "@chakra-ui/react";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import LoadingContent from "@/components/layout/LoadingContent";
+import { scrollToPageTop } from "@/components/layout/usePageWait";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import { HomeHero } from "./HomeHero";
 import { HomeBand } from "./HomeBand";
@@ -12,12 +13,9 @@ import { WhatsOn } from "./WhatsOn";
 
 export default function Home() {
   const status = useAuthContext()?.status ?? "resolving";
-  // how the visitor came; a press of Home's own link while on it changes the type, and isn't a visit
-  const [arrival] = useState(useNavigationType());
-  // the page before may have been scrolled down, and the browser goes back to that place as Home's films load
-  useLayoutEffect(() => {
-    if (arrival !== NavigationType.Pop) window.scrollTo(0, 0);
-  }, [arrival]);
+  const { pathname } = useLocation();
+  // Home stays mounted when its own link is pressed
+  useLayoutEffect(() => scrollToPageTop(pathname), [pathname]);
   if (status === "resolving") return <LoadingContent />;
   if (status === "authenticated")
     return (

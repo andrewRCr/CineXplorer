@@ -539,6 +539,7 @@ export function coveredBy(control: Locator) {
 
 interface PageFrame {
     path: string;
+    scrollY: number;
     footerGap: number | null;
     parts: Record<string, Rect | null>;
 }
@@ -567,6 +568,7 @@ export async function samplePageFrames(
             const footer = box(document.querySelector("footer"));
             frames.push({
                 path: location.pathname,
+                scrollY: window.scrollY,
                 footerGap: footer ? footer.top - innerHeight : null,
                 parts: Object.fromEntries(
                     parts.map(([name, selector]) => [

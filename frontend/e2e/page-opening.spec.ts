@@ -9,7 +9,16 @@ import {
     moviePage,
 } from "./catalogue";
 import { serveFilmImages } from "./film-images";
-import { pageSpinner, samplePageFrames, textLines } from "./page-geometry";
+import {
+    centerInWindow,
+    footOf,
+    pageSpinner,
+    revealGridPoster,
+    samplePageFrames,
+    textLines,
+    topOf,
+} from "./page-geometry";
+import { pageLink, readScroll, scrollPageBy } from "./phone-shell";
 import { expect as baseExpect, test } from "./fixtures";
 import { target } from "./target";
 
@@ -746,4 +755,370 @@ test("Explore waits offline for an unread sort and reads it once when online", a
     await expect(page.getByRole("article", { name: "Movie 2" })).toBeVisible();
     expect(sorts).toEqual([sort]);
     await scanPage(page, info);
+});
+
+const signedIn = {
+    json: { meta: { is_authenticated: true }, data: { user: viewer } },
+};
+
+for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+]) {
+    test.describe(`returning at ${viewport.width}×${viewport.height}`, () => {
+        const phone = viewport.width === 390;
+        test.use({ viewport, hasTouch: phone, reducedMotion: "reduce" });
+
+        for (const wait of [...waits, ...waitingLists]) {
+            const label = "name" in wait ? wait.name : wait.title;
+            test(`Back stands at the top while ${label} waits`, async ({
+                page,
+            }, info) => {
+                await serveFilmImages(page);
+                const list = "endpoint" in wait ? wait : undefined;
+                const history = wait.path === "/history";
+                const redirect = label === "the Watchlist redirect";
+                const explore = wait.path === "/browse";
+                const privateList = history || !!list?.ordered;
+                const endpoint = list?.endpoint;
+                const answer = {
+                    json: history
+                        ? historyPage([historyEntry(1)])
+                        : moviePage(1, 1),
+                };
+                await page.route(`**${sessionPath}`, (route) =>
+                    route.fulfill(
+                        privateList || redirect || label === "signed-in Home"
+                            ? signedIn
+                            : anonymous,
+                    ),
+                );
+                if (privateList || redirect) {
+                    await page.route(
+                        (url) =>
+                            url.pathname ===
+                            (endpoint ?? "/api/user-movie-data/movies"),
+                        (route) => route.fulfill(answer),
+                    );
+                }
+                if (label === "signed-in Home") (await holdPage(page, label))();
+
+                const main = page.getByRole("main");
+                const heading = (name: string) =>
+                    main.getByRole("heading", { name, level: 1, exact: true });
+                await page.goto(wait.path);
+                await expect(
+                    heading(redirect ? "Watchlist" : wait.title),
+                ).toBeVisible();
+
+                if (explore) {
+                    await main
+                        .getByRole("link", { name: "Movie 1", exact: true })
+                        .click();
+                } else {
+                    const link = phone
+                        ? pageLink(page, "Explore")
+                        : page.getByRole("banner").getByRole("link", {
+                              name: "Explore",
+                              exact: true,
+                          });
+                    await link.click();
+                }
+                const source = explore
+                    ? heading("Movie 1")
+                    : heading("Popular films");
+                await expect(source).toBeVisible();
+
+                const release = endpoint
+                    ? await holdRead(page, endpoint, answer)
+                    : await holdPage(page, label);
+                const login = gate();
+                try {
+                    if (redirect) {
+                        await page.route(
+                            (url) =>
+                                url.pathname === "/src/pages/user/Login.tsx",
+                            async (route) => {
+                                await login.wait;
+                                await route.continue();
+                            },
+                        );
+                    }
+                    // a reload on the page being left drops the previous page's in-memory queries
+                    await page.reload();
+                    await expect(source).toBeVisible();
+                    if (!explore)
+                        await expect(
+                            main.getByRole("link", {
+                                name: "Movie 1",
+                                exact: true,
+                            }),
+                        ).toBeVisible();
+                    await page.evaluate(() => {
+                        document.documentElement.style.scrollBehavior =
+                            "smooth";
+                    });
+                    await scrollPageBy(page, 3000);
+                    expect(await readScroll(page)).toBeGreaterThan(200);
+
+                    const statusName = history
+                        ? "Loading history"
+                        : "Loading films";
+                    const placeholder = privateList
+                        ? page.getByRole("status", { name: statusName })
+                        : filmPlaceholder(page);
+                    const readFrames = await samplePageFrames(page, {
+                        main: "main",
+                        bar: "header",
+                        heading: "main h1",
+                        placeholder: privateList
+                            ? `main [aria-label="${statusName}"]`
+                            : 'main div:has(> article[aria-label="Loading film title"])',
+                    });
+                    await page.goBack();
+                    const footer = page.getByRole("contentinfo");
+                    const banner = page.getByRole("banner");
+                    const visibleWait = list ? placeholder : pageSpinner(page);
+                    await expect(visibleWait).toBeVisible();
+                    await expect(async () => {
+                        expect(await readScroll(page)).toBe(0);
+                        expect(await topOf(footer)).toBeGreaterThanOrEqual(
+                            viewport.height,
+                        );
+                        expect(await topOf(main)).toBeGreaterThanOrEqual(
+                            await footOf(banner),
+                        );
+                    }).toPass();
+                    await scanPage(page, info, { waiting: !list });
+
+                    release();
+                    if (redirect) {
+                        await expect(page).toHaveURL(/\/login\?next=/);
+                        await expect(visibleWait).toBeVisible();
+                        await scanPage(page, info, { waiting: true });
+                        login.release();
+                    }
+                    await expect(heading(wait.title)).toBeVisible();
+                    if (list) await expect(placeholder).toHaveCount(0);
+                    await scanPage(page, info);
+
+                    const path = new URL(wait.path, target.baseURL).pathname;
+                    const frames = (await readFrames()).filter(
+                        (frame) =>
+                            frame.path === path ||
+                            (redirect && frame.path === "/login"),
+                    );
+                    const waiting = frames.filter(
+                        ({ parts }) =>
+                            parts.main && (!parts.heading || parts.placeholder),
+                    );
+                    expect(waiting.length).toBeGreaterThan(0);
+                    const first = waiting[0]?.parts;
+                    const loadingHeading = waiting.find(
+                        ({ parts }) => parts.heading,
+                    )?.parts.heading;
+                    for (const { parts, footerGap, scrollY } of waiting) {
+                        expect(scrollY).toBe(0);
+                        expect(footerGap ?? -Infinity).toBeGreaterThanOrEqual(
+                            0,
+                        );
+                        expect(parts.main).toMatchObject({
+                            top: first?.main?.top,
+                            left: first?.main?.left,
+                        });
+                        expect(parts.main?.top).toBeGreaterThanOrEqual(
+                            parts.bar?.bottom ?? Infinity,
+                        );
+                        if (parts.heading) {
+                            expect(parts.heading).toMatchObject({
+                                top: loadingHeading?.top,
+                                bottom: loadingHeading?.bottom,
+                                left: loadingHeading?.left,
+                            });
+                        }
+                    }
+                } finally {
+                    release();
+                    login.release();
+                }
+            });
+        }
+    });
+}
+
+test.describe("returning to a saved place after a held read", () => {
+    test.use({
+        viewport: { width: 1280, height: 800 },
+        reducedMotion: "reduce",
+    });
+
+    for (const scenario of [
+        {
+            name: "a film",
+            path: "/movie/1",
+            title: "Movie 1",
+            region: "Cast",
+            link: "Imani Cole",
+        },
+        {
+            name: "a person",
+            path: "/person/1",
+            title: "Imani Cole",
+            region: "Films",
+            link: "Movie 1",
+        },
+    ]) {
+        test(`the Back link waits at the top of ${scenario.name} before landing`, async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            await page.route(`**${sessionPath}`, (route) =>
+                route.fulfill(anonymous),
+            );
+            await page.goto(scenario.path);
+            const link = page
+                .getByRole("region", { name: scenario.region, exact: true })
+                .getByRole("link", { name: scenario.link, exact: true });
+            await expect(link).toBeVisible();
+            await centerInWindow(link);
+            const top = await topOf(link);
+            await link.click();
+            const source = page.getByRole("heading", {
+                name: scenario.link,
+                level: 1,
+                exact: true,
+            });
+            await expect(source).toBeVisible();
+            const release = await holdPage(page, scenario.name);
+            try {
+                await page.reload();
+                await expect(source).toBeVisible();
+                await scrollPageBy(page, 2000);
+                expect(await readScroll(page)).toBeGreaterThan(0);
+                await page
+                    .getByRole("link", {
+                        name: `Back to ${scenario.title}`,
+                        exact: true,
+                    })
+                    .evaluate((control: HTMLElement) => control.click());
+                await expect(pageSpinner(page)).toBeVisible();
+                expect(await readScroll(page)).toBe(0);
+                expect(
+                    await topOf(page.getByRole("contentinfo")),
+                ).toBeGreaterThanOrEqual(800);
+                await scanPage(page, info, { waiting: true });
+                release();
+                await expect(link).toBeFocused();
+                await expect
+                    .poll(async () => Math.abs((await topOf(link)) - top))
+                    .toBeLessThanOrEqual(2);
+                await scanPage(page, info);
+            } finally {
+                release();
+            }
+        });
+    }
+
+    for (const measured of [false, true]) {
+        test(`the Back link waits at the top of ${measured ? "Watchlist" : "Explore"} before restoring its scroll`, async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            await page.route(`**${sessionPath}`, (route) =>
+                route.fulfill(measured ? signedIn : anonymous),
+            );
+            if (measured) await page.clock.install();
+            const endpoint = measured
+                ? "/api/user-movie-data/movies"
+                : "/api/movies/browse";
+            const films = moviePage(1, 39, null, 39);
+            const answer = {
+                json: measured ? { ...films, total_pages: 1 } : films,
+            };
+            const ordered = (url: URL) =>
+                url.searchParams.get("sort") === "place";
+            await page.route(
+                (url) => url.pathname === endpoint,
+                (route) =>
+                    route.fulfill(
+                        ordered(new URL(route.request().url()))
+                            ? { json: moviePage(1, 0) }
+                            : answer,
+                    ),
+            );
+            await page.goto(measured ? "/watchlist" : "/browse");
+            const main = page.getByRole("main");
+            const poster = main.getByRole("link", {
+                name: "Movie 9",
+                exact: true,
+            });
+            await revealGridPoster(page, main, poster);
+            await centerInWindow(poster);
+            const saved = await readScroll(page);
+            expect(saved).toBeGreaterThan(0);
+            const positionWasSaved = () =>
+                page.evaluate(
+                    (position) =>
+                        Object.entries(sessionStorage).some(([key, entry]) => {
+                            if (!key.startsWith("scroll-")) return false;
+                            const stored: { position?: number } =
+                                JSON.parse(entry);
+                            return stored.position === position;
+                        }),
+                    saved,
+                );
+            await expect.poll(positionWasSaved).toBe(true);
+            await poster.click();
+            const source = main.getByRole("heading", {
+                name: "Movie 9",
+                level: 1,
+                exact: true,
+            });
+            await expect(source).toBeVisible();
+
+            const release = await holdRead(page, endpoint, answer);
+            if (measured) {
+                await page.route(
+                    (url) => url.pathname === endpoint && ordered(url),
+                    (route) => route.fulfill({ json: moviePage(1, 0) }),
+                );
+            }
+            try {
+                // expire unused queries without losing the measurements that a reload would clear
+                if (measured) await page.clock.fastForward(31 * 60 * 1000);
+                else await page.reload();
+                await expect(source).toBeVisible();
+                await scrollPageBy(page, 2000);
+                expect(await readScroll(page)).toBeGreaterThan(0);
+                await main
+                    .getByRole("link", {
+                        name: measured
+                            ? "Back to Watchlist"
+                            : "Back to Results",
+                        exact: true,
+                    })
+                    .evaluate((control: HTMLElement) => control.click());
+                const placeholder = measured
+                    ? page.getByRole("status", { name: "Loading films" })
+                    : filmPlaceholder(page);
+                await expect(placeholder).toBeVisible();
+                expect(await readScroll(page)).toBe(0);
+                expect(
+                    await topOf(page.getByRole("contentinfo")),
+                ).toBeGreaterThanOrEqual(800);
+                await scanPage(page, info);
+                expect(await positionWasSaved()).toBe(true);
+                release();
+                await expect(poster).toBeVisible();
+                await expect
+                    .poll(async () =>
+                        Math.abs((await readScroll(page)) - saved),
+                    )
+                    .toBeLessThanOrEqual(2);
+                await scanPage(page, info);
+            } finally {
+                release();
+            }
+        });
+    }
 });

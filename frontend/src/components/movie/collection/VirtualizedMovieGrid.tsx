@@ -91,7 +91,7 @@ const VirtualizedMovieGrid = () => {
     source: source ?? "discover",
     browseParams: browseParams ?? {},
     query,
-    isLoading: isLoading || rows === null,
+    isLoading,
     hasContent: hasMovies && rowCount > 0,
     isError: isError && !hasMovies,
     loadedCount: movies.length,

@@ -273,9 +273,11 @@ describe("useScrollPersistence", () => {
 
   describe("a return waiting for its results", () => {
     beforeEach(() => {
-      mockScrollTo.mockImplementation((_x: number, y: number) => {
-        mockScrollY = y;
-      });
+      mockScrollTo.mockImplementation(
+        (x: number | ScrollToOptions, y: number) => {
+          mockScrollY = typeof x === "number" ? y : (x.top ?? 0);
+        },
+      );
     });
 
     afterEach(() => {
@@ -301,13 +303,14 @@ describe("useScrollPersistence", () => {
       ],
       ["a grid that doesn't", loading, loaded],
     ])(
-      "keeps the saved position through a scroll the page makes while loading, in %s",
+      "starts at the top and keeps the saved position until results arrive, in %s",
       (_grid, before, after) => {
         mockSessionStorage.setItem(
           "scroll-discover-",
           createStorageEntry(2600),
         );
-        const { rerender } = renderHook(
+        mockScrollY = 1353;
+        const { result, rerender } = renderHook(
           (props: LoadProps) =>
             useScrollPersistence({ ...defaultOptions, ...props }),
           {
@@ -315,15 +318,16 @@ describe("useScrollPersistence", () => {
             initialProps: before,
           },
         );
-        // the grid places itself at the position, and the browser stops at the end of the shorter loading grid
-        deliverScrollAt(1353);
+        expect(window.scrollY).toBe(0);
+        expect(result.current.initialOffset).toBe(0);
+        deliverScrollAt(0);
         expect(savedPosition()).toBe(2600);
         rerender(after);
         expect(window.scrollY).toBe(2600);
       },
     );
 
-    // while the results load, the page sits at the end of the loading grid, so input there must not end the return
+    // input while the results load must leave the saved place available
     it.each([
       ["a click", () => window.dispatchEvent(new PointerEvent("pointerdown"))],
       [

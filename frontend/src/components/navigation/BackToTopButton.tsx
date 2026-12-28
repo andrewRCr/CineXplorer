@@ -1,7 +1,8 @@
 /**
  * appears after scrolling past a threshold and smoothly scrolls to the top when pressed. in a narrow window it sits
  * above the open bottom bar, or level with the folded navigation button, and hides while the advanced filters are open.
- * it tells routine notices when it shows, so they can clear its open position.
+ * it stands in from the page's right edge, so it covers no card's corner. it tells routine notices when it shows, so
+ * they can clear its open position.
  */
 
 import { useLayoutEffect } from "react";
@@ -9,6 +10,7 @@ import { IconButton, useBreakpointValue } from "@chakra-ui/react";
 import { LuChevronUp } from "react-icons/lu";
 import { setBackToTopShown } from "@/components/core/noticePlacement";
 import { Tooltip } from "@/components/core/chakra/tooltip";
+import { pageContainerProps } from "@/components/layout/pageContainer";
 import { useShell } from "@/components/layout/shell/useShell";
 import { useScrollState } from "@/hooks/useScrollState";
 import { shellPart } from "@/theme/scroll-margin";
@@ -19,6 +21,12 @@ const aboveOpenBar =
 // centered on the folded button's line: down by half the bar's height, and half its own 3rem
 const besideFoldedBar =
   "calc(var(--chakra-sizes-layout-bottom-bar-clearance) - var(--chakra-sizes-layout-bottom-bar) / 2 - 1.5rem)";
+
+const { maxW, px } = pageContainerProps;
+// in from where the page's content ends, which a window wider than the page moves in from its edge, by the 48px menu
+// button at a card's corner and 8px more
+const clearOfCorners = (sidePadding: number) =>
+  `calc(max(0px, (100% - var(--chakra-sizes-${maxW})) / 2) + var(--chakra-spacing-${sidePadding}) + 56px)`;
 
 export interface BackToTopButtonProps {
   /**
@@ -89,7 +97,11 @@ export function BackToTopButton({
         onClick={handleClick}
         position="fixed"
         bottom={{ base: isFolded ? besideFoldedBar : aboveOpenBar, lg: "6" }}
-        right="24px"
+        right={{
+          base: clearOfCorners(px.base),
+          md: clearOfCorners(px.md),
+          lg: clearOfCorners(px.lg),
+        }}
         css={{
           lgDown: {
             boxSize: "12",

@@ -28,7 +28,7 @@ import type { Ref } from "react";
 import { Link, useLocation } from "react-router";
 import { Box, Button, defineStyle } from "@chakra-ui/react";
 import { ROUTES } from "@/constants/routes";
-import { touchTarget } from "@/theme/touch-target";
+import { touchSize, touchTarget } from "@/theme/touch-target";
 import { LuArrowLeft } from "react-icons/lu";
 import { readBackState, type BackState } from "./backSteps";
 
@@ -70,11 +70,12 @@ export interface BackToCollectionLinkProps {
 const EXCLUDED_PARAMS = new Set(["from", "page", "tmdb_page_start", "role"]);
 
 /**
- * the touch target's 48px minimum, and below `lg` a round button with no inline padding, so the arrow alone fills it
+ * the touch target's 48px minimum, and below `lg` a round button as small as that, with no inline padding or height of
+ * its own, so the arrow alone fills it
  */
 const backLinkStyle = defineStyle({
   ...touchTarget,
-  lgDown: { minW: "12", minH: "12", px: "0", borderRadius: "full" },
+  lgDown: { ...touchSize, h: "auto", px: "0", borderRadius: "full" },
 });
 
 const LABEL_PREFIX = "Back to ";

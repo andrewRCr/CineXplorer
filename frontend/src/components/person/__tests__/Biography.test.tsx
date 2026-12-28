@@ -252,6 +252,9 @@ describe("film titles in the text", () => {
               person={named}
               isPending={false}
               error={null}
+              isNotFound={false}
+              onRetry={() => {}}
+              retryRef={null}
               backLinkRef={null}
             />
           ),

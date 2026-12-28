@@ -143,7 +143,7 @@ it("shows a card's saved mark without taking any film away or rereading the pers
   expect(watchlist).toHaveAttribute("aria-pressed", "false");
 
   await userEvent.setup().click(watchlist);
-  await screen.findByRole("status", { name: "Added to watchlist" });
+  await screen.findByRole("status", { name: "Added to watchlist." });
 
   expect(watchlist).toHaveAttribute("aria-pressed", "true");
   expect(

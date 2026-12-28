@@ -278,7 +278,7 @@ describe("VirtualizedMovieGrid", () => {
       expect(screen.getAllByRole("article")).toHaveLength(count);
       expect(screen.getByText("No more results")).toBeVisible();
       expect(
-        screen.queryByText("No movies found matching your filters."),
+        screen.queryByText("No films match your filters."),
       ).not.toBeInTheDocument();
       await waitForFetchDebounce();
       expect(cursors).toEqual([null]);
@@ -290,19 +290,20 @@ describe("VirtualizedMovieGrid", () => {
     renderGrid();
 
     expect(
-      await screen.findByText("No movies found matching your filters."),
+      await screen.findByText("No films match your filters."),
     ).toBeVisible();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });
 
-  it("shows a network error and displays movies after a retry", async () => {
+  it("says the films couldn't load after a network error and displays them after a retry", async () => {
     serveBrowse(() => firstPage);
     server.use(http.get(browseUrl, () => HttpResponse.error(), { once: true }));
     const user = userEvent.setup();
     renderGrid();
 
-    const retry = await screen.findByRole("button", { name: "Retry" });
-    expect(screen.getByText(/network error/i)).toBeVisible();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByText("Couldn't load these films.")).toBeVisible();
+    expect(screen.queryByText(/network error/i)).not.toBeInTheDocument();
     await user.click(retry);
     expect(await screen.findByRole("article", movie(1))).toBeVisible();
     expect(retry).not.toBeInTheDocument();

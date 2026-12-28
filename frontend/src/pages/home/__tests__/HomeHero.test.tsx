@@ -119,7 +119,7 @@ it.each(["read", "missing", "image"])(
       screen.queryByRole("link", { name: /Lawrence/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByAltText("")).not.toBeInTheDocument();
-    expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
   },
 );
 

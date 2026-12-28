@@ -54,7 +54,6 @@ const SequentialMovieGrid = () => {
     hasNextPage,
     isLoading,
     isFetchingNextPage,
-    error,
     isError,
     refetch,
   } = useInfiniteMovies({
@@ -143,9 +142,7 @@ const SequentialMovieGrid = () => {
       />
 
       {/* error state */}
-      {isError && (
-        <GridErrorState error={error} onRetry={() => void refetch()} />
-      )}
+      {isError && <GridErrorState onRetry={() => void refetch()} />}
 
       {/* empty state */}
       {isEmpty && !isError && <GridEmptyState />}

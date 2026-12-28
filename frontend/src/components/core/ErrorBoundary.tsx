@@ -126,7 +126,7 @@ const ErrorDisplay: React.FC<{
                 onClick={onReset}
                 size="md"
               >
-                Try Again
+                Try again
               </Button>
               <Button
                 variant="outline"
@@ -140,7 +140,7 @@ const ErrorDisplay: React.FC<{
                 onClick={onReportError}
                 size="md"
               >
-                Report Issue
+                Report issue
               </Button>
             </HStack>
           </Alert.Root>
@@ -212,7 +212,7 @@ const ErrorDisplay: React.FC<{
                     {/* error message */}
                     <Box>
                       <Text fontSize="sm" fontWeight="bold" mb={2}>
-                        Error Message:
+                        Error message:
                       </Text>
                       <Code
                         display="block"
@@ -233,7 +233,7 @@ const ErrorDisplay: React.FC<{
                     <Box>
                       <HStack justify="space-between" align="center" mb={2}>
                         <Text fontSize="sm" fontWeight="bold">
-                          Stack Trace:
+                          Stack trace:
                         </Text>
                         <Tooltip.Root>
                           <Tooltip.Trigger asChild>
@@ -272,7 +272,7 @@ const ErrorDisplay: React.FC<{
                     {errorInfo.componentStack && (
                       <Box>
                         <Text fontSize="sm" fontWeight="bold" mb={2}>
-                          Component Stack:
+                          Component stack:
                         </Text>
                         <Code
                           display="block"

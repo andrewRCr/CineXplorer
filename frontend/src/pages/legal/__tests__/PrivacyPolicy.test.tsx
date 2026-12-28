@@ -7,6 +7,14 @@ function renderPolicy() {
   renderWithRoute("/privacy", <PrivacyPolicy />, { initialRoute: "/privacy" });
 }
 
+/** the box that holds the title and all of the text, which has no role */
+function legalDocument() {
+  // eslint-disable-next-line testing-library/no-node-access -- only its title leads to it
+  const box = screen.getByRole("heading", { level: 1 }).parentElement;
+  if (!box) throw new Error("Missing legal document");
+  return box;
+}
+
 function policyItem(label: string) {
   return screen.getByText(label, { selector: "strong" }).closest("li");
 }
@@ -79,7 +87,7 @@ it("shows one policy title and a calendar date without editorial markers", () =>
   });
   expect(screen.getAllByRole("heading", { level: 1 })).toEqual([title]);
   expect(screen.getByText(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/)).toBeVisible();
-  expect(screen.getByRole("main")).not.toHaveTextContent(
+  expect(legalDocument()).not.toHaveTextContent(
     /\[(?:[A-Z]+\d+|publication date)\]|\{\{/,
   );
 });
@@ -179,7 +187,7 @@ it("lists the way a visitor came through films and people among what the browser
 it("says a reopened tab or a restored session can bring back what is kept until the tab closes", () => {
   renderPolicy();
 
-  expect(screen.getByRole("main")).toHaveTextContent(
+  expect(legalDocument()).toHaveTextContent(
     "Reopening a closed tab, or restoring your browser's last session, can bring back what is kept until you close the tab.",
   );
 });
@@ -198,7 +206,7 @@ it("lists Next Up and Favorites, their order and a film's last number in each", 
 it("says the admin area shows each film's place in Next Up or Favorites", () => {
   renderPolicy();
 
-  expect(screen.getByRole("main")).toHaveTextContent(
+  expect(legalDocument()).toHaveTextContent(
     /The site operator can view the films you track, their watchlist, watched and liked marks and associated dates, whether each is in Next Up or Favorites and the place it holds or last held there, and your current ratings in the admin area\./,
   );
 });
@@ -206,11 +214,11 @@ it("says the admin area shows each film's place in Next Up or Favorites", () => 
 it("describes History as a page of its own", () => {
   renderPolicy();
 
-  const main = screen.getByRole("main");
-  expect(main).toHaveTextContent(
+  const policy = legalDocument();
+  expect(policy).toHaveTextContent(
     /Your Watchlist and Library show your lists, and your History shows your viewings, reviews and additions from the record\. The site limits access to these pages to your account\./,
   );
-  expect(main).not.toHaveTextContent(/its History/);
+  expect(policy).not.toHaveTextContent(/its History/);
 });
 
 it("says pressing a mark again soon, before anything else is saved, can remove its change, and how long the state before it is kept, in both places", () => {
@@ -232,7 +240,7 @@ it("says pressing a mark again soon, before anything else is saved, can remove i
 it("counts moves within the lists by account among the abuse limits", () => {
   renderPolicy();
 
-  expect(screen.getByRole("main")).toHaveTextContent(
+  expect(legalDocument()).toHaveTextContent(
     /It counts saves to your lists, and moves within Next Up and Favorites, by account\./,
   );
 });

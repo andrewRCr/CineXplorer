@@ -55,7 +55,7 @@ export function startAt(path: string, state?: unknown) {
   );
 }
 
-export const signInField = { name: "Username or Email Address" };
+export const signInField = { name: "Username or email address" };
 
 export function openLink(path: string) {
   act(() => {

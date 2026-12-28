@@ -130,6 +130,9 @@ export function ButtonPatternsSection() {
           >
             <VStack align="stretch" gap={3}>
               <HStack gap={3} wrap="wrap">
+                <Button variant="subtle" px={4} py={2}>
+                  Default
+                </Button>
                 <Button variant="subtle" selected={false} px={4} py={2}>
                   Unselected
                 </Button>
@@ -147,8 +150,9 @@ export function ButtonPatternsSection() {
                 </Button>
               </HStack>
               <Text fontSize="xs" color="foreground/60">
-                Unselected: button-subtle bg, secondary-hover (12%) on hover |
-                Selected: button-subtle-selected bg, no hover change
+                Default: button-subtle bg, secondary-hover (12%) on hover |
+                Unselected: foreground/6 bg, foreground/12 on hover | Selected:
+                imdb-gold/28 bg + imdb-gold border, no hover change
               </Text>
             </VStack>
           </Box>

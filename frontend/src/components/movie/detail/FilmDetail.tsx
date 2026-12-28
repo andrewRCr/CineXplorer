@@ -260,7 +260,7 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
               <TmdbLink
                 path={`/movie/${movie.tmdb_id}/cast`}
                 css={touchTarget}
-                minH="6"
+                minH="max({sizes.6}, 24px)"
               >
                 Full cast and crew
               </TmdbLink>

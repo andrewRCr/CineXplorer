@@ -11,6 +11,7 @@ import {
 } from "@tests/helpers/test-renderer";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
+import { holdToastClock } from "@tests/helpers/toastClock";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
@@ -27,7 +28,7 @@ const remove = { user_next_up: false, time_zone };
 const restore = { user_next_up: true, undo: true, time_zone };
 
 function NextUpControl() {
-  const { save } = useUserMovieState(1, onNextUp);
+  const { save } = useUserMovieState(1, onNextUp, "Dune: Part Two");
   const client = useQueryClient();
   return (
     <>
@@ -63,9 +64,9 @@ it("an ordinary save error offers no retry action", async () => {
   render(<NextUpControl />);
   await user.click(screen.getByRole("button", { name: "Leave Next Up" }));
   const failed = await screen.findByRole("status", {
-    name: "Failed to save changes",
+    name: "Couldn't save your changes.",
   });
-  expect(failed).toHaveTextContent("Please try again.");
+  expect(failed).toHaveTextContent("Try again.");
   expect(requests).toEqual([remove]);
   expect(
     within(failed).queryByRole("button", { name: "Try again" }),
@@ -90,7 +91,7 @@ it.each(["retrying", "dismissing", "changing accounts"] as const)(
     render(<NextUpControl />);
     await user.click(screen.getByRole("button", { name: "Leave Next Up" }));
     const saved = await screen.findByRole("status", {
-      name: "Moved out of Next Up",
+      name: "Moved out of Next Up.",
     });
     vi.useFakeTimers({
       toFake: [
@@ -100,12 +101,14 @@ it.each(["retrying", "dismissing", "changing accounts"] as const)(
         "Date",
       ],
     });
-    await user.click(within(saved).getByRole("button", { name: "Undo" }));
+    await user.click(
+      within(saved).getByRole("button", { name: "Undo, Dune: Part Two" }),
+    );
     const failed = await screen.findByRole("status", {
-      name: "Failed to save changes",
+      name: "Couldn't save your changes.",
     });
     await act(async () => vi.advanceTimersByTimeAsync(64));
-    expect(failed).toHaveTextContent("Please try again.");
+    expect(failed).toHaveAccessibleDescription("");
     expect(
       within(failed).getByRole("button", { name: "Try again" }),
     ).toBeVisible();
@@ -119,13 +122,13 @@ it.each(["retrying", "dismissing", "changing accounts"] as const)(
     if (exit === "retrying") {
       await user.click(retry);
       const restored = await screen.findByRole("status", {
-        name: "Added to Next Up",
+        name: "Added to Next Up.",
       });
       await act(async () => vi.advanceTimersByTimeAsync(64));
       expect(restored).toBeVisible();
       expect(requests).toEqual([remove, restore, restore]);
       expect(
-        within(restored).queryByRole("button", { name: "Undo" }),
+        within(restored).queryByRole("button", { name: /^Undo/ }),
       ).not.toBeInTheDocument();
     } else {
       await user.click(
@@ -144,7 +147,7 @@ const unwatched = createMockUserMovieData({ user_on_watchlist: true });
 const watched = { ...unwatched, user_watched: true, user_on_watchlist: false };
 
 function WatchedControl() {
-  const { save } = useUserMovieState(1, unwatched);
+  const { save } = useUserMovieState(1, unwatched, "Dune: Part Two");
   return (
     <>
       <button onClick={() => save({ user_watched: true })}>Mark watched</button>
@@ -153,9 +156,9 @@ function WatchedControl() {
   );
 }
 
-it("a restore refused because the film must stay watched says why, without a retry", async () => {
+it("a restore refused because the film must stay watched says why for eight seconds, without a retry", async () => {
   const requests: unknown[] = [];
-  const refusal = "A film with logged viewings stays watched.";
+  const refusal = "Delete this film's entries first.";
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
       requests.push(await request.json());
@@ -164,15 +167,18 @@ it("a restore refused because the film must stay watched says why, without a ret
       return HttpResponse.json({ detail: refusal }, { status: 409 });
     }),
   );
+  const clock = holdToastClock();
   const user = userEvent.setup();
   render(<WatchedControl />);
   await user.click(screen.getByRole("button", { name: "Mark watched" }));
   const saved = await screen.findByRole("status", {
-    name: "Marked as watched",
+    name: "Watched.",
   });
-  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  await user.click(
+    within(saved).getByRole("button", { name: "Undo, Dune: Part Two" }),
+  );
   const refused = await screen.findByRole("status", {
-    name: "Couldn't change Watched",
+    name: "Couldn't change Watched.",
   });
   expect(refused).toHaveTextContent(refusal);
   expect(requests).toHaveLength(2);
@@ -180,4 +186,7 @@ it("a restore refused because the film must stay watched says why, without a ret
   expect(
     within(refused).queryByRole("button", { name: "Try again" }),
   ).not.toBeInTheDocument();
+  // focus left in the notices holds their time
+  await user.click(document.body);
+  await clock.expectToLast(refused, 8000);
 });

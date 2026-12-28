@@ -95,6 +95,19 @@ function show(initialRoute = address, controls = false) {
   return client;
 }
 
+async function expectNotFound() {
+  expect(await heading("Person not found")).toBeVisible();
+  expect(
+    screen.getByText(
+      "The person you're looking for doesn't exist or has been removed.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("link", back)).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Try again" }),
+  ).not.toBeInTheDocument();
+}
+
 function holdPerson() {
   const release = gate();
   server.use(
@@ -212,26 +225,15 @@ it("shows the spinner with a back link while reading the person", () => {
   }
 });
 
-it.each([
-  [
-    404,
-    "Person Not Found",
-    "The person you're looking for doesn't exist or has been removed.",
-  ],
-  [503, "Error Loading Person", "The catalogue is unavailable."],
-])("shows the state for status %s", async (status, title, message) => {
+it("says a person isn't there, with a way back and nothing to try again", async () => {
   server.use(
     http.get(`${peopleUrl}/${person.id}`, () =>
-      HttpResponse.json(
-        { detail: "The catalogue is unavailable." },
-        { status },
-      ),
+      HttpResponse.json({ detail: "No such record." }, { status: 404 }),
     ),
   );
   show();
-  expect(await heading(title)).toBeVisible();
-  expect(screen.getByText(message)).toBeVisible();
-  expect(screen.getByRole("link", back)).toBeVisible();
+  await expectNotFound();
+  expect(screen.queryByText(/No such record/)).not.toBeInTheDocument();
 });
 
 it.each([
@@ -242,18 +244,22 @@ it.each([
   "-1",
   "1.00000000000000001",
   "90071992547409930",
-])("shows an error without making a read for the ID %s", async (id) => {
-  let reads = 0;
-  server.use(
-    http.get(`${peopleUrl}/:id`, () => {
-      reads++;
-      return HttpResponse.json(person);
-    }),
-  );
-  show(`/person/${id}`);
-  expect(await heading("Error Loading Person")).toBeVisible();
-  expect(reads).toBe(0);
-});
+])(
+  "says the person isn't there without making a read for the ID %s",
+  async (id) => {
+    let reads = 0;
+    server.use(
+      http.get(`${peopleUrl}/:id`, () => {
+        reads++;
+        return HttpResponse.json(person);
+      }),
+    );
+    show(`/person/${id}`);
+    await expectNotFound();
+    expect(document.title).toBe("Person not found | CineXplorer");
+    expect(reads).toBe(0);
+  },
+);
 
 it.each([false, true])(
   "hands focus to the next back link only if the visitor kept it there (moved: %s)",
@@ -378,4 +384,86 @@ it("rereads the open person on sign-in and sign-out and clears another person's 
   } finally {
     act(() => releaseGuest.release());
   }
+});
+
+it("reads a person again from Try again, handing its focus to the back link", async () => {
+  const second = gate();
+  const third = gate();
+  let reads = 0;
+  server.use(
+    http.get(`${peopleUrl}/${person.id}`, async () => {
+      reads++;
+      if (reads === 2) await second.wait;
+      if (reads === 3) await third.wait;
+      if (reads === 3) return HttpResponse.json(person);
+      return HttpResponse.json(
+        { detail: "The catalogue is unavailable." },
+        { status: 503 },
+      );
+    }),
+  );
+  const failure = "Couldn't load this person.";
+  const tryAgain = { name: "Try again" };
+  show();
+  const user = userEvent.setup();
+  try {
+    expect(await heading(failure)).toBeVisible();
+    expect(screen.queryByText(/catalogue|status code/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", back)).toBeVisible();
+
+    await user.click(screen.getByRole("button", tryAgain));
+    expect(
+      await screen.findByRole("status", { name: "Loading person" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", back)).toHaveFocus();
+    act(() => second.release());
+    expect(await heading(failure)).toBeVisible();
+    expect(screen.getByRole("link", back)).toHaveFocus();
+
+    await user.tab();
+    expect(screen.getByRole("button", tryAgain)).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(
+      await screen.findByRole("status", { name: "Loading person" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", back)).toHaveFocus();
+  } finally {
+    act(() => {
+      second.release();
+      third.release();
+    });
+  }
+  expect(await heading(person.name)).toBeVisible();
+  expect(screen.getByRole("link", back)).toHaveFocus();
+  expect(reads).toBe(3);
+});
+
+it("reads a person again once at a time after a later read failed, and keeps focus on the page", async () => {
+  const again = gate();
+  let reads = 0;
+  server.use(
+    http.get(`${peopleUrl}/${person.id}`, async () => {
+      reads++;
+      if (reads === 2)
+        return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+      if (reads > 2) await again.wait;
+      return HttpResponse.json(person);
+    }),
+  );
+  const user = userEvent.setup();
+  const client = show();
+  await heading(person.name);
+  await act(() => client.invalidateQueries());
+  await heading("Couldn't load this person.");
+  const tryAgain = screen.getByRole("button", { name: "Try again" });
+  try {
+    await user.click(tryAgain);
+    await user.click(tryAgain);
+    expect(tryAgain).toHaveFocus();
+  } finally {
+    act(() => again.release());
+  }
+  await heading(person.name);
+  expect(screen.getByRole("link", back)).toHaveFocus();
+  expect(reads).toBe(3);
 });

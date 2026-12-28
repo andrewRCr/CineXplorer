@@ -24,15 +24,51 @@ afterEach(() => {
   clearBrowserAuth();
 });
 
-it("gives the registration form one visually hidden page heading", () => {
+async function submitRegistration() {
+  const user = userEvent.setup();
+  await user.type(
+    screen.getByLabelText("Email address", { exact: true }),
+    "viewer@example.com",
+  );
+  await user.type(
+    screen.getByLabelText("CineXplorer username", { exact: true }),
+    "viewer",
+  );
+  await user.type(
+    screen.getByLabelText("Password", { exact: true }),
+    "Fresh-pass-42",
+  );
+  await user.click(screen.getByRole("button", { name: "Create account" }));
+}
+
+it("shows one page heading at the top of the registration form", () => {
   render(<Register />);
   const heading = screen.getByRole("heading", {
     name: "Create an account",
     level: 1,
   });
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  expect(getComputedStyle(heading).position).toBe("absolute");
-  expect(getComputedStyle(heading).width).toBe("1px");
+  expect(getComputedStyle(heading).position).not.toBe("absolute");
+  const email = screen.getByLabelText<HTMLInputElement>("Email address", {
+    exact: true,
+  });
+  expect(email.form).toContainElement(heading);
+  expect(heading.compareDocumentPosition(email)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+});
+
+it("tells a password manager what each registration field holds", () => {
+  render(<Register />);
+  for (const [label, holds] of [
+    ["Email address", "email"],
+    ["CineXplorer username", "username"],
+    ["Password", "new-password"],
+  ] as const)
+    expect(screen.getByLabelText(label, { exact: true })).toHaveAttribute(
+      "autocomplete",
+      holds,
+    );
 });
 
 it("shows registration's progress on the button alone", async () => {
@@ -46,7 +82,6 @@ it("shows registration's progress on the button alone", async () => {
       );
     }),
   );
-  const user = userEvent.setup();
   render(
     <>
       <AuthContextProvider>
@@ -55,28 +90,42 @@ it("shows registration's progress on the button alone", async () => {
       <PriorityToaster />
     </>,
   );
-  await user.type(
-    screen.getByLabelText("Email Address", { exact: true }),
-    "viewer@example.com",
-  );
-  await user.type(
-    screen.getByLabelText("CineXplorer Username", { exact: true }),
-    "viewer",
-  );
-  await user.type(
-    screen.getByLabelText("Password", { exact: true }),
-    "Fresh-pass-42",
-  );
-  await user.click(screen.getByRole("button", { name: "Register" }));
+  await submitRegistration();
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Registering..." }),
+      screen.getByRole("button", { name: "Creating account..." }),
     ).toBeVisible(),
   );
-  expect(screen.queryByText("Creating account...")).not.toBeInTheDocument();
+  expect(screen.getAllByText("Creating account...")).toHaveLength(1);
   expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
   held.release();
   expect(await screen.findByRole("alert")).toBeVisible();
+});
+
+it("shows a refused registration in the card, before the form", async () => {
+  const refusal = "Username already associated with an existing account.";
+  server.use(
+    http.post(`${apiBaseUrl}/register/`, () =>
+      HttpResponse.json({ error: refusal }, { status: 409 }),
+    ),
+  );
+  render(
+    <AuthContextProvider>
+      <Register />
+    </AuthContextProvider>,
+  );
+  await submitRegistration();
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(refusal);
+  const email = screen.getByLabelText<HTMLInputElement>("Email address", {
+    exact: true,
+  });
+  // eslint-disable-next-line testing-library/no-node-access -- the card has no role or name of its own
+  expect(email.form?.parentElement).toContainElement(alert);
+  expect(email.form).not.toContainElement(alert);
+  expect(alert.compareDocumentPosition(email)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
 });
 
 it("shows the account creation notice after the registration button", () => {
@@ -93,7 +142,7 @@ it("shows the account creation notice after the registration button", () => {
     "href",
     "/privacy",
   );
-  const button = screen.getByRole("button", { name: "Register" });
+  const button = screen.getByRole("button", { name: "Create account" });
   expect(
     button.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).not.toBe(0);

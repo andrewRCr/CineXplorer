@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { mockMovieSave, createMockUserMovieData } from "@tests/mocks/movieData";
@@ -11,7 +11,8 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import apiClient from "@/services/apiClient";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import type { UserMovieDataSchema } from "@/services/userMovieDataService";
-import { useUserMovieState } from "../useUserMovieState";
+import { getChangeCount } from "@/lib/session";
+import { saveMutationOptions, useUserMovieState } from "../useUserMovieState";
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -21,7 +22,7 @@ const payload = createMockUserMovieData({
   last_logged_on: null,
 });
 function Probe({ value = payload }: { value?: UserMovieDataSchema | null }) {
-  const { state, save } = useUserMovieState(1, value);
+  const { state, save } = useUserMovieState(1, value, "Dune: Part Two");
   return (
     <>
       <output aria-label="state">{JSON.stringify(state)}</output>
@@ -33,6 +34,23 @@ function Probe({ value = payload }: { value?: UserMovieDataSchema | null }) {
       <button onClick={() => save({ user_watched: false })}>Unwatch</button>
       <button onClick={() => save({ user_liked: true })}>Like</button>
     </>
+  );
+}
+function SaveWithNoticeId() {
+  const { mutate } = useMutation(saveMutationOptions(1));
+  return (
+    <button
+      onClick={() =>
+        mutate({
+          kind: "save",
+          changes: { user_next_up: false },
+          noticeId: "given",
+          change: getChangeCount(),
+        })
+      }
+    >
+      Remove
+    </button>
   );
 }
 function Queries() {
@@ -107,19 +125,21 @@ describe("shared movie saves", () => {
       );
       await user.click(screen.getByRole("button", { name: "Watchlist" }));
       await waitFor(() =>
-        expect(screen.getByText("Added to watchlist")).toBeVisible(),
+        expect(screen.getByText("Added to watchlist.")).toBeVisible(),
       );
       if (unmounted) view.rerender(<Toaster key="toasts" />);
-      await user.click(screen.getByRole("button", { name: "Undo" }));
+      await user.click(
+        screen.getByRole("button", { name: "Undo, Dune: Part Two" }),
+      );
       await waitFor(() => expect(requests).toHaveLength(2));
       if (!unmounted) expect(shown()).not.toHaveProperty("undo");
       undo.release();
       await waitFor(() =>
-        expect(screen.getByText("Removed from watchlist")).toBeVisible(),
+        expect(screen.getByText("Removed from watchlist.")).toBeVisible(),
       );
       await waitFor(() =>
         expect(
-          screen.queryByRole("button", { name: "Undo" }),
+          screen.queryByRole("button", { name: /^Undo/ }),
         ).not.toBeInTheDocument(),
       );
       expect(requests).toEqual([
@@ -157,7 +177,7 @@ describe("shared movie saves", () => {
       await waitFor(() =>
         expect(
           screen.getByText(
-            onWatchlist ? "Added to watchlist" : "Removed from watchlist",
+            onWatchlist ? "Added to watchlist." : "Removed from watchlist.",
           ),
         ).toBeVisible(),
       );
@@ -251,15 +271,15 @@ describe("shared movie saves", () => {
       );
       await waitFor(() =>
         expect(
-          screen.getAllByText("Failed to update watchlist").length,
+          screen.getAllByText("Couldn't update your watchlist.").length,
         ).toBeGreaterThan(0),
       );
     },
   );
   it.each([
-    [500, "Watchlist", "Failed to update watchlist"],
-    [429, "Watchlist", "Failed to update watchlist"],
-    [429, "Like", "Failed to save changes"],
+    [500, "Watchlist", "Couldn't update your watchlist."],
+    [429, "Watchlist", "Couldn't update your watchlist."],
+    [429, "Like", "Couldn't save your changes."],
   ] as const)("rolls back %s on %s", async (status, button, title) => {
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
@@ -276,12 +296,51 @@ describe("shared movie saves", () => {
     await user.click(screen.getByRole("button", { name: button }));
     await waitFor(() => expect(screen.getByText(title)).toBeVisible());
     expect(shown()).toEqual(payload);
-    expect(screen.getByText("Please try again.")).toBeVisible();
+    expect(screen.getByText("Try again.")).toBeVisible();
     if (status === 500)
       await waitFor(() =>
-        expect(screen.getByText("Server error")).toBeVisible(),
+        expect(screen.getByText("Something went wrong.")).toBeVisible(),
       );
   });
+  it.each([
+    { answer: "saved", status: 200, reversed: false, ids: ["given"] },
+    { answer: "reversed", status: 200, reversed: true, ids: ["given"] },
+    { answer: "failed", status: 500, ids: ["given", "server-error"] },
+    { answer: "refused", status: 429, ids: ["given"] },
+  ])(
+    "gives a save's own notice the id it was sent with when $answer",
+    async ({ status, reversed = false, ids }) => {
+      server.use(
+        http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
+          status === 200
+            ? HttpResponse.json({
+                ...mockMovieSave(createMockUserMovieData(), {
+                  user_next_up: true,
+                }),
+                reversed,
+              })
+            : HttpResponse.json({}, { status }),
+        ),
+      );
+      const user = userEvent.setup();
+      render(
+        <>
+          <SaveWithNoticeId />
+          <Toaster />
+        </>,
+      );
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await waitFor(() =>
+        expect(
+          toaster
+            .getVisibleToasts()
+            .map(({ id }) => id)
+            .sort(),
+        ).toEqual(ids),
+      );
+      expect(await screen.findAllByRole("status")).toHaveLength(ids.length);
+    },
+  );
   it.each([true, false])(
     "invalidates only the Library on success, including after unmount; success: %s",
     async (success) => {
@@ -333,7 +392,7 @@ describe("shared movie saves", () => {
       await waitFor(() =>
         expect(
           screen.getByText(
-            success ? "Added to watchlist" : "Failed to update watchlist",
+            success ? "Added to watchlist." : "Couldn't update your watchlist.",
           ),
         ).toBeVisible(),
       );
@@ -370,7 +429,7 @@ describe("shared movie saves", () => {
     await user.click(screen.getByRole("button", { name: "Watchlist" }));
     await waitFor(() => expect(shown().user_on_watchlist).toBe(true));
     await waitFor(() =>
-      expect(screen.getByText("Added to watchlist")).toBeVisible(),
+      expect(screen.getByText("Added to watchlist.")).toBeVisible(),
     );
     vi.useFakeTimers();
     view.rerender(<div />);

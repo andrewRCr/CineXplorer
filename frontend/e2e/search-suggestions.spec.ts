@@ -4,8 +4,13 @@ import { gate } from "../tests/helpers/web-locks";
 import { createMockMovieSuggestion } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
-import { paintsAt } from "./page-geometry";
-import { bottomBar } from "./phone-shell";
+import { boxesAtOnce, compositeOpacity, paintsAt } from "./page-geometry";
+import {
+    bottomBar,
+    expectShellOpen,
+    foldShell,
+    noteSearchChange,
+} from "./phone-shell";
 import { expectLongCreditInside, servePosters } from "./suggestion-rows";
 import { target } from "./target";
 import { tabTo } from "./tracking-input";
@@ -34,7 +39,7 @@ const field = (page: Page) =>
 const list = (page: Page) => banner(page).getByRole("listbox");
 const searchRow = (page: Page, text: string) =>
     list(page).getByRole("option", {
-        name: `Search for "${text}"`,
+        name: `Search for “${text}”`,
         exact: true,
     });
 const results = (page: Page) => page.getByText(/^\d[\d,]*\+? results$/);
@@ -127,7 +132,7 @@ async function expectResults(page: Page, text: string) {
     await expect(
         page.getByRole("heading", {
             level: 1,
-            name: `Search Results for "${text}"`,
+            name: `Search results for “${text}”`,
             exact: true,
         }),
     ).toBeVisible();
@@ -453,4 +458,180 @@ test("suggestions that reach the bottom bar on a phone are drawn over it", async
     };
     expect(rows.y + rows.height).toBeGreaterThan(meeting.y);
     expect(await paintsAt(list(page), meeting)).toBe(true);
+});
+
+for (const width of [390, 820]) {
+    test.describe(`search in a ${width}px window`, () => {
+        test.use({ viewport: { width, height: 800 } });
+
+        const opener = (page: Page) =>
+            banner(page).getByRole("button", {
+                name: "Search films",
+                exact: true,
+            });
+        const others = (page: Page) =>
+            ["CineXplorer", "Sign in"].map((name) =>
+                banner(page).getByRole("link", { name, exact: true }),
+            );
+        const form = (page: Page) => banner(page).getByRole("search");
+
+        test("grows from its button as the row fades, and closes at once", async ({
+            page,
+        }, info) => {
+            await openBrowse(page);
+            const [button] = await boxesAtOnce(page, [opener(page)]);
+            const opening = await noteSearchChange(page, "click", others(page));
+            await opener(page).click();
+            const { focus, durations, moments } = await opening.evaluate(
+                ({ change }) => change,
+            );
+            expect(focus, "The first frame has focus in it").toBe("field");
+            expect(durations.length).toBeGreaterThan(0);
+            expect([...new Set(durations)]).toEqual([240]);
+            const [start, halfway, end] = moments.map(
+                ({ left, right, others }) => {
+                    if (left === null || right === null)
+                        throw new Error("The field must have a box");
+                    return { left, right, width: right - left, others };
+                },
+            );
+            expect(start.left).toBeCloseTo(button.left, 0);
+            expect(start.right).toBeCloseTo(button.right, 0);
+            expect(halfway.left).toBeLessThan(start.left);
+            expect(halfway.left).toBeGreaterThan(end.left);
+            expect(halfway.width).toBeGreaterThan(start.width);
+            expect(halfway.width).toBeLessThan(end.width);
+            expect(start.others).toEqual([1, 1]);
+            for (const opacity of halfway.others) {
+                expect(opacity).toBeGreaterThan(0);
+                expect(opacity).toBeLessThan(1);
+            }
+            expect(end.others).toEqual([0, 0]);
+
+            for (const control of others(page))
+                await expect(control).toHaveCount(0);
+            await field(page).fill(titlePart);
+            await expect(list(page)).toBeVisible();
+            await expectAligned(page);
+            await scanPage(page, info);
+
+            await page.keyboard.press("Escape");
+            await expect(list(page)).toHaveCount(0);
+            await expect(field(page)).toBeFocused();
+            const closing = await noteSearchChange(page, "keydown", []);
+            await page.keyboard.press("Escape");
+            expect(
+                await closing.evaluate(({ change }) => change),
+            ).toMatchObject({ focus: "Search films", durations: [] });
+            await expect(form(page)).toHaveCount(0);
+            for (const control of others(page))
+                expect(await compositeOpacity(control)).toBe(1);
+        });
+
+        test("opens at once with reduced motion", async ({ page }) => {
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await openBrowse(page);
+            const opening = await noteSearchChange(page, "click", others(page));
+            await opener(page).click();
+            const { focus, durations, moments } = await opening.evaluate(
+                ({ change }) => change,
+            );
+            expect(focus).toBe("field");
+            expect(durations).toEqual([]);
+            const [end] = await boxesAtOnce(page, [form(page)]);
+            expect(moments[0]).toEqual({
+                left: end.left,
+                right: end.right,
+                others: [0, 0],
+            });
+        });
+    });
+}
+
+test("search and its suggestions are 600px wide on a tablet", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await openBrowse(page);
+    await banner(page).getByRole("button", { name: "Search films" }).click();
+    await field(page).fill(titlePart);
+    await expect(list(page)).toBeVisible();
+    await expect(async () => {
+        const [form, suggestions] = await boxesAtOnce(page, [
+            banner(page).getByRole("search"),
+            list(page),
+        ]);
+        expect(form.right - form.left).toBe(600);
+        // the list lies inside the field's 1px border
+        expect(suggestions.left - form.left).toBe(1);
+        expect(form.right - suggestions.right).toBe(1);
+    }).toPass({ timeout: 5000 });
+});
+
+const failedWords = "alein";
+
+/** a search that finds nothing, for a film whose name is misspelled */
+async function openFailedSearch(page: Page) {
+    await page.route(
+        (url) =>
+            url.origin === new URL(target.baseURL).origin &&
+            url.pathname === "/api/movies/search",
+        (route) =>
+            route.fulfill({
+                json: {
+                    page: 1,
+                    results: [],
+                    total_pages: 0,
+                    total_results: 0,
+                    next_tmdb_page_start: null,
+                } satisfies components["schemas"]["MovieListResponseSchema"],
+            }),
+    );
+    await page.goto(`/search?query=${failedWords}`);
+    await expect(
+        page.getByText(`No films match “${failedWords}”.`, { exact: true }),
+    ).toBeVisible();
+    await expect(
+        banner(page).getByRole("link", { name: "Sign in", exact: true }),
+    ).toBeVisible();
+}
+
+const searchAgain = (page: Page) =>
+    page.getByRole("button", { name: "Search again", exact: true });
+
+for (const width of [390, 820, 1280]) {
+    test(`Search again puts the failed words back in the field in a ${width}px window`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width, height: 800 });
+        await openFailedSearch(page);
+        await scanPage(page, info);
+        if (width < 1024) await expect(field(page)).toHaveCount(0);
+
+        await searchAgain(page).click();
+        await expect(field(page)).toBeFocused();
+        await expect(field(page)).toHaveValue(failedWords);
+        await scanPage(page, info);
+
+        // the caret is after the words, so a visitor can go on from them
+        for (let letter = 0; letter < 3; letter++)
+            await page.keyboard.press("Backspace");
+        await page.keyboard.type("ien");
+        await expect(field(page)).toHaveValue("alien");
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL("/search?query=alien");
+    });
+}
+
+test("Search again brings a phone's folded bars back with its field", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 560 });
+    await openFailedSearch(page);
+    await foldShell(page, 100);
+    await searchAgain(page).click();
+    await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveValue(failedWords);
+    await expectShellOpen(page);
+    await expect(field(page)).toBeInViewport({ ratio: 1 });
 });

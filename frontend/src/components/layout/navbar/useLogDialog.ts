@@ -4,6 +4,7 @@ import { foldedButtonId } from "@/components/layout/shell/bottomBarPlace";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import { movieDetailQuery } from "@/lib/queries";
 import type { MovieDetail } from "@/types/movie";
+import { tmdbIdFrom } from "@/utilities/tmdbId";
 
 export const logFocusIds = {
     wide: "wide-nav-log",
@@ -19,7 +20,7 @@ export function useLogDialog(control: "wide" | "phone") {
     return () => {
         const query = match
             ? client.getQueryState<MovieDetail>(
-                  movieDetailQuery(Number(match.params.id)).queryKey,
+                  movieDetailQuery(tmdbIdFrom(match.params.id)).queryKey,
               )
             : undefined;
         const film = query?.status === "success" ? query.data : undefined;

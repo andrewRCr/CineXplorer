@@ -136,11 +136,11 @@ it("keeps the large card while its still loads and retries a new path and the ne
   expect(field).toMatch(/^rgba?\(/);
   expect(field).not.toBe("rgba(0, 0, 0, 0)");
   const panel = within(link);
-  const height = getComputedStyle(link).height;
+  const height = getComputedStyle(link).minHeight;
   expect(height).toMatch(/^(260|320)px$/);
   const expectFieldAndPanel = () => {
     expect(getComputedStyle(link).backgroundColor).toBe(field);
-    expect(getComputedStyle(link).height).toBe(height);
+    expect(getComputedStyle(link).minHeight).toBe(height);
     expect(panel.getByText("Latest addition")).toBeVisible();
   };
   const expectStill = async (path: string) => {
@@ -529,7 +529,7 @@ it("shows a section failure without the global error toast", async () => {
   expect(
     await screen.findByText("Couldn't load these films."),
   ).toBeInTheDocument();
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
 });
 
 function ReadWatchlistSection({

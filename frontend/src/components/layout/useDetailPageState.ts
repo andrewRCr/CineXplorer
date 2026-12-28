@@ -3,10 +3,10 @@ import { useDetailLanding, type PrepareLanding } from "./useDetailLanding";
 
 /**
  * what a detail page keeps across its loading, error, not-found and finished states: it opens each film or person at
- * the top, or at the link "Back" returns to, and focus on one state's back link passes to the next state's, unless
- * something else has taken focus since.
+ * the top, or at the link "Back" returns to, and focus on one state's back link, or on the error's "Try again" as it
+ * goes away, passes to the next state's back link, unless something else has taken focus since.
  *
- * @returns the ref for each state's back link
+ * @returns the ref for each state's back link, and the ref and press of the error's "Try again"
  */
 export function useDetailPageState(
     id: number,
@@ -14,10 +14,14 @@ export function useDetailPageState(
         isPending,
         error,
         data,
+        isFetching,
+        refetch,
     }: {
         isPending: boolean;
         error: Error | null;
         data: unknown;
+        isFetching: boolean;
+        refetch: () => Promise<unknown>;
     },
     prepareLanding?: PrepareLanding,
 ) {
@@ -40,8 +44,23 @@ export function useDetailPageState(
         [id],
     );
 
+    // kept apart from the link's, since a link that stays through the change is bound again after the button leaves
+    const retryHeldFocusFor = useRef<number | null>(null);
+    const retryRef = useCallback(
+        (button: HTMLButtonElement | null) => () => {
+            if (button && document.activeElement === button)
+                retryHeldFocusFor.current = id;
+        },
+        [id],
+    );
+
+    const onRetry = () => {
+        if (!isFetching) void refetch();
+    };
+
     useLayoutEffect(() => {
-        const previousId = heldFocusFor.current;
+        const previousId = retryHeldFocusFor.current ?? heldFocusFor.current;
+        retryHeldFocusFor.current = null;
         heldFocusFor.current = null;
         const focused = document.activeElement;
         if (
@@ -51,5 +70,5 @@ export function useDetailPageState(
             backLink.current?.focus({ preventScroll: true });
     }, [id, isPending, error, data]);
 
-    return backLinkRef;
+    return { backLinkRef, retryRef, onRetry };
 }

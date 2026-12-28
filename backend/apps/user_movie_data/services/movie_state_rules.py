@@ -17,14 +17,11 @@ def apply_record_save(record: UserMovieData, changes: dict[str, object]) -> None
         has_rating = record.user_rating is not None
         has_entries = UserMovieEntry.objects.filter(record=record).exists()
         if has_rating and has_entries:
-            raise ConflictError(
-                "Clear the rating and delete this film's entries "
-                "before marking this film unwatched"
-            )
+            raise ConflictError("Clear the rating and delete this film's entries first.")
         if has_rating:
-            raise ConflictError("Clear the rating before marking this film unwatched")
+            raise ConflictError("Clear the rating first.")
         if has_entries:
-            raise ConflictError("Delete this film's entries before marking it unwatched")
+            raise ConflictError("Delete this film's entries first.")
     if "user_watched" not in changes and (
         changes.get("user_rating") is not None or changes.get("user_liked") is True
     ):

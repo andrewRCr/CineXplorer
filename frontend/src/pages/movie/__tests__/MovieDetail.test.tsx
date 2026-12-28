@@ -445,7 +445,7 @@ describe("MovieDetail - Back Button URL Construction", () => {
 
       await renderMovieDetailWithRoute("550", "?page=2&from=browse");
 
-      await screen.findByRole("heading", { name: "Error Loading Movie" });
+      await screen.findByRole("heading", { name: "Couldn't load this film." });
       // back button should still work on error
       expect(
         screen.getByRole("link", { name: "Back to Results" }),
@@ -533,7 +533,7 @@ describe("MovieDetail query and shared saves", () => {
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Refresh movie" }));
-    await screen.findByRole("heading", { name: "Movie Not Found" });
+    await screen.findByRole("heading", { name: "Film not found" });
     expect(
       screen.queryByRole("heading", { name: "Cached movie" }),
     ).not.toBeInTheDocument();
@@ -553,7 +553,7 @@ describe("MovieDetail query and shared saves", () => {
       );
       await renderMovieDetailWithRoute("550");
       await screen.findByRole("heading", {
-        name: status === 404 ? "Movie Not Found" : "Error Loading Movie",
+        name: status === 404 ? "Film not found" : "Couldn't load this film.",
       });
     },
   );
@@ -644,11 +644,11 @@ describe("MovieDetail query and shared saves", () => {
     expect(screen.getByRole("button", { name: "Watchlist" })).toBeEnabled();
     release.release();
     await waitFor(() =>
-      expect(screen.getByText("Added to watchlist")).toBeVisible(),
+      expect(screen.getByText("Added to watchlist.")).toBeVisible(),
     );
-    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await user.click(screen.getByRole("button", { name: "Undo, Test Movie" }));
     await waitFor(() =>
-      expect(screen.getByText("Removed from watchlist")).toBeVisible(),
+      expect(screen.getByText("Removed from watchlist.")).toBeVisible(),
     );
     expect(saves).toBe(2);
     expect(screen.getByRole("button", { name: "Watchlist" })).toBeEnabled();
@@ -802,7 +802,7 @@ it("shows a card save over a previously cached detail after the next list page l
   await waitFor(() => expect(nextReads).toBe(1));
   await user.click(screen.getByRole("button", { name: "Watchlist" }));
   await waitFor(() =>
-    expect(screen.getByText("Added to watchlist")).toBeVisible(),
+    expect(screen.getByText("Added to watchlist.")).toBeVisible(),
   );
   expect(firstReads).toBe(2);
   next.release();

@@ -1,37 +1,75 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Box, HStack, IconButton } from "@chakra-ui/react";
 import { FiX } from "react-icons/fi";
 import { LuPen } from "react-icons/lu";
 import { RiSearchLine } from "react-icons/ri";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useShell } from "@/components/layout/shell/useShell";
+import { shellFadeIn, shellMotion } from "@/theme/shell-motion";
 import { barIconControl } from "./barControl";
 import Wordmark from "./Wordmark";
 import SearchField from "./SearchField";
 import AccountControl from "./AccountControl";
 import { logFocusIds, useLogDialog } from "./useLogDialog";
 
+interface PhoneSearch {
+  /** how many times words have been handed to it since it opened */
+  handed: number;
+  words: string;
+  /** the search button's place in the row, where the field grows from (px) */
+  button?: { start: number; width: number };
+}
+
 export default function PhoneNavBar() {
-  const { setNarrowRow, setSearchOpen: tellShell } = useShell();
+  const { setNarrowRow, setSearchOpen: tellShell, setBarSearch } = useShell();
   const auth = useAuthContext();
   const openLog = useLogDialog("phone");
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState<PhoneSearch | null>(null);
+  const searchOpen = search !== null;
+  const row = useRef<HTMLDivElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const wasSearching = useRef(false);
   useEffect(() => {
     if (wasSearching.current && !searchOpen) searchButton.current?.focus();
     wasSearching.current = searchOpen;
   }, [searchOpen]);
-  const changeSearch = (open: boolean) => {
-    setSearchOpen(open);
-    tellShell(open);
+  const openSearch = useCallback(
+    (words: string) => {
+      const from = searchButton.current?.getBoundingClientRect();
+      const start = row.current?.getBoundingClientRect().left ?? 0;
+      setSearch((open) =>
+        open
+          ? { ...open, handed: open.handed + 1, words }
+          : {
+              handed: 0,
+              words,
+              button: from && { start: from.left - start, width: from.width },
+            },
+      );
+      tellShell(true);
+    },
+    [tellShell],
+  );
+  const closeSearch = () => {
+    setSearch(null);
+    tellShell(false);
   };
+  useEffect(() => {
+    setBarSearch("narrow", openSearch);
+    return () => setBarSearch("narrow", null);
+  }, [setBarSearch, openSearch]);
   return (
-    <HStack
+    <Box
       ref={setNarrowRow}
+      position="relative"
       w="100%"
       h="100%"
-      gap="1"
       onKeyDown={(event) => {
         const { isComposing, keyCode } = event.nativeEvent;
         // Safari can send the IME confirmation after composition ends
@@ -42,63 +80,103 @@ export default function PhoneNavBar() {
           !(isComposing || keyCode === 229)
         ) {
           event.preventDefault();
-          changeSearch(false);
+          closeSearch();
         }
       }}
     >
-      {searchOpen ? (
-        <>
-          {/* the field takes what room its neighbour leaves, never the neighbour's own */}
-          <Box flex="1 1 0" minW="0">
-            <SearchField
-              id={logFocusIds.phoneSearch}
-              autoFocus
-              onSubmit={() => changeSearch(false)}
-            />
-          </Box>
-          {/* keyed, as Search below: sharing one element, each would show for a moment with the other's pressed tint */}
+      {/* it stays while search is open, so it can fade as the field grows over it, and is there at once on the way back */}
+      <HStack
+        ref={row}
+        h="100%"
+        gap="1"
+        inert={searchOpen}
+        css={
+          searchOpen
+            ? {
+                opacity: 0,
+                visibility: "hidden",
+                transitionProperty: "opacity, visibility",
+                ...shellMotion,
+              }
+            : undefined
+        }
+      >
+        <Wordmark />
+        {searchOpen ? (
+          // the button's room, so nothing beside it moves
+          <Box css={barIconControl} ms="auto" />
+        ) : (
+          // not the element that closes search: sharing one, each would show for a moment with the other's pressed tint
           <IconButton
-            key="close"
-            aria-label="Close search"
-            variant="ghost"
-            color="foreground"
-            css={barIconControl}
-            ms="auto"
-            onClick={() => changeSearch(false)}
-          >
-            <FiX />
-          </IconButton>
-        </>
-      ) : (
-        <>
-          <Wordmark />
-          <IconButton
-            key="search"
             ref={searchButton}
             aria-label="Search films"
             variant="ghost"
             color="foreground"
             css={barIconControl}
             ms="auto"
-            onClick={() => changeSearch(true)}
+            onClick={() => openSearch("")}
           >
             <RiSearchLine />
           </IconButton>
-          {auth?.status === "authenticated" && (
-            <IconButton
-              id={logFocusIds.phone}
-              aria-label="Log a film"
-              variant="ghost"
-              color="foreground"
-              css={barIconControl}
-              onClick={openLog}
+        )}
+        {auth?.status === "authenticated" && (
+          <IconButton
+            id={logFocusIds.phone}
+            aria-label="Log a film"
+            variant="ghost"
+            color="foreground"
+            css={barIconControl}
+            onClick={openLog}
+          >
+            <LuPen />
+          </IconButton>
+        )}
+        <AccountControl />
+      </HStack>
+      {search && (
+        <HStack position="absolute" inset="0" gap="1">
+          {/* the field takes what room its neighbour leaves, never the neighbour's own */}
+          <Box flex="1 1 0" minW="0" maxW="600px">
+            <Box
+              w="100%"
+              style={
+                search.button &&
+                ({
+                  "--button-start": `${search.button.start}px`,
+                  "--button-width": `${search.button.width}px`,
+                } as CSSProperties)
+              }
+              css={{
+                transitionProperty: "margin, width",
+                ...shellMotion,
+                "@starting-style": {
+                  marginInlineStart: "var(--button-start, 0px)",
+                  width: "var(--button-width, 100%)",
+                },
+              }}
             >
-              <LuPen />
-            </IconButton>
-          )}
-          <AccountControl />
-        </>
+              {/* a new field each time words are handed to it, over what was typed in the last */}
+              <SearchField
+                key={search.handed}
+                startingWords={search.words}
+                id={logFocusIds.phoneSearch}
+                autoFocus
+                onSubmit={closeSearch}
+              />
+            </Box>
+          </Box>
+          <IconButton
+            aria-label="Close search"
+            variant="ghost"
+            color="foreground"
+            css={{ ...barIconControl, ...shellFadeIn }}
+            ms="auto"
+            onClick={closeSearch}
+          >
+            <FiX />
+          </IconButton>
+        </HStack>
       )}
-    </HStack>
+    </Box>
   );
 }

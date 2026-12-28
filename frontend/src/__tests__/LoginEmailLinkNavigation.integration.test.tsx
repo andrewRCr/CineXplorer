@@ -45,7 +45,7 @@ async function signIn(user: ReturnType<typeof userEvent.setup>) {
   await user.clear(username);
   await user.type(username, profile.username);
   await user.type(screen.getByLabelText("Password"), "Fresh-pass-42");
-  await user.click(screen.getByRole("button", { name: "Login" }));
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
 const emailLinks = [
@@ -73,15 +73,15 @@ async function submitEmailLink(
 ) {
   if (action === "verify") {
     await user.click(
-      await screen.findByRole("button", { name: "Complete Verification" }),
+      await screen.findByRole("button", { name: "Complete verification" }),
     );
   } else {
     const dialog = within(
-      await screen.findByRole("dialog", { name: "Set New Password" }),
+      await screen.findByRole("dialog", { name: "Set new password" }),
     );
-    await user.type(dialog.getByLabelText("New Password"), "Fresh-pass-42");
-    await user.type(dialog.getByLabelText("Confirm Password"), "Fresh-pass-42");
-    await user.click(dialog.getByRole("button", { name: "Reset Password" }));
+    await user.type(dialog.getByLabelText("New password"), "Fresh-pass-42");
+    await user.type(dialog.getByLabelText("Confirm password"), "Fresh-pass-42");
+    await user.click(dialog.getByRole("button", { name: "Reset password" }));
   }
 }
 
@@ -146,7 +146,7 @@ describe("Login email link navigation", () => {
     try {
       await signIn(user);
       await received.wait;
-      await user.click(screen.getByRole("link", { name: "Register" }));
+      await user.click(screen.getByRole("link", { name: "Create account" }));
       expect(await screen.findByRole("heading", registerHeading)).toBeVisible();
     } finally {
       response.release();
@@ -183,15 +183,15 @@ describe("Login email link navigation", () => {
 
     try {
       await user.type(
-        await screen.findByLabelText("Email Address"),
+        await screen.findByLabelText("Email address"),
         registration.email,
       );
       await user.type(
-        screen.getByLabelText("CineXplorer Username"),
+        screen.getByLabelText("CineXplorer username"),
         "new-viewer",
       );
       await user.type(screen.getByLabelText("Password"), "Fresh-pass-42");
-      await user.click(screen.getByRole("button", { name: "Register" }));
+      await user.click(screen.getByRole("button", { name: "Create account" }));
       await received.wait;
       openLink(newerLogin);
       await screen.findByRole("textbox", signInField);
@@ -247,7 +247,7 @@ describe("Login email link navigation", () => {
     );
     expect(window.location.pathname).toBe("/login");
     const dialog = within(
-      screen.getByRole("dialog", { name: "Verification Failed" }),
+      screen.getByRole("dialog", { name: "Verification failed" }),
     );
     expect(dialog.getByText("The link expired.")).toBeVisible();
     await user.click(dialog.getByRole("button", { name: "Close" }));

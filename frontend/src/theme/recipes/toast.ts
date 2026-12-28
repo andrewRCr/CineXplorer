@@ -47,8 +47,6 @@ export const toastRecipe = defineSlotRecipe({
             // layer-02 background for elevation (toasts float above content)
             bg: "layer-02",
             borderColor: "border-strong-02",
-            // a narrow window can have less than that to give at a large text size
-            minW: { base: "0", md: "xs" },
             maxW: "sm",
             // as long as Chakra's slide into place
             animationName: "toast-arrival",
@@ -58,8 +56,6 @@ export const toastRecipe = defineSlotRecipe({
             "&[data-type=warning], &[data-type=success], &[data-type=error]": {
                 color: "foreground",
                 "--toast-trigger-bg": "colors.muted",
-                // unset, so the action button falls back to the toast's own border color
-                "--toast-border-color": "initial",
             },
         },
         indicator: {
@@ -72,11 +68,13 @@ export const toastRecipe = defineSlotRecipe({
             fontWeight: "semibold",
             fontSize: "sm",
             lineHeight: "short",
+            // the description follows on the same line
+            marginEnd: "0",
         },
         description: {
             // description readability
             fontSize: "sm",
-            lineHeight: "normal",
+            lineHeight: "short",
             color: "foreground",
         },
         actionTrigger: {

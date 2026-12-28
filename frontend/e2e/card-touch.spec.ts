@@ -1,19 +1,27 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { scanPage } from "./axe";
+import { moviePage } from "./catalogue";
+import { signIn } from "./home-watchlist-fixture";
+import { signInToHome } from "./login";
 import {
     ancestor,
     boxOf,
+    iconOf,
     letters,
     markSelectionOnNextClick,
+    menuOpened,
     overlaps,
     paintedBoxes,
+    paintsAt,
     placeholderText,
     underPointer,
 } from "./page-geometry";
-import { pageRoom } from "./phone-shell";
+import { openShell, pageRoom, scrollPageBy } from "./phone-shell";
 import { longestTitle, placeholderTitles } from "./placeholder-titles";
+import { withRing } from "./settled-focus";
 import { target } from "./target";
+import { color } from "./tracking-input";
 import {
     serveWatchlistCards,
     signInForWatchlist,
@@ -118,14 +126,23 @@ test.describe("touch targets", () => {
                 ),
             );
         }
+        const log = menu.getByRole("menuitem", {
+            name: "Review or log",
+            exact: true,
+        });
+        const logCircle = ancestor(iconOf(log));
+        expect((await boxOf(logCircle)).width).toBe(32);
+        await expect(logCircle).toHaveCSS(
+            "background-color",
+            await color(log, "foreground/6"),
+        );
         const watched = menu.getByRole("menuitemcheckbox", {
             name: "Watched",
             exact: true,
             checked: true,
         });
         await expect(watched).toHaveAttribute("aria-disabled", "true");
-        const explanation =
-            "Watched stays on while this film has your rating or any entries.";
+        const explanation = "Rated or logged films stay watched.";
         await expect(menu.getByText(explanation, { exact: true })).toBeHidden();
         await watched.tap({ force: true });
         await expect(
@@ -452,3 +469,235 @@ test.describe("touch targets", () => {
         }
     });
 });
+
+test.describe("the touch menu's place", () => {
+    // a phone's scrollbar overlays the page; a desktop window's gutter leaves a 320px window one column
+    test.use({ hasTouch: true, isMobile: true });
+    test.skip(
+        target.name !== "local",
+        "Controlled card geometry uses local catalogue fixtures",
+    );
+    test.skip(
+        ({ browserName }) => browserName !== "chromium",
+        "Emulates a phone in Chromium",
+    );
+
+    const edges = async (element: Locator) => {
+        const { x, width } = await boxOf(element);
+        return { left: x, right: x + width };
+    };
+    const posterEdges = (card: Locator, title: string) =>
+        edges(card.getByRole("link", { name: title, exact: true }));
+
+    /** a film's poster and its open menu, each as its left and right edge */
+    async function openMenuBeside(page: Page, title: string) {
+        const card = page.getByRole("article", { name: title, exact: true });
+        const poster = await posterEdges(card, title);
+        await card
+            .getByRole("button", { name: `Actions for ${title}`, exact: true })
+            .tap();
+        const menu = page.getByRole("menu");
+        await menuOpened(menu);
+        return { poster, menu: await edges(menu) };
+    }
+
+    // a tablet's page stands further from the window's edge than a menu may come, so there the last poster's edge and
+    // the window's are told apart
+    for (const { width, columns, column, edge } of [
+        { width: 390, columns: 2, column: 1, edge: "left" },
+        { width: 320, columns: 2, column: 1, edge: "left" },
+        { width: 390, columns: 2, column: 2, edge: "right" },
+        { width: 320, columns: 2, column: 2, edge: "right" },
+        { width: 820, columns: 4, column: 4, edge: "right" },
+    ] as const)
+        test(`takes its poster's ${edge} edge in column ${column} of ${columns} at ${width}px`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width, height: 900 });
+            const films = Array.from({ length: columns + 1 }, (_, index) =>
+                watchlistCard(`Film ${index + 1}`, index + 1),
+            );
+            await page.route("**/api/user-movie-data/movies?*", (route) => {
+                const { searchParams } = new URL(route.request().url());
+                return route.fulfill({
+                    json: createMockMoviePage(
+                        searchParams.get("next_up") === "true" ? [] : films,
+                    ),
+                });
+            });
+            await signInForWatchlist(page, info);
+            const cards = page
+                .getByRole("grid", { name: "Films", exact: true })
+                .getByRole("article");
+            await expect(cards).toHaveCount(films.length);
+            // the row ends at the last column: the next film starts another
+            const tops = await cards.evaluateAll((articles) =>
+                articles.map((card) => card.getBoundingClientRect().top),
+            );
+            expect(tops.filter((top) => top === tops[0])).toHaveLength(columns);
+
+            const { poster, menu } = await openMenuBeside(
+                page,
+                `Film ${column}`,
+            );
+            expect(menu[edge]).toBeCloseTo(poster[edge], 0);
+            await scanPage(page, info);
+        });
+
+    test("moves only as far as the window takes where it fits from neither of its poster's edges", async ({
+        page,
+    }, info) => {
+        const windowWidth = 390;
+        // a long title makes the menu as wide as it gets, and it stays this far inside the window
+        const menuWidth = 320;
+        const margin = 8;
+        await page.setViewportSize({ width: windowWidth, height: 900 });
+        const films = moviePage(1, 6);
+        films.results[2].title = longestTitle;
+        await page.route("**/api/movies/now-playing*", (route) =>
+            route.fulfill({ json: films }),
+        );
+        await signIn(page, info);
+        const row = page.getByRole("list", {
+            name: "Popular in theaters",
+            exact: true,
+        });
+        const card = row.getByRole("article", {
+            name: longestTitle,
+            exact: true,
+        });
+        // the row, unsnapped so it rests wherever it is moved, as under a finger, with the poster 100px into the window
+        const { left } = await posterEdges(card, longestTitle);
+        await row.evaluate((element, distance) => {
+            element.style.scrollSnapType = "none";
+            element.scrollLeft += distance;
+        }, left - 100);
+        await expect
+            .poll(async () => (await posterEdges(card, longestTitle)).left)
+            .toBeCloseTo(100, 0);
+        const before = await posterEdges(card, longestTitle);
+        expect(before.left + menuWidth).toBeGreaterThan(windowWidth - margin);
+        expect(before.right - menuWidth).toBeLessThan(margin);
+
+        const { poster, menu } = await openMenuBeside(page, longestTitle);
+        expect(poster).toEqual(before);
+        expect(menu.right - menu.left).toBeCloseTo(menuWidth, 0);
+        // the left edge is the nearer to fitting, so the menu leaves it only until it meets the window's right
+        expect(menu.right).toBeCloseTo(windowWidth - margin, 0);
+        await scanPage(page, info);
+    });
+});
+
+for (const { pointer, widths, corner } of [
+    { pointer: "touch", widths: [390, 820, 1600], corner: /^Actions for / },
+    { pointer: "a mouse", widths: [1280, 1920], corner: /^Add .+ to Next Up$/ },
+])
+    test.describe(`back to top beside the cards, with ${pointer}`, () => {
+        test.skip(target.name !== "local", "the films are served locally");
+        test.use({ hasTouch: pointer === "touch" });
+
+        for (const width of widths)
+            test(`stands clear of every card's corner at ${width}px`, async ({
+                page,
+            }, info) => {
+                await page.route("**/api/movies/browse?*", (route) =>
+                    route.fulfill({ json: moviePage(1, 100, null) }),
+                );
+                await signInToHome(page, info);
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto("/browse");
+                const films = page.getByRole("article");
+                await expect(films.first()).toBeVisible();
+                await scrollPageBy(page, 1000);
+                await openShell(page);
+                const backToTop = page.getByRole("button", {
+                    name: "Scroll to top",
+                    exact: true,
+                });
+                const button = await boxOf(backToTop);
+
+                // the last-column film nearest the button, its corner's control brought level with it
+                const ends = await films.evaluateAll((found) =>
+                    found.map((film) => film.getBoundingClientRect().right),
+                );
+                const contentEnd = Math.max(...ends);
+                const corners = films.getByRole("button", { name: corner });
+                await expect(corners).toHaveCount(ends.length);
+                const nearest = await corners.evaluateAll(
+                    (found, { ends, contentEnd, y }) => {
+                        const away = found.map((control, index) =>
+                            ends[index] < contentEnd - 1
+                                ? Infinity
+                                : Math.abs(
+                                      control.getBoundingClientRect().top - y,
+                                  ),
+                        );
+                        return away.indexOf(Math.min(...away));
+                    },
+                    { ends, contentEnd, y: button.y },
+                );
+                const title =
+                    (await films.nth(nearest).getAttribute("aria-label")) ?? "";
+                const control = page
+                    .getByRole("article", { name: title, exact: true })
+                    .getByRole("button", { name: corner });
+                const middle = ({ y, height }: { y: number; height: number }) =>
+                    y + height / 2;
+                await scrollPageBy(
+                    page,
+                    middle(await boxOf(control)) - middle(button) + 20,
+                );
+                await scrollPageBy(page, -20);
+                await openShell(page);
+
+                await expect(async () => {
+                    const [there, box] = [
+                        await boxOf(control),
+                        await boxOf(backToTop),
+                    ];
+                    expect(
+                        Math.abs(middle(there) - middle(box)),
+                        `${title}'s corner is level with the button`,
+                    ).toBeLessThanOrEqual(2);
+                }).toPass({ timeout: 5000 });
+                const { x, width: across } = await boxOf(backToTop);
+                expect
+                    .soft(contentEnd - (x + across), "in from the content")
+                    .toBeCloseTo(56, 0);
+                expect
+                    .soft(
+                        overlaps(
+                            await withRing(control),
+                            await withRing(backToTop),
+                        ),
+                        `${title}'s corner under the button`,
+                    )
+                    .toBe(false);
+                const place = await boxOf(control);
+                for (const dx of [1.5, place.width / 2, place.width - 1.5])
+                    expect
+                        .soft(
+                            await paintsAt(control, {
+                                x: place.x + dx,
+                                y: middle(place),
+                            }),
+                            `${title}'s corner pressed ${dx}px in`,
+                        )
+                        .toBe(true);
+                // any other card's corner can be scrolled level with the button too
+                expect
+                    .soft(
+                        await corners.evaluateAll(
+                            (found, [left, right]) =>
+                                found.filter((element) => {
+                                    const box = element.getBoundingClientRect();
+                                    return box.left < right && box.right > left;
+                                }).length,
+                            [x, x + across],
+                        ),
+                        "corners in the button's column",
+                    )
+                    .toBe(0);
+                await scanPage(page, info);
+            });
+    });

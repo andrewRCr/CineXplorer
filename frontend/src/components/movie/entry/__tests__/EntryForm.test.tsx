@@ -29,6 +29,7 @@ import {
   createMockMovieSuggestion,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
+import { holdToastClock } from "@tests/helpers/toastClock";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import { EntryForm, type EntrySavedResult } from "../EntryForm";
@@ -229,6 +230,7 @@ it.each(["dated", "review", "save", "edit"] as const)(
     ]);
     expect(savedResults()[0]).toEqual({
       kind: kind === "dated" || kind === "review" ? "create" : kind,
+      title: film.title,
       dateOn: kind === "dated" || kind === "edit",
       before:
         kind === "edit"
@@ -243,7 +245,7 @@ it.each(["dated", "review", "save", "edit"] as const)(
         ...(kind === "dated" || kind === "edit" ? { user_watched: true } : {}),
       },
     });
-    expect(screen.queryByText("Rating cleared")).not.toBeInTheDocument();
+    expect(screen.queryByText("Rating cleared.")).not.toBeInTheDocument();
   },
 );
 
@@ -724,7 +726,9 @@ it.each(["as typed", "typed back to how it opened"] as const)(
         name: "This review was changed elsewhere.",
       }),
     ).toHaveAccessibleDescription("Save again to replace it.");
-    expect(screen.queryByText("Failed to save entry")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't save your changes."),
+    ).not.toBeInTheDocument();
     expect(reviewBox()).toHaveValue("Rewritten here");
     expect(savedResults()).toEqual([]);
 
@@ -745,6 +749,22 @@ it.each(["as typed", "typed back to how it opened"] as const)(
     ]);
   },
 );
+
+it("says a review was changed elsewhere for eight seconds", async () => {
+  const { store } = storedReview();
+  const received = answerEdits(409);
+  const user = await openEdit();
+  await rewrite(user, "Rewritten here");
+  store("Rewritten elsewhere");
+  const clock = holdToastClock();
+  await saveTimes(user, received, 1);
+  await clock.expectToLast(
+    await screen.findByRole("status", {
+      name: "This review was changed elsewhere.",
+    }),
+    8000,
+  );
+});
 
 it("keeps a review changed elsewhere through a double click on Save", async () => {
   const { store } = storedReview();
@@ -1088,7 +1108,7 @@ it("retains typed fields after a write failure and Cancel never writes", async (
   ).toHaveTextContent("true");
   await user.click(saveButton());
   await waitFor(() =>
-    expect(screen.getByText("Failed to save entry")).toBeVisible(),
+    expect(screen.getByText("Couldn't save your changes.")).toBeVisible(),
   );
   expect(screen.getByRole("textbox", { name: "Review" })).toHaveValue(
     "Keep these words",
@@ -1174,7 +1194,7 @@ it("an empty lost draft blocks a marks-only save only for its own film", async (
   render(<Probe filmChangeable />);
   await waitFor(() => expect(saveButton()).toBeEnabled());
   await user.click(saveButton());
-  await screen.findByRole("status", { name: "Couldn't confirm the save" });
+  await screen.findByRole("status", { name: "Couldn't confirm the save." });
   await waitFor(() => expect(saveButton()).toBeEnabled());
   await user.click(screen.getByRole("switch", { name: "Watched on" }));
   await user.click(screen.getByRole("checkbox", { name: "Liked" }));
@@ -1414,7 +1434,7 @@ it.each([false, true])(
     expect(rewatch()).not.toBeChecked();
     await user.click(saveButton());
     await screen.findByRole("status", {
-      name: /^(Couldn't confirm the save|Failed to save entry)$/,
+      name: /^(Couldn't confirm the save|Couldn't save your changes)\.$/,
     });
     await waitFor(() => expect(saveButton()).toBeEnabled());
     await user.click(screen.getByRole("button", { name: "Read log again" }));

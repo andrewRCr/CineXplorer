@@ -5,7 +5,8 @@
 Accepted (2026-12-07); Superseded in part by ADR-061 (the number of cards visible in ordered rows, the number field on
 Watchlist grid cards and the number always open on Next Up's cards).
 
-Superseded in part by ADR-068 (the phone menu's links).
+Superseded in part by ADR-068 (the phone menu's links) and ADR-072 (the grid's heading and count on its sort line
+on a phone).
 
 Supersedes [ADR-048](adr-048-expose-film-tracking-through-shared-controls.md) in part (a card's controls, which gain
 the ordered lists' number, join and leave controls), and [ADR-050](adr-050-separate-the-watchlist-from-the-library.md)
@@ -128,3 +129,7 @@ merges, with Arrange tried by hand on an iPhone.
 - The picker's search asks for two characters and offers the first few matches, so a film far down its matches can't
   be picked by title.
 - The bar holds a fourth link.
+
+**Correction (2026-12-24).** The row and the grid don't always appear together, as said above. Only the grid waits: it
+shows loading cards while either read is pending, so the ranked row can appear above them before the grid's films
+arrive.

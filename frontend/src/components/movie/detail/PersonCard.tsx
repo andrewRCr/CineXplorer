@@ -16,6 +16,11 @@ const portraitStyle = {
   mb: "1",
 };
 
+/** where a narrow card breaks the one job too long for it: a soft hyphen shows only at a line's end */
+function hyphenated(jobs: string) {
+  return jobs.replace("Cinematography", "Cinematog\u00adraphy");
+}
+
 export function PersonCard({ person, detail }: PersonCardProps) {
   const [failedProfilePath, setFailedProfilePath] = useState<string | null>(
     null,
@@ -23,6 +28,7 @@ export function PersonCard({ person, detail }: PersonCardProps) {
   const detailId = useId();
   const { name, profilePath } = person;
   const detailText = detail?.trim();
+  const isCrew = "groups" in person;
 
   return (
     <PersonName
@@ -83,9 +89,9 @@ export function PersonCard({ person, detail }: PersonCardProps) {
             color="on-muted"
             fontSize="sm"
             overflowWrap="anywhere"
-            lineClamp={"groups" in person ? undefined : 2}
+            lineClamp={isCrew ? undefined : 2}
           >
-            {detailText}
+            {isCrew ? hyphenated(detailText) : detailText}
           </Text>
         )}
       </Stack>

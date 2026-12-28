@@ -94,16 +94,16 @@ test("phone navigation fits and opens search and the account menu @staging", asy
 }, info) => {
     await page.goto("/login");
     await expect(
-        page.getByLabel("Username or Email Address", { exact: true }),
+        page.getByLabel("Username or email address", { exact: true }),
     ).toBeVisible();
     await expectBarFits(page, false);
     await scanPage(page, info);
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(target.username);
     await page.getByLabel("Password", { exact: true }).fill(target.password);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
     await expect(
         page.getByRole("heading", {
@@ -161,7 +161,7 @@ test("phone navigation fits and opens search and the account menu @staging", asy
         new URL("/search?query=Alien", target.baseURL).href,
     );
     await expect(
-        page.getByRole("heading", { name: /^Search Results/ }),
+        page.getByRole("heading", { name: /^Search results/ }),
     ).toBeVisible();
     await expect(page.getByText(/^\d[\d,]*\+? results$/)).toHaveCSS(
         "opacity",

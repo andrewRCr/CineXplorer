@@ -15,6 +15,7 @@ import BrowseControlsSection from "@/components/movie/collection/BrowseControlsS
 import NavBar from "@/components/layout/navbar/NavBar";
 import { BottomBar } from "@/components/layout/shell/BottomBar";
 import { ShellProvider } from "@/components/layout/shell/ShellProvider";
+import { GridEmptyState } from "@/components/movie/collection/shared";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -786,4 +787,31 @@ describe("around a folded shell", () => {
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(foldedButton()).toHaveFocus());
   });
+});
+
+it("Search again puts the words in the wide bar's field, over what was typed there", async () => {
+  const user = userEvent.setup();
+  mockViewport(1280, 800);
+  render(
+    <TestProviders>
+      <MemoryRouter>
+        <AuthContextProvider>
+          <EntryDialogHost>
+            <ShellProvider>
+              <NavBar />
+              <GridEmptyState searchedFor="alein" />
+            </ShellProvider>
+          </EntryDialogHost>
+        </AuthContextProvider>
+      </MemoryRouter>
+    </TestProviders>,
+  );
+  await screen.findByRole("link", { name: "Sign in" });
+  // the narrow bar's own field, if it opened, would be a second one
+  const field = () =>
+    screen.getByRole("combobox", { name: "Search films", hidden: true });
+  await user.type(field(), "star");
+  await user.click(screen.getByRole("button", { name: "Search again" }));
+  expect(field()).toHaveFocus();
+  expect(field()).toHaveValue("alein");
 });

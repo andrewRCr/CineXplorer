@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, expect, it } from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { ShellProvider } from "@/components/layout/shell/ShellProvider";
+import { GridEmptyState } from "@/components/movie/collection/shared";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
@@ -15,6 +17,7 @@ import {
   token,
 } from "@tests/helpers/auth";
 import { waitForFocusWithin } from "@tests/helpers/focus";
+import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
 import { createMockMovieSuggestion } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
@@ -253,7 +256,7 @@ it("leaves composing Escape to the input method on phones", async () => {
 
 it.each([
   ["Alien 1979", "/movie/550?from=search&query=al"],
-  ['Search for "al"', "/search?query=al"],
+  ["Search for “al”", "/search?query=al"],
 ])(
   "closes search on a tap of %s and reopens with an empty field",
   async (row, address) => {
@@ -289,3 +292,42 @@ it.each([
     }
   },
 );
+
+it("opens with the words handed to it, each time they are, and empty from its own button", async () => {
+  mockViewport(390, 844);
+  const user = userEvent.setup();
+  render(
+    <TestProviders>
+      <MemoryRouter>
+        <AuthContextProvider>
+          <EntryDialogHost>
+            <ShellProvider>
+              <PhoneNavBar />
+              <GridEmptyState searchedFor="alein" />
+            </ShellProvider>
+          </EntryDialogHost>
+        </AuthContextProvider>
+      </MemoryRouter>
+    </TestProviders>,
+  );
+  await screen.findByRole("link", { name: "Sign in" });
+  const again = screen.getByRole("button", { name: "Search again" });
+  const field = () => screen.getByRole("combobox", { name: "Search films" });
+  await user.click(again);
+  expect(field()).toHaveFocus();
+  expect(field()).toHaveValue("alein");
+
+  // a press while search is open puts the words back
+  await user.type(field(), "s");
+  expect(field()).toHaveValue("aleins");
+  await user.click(again);
+  expect(field()).toHaveFocus();
+  expect(field()).toHaveValue("alein");
+
+  await user.keyboard("{Escape}");
+  const toggle = screen.getByRole("button", { name: "Search films" });
+  expect(toggle).toHaveFocus();
+  await user.click(toggle);
+  expect(field()).toHaveFocus();
+  expect(field()).toHaveValue("");
+});

@@ -214,7 +214,7 @@ export function useOAuthFlow(
                 logger.error("OAuth initialization error:", {
                     errorType: error instanceof Error ? error.name : "unknown",
                 });
-                setError("Failed to initiate OAuth login. Please try again.");
+                setError("Failed to initiate OAuth sign-in. Please try again.");
             }
         },
         [setError],

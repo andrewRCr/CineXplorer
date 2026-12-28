@@ -247,7 +247,7 @@ for (const width of [390, 1280]) {
                     });
                     await expect(live).toHaveAttribute("aria-live", "polite");
                     const notice = live.getByRole("status", {
-                        name: "Rating cleared",
+                        name: "Rating cleared.",
                     });
                     await expect(notice).toBeVisible();
                     const sheetTop = (await box(panel)).y;
@@ -290,7 +290,7 @@ for (const width of [390, 1280]) {
                 await holdNextNotice(page);
                 await mark.tap();
                 const notice = page.getByRole("status", {
-                    name: "Added to watchlist",
+                    name: "Added to watchlist.",
                 });
                 const close = panel.getByRole("button", {
                     name: "Close",
@@ -336,9 +336,11 @@ for (const width of [390, 1280]) {
                 await saves.once(null, tapWhole);
                 await expect(checked).toHaveCount(0);
                 const notice = page.getByRole("status", {
-                    name: "Rating cleared",
+                    name: "Rating cleared.",
                 });
-                const undo = notice.getByRole("button", { name: "Undo" });
+                const undo = notice.getByRole("button", {
+                    name: `Undo, ${tracking.title}`,
+                });
                 await saves.once(8, () => undo.tap(), true);
                 await expectFourthFilled(checked);
                 await page.reload();
@@ -516,7 +518,7 @@ function span({ y, height }: { y: number; height: number }) {
 
 /**
  * the notices' usual inset at the window's foot, with the gap they keep from a menu and the top of the floating bar,
- * or the window's foot where there is none: 12px above that bar, and in a wide window the footer's height and one gap
+ * or the window's foot where there is none: 12px above that bar, and in a wide window 24px
  */
 async function noticeFootInset(page: Page) {
     const { bottom: pill } = await pageRoom(page);
@@ -531,9 +533,7 @@ async function noticeFootInset(page: Page) {
         };
         return {
             gap: pixels("--chakra-spacing-4"),
-            foot:
-                pixels("--chakra-sizes-layout-footer") +
-                pixels("--chakra-spacing-4"),
+            foot: 24,
             height: window.innerHeight,
         };
     });
@@ -818,7 +818,12 @@ test.describe("a notice from the tablet's menu", () => {
                 request.method() === "PATCH" &&
                 JSON.stringify(request.postDataJSON()).includes('"undo":true'),
         );
-        await notice.getByRole("button", { name: "Undo", exact: true }).click();
+        await notice
+            .getByRole("button", {
+                name: `Undo, ${tracking.title}`,
+                exact: true,
+            })
+            .click();
         await undo;
     });
 });
@@ -1107,5 +1112,37 @@ test.describe("a notice from the phone's sheet where it fills a 390×205 window,
         });
         await expect(notice).toBeInViewport({ ratio: 1 });
         await expectFourthFilled(checked);
+    });
+});
+
+test.describe("the phone's film pop-up", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("has its close button level with the title", async ({
+        page,
+        tracking,
+    }, info) => {
+        await page.goto(`/movie/${tracking.id}`);
+        await page
+            .getByRole("button", { name: "Mark, rate or log", exact: true })
+            .click();
+        const sheet = page.getByRole("dialog", {
+            name: "Your film",
+            exact: true,
+        });
+        const title = sheet.getByText(tracking.title, { exact: true });
+        const close = sheet.getByRole("button", { name: "Close", exact: true });
+        await expect(title).toBeVisible();
+        // the scan waits until the sheet has finished opening
+        await scanPage(page, info);
+        const middle = ({ y, height }: { y: number; height: number }) =>
+            y + height / 2;
+        const button = await box(close);
+        expect
+            .soft(Math.abs(middle(button) - middle(await box(title))))
+            .toBeLessThanOrEqual(1);
+        expect
+            .soft(button.y, "the button stays in the sheet")
+            .toBeGreaterThanOrEqual((await box(sheet)).y);
     });
 });

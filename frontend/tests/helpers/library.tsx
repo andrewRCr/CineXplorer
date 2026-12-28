@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { vi } from "vitest";
-import { act, render } from "@testing-library/react";
+import { expect, vi } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { setAuthTokens } from "@/utilities/tokenUtils";
@@ -76,4 +76,14 @@ export async function scrollLibrary(position: number) {
     });
     window.dispatchEvent(new Event("scroll"));
   });
+}
+
+/** the status shown while films load, which must hold loading cards and not only its name */
+export function expectLoadingCards() {
+  const status = screen.getByRole("status", { name: "Loading films" });
+  expect(status).toBeVisible();
+  expect(
+    within(status).getAllByTestId(/^skeleton-loader-/).length,
+  ).toBeGreaterThan(0);
+  return status;
 }

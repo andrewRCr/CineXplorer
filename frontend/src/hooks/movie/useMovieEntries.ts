@@ -134,11 +134,11 @@ export const entryMutationOptions = (
             if (!conflict)
                 toaster.error({
                     id: createSaveToastId(),
-                    title: "Failed to save entry",
+                    title: "Couldn't save your changes.",
                     // the server says which of an entry's rules the change would break
                     description: hasErrorStatus(error, 400)
                         ? getErrorMessage(error)
-                        : "Please try again.",
+                        : "Try again.",
                 });
             // the page may be showing an entry that has since changed or gone
             if (

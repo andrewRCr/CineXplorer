@@ -118,7 +118,7 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
     await page.goto("/login");
     await fillSignIn(page);
     await page
-        .getByRole("button", { name: "Login", exact: true })
+        .getByRole("button", { name: "Sign in", exact: true })
         .evaluate((login) => login.scrollIntoView({ block: "start" }));
     const homeAfterSignIn = await followNextPage(page);
     // by the keyboard, since a click can scroll the page to reach the button

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
@@ -269,7 +270,7 @@ def test_unwatch_rated_record_changes_nothing(service: UserMovieDataService, use
     from apps.core.exceptions import ConflictError
 
     record = create_user_movie_data(user, user_watched=True, user_rating=7)
-    with pytest.raises(ConflictError, match="Clear the rating before marking this film unwatched"):
+    with pytest.raises(ConflictError, match=re.escape("Clear the rating first.")):
         service.save(user, 550, {"user_watched": False, "user_liked": False})
     record.refresh_from_db()
     assert record.user_watched
@@ -332,13 +333,13 @@ def test_rating_rule_stamps_watched_join(service: UserMovieDataService, user: Us
 @pytest.mark.parametrize(
     ("rating", "clear", "detail"),
     [
-        (None, False, "Delete this film's entries before marking it unwatched"),
+        (None, False, "Delete this film's entries first."),
         (
             7,
             False,
-            "Clear the rating and delete this film's entries before marking this film unwatched",
+            "Clear the rating and delete this film's entries first.",
         ),
-        (7, True, "Delete this film's entries before marking it unwatched"),
+        (7, True, "Delete this film's entries first."),
     ],
 )
 @pytest.mark.parametrize("undo", [False, True])

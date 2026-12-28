@@ -13,12 +13,12 @@ import { target } from "./target";
 export async function signInForWatchlist(page: Page, info: TestInfo) {
     await page.goto("/login?next=%2Fwatchlist");
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(target.username);
     await scanPage(page, info);
     await page.getByLabel("Password", { exact: true }).fill(target.password);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
     await expect(
         page.getByRole("heading", { name: "Watchlist", level: 1 }),

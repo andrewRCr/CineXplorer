@@ -209,7 +209,7 @@ export function FeedbackStatusSection() {
                   color="on-button-outline"
                   onClick={() =>
                     toaster.success({
-                      title: "Removed from watchlist",
+                      title: "Removed from watchlist.",
                       action: {
                         label: "Undo",
                         onClick: () => toaster.info({ title: "Action undone" }),

@@ -1,10 +1,26 @@
 import type { Locator, Page } from "@playwright/test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { markIcons } from "@/components/movie/markIcons";
 import { scanPage } from "./axe";
 import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
+import { openFilmControls, openRatedFilm } from "./film-log-fixture";
 import { filmStill, serveFilmImages } from "./film-images";
-import { centerInWindow } from "./page-geometry";
-import { expectThreePeopleAndPart } from "./people-rows";
+import {
+    ancestor,
+    centerInWindow,
+    compositeOpacity,
+    iconOf,
+    paintsAt,
+    shapesOf,
+} from "./page-geometry";
+import {
+    expectArrowsBesidePortraits,
+    expectThreePeopleAndPart,
+    expectWholeCredits,
+    shownLines,
+} from "./people-rows";
 import { expectInRoom } from "./phone-shell";
 import { expectSecondClickIgnored } from "./row-arrows";
 import { expectSettledBelowTheBar, withRing } from "./settled-focus";
@@ -612,6 +628,16 @@ function filmBarButtons(bar: Locator) {
     };
 }
 
+/** what the icon of a film marked watched draws */
+const filledEye = renderToStaticMarkup(
+    createElement(markIcons.watched.on),
+).replace(/^<svg[^>]*>|<\/svg>$/g, "");
+
+/** the circle behind a found mark's icon */
+function markCircle(mark: Locator) {
+    return ancestor(iconOf(mark));
+}
+
 /** wait out the pop-up's opening animation, so its box is measured where it comes to rest */
 async function settle(popUp: Locator) {
     await expect(popUp).toBeVisible();
@@ -664,26 +690,19 @@ async function expectPopUpTiles(popUp: Locator, form: "sheet" | "menu") {
             `The four tiles fill the ${form}'s row`,
         )
         .toBeLessThanOrEqual(1);
-    const computed = (
-        locator: Locator,
-        property: "color" | "backgroundColor",
-    ) =>
-        locator.evaluate(
-            (element, name) => getComputedStyle(element)[name],
-            property,
-        );
-    expect
+    for (const mark of [tiles.Like, tiles["Review or log"]])
+        await expect
+            .soft(
+                markCircle(mark),
+                `Log is drawn as the ${form}'s marks that are off are`,
+            )
+            .toHaveCSS("background-color", await color(mark, "foreground/6"));
+    await expect
         .soft(
-            await computed(tiles["Review or log"], "backgroundColor"),
-            `Log is drawn as the ${form}'s marks are`,
-        )
-        .toBe(await computed(tiles.Like, "backgroundColor"));
-    expect
-        .soft(
-            await computed(popUp.getByText("1981", { exact: true }), "color"),
+            popUp.getByText("1981", { exact: true }),
             `The ${form}'s year is muted`,
         )
-        .not.toBe(await computed(title, "color"));
+        .not.toHaveCSS("color", await color(title, "foreground"));
     return { tiles, tileBoxes };
 }
 
@@ -791,6 +810,52 @@ async function expectWordmarkAlignment(
         )
         .toBe(left);
 }
+
+test.describe("rows of people", () => {
+    for (const width of [1280, 820])
+        test(`the arrows lie beside the faces at ${width}px`, async ({
+            page,
+        }) => {
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await page.setViewportSize({ width, height: 900 });
+            await serveFilmImages(page);
+            await openFilm(page);
+            for (const name of ["Cast", "Crew"])
+                await expectArrowsBesidePortraits(page, name);
+            await expectWholeCredits(page);
+        });
+
+    test("a row with room for everyone starts at the page's edge", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
+            route.fulfill({ json: { ...film, crew: film.crew?.slice(0, 3) } }),
+        );
+        await openFilm(page);
+        const row = page.getByRole("region", { name: "Crew", exact: true });
+        await expect(row.getByRole("button")).toHaveCount(0);
+        const list = row.getByRole("list");
+        await expect(list.getByRole("listitem")).toHaveCount(3);
+        const [region, people] = [await bounds(row), await bounds(list)];
+        expect(Math.abs(people.left - region.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(people.right - region.right)).toBeLessThanOrEqual(1);
+    });
+
+    test("a phone breaks a long job with a hyphen", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await serveFilmImages(page);
+        await openFilm(page);
+        const job = page
+            .getByRole("region", { name: "Crew", exact: true })
+            .getByRole("listitem")
+            .filter({ hasText: "Ari Chen" })
+            .getByRole("paragraph", { includeHidden: true });
+        expect(await shownLines(job)).toEqual(["Cinematog-", "raphy"]);
+        await expectWholeCredits(page);
+        await expectThreePeopleAndPart(page);
+    });
+});
 
 test.describe("film artwork", () => {
     test.skip(target.name !== "local", "Uses the local film catalogue");
@@ -2106,4 +2171,275 @@ test.describe("film artwork", () => {
             await expectArrowTargets(page);
         });
     });
+});
+
+test.describe("a rated film's marks", () => {
+    test.skip(target.name !== "local", "Uses the local film catalogue");
+
+    for (const { form, width, across } of [
+        { form: "panel", width: 1280, across: 36 },
+        { form: "pop-up", width: 390, across: 44 },
+    ] as const)
+        test(`sit on circles in the ${form}, gold for one that is on`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width, height: 844 });
+            await openRatedFilm(page);
+            const controls = await openFilmControls(page, form);
+            await scanPage(page, info);
+            const buttons = filmBarButtons(controls);
+            const clear = "rgba(0, 0, 0, 0)";
+            for (const { name, isOn } of [
+                { name: "Watched", isOn: true },
+                { name: "Like", isOn: true },
+                { name: "Watchlist", isOn: false },
+                // the panel's is a button of its own, with no circle
+                ...(form === "pop-up"
+                    ? [{ name: "Review or log", isOn: false } as const]
+                    : []),
+            ] as const)
+                await test.step(name, async () => {
+                    const mark = buttons[name];
+                    const circle = markCircle(mark);
+                    const label = mark.getByText(
+                        name === "Review or log" ? "Log" : name,
+                        { exact: true },
+                    );
+                    await page.mouse.move(0, 0);
+                    const ink = await color(mark, "foreground");
+                    await expect
+                        .soft(circle)
+                        .toHaveCSS(
+                            "background-color",
+                            await color(
+                                mark,
+                                isOn ? "imdb-gold/28" : "foreground/6",
+                            ),
+                        );
+                    await expect
+                        .soft(iconOf(mark))
+                        .toHaveCSS(
+                            "color",
+                            isOn ? await color(mark, "imdb-gold") : ink,
+                        );
+                    await expect.soft(label).toHaveCSS("color", ink);
+                    await expect
+                        .soft(mark, "no tile behind the icon and label")
+                        .toHaveCSS("background-color", clear);
+                    await expect
+                        .soft(mark, "no edge around the icon and label")
+                        .toHaveCSS("border-top-color", clear);
+
+                    const [whole, round, words] = await Promise.all([
+                        bounds(mark),
+                        bounds(circle),
+                        bounds(label),
+                    ]);
+                    expect.soft(round.width).toBe(across);
+                    expect.soft(round.height).toBe(across);
+                    expect
+                        .soft(
+                            await circle.evaluate((element) =>
+                                parseFloat(
+                                    getComputedStyle(element)
+                                        .borderTopLeftRadius,
+                                ),
+                            ),
+                        )
+                        .toBeGreaterThanOrEqual(across / 2);
+                    expect.soft(round.top).toBeGreaterThanOrEqual(whole.top);
+                    expect.soft(words.top).toBeGreaterThanOrEqual(round.bottom);
+                    expect.soft(words.bottom).toBeLessThanOrEqual(whole.bottom);
+                    // the whole of the button takes a press: its corners, the circle and the label
+                    for (const [x, y] of [
+                        [whole.left + 5, whole.top + 5],
+                        [whole.right - 5, whole.bottom - 5],
+                        [
+                            (round.left + round.right) / 2,
+                            (round.top + round.bottom) / 2,
+                        ],
+                        [
+                            (words.left + words.right) / 2,
+                            (words.top + words.bottom) / 2,
+                        ],
+                    ])
+                        expect
+                            .soft(await paintsAt(mark, { x, y }), `${x}, ${y}`)
+                            .toBe(true);
+
+                    await label.hover();
+                    await expect
+                        .soft(circle, "under the pointer")
+                        .toHaveCSS(
+                            "background-color",
+                            await color(
+                                mark,
+                                isOn ? "imdb-gold/28" : "foreground/12",
+                            ),
+                        );
+                    await expect
+                        .soft(mark, "no tile under the pointer")
+                        .toHaveCSS("background-color", clear);
+                    await expect
+                        .soft(label, "the label under the pointer")
+                        .toHaveCSS("color", ink);
+
+                    await page.keyboard.press("Shift");
+                    await mark.focus();
+                    await expect.soft(mark).toHaveCSS("outline-style", "solid");
+                    await expect.soft(mark).toHaveCSS("outline-width", "2px");
+                    await expect
+                        .soft(mark)
+                        .toHaveCSS("outline-color", await color(mark, "ring"));
+                });
+
+            // a press on the label alone turns the mark on
+            await buttons.Watchlist.getByText("Watchlist", {
+                exact: true,
+            }).click();
+            await expect(buttons.Watchlist).toHaveAttribute(
+                "aria-pressed",
+                "true",
+            );
+        });
+
+    for (const { form, width, edge } of [
+        { form: "panel", width: 1280, edge: "border-strong-01" },
+        { form: "pop-up", width: 390, edge: "border-strong-02" },
+    ] as const)
+        test(`show Watched on, with no sign of a lock, and empty stars as outlines in the ${form}`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width, height: 844 });
+            await openRatedFilm(page);
+            const controls = await openFilmControls(page, form);
+            await scanPage(page, info);
+            const { Watched: watched } = filmBarButtons(controls);
+            await expect(watched).toHaveAttribute("aria-disabled", "true");
+            const eye = iconOf(watched);
+            await expect.soft(eye).toHaveCount(1);
+            expect
+                .soft(await eye.innerHTML(), "the filled eye")
+                .toBe(filledEye);
+            await expect
+                .soft(eye)
+                .toHaveCSS("color", await color(watched, "imdb-gold"));
+            expect.soft(await compositeOpacity(eye)).toBe(1);
+            const circle = markCircle(watched);
+            const gold = await color(watched, "imdb-gold/28");
+            await expect.soft(circle).toHaveCSS("background-color", gold);
+            await watched.hover();
+            await expect
+                .soft(circle, "under the pointer")
+                .toHaveCSS("background-color", gold);
+
+            const empty = controls.getByRole("radio", {
+                name: "5 stars",
+                exact: true,
+            });
+            const outline = iconOf(empty).first();
+            const shape = shapesOf(outline);
+            await expect.soft(shape, "an empty star").toHaveCSS("fill", "none");
+            await expect
+                .soft(shape, "an empty star")
+                .toHaveCSS("stroke", await color(empty, edge));
+            await expect
+                .soft(iconOf(empty).last(), "an empty star's gold")
+                .toHaveCSS("color", "rgba(0, 0, 0, 0)");
+            expect.soft(await compositeOpacity(outline)).toBe(1);
+
+            const reason = controls.getByRole("status");
+            await expect(reason).toHaveCount(0);
+            // a control marked as disabled still takes this press
+            await watched.click({ force: true });
+            await expect(reason).toHaveText(
+                "Rated or logged films stay watched.",
+            );
+            await expect(watched).toHaveAttribute("aria-pressed", "true");
+        });
+
+    test("are gold beside its stars on the button that opens the pop-up", async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openRatedFilm(page);
+        const button = page.getByRole("button", {
+            name: "Your film: watched, liked, rated 3½ stars",
+            exact: true,
+        });
+        await scanPage(page, info);
+        const gold = await color(button, "imdb-gold");
+        // the two marks, three stars and a half, then the arrow
+        const icons = await iconOf(button).all();
+        expect(icons).toHaveLength(7);
+        for (const [index, icon] of icons.slice(0, -1).entries())
+            await expect
+                .soft(icon, `icon ${index + 1}`)
+                .toHaveCSS("color", gold);
+        await expect(iconOf(button).last()).not.toHaveCSS("color", gold);
+    });
+});
+
+test("a film that couldn't be read is read again from Try again", async ({
+    page,
+}, info) => {
+    let reads = 0;
+    await page.route(`**/api/movies/${film.tmdb_id}`, async (route) => {
+        if (++reads > 1) await route.fallback();
+        else
+            await route.fulfill({
+                status: 400,
+                json: { detail: "The catalogue is unavailable." },
+            });
+    });
+    await page.goto(`/movie/${film.tmdb_id}`);
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: "Couldn't load this film.",
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(page.getByText("The catalogue is unavailable.")).toHaveCount(
+        0,
+    );
+    await scanPage(page, info);
+
+    await tabTo(page, page.getByRole("button", { name: "Try again" }));
+    await page.keyboard.press("Enter");
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: film.title,
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole("link", { name: "Back to Results", exact: true }),
+    ).toBeFocused();
+    expect(reads).toBe(2);
+    await scanPage(page, info);
+});
+
+test("a film that isn't there says so, with nothing to try again", async ({
+    page,
+}, info) => {
+    await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
+        route.fulfill({ status: 404, json: { detail: "No such record." } }),
+    );
+    await page.goto(`/movie/${film.tmdb_id}`);
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: "Film not found",
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(
+        0,
+    );
+    await expect(
+        page.getByRole("link", { name: "Back to Results", exact: true }),
+    ).toBeVisible();
+    await scanPage(page, info);
 });

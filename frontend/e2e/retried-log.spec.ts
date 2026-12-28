@@ -53,7 +53,7 @@ for (const action of ["retry", "close"] as const) {
         const readEntries = await dropFirstSave(page, tracking.id);
         await save.click();
         const failure = page.getByRole("status", {
-            name: /^(Failed to save entry|Couldn't confirm the save)$/,
+            name: /^(Couldn't save your changes|Couldn't confirm the save)\.$/,
         });
         await expect(failure).toBeVisible();
         const feedback = await failure.innerText();
@@ -74,7 +74,7 @@ for (const action of ["retry", "close"] as const) {
                 .getByRole("button", { name: "Watched", exact: true }),
         ).toHaveAttribute("aria-pressed", "true");
         expect(await readEntries()).toHaveLength(1);
-        expect(feedback).toContain("Couldn't confirm the save");
+        expect(feedback).toContain("Couldn't confirm the save.");
         expect(feedback).toContain(
             "Check your connection and save again. It won't be logged twice.",
         );
@@ -105,7 +105,7 @@ test("clearing the date after a lost save requires a date or review", async ({
     await dropFirstSave(page, tracking.id);
     await save.click();
     await expect(
-        page.getByRole("status", { name: "Couldn't confirm the save" }),
+        page.getByRole("status", { name: "Couldn't confirm the save." }),
     ).toBeVisible();
     await dialog.getByRole("switch", { name: "Watched on" }).press("Space");
     await dialog.getByRole("checkbox", { name: "Liked" }).press("Space");

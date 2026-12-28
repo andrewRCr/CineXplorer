@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { LuLockKeyhole } from "react-icons/lu";
 import {
   RiBookmarkFill,
   RiBookmarkLine,
@@ -300,16 +299,16 @@ it("pressing Watchlist again puts the film back in the watchlist and Next Up", a
   const watchlist = screen.getByRole("button", { name: "Watchlist" });
   await user.click(watchlist);
   const removal = await screen.findByRole("status", {
-    name: "Removed from watchlist",
+    name: "Removed from watchlist.",
   });
   expect(
-    within(removal).getByRole("button", { name: "Undo" }),
+    within(removal).getByRole("button", { name: "Undo, The film" }),
   ).toBeInTheDocument();
   await user.click(watchlist);
   const reversal = await screen.findByRole("status", {
-    name: "Added to watchlist",
+    name: "Added to watchlist.",
   });
-  expect(reversal).toHaveAccessibleDescription("Also restored: in Next Up.");
+  expect(reversal).toHaveAccessibleDescription("Back in Next Up.");
   expect(
     within(reversal).getByRole("button", { name: "Don't restore" }),
   ).toBeInTheDocument();
@@ -363,15 +362,16 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     const user = userEvent.setup();
     const panel = await openControls(user);
     const watched = within(panel).getByRole("button", { name: "Watched" });
-    expect(watched).toContainHTML(renderToStaticMarkup(<LuLockKeyhole />));
+    expect(watched).toContainHTML(renderToStaticMarkup(<RiEyeFill />));
+    expect(getComputedStyle(watched).opacity).toBe("1");
     expect(watched).toHaveAttribute("aria-disabled", "true");
     expect(watched).toHaveAccessibleDescription(
-      "Watched stays on while this film has your rating or any entries.",
+      "Rated or logged films stay watched.",
     );
     expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
     await user.click(watched);
     expect(within(panel).getByRole("status")).toHaveTextContent(
-      "Watched stays on while this film has your rating or any entries.",
+      "Rated or logged films stay watched.",
     );
     expect(writes).toBe(0);
   },

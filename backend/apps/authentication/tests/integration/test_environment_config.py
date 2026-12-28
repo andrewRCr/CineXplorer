@@ -1,7 +1,7 @@
 """configuration that depends on the deployment environment.
 
-cookie, HSTS and HTTPS-redirect tests replicate settings logic. subprocess
-cases load the real settings module; request cases use override_settings.
+most cases load the real settings module in a subprocess; request cases use
+override_settings.
 """
 
 from __future__ import annotations
@@ -32,205 +32,27 @@ def test_allauth_frontend_urls_use_the_effective_origin(url_setting: str, origin
     }
 
 
-# ============================================================================
-# SESSION_COOKIE_SECURE tests (environment-aware)
-# ============================================================================
-
-
-@pytest.mark.django_db
-@override_settings(ENVIRONMENT="production")
-def test_session_cookie_secure_true_in_production() -> None:
-    """test that SESSION_COOKIE_SECURE=True in production environment"""
-    from django.conf import settings
-
-    # re-evaluate the setting since override_settings doesn't trigger the
-    # conditional logic. we need to test the logic directly.
-    session_cookie_secure = settings.ENVIRONMENT in ["production", "staging"]
-    assert session_cookie_secure is True, "SESSION_COOKIE_SECURE should be True in production"
-
-
-@pytest.mark.django_db
-@override_settings(ENVIRONMENT="staging")
-def test_session_cookie_secure_true_in_staging() -> None:
-    """test that SESSION_COOKIE_SECURE=True in staging environment"""
-    from django.conf import settings
-
-    # re-evaluate the setting
-    session_cookie_secure = settings.ENVIRONMENT in ["production", "staging"]
-    assert session_cookie_secure is True, "SESSION_COOKIE_SECURE should be True in staging"
-
-
-@pytest.mark.django_db
-@override_settings(ENVIRONMENT="development")
-def test_session_cookie_secure_false_in_development() -> None:
-    """test that SESSION_COOKIE_SECURE=False in development environment"""
-    from django.conf import settings
-
-    # re-evaluate the setting
-    session_cookie_secure = settings.ENVIRONMENT in ["production", "staging"]
-    assert session_cookie_secure is False, "SESSION_COOKIE_SECURE should be False in development"
-
-
-# ============================================================================
-# CSRF_COOKIE_SECURE tests (environment-aware)
-# ============================================================================
-
-
-@pytest.mark.django_db
-@override_settings(ENVIRONMENT="production")
-def test_csrf_cookie_secure_follows_session_pattern_production() -> None:
-    """test that CSRF_COOKIE_SECURE follows same pattern as SESSION_COOKIE_SECURE in production"""
-    from django.conf import settings
-
-    # both should be True in production
-    session_cookie_secure = settings.ENVIRONMENT in ["production", "staging"]
-    csrf_cookie_secure = settings.ENVIRONMENT in ["production", "staging"]
-    assert session_cookie_secure == csrf_cookie_secure, (
-        "CSRF_COOKIE_SECURE should match SESSION_COOKIE_SECURE pattern"
-    )
-    assert csrf_cookie_secure is True, "CSRF_COOKIE_SECURE should be True in production"
-
-
-@pytest.mark.django_db
-@override_settings(ENVIRONMENT="staging")
-def test_csrf_cookie_secure_follows_session_pattern_staging() -> None:
-    """test that CSRF_COOKIE_SECURE follows same pattern as SESSION_COOKIE_SECURE in staging"""
-    from django.conf import settings
-
-    # both should be True in staging
-    session_cookie_secure = settings.ENVIRONMENT in ["production", "staging"]
-    csrf_cookie_secure = settings.ENVIRONMENT in ["production", "staging"]
-    assert session_cookie_secure == csrf_cookie_secure, (
-        "CSRF_COOKIE_SECURE should match SESSION_COOKIE_SECURE pattern"
-    )
-    assert csrf_cookie_secure is True, "CSRF_COOKIE_SECURE should be True in staging"
-
-
-@pytest.mark.django_db
-@override_settings(ENVIRONMENT="development")
-def test_csrf_cookie_secure_follows_session_pattern_development() -> None:
-    """test CSRF_COOKIE_SECURE follows SESSION_COOKIE_SECURE pattern in development"""
-    from django.conf import settings
-
-    # both should be False in development
-    session_cookie_secure = settings.ENVIRONMENT in ["production", "staging"]
-    csrf_cookie_secure = settings.ENVIRONMENT in ["production", "staging"]
-    assert session_cookie_secure == csrf_cookie_secure, (
-        "CSRF_COOKIE_SECURE should match SESSION_COOKIE_SECURE pattern"
-    )
-    assert csrf_cookie_secure is False, "CSRF_COOKIE_SECURE should be False in development"
-
-
-# ============================================================================
-# SECURE_HSTS_SECONDS tests (environment-aware)
-# ============================================================================
-
-
-@pytest.mark.django_db
-def test_hsts_seconds_production() -> None:
-    """test that SECURE_HSTS_SECONDS=31536000 (1 year) in production"""
-    # test the logic directly since we can't dynamically reload settings module
-    environment = "production"
-    expected_hsts_seconds = 31536000  # 1 year
-
-    # replicate the settings.py logic
-    hsts_seconds = (
-        31536000 if environment == "production" else 3600 if environment == "staging" else 0
-    )
-
-    assert hsts_seconds == expected_hsts_seconds, (
-        f"SECURE_HSTS_SECONDS should be {expected_hsts_seconds} (1 year) in production"
-    )
-
-
-@pytest.mark.django_db
-def test_hsts_seconds_staging() -> None:
-    """test that SECURE_HSTS_SECONDS=3600 (1 hour) in staging"""
-    # test the logic directly
-    environment = "staging"
-    expected_hsts_seconds = 3600  # 1 hour
-
-    # replicate the settings.py logic
-    hsts_seconds = (
-        31536000
-        if environment == "production"  # pyright: ignore[reportUnnecessaryComparison]
-        else 3600
-        if environment == "staging"
-        else 0
-    )
-
-    assert hsts_seconds == expected_hsts_seconds, (
-        f"SECURE_HSTS_SECONDS should be {expected_hsts_seconds} (1 hour) in staging"
-    )
-
-
-@pytest.mark.django_db
-def test_hsts_seconds_development() -> None:
-    """test that SECURE_HSTS_SECONDS=0 (no HSTS) in development"""
-    # test the logic directly
-    environment = "development"
-    expected_hsts_seconds = 0  # no HSTS
-
-    # replicate the settings.py logic
-    hsts_seconds = (
-        31536000
-        if environment == "production"  # pyright: ignore[reportUnnecessaryComparison]
-        else 3600
-        if environment == "staging"  # pyright: ignore[reportUnnecessaryComparison]
-        else 0
-    )
-
-    assert hsts_seconds == expected_hsts_seconds, (
-        "SECURE_HSTS_SECONDS should be 0 (no HSTS) in development"
-    )
-
-
-# ============================================================================
-# SECURE_SSL_REDIRECT tests (environment-aware)
-# ============================================================================
-
-
-@pytest.mark.django_db
-def test_ssl_redirect_true_in_production() -> None:
-    """test that SECURE_SSL_REDIRECT=True in production"""
-    # test the logic directly
-    environment = "production"
-    expected_ssl_redirect = True
-
-    # replicate the settings.py logic
-    ssl_redirect = environment in ("production", "staging")
-
-    assert ssl_redirect == expected_ssl_redirect, (
-        "SECURE_SSL_REDIRECT should be True in production"
-    )
-
-
-@pytest.mark.django_db
-def test_ssl_redirect_true_in_staging() -> None:
-    """test that SECURE_SSL_REDIRECT=True in staging"""
-    # test the logic directly
-    environment = "staging"
-    expected_ssl_redirect = True
-
-    # replicate the settings.py logic
-    ssl_redirect = environment in ("production", "staging")
-
-    assert ssl_redirect == expected_ssl_redirect, "SECURE_SSL_REDIRECT should be True in staging"
-
-
-@pytest.mark.django_db
-def test_ssl_redirect_false_in_development() -> None:
-    """test that SECURE_SSL_REDIRECT=False in development"""
-    # test the logic directly
-    environment = "development"
-    expected_ssl_redirect = False
-
-    # replicate the settings.py logic
-    ssl_redirect = environment in ("production", "staging")  # pyright: ignore[reportUnnecessaryContains]
-
-    assert ssl_redirect == expected_ssl_redirect, (
-        "SECURE_SSL_REDIRECT should be False in development"
-    )
+@pytest.mark.parametrize(
+    ("environment", "https_only", "hsts_seconds"),
+    [("production", True, 31536000), ("staging", True, 3600), ("development", False, 0)],
+)
+def test_https_settings_match_environment(
+    environment: str, https_only: bool, hsts_seconds: int
+) -> None:
+    assert load_settings(
+        {"ENVIRONMENT": environment, "DEBUG": "False", "DJANGO_ALLOWED_HOSTS": "testserver"},
+        [
+            "SESSION_COOKIE_SECURE",
+            "CSRF_COOKIE_SECURE",
+            "SECURE_SSL_REDIRECT",
+            "SECURE_HSTS_SECONDS",
+        ],
+    ) == {
+        "SESSION_COOKIE_SECURE": https_only,
+        "CSRF_COOKIE_SECURE": https_only,
+        "SECURE_SSL_REDIRECT": https_only,
+        "SECURE_HSTS_SECONDS": hsts_seconds,
+    }
 
 
 @pytest.mark.parametrize(

@@ -68,6 +68,9 @@ Branch deploys and rollbacks stay manual, through the same command under the sam
 - Staging and, after launch, the production host share the server and this pipeline (ADR-033), so once the site
   moves to the production host every merge to `main` deploys to production.
 
+**Amendment (2026-12-29):** The CI deploy command can also redeploy the current commit. Its target must be
+reachable from `origin/main`, and it refuses a target that predates the last deployed commit in Git history.
+
 ## References
 
 - `.arc/reference/archive/2026-q4/technical/08_launch-readiness/prd-launch-readiness.md`: design decisions 2–5, 10,

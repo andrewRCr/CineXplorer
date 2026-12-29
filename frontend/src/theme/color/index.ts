@@ -70,7 +70,7 @@ export type ThemeName =
  *
  * @param themeName - design system identifier (marquee, github-primer, ibm-carbon, gitlab-pajamas, material-design-3)
  * @param mode - color mode (light or dark)
- * @returns UnifiedTheme with ~47 tokens adapted to design system
+ * @returns UnifiedTheme with the palette mapped to semantic color roles
  *
  * @throws {Error} if theme name is invalid or adapter not yet implemented
  *

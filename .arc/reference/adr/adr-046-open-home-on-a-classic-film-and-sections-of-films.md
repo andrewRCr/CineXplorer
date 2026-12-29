@@ -96,6 +96,12 @@ We will keep one browser smoke tier and its existing target policy. Alongside Ba
 height, `background.spec.ts` supplies Home's three reads itself on both targets so console and color-mode checks
 never depend on live TMDB. Other staging journeys continue using live catalog data.
 
+**Amendment (2026-12-29):** Signed-in Home chooses its sections when the account and the first Watchlist and activity
+reads settle. A result in either feed or a failed read selects the returning-visitor set. When both feeds are
+empty, Home shows the new-visitor guidance. The choice holds for that visit. Recently Watched displays the latest
+viewing entries and handles its own retry. A save below Home's Watchlist can change the stored list while the row
+keeps that film out or in its current position. This keeps the content beneath the row in place.
+
 ## Consequences
 
 ### Positive

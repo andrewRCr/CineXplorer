@@ -2,7 +2,7 @@
 
 tests the throttling behavior:
 - login endpoint: 5 requests per minute (AnonRateThrottle)
-- registration endpoint: 3 requests per hour (AnonRateThrottle)
+- registration endpoint: 10 requests per hour, refused ones included (AnonRateThrottle)
 - token refresh endpoint: 10 requests per minute (UserRateThrottle)
 
 uses test-aware throttle infrastructure with @pytest.mark.enable_throttling
@@ -113,33 +113,8 @@ def test_login_throttles_6th_attempt(
 
 
 # ============================================================================
-# registration endpoint rate limiting (3/hour)
+# registration endpoint rate limiting (10/hour)
 # ============================================================================
-
-
-@pytest.mark.enable_throttling
-@pytest.mark.django_db
-def test_registration_allows_3_attempts_in_hour(
-    api_client: Client,
-    clear_throttle_cache: Iterator[None],
-    enable_throttling_for_test: Iterator[None],
-) -> None:
-    """test that 3 registration attempts succeed within rate limit"""
-    # make 3 registration attempts with unique usernames
-    for i in range(1, 4):
-        register_data = {
-            "username": f"newuser{i}",
-            "email": f"newuser{i}@example.com",
-            "password": "TestPass123!",
-        }
-        response = api_client.post(
-            "/api/register/",
-            data=register_data,
-            content_type="application/json",
-        )
-        assert response.status_code == HTTPStatus.CREATED, (
-            f"Registration {i} failed: expected 201, got {response.status_code}"
-        )
 
 
 @pytest.mark.enable_throttling
@@ -148,30 +123,30 @@ def test_registration_allows_3_attempts_in_hour(
     TESTING=False,  # required: TestAware throttles bypass when TESTING=True
     ZEPTOMAIL_API_KEY="",  # prevent real email sending (triggers dev_mode in adapters)
 )
-def test_registration_throttles_4th_attempt(
+def test_registration_throttles_11th_attempt(
     api_client: Client,
     clear_throttle_cache: Iterator[None],
     enable_throttling_for_test: Iterator[None],
 ) -> None:
-    """test that 4th registration attempt within hour returns 429"""
-    # make 3 successful registrations
-    for i in range(1, 4):
+    """ten attempts an hour are answered, refused ones included, and the 11th returns 429"""
+    for i in range(1, 11):
+        refused = i % 2 == 0
         register_data = {
             "username": f"newuser{i}",
             "email": f"newuser{i}@example.com",
-            "password": "TestPass123!",
+            "password": "password1" if refused else "TestPass123!",
         }
         response = api_client.post(
             "/api/register/",
             data=register_data,
             content_type="application/json",
         )
-        assert response.status_code == HTTPStatus.CREATED
+        assert response.status_code == (HTTPStatus.BAD_REQUEST if refused else HTTPStatus.CREATED)
 
-    # 4th attempt should be throttled
+    # the 11th attempt should be throttled
     register_data = {
-        "username": "newuser4",
-        "email": "newuser4@example.com",
+        "username": "newuser11",
+        "email": "newuser11@example.com",
         "password": "TestPass123!",
     }
     response = api_client.post(

@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 from unittest.mock import Mock, patch
 
+import pytest
 from django.core.exceptions import ValidationError
 from django.test import override_settings
 
@@ -12,11 +13,9 @@ from apps.authentication.tests.mock_paths import (
     AUTH_SERVICE_SEND_VERIFICATION_EMAIL,
     AUTH_SERVICE_TRANSACTION_ATOMIC,
 )
-from apps.authentication.tests.test_helpers import (
-    create_register_input,
-    normalize_response_data,
-)
+from apps.authentication.tests.test_helpers import create_register_input
 from apps.authentication.tests.unit.types import AuthServiceFactory
+from apps.core.exceptions import ConflictError, InvalidInputError
 
 
 @patch(AUTH_SERVICE_SEND_VERIFICATION_EMAIL)
@@ -36,13 +35,11 @@ def test_register_user_success(
     deps.email_address_model.objects.create.return_value = mock_email_address
     mock_send_email.return_value = True  # email sent successfully
 
-    status, data = service.register_user(request, payload)
+    registered = service.register_user(request, payload)
 
-    assert status == 201
-    data_dict = normalize_response_data(data)
-    assert data_dict["user_id"] == 1
-    assert data_dict["email"] == payload.email
-    assert data_dict["email_sent"] is True
+    assert registered.user_id == 1
+    assert registered.email == payload.email
+    assert registered.email_sent is True
     deps.email_address_model.objects.create.assert_called_once_with(
         user=mock_user,
         email=payload.email,
@@ -60,11 +57,9 @@ def test_register_user_rejects_forbidden_username(
     service, deps = auth_service_factory()
     payload = create_register_input(username="testuser")
 
-    status, data = service.register_user(Mock(), payload)
+    with pytest.raises(ConflictError, match="not allowed"):
+        service.register_user(Mock(), payload)
 
-    assert status == 409
-    data_dict = normalize_response_data(data)
-    assert "not allowed" in str(data_dict["error"])
     deps.user_model.objects.filter.assert_not_called()
     deps.logger.warning.assert_called()
 
@@ -81,11 +76,9 @@ def test_register_user_rejects_existing_username(
     email_exists.exists.return_value = False
     deps.user_model.objects.filter.side_effect = [username_exists, email_exists]
 
-    status, data = service.register_user(Mock(), payload)
+    with pytest.raises(ConflictError, match="Username already associated"):
+        service.register_user(Mock(), payload)
 
-    assert status == 409
-    data_dict = normalize_response_data(data)
-    assert "Username already associated" in str(data_dict["error"])
     deps.logger.warning.assert_called()
 
 
@@ -101,58 +94,21 @@ def test_register_user_rejects_existing_email(
     email_exists.exists.return_value = True
     deps.user_model.objects.filter.side_effect = [username_exists, email_exists]
 
-    status, data = service.register_user(Mock(), payload)
+    with pytest.raises(ConflictError, match="Email address already associated"):
+        service.register_user(Mock(), payload)
 
-    assert status == 409
-    data_dict = normalize_response_data(data)
-    assert "Email address already associated" in str(data_dict["error"])
     deps.logger.warning.assert_called()
 
 
-def test_register_user_rejects_weak_password(
+def test_register_user_refuses_a_password_with_every_reason(
     auth_service_factory: AuthServiceFactory,
 ) -> None:
     service, deps = auth_service_factory()
-    payload = create_register_input()
-
     deps.user_model.objects.filter.return_value.exists.return_value = False
-    deps.validate_password_fn.side_effect = ValidationError(["Too weak"])
+    deps.validate_password_fn.side_effect = ValidationError(["Too common.", "Only digits."])
 
-    status, data = service.register_user(Mock(), payload)
+    with pytest.raises(InvalidInputError, match=r"^Too common\. Only digits\.$"):
+        service.register_user(Mock(), create_register_input())
 
-    assert status == 400
-    data_dict = normalize_response_data(data)
-    assert data_dict["error"] == "Password validation failed."
-    assert "Too weak" in str(data_dict["details"])
+    deps.user_model.objects.create_user.assert_not_called()
     deps.logger.warning.assert_called()
-
-
-@patch(AUTH_SERVICE_SEND_VERIFICATION_EMAIL)
-@patch(AUTH_SERVICE_TRANSACTION_ATOMIC, nullcontext)
-def test_register_user_returns_500_on_email_failure(
-    mock_send_email: Mock,
-    auth_service_factory: AuthServiceFactory,
-) -> None:
-    """test that email sending failure returns 500 and logs error
-
-    Note: with transaction.atomic(), rollback is automatic - no manual delete() needed.
-    the transaction ensures atomicity; this test verifies error handling behavior.
-    """
-    service, deps = auth_service_factory()
-    payload = create_register_input()
-    request = Mock()
-
-    deps.user_model.objects.filter.return_value.exists.return_value = False
-    mock_user = Mock(id=1, email=payload.email)
-    deps.user_model.objects.create_user.return_value = mock_user
-    mock_email_address = Mock()
-    deps.email_address_model.objects.create.return_value = mock_email_address
-    mock_send_email.return_value = False  # email send failed
-
-    status, data = service.register_user(request, payload)
-
-    assert status == 500
-    data_dict = normalize_response_data(data)
-    assert data_dict["email_sent"] is False
-    assert "Unable to send verification email" in str(data_dict["error"])
-    deps.logger.error.assert_called()

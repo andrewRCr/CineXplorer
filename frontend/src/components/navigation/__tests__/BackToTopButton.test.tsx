@@ -25,6 +25,7 @@ import {
   act,
   renderHook,
 } from "@tests/helpers/test-renderer";
+import { Toaster } from "@/components/core/chakra/toaster";
 import { useBackToTopShown } from "@/components/core/noticePlacement";
 import { mockViewport } from "@tests/helpers/viewport";
 import FilterSheet from "@/components/movie/browse/FilterSheet";
@@ -214,6 +215,32 @@ describe("BackToTopButton", () => {
       expect(page.shown()).toBe(true);
       page.unmount();
       expect(page.shown()).toBe(false);
+    });
+
+    it("tells the notices how far up it stands, and leaves the page's own style alone", async () => {
+      const pageStyle = document.documentElement.style.cssText;
+      simulateScrollTo(300);
+      render(
+        <>
+          <Toaster />
+          <BackToTopButton />
+        </>,
+      );
+      const notices = screen.getByRole("region", { name: /^Notifications/ });
+      const reach = () => notices.style.getPropertyValue("--back-to-top-reach");
+      const button = screen.getByRole("button", { name: /scroll to top/i });
+      const place = vi.spyOn(button, "getBoundingClientRect");
+      for (const above of [64, 180]) {
+        place.mockReturnValue(
+          new DOMRect(0, window.innerHeight - above, 48, 48),
+        );
+        await scrollTo(300 + above);
+        expect(reach()).toBe(`${above}px`);
+      }
+      expect(document.documentElement.style.cssText).toBe(pageStyle);
+
+      await scrollTo(0);
+      expect(reach()).toBe("0px");
     });
 
     it("stays as it was while a dialog holds the page still", async () => {

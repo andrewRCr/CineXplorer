@@ -427,9 +427,11 @@ export function useAuth(): AuthStateProps {
                 const responseData = data;
                 authError.status = status || 500;
                 authError.message =
-                    responseData?.detail ||
-                    responseData?.error ||
-                    "Account creation failed";
+                    status === 429
+                        ? "Too many tries to sign up. Wait up to an hour, then try again."
+                        : responseData?.detail ||
+                          responseData?.error ||
+                          "Account creation failed";
                 if (responseData?.code) authError.code = responseData.code;
             } else if (error instanceof Error) {
                 authError.message = error.message;

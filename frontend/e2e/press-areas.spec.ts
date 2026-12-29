@@ -844,7 +844,7 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
         await expect48pxPresses(
             page,
             { Dismiss: button(main, "Dismiss"), Resend: resend },
-            { text: main.getByText(/^We've sent a verification link/) },
+            { text: main.getByText(/^Verify your email address to sign in\./) },
         );
     });
 

@@ -5,6 +5,7 @@
 **Branch:** `technical/loading-and-footer`
 **Base Branch:** `main`
 **Status:** Complete
+**Completed:** 2026-12-29
 
 ## Overview
 
@@ -54,7 +55,7 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
         - Its five commits since these tasks were written touch 13 files they name. No task is wrong for it, and every
           file and symbol named is still there. 2.3.a gains a helper, and 2.7.b a line on Home's large card, which now
           grows with its text
-        - Neither small fix of the PRD's § 6 has merged, so 3.3 and 4.2 say what to do unless they come in first
+        - Neither small fix of the PRD's § 6 had merged, then or by the end, so 3.3 and 4.2 are built without them
 
     - [x] **1.1.b Write the component tests**
         - `Footer.test.tsx` covers the words, the two links, the notice, the logo as an unlinked image 12px tall, and the
@@ -115,8 +116,10 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
         - `BackToTopButton.tsx` is sticky in Explore's own column and the last thing drawn in it, so the browser holds it
           at the window's foot and stops it 16px above the footer. Away from the footer it stands where it did, to the
           pixel, at five window sizes, and still moves with the fold
-        - The button keeps `--back-to-top-reach`, how far its top edge is from the window's foot, and `toaster.tsx` places
-          the notices above whichever is higher, that or the button's open place
+        - The button reports how far its top edge is from the window's foot, and `noticePlacement.ts` keeps that on the
+          notices' own group as `--back-to-top-reach`. `toaster.tsx` places them above whichever is higher, that or the
+          button's open place. It stood on the document until code review found that each scroll then restyled the
+          whole page: 15.1 ms a frame at the end of Explore with the processor slowed four times, and 3.6 ms now
         - `phone-notices.spec.ts` read the usual places at the page's end, so that case now scrolls the footer out of view
           first. What it checks is unchanged
 
@@ -748,23 +751,13 @@ once shown, and criterion 23's layout shift holds.
 
 ## Implementation Notes
 
-**What these tasks were written against.** The code of `technical/responsive-finish` at `7fceb551`, checked again at
-`e6cea31d` (1.1.a). It holds `main` as of 2026-12-26. `main` has since gained #405, which changes `index.html`'s color
-script, its hash in `Caddyfile.prod` and what the site saves of its background. No task here builds on those. File names
-are given short where only one file has the name.
+**What this was built on.** The tasks were written against `technical/responsive-finish` at `7fceb551`, and the build
+started on that branch before it merged, with its later changes merged in as they came. `main` holds the finish now and
+is merged in here. `useInfiniteMovies` keeps the name `isLoading` for a first read still waiting (2.3), and
+`useScrollPersistence` still saves `window.scrollY` in `handleScroll` (2.4), since Explore's filters rely on both. File
+names are given short where only one file has the name.
 
-**What waits for what.** The build starts on the responsive finish's branch, before that merges. Its fixes come in by
-merging it again at each phase's start, and before a task touches a file it has just changed. The pull request waits
-until the finish is in `main`, and `main` is merged in then. Phases run in order. Within Phase 2, 2.2 to 2.5 build on
-each other in order, 2.7 needs 2.6, and 2.8 needs nothing but 2.1's spec. 4.1 and 4.2 need nothing from Phase 3, but 4.3
-to 4.5 are proven on the page 3.3 builds. Explore's filters are built at the same time, and this work goes first in the
-files both change. They rely on two things staying so: `useInfiniteMovies` keeps the name `isLoading` for a first read
-still waiting, with an empty message only after a read that succeeded (2.3), and `useScrollPersistence` still saves
-`window.scrollY` in `handleScroll` (2.4). The wording of sign-up, sign-in and password reset changes in `Login.tsx` and
-`Register.tsx` once the finish has merged, so 2.2 reads `Login` again first. Before touching a file another branch also
-changes, run `node scripts/worktree.mjs overlap`.
-
-**Interfaces the tasks share.** The names can change as the code is written; what each side can rely on can't.
+**Interfaces the tasks share,** and what each side can rely on:
 
 - **The wait** (2.2; used by 2.3 to 2.5, 3.3 and 5.4) is one held area and one clock in the app's memory. The area is at
   least `100svh` tall, stands at the top as its wait starts, and can keep something above it, such as a Back link. It
@@ -820,12 +813,7 @@ to know:
 **Staging.** Criterion 21 reads staging's request log by a command on its server, after the merge. That needs a hold on
 staging, declared before it starts.
 
-**One Playwright run at a time in this checkout.** The three browsers in 3.7 and 5.6 run one after the other: two at
-once write to the same results folder and both fail.
-
-**Tests these tasks don't name.** Pictures, credits and the bar's parts will show later than they do now, so a test that
-looks at once can fail without being named here. It waits for what it needs, or reports the picture as loaded. What it
-checks is never loosened or dropped.
+**One Playwright run at a time in a checkout.** Two at once write to the same results folder and both fail.
 
 **Fades and scans.** A scan of a finished page can run between a film's title and its text, since `scanWhenSettled`
 waits only for motion that ends. So a case that opens a film from a link waits for 3.3's "film is ready" step first. A

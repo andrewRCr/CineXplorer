@@ -1211,7 +1211,7 @@ That form requires `E2E_BASE_URL`. Local credentials default to the seeded accou
 `E2E_PASSWORD` overrides available. The local target accepts the development certificate. Running sign-up against the
 primary checkout sends real mail: use `stack-check` or the worktree's browsable stack.
 
-Registration permits three attempts per client IP per hour, including requests rejected for an existing account.
+Registration permits ten attempts per client IP per hour, refused ones included.
 Repeated sign-up runs against one browsable stack can hit this limit. From the worktree root, clear only that stack's
 registration history, then rerun:
 

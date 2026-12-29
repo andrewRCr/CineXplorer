@@ -6,6 +6,7 @@ import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { pressArea } from "@/theme/touch-target";
 import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
@@ -46,8 +47,14 @@ const Register = () => {
       }
       return errors;
     },
-    onSubmit: async (values) => {
+    onSubmit: async (values, { setFieldError }) => {
       const { username, email, password } = values;
+      setRegistrationError("");
+      // checked here, not in validate, so nobody is corrected while still typing
+      if (isPasswordTooShort(password)) {
+        setFieldError("password", PASSWORD_TOO_SHORT);
+        return;
+      }
       if (register) {
         const submittedAddress = window.location.href;
         // the submit button shows registration's progress (formik.isSubmitting)
@@ -74,6 +81,8 @@ const Register = () => {
               message,
             },
           });
+        } else if (isLegalDocumentPath(window.location.pathname)) {
+          priorityToaster.error({ title: response.error.message });
         } else {
           setRegistrationError(response.error.message);
         }

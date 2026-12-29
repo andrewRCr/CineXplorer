@@ -121,6 +121,46 @@ describe("resending from an unverified sign-in", () => {
     expect(screen.queryByText(sent)).not.toBeInTheDocument();
   });
 
+  it("points to the link sent at sign-up, since signing in sends none", async () => {
+    server.use(
+      http.post(`${apiBaseUrl}/token/`, () =>
+        HttpResponse.json(
+          {
+            error: "Please verify your email before signing in.",
+            email: "v***@example.com",
+            resend_token: "x".repeat(64),
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    render(
+      <>
+        <AuthContextProvider>
+          <Login />
+        </AuthContextProvider>
+        <PriorityToaster />
+        <LiveAnnouncer />
+      </>,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Username or email address" }),
+      "viewer",
+    );
+    await user.type(
+      screen.getByLabelText("Password", { exact: true }),
+      "Fresh-pass-42",
+    );
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByRole("button", { name: "Resend verification" });
+    await waitFor(() =>
+      expectNotice(
+        "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below.",
+      ),
+    );
+  });
+
   it("reports a sent email in the verification notice", async () => {
     server.use(
       http.post(`${apiBaseUrl}/resend-verification/`, () =>
@@ -283,8 +323,8 @@ describe("resending from an unverified sign-in", () => {
 });
 
 describe("signing in with a password", () => {
-  it("shows its progress on the button alone", async () => {
-    const held = gate();
+  it("shows its progress on the button alone, and a repeated refusal afresh", async () => {
+    let held = gate();
     server.use(
       http.post(`${apiBaseUrl}/token/`, async () => {
         await held.wait;
@@ -318,6 +358,14 @@ describe("signing in with a password", () => {
     );
     expect(screen.getAllByText("Signing in...")).toHaveLength(1);
     expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
+    held.release();
+    await waitFor(() => expectErrorInCard("Invalid username or password."));
+
+    held = gate();
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    );
     held.release();
     await waitFor(() => expectErrorInCard("Invalid username or password."));
   });

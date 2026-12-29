@@ -1,8 +1,14 @@
 import type { ActivityPage } from "@/services/userMovieDataService";
 import { RecentlyWatched } from "./RecentlyWatched";
 import type { MovieListResponse } from "@/types/movie";
-import { useEffect, useRef, useState } from "react";
-import { Container, Heading, Text, VisuallyHidden } from "@chakra-ui/react";
+import { useEffect, useMemo, useRef, useState, type Ref } from "react";
+import {
+  Container,
+  Heading,
+  mergeRefs,
+  Text,
+  VisuallyHidden,
+} from "@chakra-ui/react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { homeWatchlistQuery, homeActivityQuery } from "@/lib/queries";
@@ -15,6 +21,13 @@ import { SaveOrigin } from "@/hooks/movie/saveOrigin";
 
 type HomeSet = "visitor" | "nothing-saved";
 let greetedAt: number | undefined;
+
+const headingFocusRing = {
+  outlineWidth: "2px",
+  outlineStyle: "solid",
+  outlineColor: "ring",
+  outlineOffset: "-2px",
+};
 
 // keyboard focus that lands on the hidden heading, as when the watchlist's last film leaves, shows it over the
 // page's top without pushing the content down, its ring drawn inside it so the header can't cover it
@@ -30,10 +43,7 @@ const shownOnKeyboardFocus = {
     color: "foreground",
     fontWeight: "semibold",
     zIndex: "1",
-    outlineWidth: "2px",
-    outlineStyle: "solid",
-    outlineColor: "ring",
-    outlineOffset: "-2px",
+    ...headingFocusRing,
   },
 };
 
@@ -43,16 +53,22 @@ function SettledHome({
   generation,
   watchlist,
   activity,
+  headingRef,
 }: {
   user: NonNullable<AuthStateProps["user"]>;
   set: HomeSet;
   generation: number;
   watchlist: UseQueryResult<MovieListResponse>;
   activity: UseQueryResult<ActivityPage>;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const [greet] = useState(() => greetedAt !== generation);
   const [belowWatchlist] = useState(() => Symbol("below Home's watchlist"));
   const heading = useRef<HTMLHeadingElement>(null);
+  const attachHeading = useMemo(
+    () => mergeRefs(heading, headingRef),
+    [headingRef],
+  );
   useEffect(() => {
     greetedAt = generation;
   }, [generation]);
@@ -62,8 +78,9 @@ function SettledHome({
       {greet ? (
         <Heading
           as="h1"
-          ref={heading}
+          ref={attachHeading}
           tabIndex={-1}
+          _focusVisible={headingFocusRing}
           size="2xl"
           pt={8}
           // a section under the greeting brings its own room, which is enough in a wide window
@@ -74,7 +91,7 @@ function SettledHome({
       ) : (
         <VisuallyHidden
           as="h1"
-          ref={heading}
+          ref={attachHeading}
           tabIndex={-1}
           css={shownOnKeyboardFocus}
         >
@@ -101,7 +118,13 @@ function SettledHome({
 }
 
 /** choose the page once its first reads settle; later retries belong to their section */
-export function SignedInHome({ generation }: { generation: number }) {
+export function SignedInHome({
+  generation,
+  headingRef,
+}: {
+  generation: number;
+  headingRef?: Ref<HTMLHeadingElement>;
+}) {
   const user = useAuthContext()?.user;
   const watchlist = useQuery(homeWatchlistQuery());
   const activity = useQuery(homeActivityQuery());
@@ -132,6 +155,7 @@ export function SignedInHome({ generation }: { generation: number }) {
       generation={generation}
       activity={activity}
       watchlist={watchlist}
+      headingRef={headingRef}
     />
   );
 }

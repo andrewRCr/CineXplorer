@@ -30,7 +30,13 @@ import {
     getNowPlayingMovies,
     getUpcomingMovies,
 } from "@/services/movieService";
-import { homeReadOptions, homeSectionOptions } from "@/services/homeRequests";
+import {
+    homeReadOptions,
+    homeSectionOptions,
+    readPublicHomeWindow,
+    type HomeFilmWindow,
+} from "@/services/homeRequests";
+import { isRenewalFailure } from "@/services/apiClient";
 import type { MovieDetail, MoviePickerItem, PersonDetail } from "@/types/movie";
 import type { BrowseParams } from "@/types/browseTypes";
 import { hasErrorStatus } from "@/utilities/axiosErrorUtils";
@@ -90,7 +96,8 @@ export const personDetailQuery = (tmdbId: number) =>
                 );
             } catch (error) {
                 // a confirmed 404 replaces the cached person, even if the next refresh fails
-                if (hasErrorStatus(error, 404)) return null;
+                if (!isRenewalFailure(error) && hasErrorStatus(error, 404))
+                    return null;
                 throw error;
             }
         },
@@ -165,16 +172,20 @@ export const sessionQuery = (firstRead?: FirstReadContext) =>
         refetchOnReconnect: false,
     });
 
-export const homeWindowQuery = (window: "now-playing" | "upcoming") =>
+export const homeWindowQuery = (window: HomeFilmWindow, publicOnly = false) =>
     queryOptions({
-        queryKey: ["movies", "home", window] as const,
+        queryKey: publicOnly
+            ? (["movies", "home", "public", window] as const)
+            : (["movies", "home", window] as const),
         queryFn: ({ signal }) =>
-            readWithSignal(
-                signal,
-                (window === "now-playing"
-                    ? getNowPlayingMovies
-                    : getUpcomingMovies)({ page: 1 }, homeSectionOptions),
-            ),
+            publicOnly
+                ? readPublicHomeWindow(window, signal)
+                : readWithSignal(
+                      signal,
+                      (window === "now-playing"
+                          ? getNowPlayingMovies
+                          : getUpcomingMovies)({ page: 1 }, homeSectionOptions),
+                  ),
     });
 
 export const featuredFilmQuery = (film?: number) =>

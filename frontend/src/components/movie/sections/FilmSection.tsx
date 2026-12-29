@@ -1,4 +1,5 @@
 import {
+  useContext,
   useId,
   useLayoutEffect,
   useRef,
@@ -23,7 +24,9 @@ import type {
 } from "@tanstack/react-query";
 import { pressArea } from "@/theme/touch-target";
 import type { MovieListResponse } from "@/types/movie";
-import { getErrorStatus } from "@/utilities/axiosErrorUtils";
+import { EmptyFilmSectionFocus } from "@/contexts/EmptyFilmSectionFocus";
+import { isRenewalFailure } from "@/services/apiClient";
+import { hasErrorStatus } from "@/utilities/axiosErrorUtils";
 
 export type FilmQuery<Key extends QueryKey> = UseQueryOptions<
   MovieListResponse,
@@ -56,6 +59,7 @@ export function FilmSection<TData>({
 }: FilmSectionProps<TData>) {
   const heading = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const getEmptyFocus = useContext(EmptyFilmSectionFocus);
   const retryHadFocus = useRef(false);
   const [lastReadFailed, setLastReadFailed] = useState(result.isError);
   // a query with no cached films becomes pending during a retry, so keep its last settled error on screen
@@ -64,14 +68,18 @@ export function FilmSection<TData>({
   }
   const showError = result.isError || (result.isPending && lastReadFailed);
   const retryBusy = result.fetchStatus !== "idle" || result.isPending;
-  const showFilms = films.length > 0 && getErrorStatus(result.error) !== 404;
+  const missing =
+    !isRenewalFailure(result.error) && hasErrorStatus(result.error, 404);
+  const showFilms = films.length > 0 && !missing;
 
   useLayoutEffect(() => {
     if (showError || !retryHadFocus.current) return;
     retryHadFocus.current = false;
-    if (document.activeElement === document.body)
-      headingRef.current?.focus({ preventScroll: true });
-  }, [showError]);
+    if (document.activeElement !== document.body) return;
+    const target = headingRef.current ?? getEmptyFocus?.();
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest" });
+  }, [showError, getEmptyFocus]);
 
   if (!result.isPending && !showError && !showFilms) return null;
   return (

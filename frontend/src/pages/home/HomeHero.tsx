@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams, Link as RouterLink } from "react-router";
 import { Box, Button, Flex, Heading, Link, Text } from "@chakra-ui/react";
@@ -7,7 +8,11 @@ import { pressArea } from "@/theme/touch-target";
 import { homeFilmPath } from "@/utilities/filmLinks";
 import { signInPathFor } from "@/utilities/returnPath";
 
-export function HomeHero() {
+export function HomeHero({
+  headingRef,
+}: {
+  headingRef?: Ref<HTMLHeadingElement>;
+}) {
   const [params] = useSearchParams();
   const candidate = import.meta.env.DEV ? Number(params.get("film")) : 0;
   const filmId =
@@ -23,6 +28,9 @@ export function HomeHero() {
       heading={
         <Heading
           as="h1"
+          ref={headingRef}
+          tabIndex={-1}
+          focusVisibleRing="outside"
           size={{ base: "3xl", lg: "4xl" }}
           lineHeight="1.1"
           mb={5}

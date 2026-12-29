@@ -8,6 +8,8 @@ import {
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { homeWindowQuery } from "@/lib/queries";
+import { setAuthTokens } from "@/utilities/tokenUtils";
+import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
 import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import { gate } from "@tests/helpers/web-locks";
@@ -85,39 +87,63 @@ it.each([
   },
 );
 
-it("keeps the loaded film and its focus when a refresh fails", async () => {
-  const query = homeWindowQuery("now-playing");
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  onTestFinished(() => client.clear());
-  server.use(
-    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-      HttpResponse.json(
-        createMockMoviePage([createMockCatalogueFilm({ title: "A film" })]),
-      ),
-    ),
-  );
-  render(
-    <QueryClientProvider client={client}>
-      <PosterRowSection title="In theaters" query={query} />
-    </QueryClientProvider>,
-  );
-  const poster = await screen.findByRole("link", { name: "A film" });
-  await userEvent.setup().tab();
-  expect(poster).toHaveFocus();
-  server.use(
-    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-      HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
-    ),
-  );
+it.each(["the film read", "session renewal"])(
+  "keeps the loaded film and its focus when %s fails during a refresh",
+  async (source) => {
+    const query = homeWindowQuery("now-playing");
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    clearBrowserAuth();
+    onTestFinished(() => {
+      client.clear();
+      clearBrowserAuth();
+    });
+    authHandlers();
+    let filmReads = 0;
+    let renewals = 0;
+    server.use(
+      http.get(`${apiBaseUrl}/movies/now-playing`, () => {
+        filmReads++;
+        return HttpResponse.json(
+          createMockMoviePage([createMockCatalogueFilm({ title: "A film" })]),
+        );
+      }),
+    );
+    render(
+      <QueryClientProvider client={client}>
+        <PosterRowSection title="In theaters" query={query} />
+      </QueryClientProvider>,
+    );
+    const poster = await screen.findByRole("link", { name: "A film" });
+    await userEvent.setup().tab();
+    expect(poster).toHaveFocus();
 
-  await act(() => client.invalidateQueries({ queryKey: query.queryKey }));
+    if (source === "session renewal") {
+      setAuthTokens(token(1));
+      server.use(
+        http.post(`${apiBaseUrl}/auth/refresh`, () => {
+          renewals++;
+          return HttpResponse.json({ detail: "Unavailable" }, { status: 404 });
+        }),
+      );
+    } else {
+      server.use(
+        http.get(`${apiBaseUrl}/movies/now-playing`, () => {
+          filmReads++;
+          return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+        }),
+      );
+    }
+    await act(() => client.invalidateQueries({ queryKey: query.queryKey }));
 
-  expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
-  expect(poster).toBeVisible();
-  expect(poster).toHaveFocus();
-});
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
+    expect(renewals).toBe(source === "session renewal" ? 1 : 0);
+    expect(filmReads).toBe(source === "session renewal" ? 1 : 2);
+    expect(poster).toBeVisible();
+    expect(poster).toHaveFocus();
+  },
+);
 
 it("keeps a retry with cached films busy when offline and on reconnect", async () => {
   const query = homeWindowQuery("now-playing");

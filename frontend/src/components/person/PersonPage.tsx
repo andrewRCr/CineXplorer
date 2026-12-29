@@ -1,5 +1,12 @@
-import type { Ref } from "react";
-import { Box, Button, Container, Spinner, Text } from "@chakra-ui/react";
+import { useCallback, useLayoutEffect, useMemo, useRef, type Ref } from "react";
+import {
+  Box,
+  Button,
+  Container,
+  mergeRefs,
+  Spinner,
+  Text,
+} from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
 import {
@@ -51,9 +58,29 @@ function PersonPageContent({
   biographyRef,
 }: PersonPageProps) {
   const [searchParams] = useSearchParams();
+  const backLink = useRef<HTMLAnchorElement>(null);
+  const attachBackLink = useMemo(
+    () => mergeRefs(backLinkRef, backLink),
+    [backLinkRef],
+  );
+  const contentHadFocus = useRef(false);
+  const loadedRef = useCallback(
+    (container: HTMLDivElement | null) => () => {
+      contentHadFocus.current =
+        container?.contains(document.activeElement) ?? false;
+    },
+    [],
+  );
+
+  useLayoutEffect(() => {
+    if (!isNotFound || !contentHadFocus.current) return;
+    contentHadFocus.current = false;
+    if (document.activeElement === document.body) backLink.current?.focus();
+  }, [isNotFound]);
+
   if (isPending) {
     return (
-      <DetailPageState minH="60vh" backLinkRef={backLinkRef}>
+      <DetailPageState minH="60vh" backLinkRef={attachBackLink}>
         <Spinner size="xl" role="status" aria-label="Loading person" />
       </DetailPageState>
     );
@@ -62,7 +89,7 @@ function PersonPageContent({
   if (isNotFound || !person) {
     const failed = error && !isNotFound;
     return (
-      <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
+      <DetailPageState minH="40vh" backLinkRef={attachBackLink}>
         {failed ? (
           <DetailLoadError
             kind="person"
@@ -77,8 +104,8 @@ function PersonPageContent({
   }
 
   return (
-    <Container {...pageContainerProps} py={4}>
-      <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
+    <Container {...pageContainerProps} py={4} ref={loadedRef}>
+      <BackToCollectionLink searchParams={searchParams} ref={attachBackLink} />
       <PersonHeader person={person} biographyRef={biographyRef} />
       <KnownFor person={person} />
       <PersonFilms films={person.films} gridRef={filmGridRef} />

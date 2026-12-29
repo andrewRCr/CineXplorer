@@ -14,7 +14,9 @@ import { waitFor } from "@tests/helpers/test-renderer";
 import { profile } from "@tests/helpers/auth";
 import {
   mockMovieSave,
+  createMockCatalogueFilm,
   createMockMoviePage,
+  mockReleaseDate,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { homeFilm } from "./homeFixtures";
@@ -68,28 +70,42 @@ it("holds the loading state without a headline while the session resolves", () =
   expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   pending.release();
 });
-it("keeps Home usable while a stalled first session read can be retried", async () => {
-  setAuthTokens(token());
+it("shows both public rows while renewal is failing", async () => {
+  setAuthTokens(token(1));
   const client = new QueryClient({
     defaultOptions: {
-      queries: { retryDelay: (failure) => (failure ? 30_000 : 0) },
+      queries: {
+        retry: false,
+        retryDelay: (failure) => (failure ? 30_000 : 0),
+      },
     },
   });
-  const profileRead = gate();
+  const fetchRequests = vi.spyOn(globalThis, "fetch");
   onTestFinished(() => {
-    profileRead.release();
+    fetchRequests.mockRestore();
     client.clear();
   });
-  const retried = gate();
-  let reads = 0;
   server.use(
-    http.get(`${apiBaseUrl}/profile/`, async () => {
-      if (++reads <= 2)
-        return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
-      retried.release();
-      await profileRead.wait;
-      return HttpResponse.json(profile);
-    }),
+    http.post(`${apiBaseUrl}/auth/refresh`, () =>
+      HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
+    ),
+    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+      HttpResponse.json(
+        createMockMoviePage([
+          createMockCatalogueFilm({ title: "Now showing" }),
+        ]),
+      ),
+    ),
+    http.get(`${apiBaseUrl}/movies/upcoming`, () =>
+      HttpResponse.json(
+        createMockMoviePage([
+          createMockCatalogueFilm({
+            title: "Coming soon",
+            release_date: mockReleaseDate(7),
+          }),
+        ]),
+      ),
+    ),
   );
 
   render(
@@ -100,32 +116,139 @@ it("keeps Home usable while a stalled first session read can be retried", async 
     </QueryClientProvider>,
   );
 
-  const section = await screen.findByRole("region", {
-    name: "Popular in theaters",
-  });
-  const film = await within(section).findByRole("link", {
-    name: homeFilm.title,
-  });
-  expect(film).toBeVisible();
+  expect(await screen.findByText("Couldn't check your sign-in.")).toBeVisible();
   expect(
-    within(section).queryByRole("button", { name: /^Actions for / }),
-  ).not.toBeInTheDocument();
-  expect(screen.getByText("Couldn't check your sign-in.")).toBeVisible();
-  expect(
-    screen.queryByText("Track what you watch. Find what's next."),
-  ).not.toBeInTheDocument();
-  const retry = screen.getByRole("button", { name: "Retry" });
-  await userEvent.setup().click(retry);
-  await act(() => retried.wait);
-  expect(retry).toHaveAttribute("aria-disabled", "true");
-  expect(film).toBeVisible();
-
-  await act(() => profileRead.release());
-  expect(
-    await screen.findByRole("heading", { name: "Welcome, Movie" }),
+    await screen.findByRole("link", { name: "Now showing" }),
   ).toBeVisible();
-  expect(retry).not.toBeInTheDocument();
+  expect(await screen.findByText("Coming soon")).toBeVisible();
+  // MSW's Node handlers may receive a reconstructed Request, so read the options passed to fetch
+  const requests = fetchRequests.mock.calls
+    .map(([input, options]) => new Request(input, options))
+    .filter(({ url }) =>
+      ["/movies/now-playing", "/movies/upcoming"].some((path) =>
+        url.startsWith(`${apiBaseUrl}${path}?`),
+      ),
+    );
+  expect(requests).toHaveLength(2);
+  for (const request of requests) {
+    expect(request.headers.get("authorization")).toBeNull();
+    expect(request.credentials).toBe("omit");
+  }
 });
+
+it.each([
+  { from: "Retry", signedIn: true },
+  { from: "a film", signedIn: true },
+  { from: "outside Home", signedIn: true },
+  { from: "Retry", signedIn: false },
+])(
+  "keeps focus usable from $from when a stalled session settles (signed in: $signedIn)",
+  async ({ from, signedIn }) => {
+    setAuthTokens(token());
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retryDelay: (failure) => (failure ? 30_000 : 0),
+          staleTime: 5 * 60_000,
+        },
+      },
+    });
+    const profileRead = gate();
+    onTestFinished(() => {
+      profileRead.release();
+      client.clear();
+    });
+    const retried = gate();
+    let reads = 0;
+    const catalogueSessions: boolean[] = [];
+    server.use(
+      http.get(`${apiBaseUrl}/movies/now-playing`, ({ request }) => {
+        catalogueSessions.push(request.headers.has("authorization"));
+        return HttpResponse.json(
+          createMockMoviePage([
+            createMockCatalogueFilm({
+              tmdb_id: homeFilm.tmdb_id,
+              title: homeFilm.title,
+            }),
+          ]),
+        );
+      }),
+      http.get(`${apiBaseUrl}/profile/`, async () => {
+        if (++reads <= 2)
+          return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+        retried.release();
+        await profileRead.wait;
+        return signedIn
+          ? HttpResponse.json(profile)
+          : HttpResponse.json({ detail: "Forbidden" }, { status: 403 });
+      }),
+    );
+
+    render(
+      <QueryClientProvider client={client}>
+        <AuthContextProvider>
+          <button type="button">Outside Home</button>
+          <Home />
+        </AuthContextProvider>
+      </QueryClientProvider>,
+    );
+
+    const section = await screen.findByRole("region", {
+      name: "Popular in theaters",
+    });
+    const film = await within(section).findByRole("link", {
+      name: homeFilm.title,
+    });
+    const actions = { name: `Your actions for ${homeFilm.title}` };
+    expect(film).toBeVisible();
+    expect(catalogueSessions).toEqual([false]);
+    expect(
+      within(section).queryByRole("group", actions),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Couldn't check your sign-in.")).toBeVisible();
+
+    const user = userEvent.setup();
+    const outside = screen.getByRole("button", { name: "Outside Home" });
+    const retry = screen.getByRole("button", { name: "Retry" });
+    await user.tab();
+    expect(outside).toHaveFocus();
+    await user.tab();
+    expect(retry).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await act(() => retried.wait);
+    expect(retry).toHaveAttribute("aria-disabled", "true");
+    expect(film).toBeVisible();
+
+    if (from === "a film") {
+      await user.tab();
+      await user.tab();
+      expect(film).toHaveFocus();
+    } else if (from === "outside Home") {
+      await user.tab({ shift: true });
+      expect(outside).toHaveFocus();
+    }
+
+    await act(() => profileRead.release());
+    const heading = await screen.findByRole("heading", {
+      level: 1,
+      name: signedIn
+        ? "Welcome, Movie"
+        : "Track what you watch. Find what's next.",
+    });
+    expect(heading).toBeVisible();
+    expect(from === "outside Home" ? outside : heading).toHaveFocus();
+    expect(retry).not.toBeInTheDocument();
+    if (signedIn) {
+      const settled = screen.getByRole("region", {
+        name: "Popular in theaters",
+      });
+      expect(
+        await within(settled).findByRole("group", actions),
+      ).toBeInTheDocument();
+      expect(catalogueSessions).toEqual([false, true]);
+    }
+  },
+);
 
 it("composes signed-out Home in order with named sections and no card actions", async () => {
   render(

@@ -1,9 +1,16 @@
-import { useLayoutEffect, useState } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { NavigationType, useNavigationType } from "react-router";
 import { getChangeCount } from "@/lib/session";
 import { SignedInHome } from "./SignedInHome";
 import { Button, Container, Text, VisuallyHidden } from "@chakra-ui/react";
 import { AuthContext } from "@/contexts/AuthContext";
+import { EmptyFilmSectionFocus } from "@/contexts/EmptyFilmSectionFocus";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import LoadingContent from "@/components/layout/LoadingContent";
 import { pageContainerProps } from "@/components/layout/pageContainer";
@@ -28,14 +35,43 @@ export default function Home() {
   useLayoutEffect(() => {
     if (arrival !== NavigationType.Pop) window.scrollTo(0, 0);
   }, [arrival]);
-  if (showRecovery)
-    return (
-      <Container {...pageContainerProps}>
+  const retryControl = useRef<HTMLButtonElement>(null);
+  const homeHeading = useRef<HTMLHeadingElement | null>(null);
+  const recoveryHadFocus = useRef(false);
+  const recoveryRef = useCallback(
+    (container: HTMLDivElement | null) => () => {
+      recoveryHadFocus.current =
+        container?.contains(document.activeElement) ?? false;
+    },
+    [],
+  );
+  const settledHeadingRef = useCallback(
+    (heading: HTMLHeadingElement | null) => {
+      homeHeading.current = heading;
+      if (!heading || !recoveryHadFocus.current) return;
+      recoveryHadFocus.current = false;
+      if (document.activeElement === document.body) {
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "nearest" });
+      }
+    },
+    [],
+  );
+  const emptySectionTarget = useCallback(
+    () => retryControl.current ?? homeHeading.current,
+    [],
+  );
+
+  let content: ReactNode;
+  if (showRecovery) {
+    content = (
+      <Container {...pageContainerProps} ref={recoveryRef}>
         <VisuallyHidden as="h1">Home</VisuallyHidden>
         <Text role="status" mt={4} mb={3}>
           Couldn't check your sign-in.
         </Text>
         <Button
+          ref={retryControl}
           variant="outline"
           css={pressArea()}
           aria-disabled={!retry || undefined}
@@ -44,22 +80,34 @@ export default function Home() {
           Retry
         </Button>
         <AuthContext.Provider value={null}>
-          <WhatsOn />
+          <WhatsOn publicOnly />
         </AuthContext.Provider>
       </Container>
     );
-  if (status === "resolving") return <LoadingContent mode="content" />;
-  if (status === "authenticated")
-    return (
-      <SignedInHome key={getChangeCount()} generation={getChangeCount()} />
+  } else if (status === "resolving") {
+    content = <LoadingContent mode="content" />;
+  } else if (status === "authenticated") {
+    content = (
+      <SignedInHome
+        key={getChangeCount()}
+        generation={getChangeCount()}
+        headingRef={settledHeadingRef}
+      />
     );
+  } else {
+    content = (
+      <>
+        <HomeHero headingRef={settledHeadingRef} />
+        <Container {...pageContainerProps}>
+          <WhatsOn />
+        </Container>
+        <HomeBand />
+      </>
+    );
+  }
   return (
-    <>
-      <HomeHero />
-      <Container {...pageContainerProps}>
-        <WhatsOn />
-      </Container>
-      <HomeBand />
-    </>
+    <EmptyFilmSectionFocus value={emptySectionTarget}>
+      {content}
+    </EmptyFilmSectionFocus>
   );
 }

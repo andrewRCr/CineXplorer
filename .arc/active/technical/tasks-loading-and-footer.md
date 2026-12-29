@@ -324,6 +324,9 @@ fade.
         - In the built site, `index.html` and the stylesheet name the same two hashed files, and no file is requested more
           than once: Home asks for those two alone. The content policy is unchanged, and staging shows the fonts under it
           after the merge
+        - The development server lets the browser keep the fonts, as the live site does (`vite.config.ts`). It had them
+          checked again whenever a style was added, and with `swap` the text stood in its fallback meanwhile and moved
+          the page. `tooltip.spec.ts` and `press-areas.spec.ts` each had a case that failed for it, on some machines alone
 
 - [x] **2.9 How pages load is written down — R42**
 

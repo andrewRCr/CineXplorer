@@ -735,6 +735,13 @@ once shown, and criterion 23's layout shift holds.
 
 - [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criterion 21 is proven after the merge)
 
+    - [x] **6.1.a Make the tap cases show that the motion was still running** (from the independent review)
+        - `tapAfterFilmTitle` gives whether the title or the bar was still moving as the finger came down, and the two
+          cases in `page-opening.spec.ts` count only such a tap. They could pass before with a tap that came after the
+          bar had stopped
+        - A late tap has to open its page too, and another is then tried, up to three. With every tap made late, both
+          cases fail
+
 - [ ] **6.2 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
 
 ## Implementation Notes
@@ -864,7 +871,8 @@ is in § 6.
    (R14, R15, R19)
     - _Met:_ `page-opening.spec.ts`, "opening from a film link" for each kind of link, page and tab, and "opening a
       film" at both sizes for the fade and what stays still. `MovieDetail.loading.test.tsx` covers what stands in for a
-      missing poster.
+      missing poster. One case is left as it is: a film opened from its address, and picked again in search while it
+      loads, still waits for its title.
 - [x] 7. **The details win, and a failure is plain.** A title, poster or still that differs from the note's is replaced
    once the details are in. A film with no still settles into that layout. A failed first read shows today's error page,
    and "Try again" opens the film. One that finds no such film shows "Film not found". (R16 to R18)
@@ -891,7 +899,8 @@ is in § 6.
     20 times in 20 on the page and 20 in 20 on a bottom bar still sliding in, in Chromium, Firefox and WebKit. (R26,
     R27)
     - _Met:_ `page-opening.spec.ts`, "tapping a film while its title fades in", 20 times each on the page and on the
-      bottom bar: 40 of 40 in Chromium, in WebKit and in Firefox.
+      bottom bar, in Chromium, WebKit and Firefox. A tap counts only if the title was still fading, or the bar still
+      sliding, as it landed. A late one is tried again, and has to open its page too.
 - [x] 12. **Less motion means none.** With reduced motion on, no page, poster or picture is animated, no placeholder
     pulses, and a spinner still turns. (R29)
     - _Met:_ `page-opening.spec.ts`'s reduced-motion cases for pages, posters, pictures, placeholders and the overlay,
@@ -900,7 +909,8 @@ is in § 6.
     One already shown in the tab appears at once. One that fails leaves what R30 says, and a film's larger poster that
     fails leaves the smaller one if it was there. (R19, R30, R31)
     - _Met:_ `TmdbPicture.test.tsx` for the box, the fade, a picture already shown and a failure. All 13 places in R31
-      draw through it. `page-opening.spec.ts` keeps the smaller poster under the larger in every frame.
+      draw through it. `page-opening.spec.ts` keeps the smaller poster under the larger in every frame. One case is
+      left as it is: a zoom or a sharper screen can call for the larger poster later, and if that fails then, both go.
 - [x] 14. **Accessibility scans.** The browser specs' scans pass on the new states, with no new baseline entry.
     - _Met:_ The full browser run's scans pass, and the branch adds no entry to the baseline.
 - [x] 15. **The footer says what it must.** It holds the year and the site's name, Privacy, Terms, TMDB's logo and its

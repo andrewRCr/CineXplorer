@@ -811,15 +811,38 @@ export async function samplePartAnimations(
     };
 }
 
-/** taps the link's current box 60 ms after the first frame with the film title */
+/**
+ * taps the link's current box 60 ms after the first frame with the film title, and gives whether the part of the page
+ * at `moving` was still in motion as the finger came down. a slow machine can bring the finger later than that
+ */
 export async function tapAfterFilmTitle(
     page: Page,
     title: string,
     link: Locator,
+    moving: string,
     open: () => Promise<void>,
 ) {
     const timing = await page.evaluateHandle(
-        (title) => ({
+        ({ title, moving }) => ({
+            inMotion: new Promise<boolean>((resolve) => {
+                document.addEventListener(
+                    "touchstart",
+                    () => {
+                        const part = document.querySelector(moving);
+                        resolve(
+                            document
+                                .getAnimations()
+                                .some(
+                                    ({ effect, playState }) =>
+                                        playState === "running" &&
+                                        effect instanceof KeyframeEffect &&
+                                        effect.target?.contains(part),
+                                ),
+                        );
+                    },
+                    { capture: true, once: true },
+                );
+            }),
             afterTitle: new Promise<boolean>((resolve) => {
                 let frame = requestAnimationFrame(function look() {
                     if (
@@ -837,7 +860,7 @@ export async function tapAfterFilmTitle(
                 }, 5000);
             }),
         }),
-        title,
+        { title, moving },
     );
     try {
         await open();
@@ -845,6 +868,7 @@ export async function tapAfterFilmTitle(
             throw new Error("The film title did not show during the wait");
         const { x, y, width, height } = await boxOf(link);
         await page.touchscreen.tap(x + width / 2, y + height / 2);
+        return await timing.evaluate(({ inMotion }) => inMotion);
     } finally {
         await timing.dispose();
     }

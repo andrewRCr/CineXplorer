@@ -36,7 +36,6 @@ import {
     topOf,
 } from "./page-geometry";
 import {
-    barMovements,
     bottomBar,
     foldShell,
     pageLink,
@@ -1630,36 +1629,45 @@ test.describe("tapping a film while its title fades in", () => {
         }, info) => {
             await serveFilmImages(page);
             const release = await holdPage(page, "a film");
-            await browseWithMatchingStill(page);
             const opener = filmLink(page);
             try {
-                const link =
+                const { link, moving, url } =
                     destination === "page"
-                        ? filmBack(page)
-                        : bottomBar(page).getByRole("link", {
-                              name: "Home",
-                              exact: true,
-                          });
-                if (destination === "bottom bar") {
-                    await opener.scrollIntoViewIfNeeded();
-                    await foldShell(page, 150);
-                }
-                const motion =
-                    destination === "bottom bar"
-                        ? await barMovements(page)
-                        : undefined;
-                await tapAfterFilmTitle(page, "Movie 1", link, () =>
-                    opener.evaluate((element) => {
-                        if (element instanceof HTMLElement) element.click();
-                    }),
-                );
-                await expect(page).toHaveURL(
-                    destination === "page" ? /\/browse/ : /\/$/,
-                );
-                if (motion)
-                    expect(await motion.jsonValue()).toContain(
-                        "Main: width 240ms",
+                        ? {
+                              link: filmBack(page),
+                              moving: "main h1",
+                              url: /\/browse/,
+                          }
+                        : {
+                              link: bottomBar(page).getByRole("link", {
+                                  name: "Home",
+                                  exact: true,
+                              }),
+                              moving: 'nav[aria-label="Main"]:not(header nav)',
+                              url: /\/$/,
+                          };
+                let inMotion = false;
+                // every tap has to land. one that comes after the motion shows nothing about it, so another is tried
+                for (let tries = 0; !inMotion && tries < 3; tries++) {
+                    await browseWithMatchingStill(page);
+                    if (destination === "bottom bar") {
+                        await opener.scrollIntoViewIfNeeded();
+                        await foldShell(page, 150);
+                    }
+                    inMotion = await tapAfterFilmTitle(
+                        page,
+                        "Movie 1",
+                        link,
+                        moving,
+                        () =>
+                            opener.evaluate((element) => {
+                                if (element instanceof HTMLElement)
+                                    element.click();
+                            }),
                     );
+                    await expect(page).toHaveURL(url);
+                }
+                expect(inMotion, "a tap during the motion").toBe(true);
                 await scanPage(page, info);
             } finally {
                 release();

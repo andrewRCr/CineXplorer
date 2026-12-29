@@ -1,5 +1,5 @@
 import type { Ref } from "react";
-import { Box, Container, Spinner } from "@chakra-ui/react";
+import { Box, Button, Container, Spinner, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
 import {
@@ -11,6 +11,7 @@ import { pageContainerProps } from "@/components/layout/pageContainer";
 import type { CardGridHandle } from "@/components/movie/collection/shared/CardGrid";
 import { BackToCollectionLink } from "@/components/navigation";
 import { BackStepPageName } from "@/components/navigation/useBackStepLink";
+import { pressArea } from "@/theme/touch-target";
 import type { PersonDetail } from "@/types/movie";
 import { KnownFor } from "./KnownFor";
 import { PersonHeader } from "./PersonHeader";
@@ -58,7 +59,7 @@ function PersonPageContent({
     );
   }
 
-  if (error || !person) {
+  if (isNotFound || !person) {
     const failed = error && !isNotFound;
     return (
       <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
@@ -81,6 +82,16 @@ function PersonPageContent({
       <PersonHeader person={person} biographyRef={biographyRef} />
       <KnownFor person={person} />
       <PersonFilms films={person.films} gridRef={filmGridRef} />
+      {error && (
+        <Box mt={4}>
+          <Text role="status" mb={3}>
+            Couldn't load this person.
+          </Text>
+          <Button ref={retryRef} size="sm" css={pressArea()} onClick={onRetry}>
+            Try again
+          </Button>
+        </Box>
+      )}
     </Container>
   );
 }

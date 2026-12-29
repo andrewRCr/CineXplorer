@@ -33,6 +33,7 @@ import {
 import { homeReadOptions, homeSectionOptions } from "@/services/homeRequests";
 import type { MovieDetail, MoviePickerItem, PersonDetail } from "@/types/movie";
 import type { BrowseParams } from "@/types/browseTypes";
+import { hasErrorStatus } from "@/utilities/axiosErrorUtils";
 
 export const virtualizedMoviesKey = (
     source: string | undefined,
@@ -82,10 +83,16 @@ export const personDetailQuery = (tmdbId: number) =>
             if (!Number.isSafeInteger(tmdbId)) {
                 throw new Error("Invalid person ID");
             }
-            return readWithSignal(
-                signal,
-                fetchPeopleService.get<PersonDetail>(tmdbId),
-            );
+            try {
+                return await readWithSignal(
+                    signal,
+                    fetchPeopleService.get<PersonDetail>(tmdbId),
+                );
+            } catch (error) {
+                // a confirmed 404 replaces the cached person, even if the next refresh fails
+                if (hasErrorStatus(error, 404)) return null;
+                throw error;
+            }
         },
     });
 

@@ -85,6 +85,40 @@ it.each([
   },
 );
 
+it("keeps the loaded film and its focus when a refresh fails", async () => {
+  const query = homeWindowQuery("now-playing");
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  onTestFinished(() => client.clear());
+  server.use(
+    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+      HttpResponse.json(
+        createMockMoviePage([createMockCatalogueFilm({ title: "A film" })]),
+      ),
+    ),
+  );
+  render(
+    <QueryClientProvider client={client}>
+      <PosterRowSection title="In theaters" query={query} />
+    </QueryClientProvider>,
+  );
+  const poster = await screen.findByRole("link", { name: "A film" });
+  await userEvent.setup().tab();
+  expect(poster).toHaveFocus();
+  server.use(
+    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+      HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
+    ),
+  );
+
+  await act(() => client.invalidateQueries({ queryKey: query.queryKey }));
+
+  expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
+  expect(poster).toBeVisible();
+  expect(poster).toHaveFocus();
+});
+
 it("keeps a retry with cached films busy when offline and on reconnect", async () => {
   const query = homeWindowQuery("now-playing");
   const client = new QueryClient({
@@ -122,6 +156,8 @@ it("keeps a retry with cached films busy when offline and on reconnect", async (
   await act(() => client.invalidateQueries({ queryKey: query.queryKey }));
   const retry = await screen.findByRole("button", { name: "Retry" });
   act(() => onlineManager.setOnline(false));
+  await user.tab();
+  expect(screen.getByRole("link", { name: "A film" })).toHaveFocus();
   await user.tab();
   expect(retry).toHaveFocus();
   await user.keyboard("{Enter}");

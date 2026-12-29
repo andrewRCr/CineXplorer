@@ -38,6 +38,8 @@ export interface AuthStateProps {
     /** true only when `status` is `authenticated` */
     isAuthenticated: boolean;
     user: UserProfile | null;
+    /** retry the first session read once repeated failures leave it unresolved */
+    retryUnresolvedSession?: () => void;
     /**
      * sign out, then load the page afresh with the result. repeating one that failed keeps the page if it fails again,
      * since a page can't load without a connection.

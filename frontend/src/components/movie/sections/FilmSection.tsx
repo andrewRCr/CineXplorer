@@ -23,6 +23,7 @@ import type {
 } from "@tanstack/react-query";
 import { pressArea } from "@/theme/touch-target";
 import type { MovieListResponse } from "@/types/movie";
+import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 
 export type FilmQuery<Key extends QueryKey> = UseQueryOptions<
   MovieListResponse,
@@ -36,7 +37,7 @@ interface FilmSectionProps<TData> {
   placeholder?: ReactNode;
   result: Pick<
     UseQueryResult<TData>,
-    "isPending" | "isError" | "fetchStatus" | "refetch"
+    "isPending" | "isError" | "error" | "fetchStatus" | "refetch"
   >;
   films: readonly unknown[];
   /** the Retry shown when the films can't load */
@@ -63,6 +64,7 @@ export function FilmSection<TData>({
   }
   const showError = result.isError || (result.isPending && lastReadFailed);
   const retryBusy = result.fetchStatus !== "idle" || result.isPending;
+  const showFilms = films.length > 0 && getErrorStatus(result.error) !== 404;
 
   useLayoutEffect(() => {
     if (showError || !retryHadFocus.current) return;
@@ -71,7 +73,7 @@ export function FilmSection<TData>({
       headingRef.current?.focus({ preventScroll: true });
   }, [showError]);
 
-  if (!result.isPending && !showError && films.length === 0) return null;
+  if (!result.isPending && !showError && !showFilms) return null;
   return (
     <Box
       as="section"
@@ -104,7 +106,8 @@ export function FilmSection<TData>({
           </Link>
         )}
       </Flex>
-      {result.isPending && !showError ? (
+      {showFilms && children}
+      {result.isPending && !showError && !showFilms && (
         <Box role="status" aria-label={`Loading ${title}`}>
           {placeholder ?? (
             <Flex gap={4} overflow="hidden">
@@ -121,8 +124,9 @@ export function FilmSection<TData>({
             </Flex>
           )}
         </Box>
-      ) : showError ? (
-        <Box>
+      )}
+      {showError && (
+        <Box mt={showFilms ? 4 : undefined}>
           <Text mb={3}>Couldn't load these films.</Text>
           <Button
             ref={retryRef}
@@ -149,8 +153,6 @@ export function FilmSection<TData>({
             Retry
           </Button>
         </Box>
-      ) : (
-        children
       )}
     </Box>
   );

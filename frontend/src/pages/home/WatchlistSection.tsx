@@ -180,11 +180,9 @@ export function WatchlistSection({
   useLayoutEffect(() => {
     if (!failed) return;
     const from = focused.current;
-    if (!from) return;
+    if (!from || from.element.isConnected) return;
     focused.current = null;
-    const active = document.activeElement;
-    if (active === document.body || active === from.element)
-      retry.current?.focus();
+    if (document.activeElement === document.body) retry.current?.focus();
   }, [failed]);
 
   const prepareLogReturnFocus = useCallback<PrepareCardLogReturnFocus>(

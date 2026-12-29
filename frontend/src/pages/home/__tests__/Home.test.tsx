@@ -5,7 +5,7 @@ import {
 } from "@/components/core/chakra/toaster";
 import { act } from "@tests/helpers/test-renderer";
 import { StrictMode, useState } from "react";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beginUserChange } from "@/lib/session";
 import { Link, Routes, Route, useNavigate } from "react-router";
 import { escapeRegExp } from "lodash";
@@ -68,6 +68,65 @@ it("holds the loading state without a headline while the session resolves", () =
   expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   pending.release();
 });
+it("keeps Home usable while a stalled first session read can be retried", async () => {
+  setAuthTokens(token());
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retryDelay: (failure) => (failure ? 30_000 : 0) },
+    },
+  });
+  const profileRead = gate();
+  onTestFinished(() => {
+    profileRead.release();
+    client.clear();
+  });
+  const retried = gate();
+  let reads = 0;
+  server.use(
+    http.get(`${apiBaseUrl}/profile/`, async () => {
+      if (++reads <= 2)
+        return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+      retried.release();
+      await profileRead.wait;
+      return HttpResponse.json(profile);
+    }),
+  );
+
+  render(
+    <QueryClientProvider client={client}>
+      <AuthContextProvider>
+        <Home />
+      </AuthContextProvider>
+    </QueryClientProvider>,
+  );
+
+  const section = await screen.findByRole("region", {
+    name: "Popular in theaters",
+  });
+  const film = await within(section).findByRole("link", {
+    name: homeFilm.title,
+  });
+  expect(film).toBeVisible();
+  expect(
+    within(section).queryByRole("button", { name: /^Actions for / }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText("Couldn't check your sign-in.")).toBeVisible();
+  expect(
+    screen.queryByText("Track what you watch. Find what's next."),
+  ).not.toBeInTheDocument();
+  const retry = screen.getByRole("button", { name: "Retry" });
+  await userEvent.setup().click(retry);
+  await act(() => retried.wait);
+  expect(retry).toHaveAttribute("aria-disabled", "true");
+  expect(film).toBeVisible();
+
+  await act(() => profileRead.release());
+  expect(
+    await screen.findByRole("heading", { name: "Welcome, Movie" }),
+  ).toBeVisible();
+  expect(retry).not.toBeInTheDocument();
+});
+
 it("composes signed-out Home in order with named sections and no card actions", async () => {
   render(
     <AuthContextProvider>

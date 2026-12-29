@@ -439,5 +439,32 @@ export function useAuth(): AuthStateProps {
         }
     };
 
-    return { login, status, isAuthenticated, logout, register, user };
+    const retryUnresolvedSession =
+        session.data === undefined &&
+        session.failureCount >= 2 &&
+        session.failureReason instanceof RetryableSessionReadError
+            ? () => {
+                  const current = client.getQueryState(sessionKey);
+                  if (
+                      current &&
+                      current.data === undefined &&
+                      current.fetchFailureCount >= 2
+                  ) {
+                      void client.resetQueries({
+                          queryKey: sessionKey,
+                          exact: true,
+                      });
+                  }
+              }
+            : undefined;
+
+    return {
+        login,
+        status,
+        isAuthenticated,
+        logout,
+        register,
+        user,
+        retryUnresolvedSession,
+    };
 }

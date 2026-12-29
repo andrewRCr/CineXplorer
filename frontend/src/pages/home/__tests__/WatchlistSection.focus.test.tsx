@@ -461,42 +461,76 @@ it.each(
   },
 );
 
-function refuseReads() {
+function refuseReads(status = 503, read?: Promise<void>) {
   server.use(
-    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
-      HttpResponse.json({ detail: "Internal server error" }, { status: 500 }),
-    ),
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, async () => {
+      await read;
+      return HttpResponse.json({ detail: "Unavailable" }, { status });
+    }),
   );
 }
 
-it("focuses the section's Retry when the watchlist can't load after a film is marked watched", async () => {
-  const home = visitHomeWatchlist([movie(1), movie(2), movie(3)]);
-  markWatched(2, refuseReads);
-  const region = await homeWatchlist();
-  await home.user.click(
-    within(rowCard(region, 2)).getByRole("button", { name: "Watched" }),
-  );
-  await waitFor(() =>
-    expect(within(region).getByRole("button", { name: "Retry" })).toHaveFocus(),
-  );
-});
+it.each([
+  { status: 503, destination: "the surviving mark" },
+  { status: 404, destination: "Retry" },
+])(
+  "focuses $destination when the watchlist refresh answers $status after a mark",
+  async ({ status }) => {
+    const home = visitHomeWatchlist([movie(1), movie(2), movie(3)]);
+    markWatched(2, () => refuseReads(status));
+    const region = await homeWatchlist();
+    const watched = within(rowCard(region, 2)).getByRole("button", {
+      name: "Watched",
+    });
+    await home.user.click(watched);
+    const retry = await within(region).findByRole("button", { name: "Retry" });
+    await waitFor(() => expect(status === 404 ? retry : watched).toHaveFocus());
+  },
+);
 
-it("focuses the section's Retry when the watchlist can't load after Log saves", async () => {
-  const home = visitHomeWatchlist([movie(1), movie(2), movie(3)]);
-  answerLog(2, refuseReads);
-  const region = await homeWatchlist();
-  await home.user.click(logButton(rowCard(region, 2)));
-  const dialog = await screen.findByRole("dialog", logDialog);
-  const save = within(dialog).getByRole("button", { name: "Save" });
-  await waitFor(() => expect(save).toBeEnabled());
-  await home.user.click(save);
-  await waitFor(() =>
-    expect(screen.queryByRole("dialog", logDialog)).not.toBeInTheDocument(),
-  );
-  await waitFor(() =>
-    expect(within(region).getByRole("button", { name: "Retry" })).toHaveFocus(),
-  );
-});
+it.each(["before", "after"])(
+  "restores the surviving Log control when the watchlist refresh fails %s the dialog closes",
+  async (timing) => {
+    const home = visitHomeWatchlist([movie(1), movie(2), movie(3)]);
+    const write = gate();
+    const reading = gate();
+    const written = gate();
+    onTestFinished(() => {
+      write.release();
+      reading.release();
+    });
+    answerLog(2, async () => {
+      refuseReads(503, timing === "after" ? reading.wait : undefined);
+      written.release();
+      if (timing === "before") await write.wait;
+    });
+    const region = await homeWatchlist();
+    const opener = logButton(rowCard(region, 2));
+    await home.user.click(opener);
+    const dialog = await screen.findByRole("dialog", logDialog);
+    const save = within(dialog).getByRole("button", { name: "Save" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await home.user.click(save);
+    await written.wait;
+
+    if (timing === "before") {
+      await home.refresh();
+      await within(region).findByText("Couldn't load these films.");
+      expect(dialog).toBeVisible();
+      write.release();
+    } else {
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      expect(opener).toHaveFocus();
+      reading.release();
+    }
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(
+      await within(region).findByRole("button", { name: "Retry" }),
+    ).toBeVisible();
+    expect(opener).toHaveFocus();
+  },
+);
 
 it.each(["another control", "the same film in another section"])(
   "keeps the visitor's focus on %s when a late refresh removes the watched film",

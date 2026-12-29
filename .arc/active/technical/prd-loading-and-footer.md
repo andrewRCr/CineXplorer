@@ -597,7 +597,8 @@ Elsewhere a page may move to correct what it first showed, and nothing is built 
   room (R11, R13).
 - **The top bar,** its links when a font comes late (R8), and its other parts when the sign-in takes over a second or
   changes, or "Search again" comes before it, or with large text on a narrow phone (R33, R34).
-- **The footer,** when the visitor scrolls or tabs to it, or on a return far down a grid (R1, R2).
+- **The footer,** when the visitor scrolls or tabs to it, when a page turns out shorter than the window, or on a return
+  far down a grid (R1, R2).
 
 **Measured in a trial.** The numbers behind R20 to R27 come from a throwaway copy of the app with staging's data.
 
@@ -757,11 +758,12 @@ is in § 6.
 Measured on a production build of the branch, served on this work's own machine with staging's data behind it. Each film
 timed is one its tab hasn't read yet, so no answer comes from the browser's own copy:
 
-18. **Layout shift** is under 0.02 at both sizes, on the cases § 6 names, opening Home and opening a film. It is also
-    under 0.02 on Back, from far down another page, to every page criterion 1 names, each when it has to be read again,
-    but for R2's limit. It adds up every shift the browser reports, those just after a press included, which the usual
-    score leaves out. It runs from the press, the Back or the page load until the page has its content, or its error,
-    and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
+18. [~] **Layout shift** is under 0.02 at both sizes, on the cases § 6 names, opening Home and opening a film. It is
+    also under 0.02 on Back, from far down another page, to every page criterion 1 names, each when it has to be read
+    again, but for R2's limit. It adds up every shift the browser reports, those just after a press included, which the
+    usual score leaves out. It runs from the press, the Back or the page load until the page has its content, or its
+    error, and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
+    _Replaced by criterion 23 (amendment of 2026-12-29)._
 19. **A film's poster and title** show within 0.2 s of the press on a fast line and 0.3 s on the slow one, from a card
     whose poster has loaded, the first film of a visit included. (R15, R20)
 20. [~] **A film's whole text** shows within 0.2 s of the press on a fast line, in a wide window, after the pointer has
@@ -771,6 +773,12 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
 22. **A film's whole text,** on a fast line in a wide window, after the pointer has rested on its poster for 0.3 s,
     shows within 0.2 s of the press for a film TMDB has answered recently, and sooner than with no rest for any other.
     Each film's early request is seen to be sent and to bring that text. (R21)
+23. **Layout shift** is under 0.02 at both sizes, on the cases § 6 names, opening Home and opening a film. It is also
+    under 0.02 on Back, from far down another page, to every page criterion 1 names, each when it has to be read again,
+    but for R2's limit. On a page that turns out shorter than the window, the footer's arrival with the page's content
+    isn't counted, since R1 asks for it. It adds up every other shift the browser reports, those just after a press
+    included, which the usual score leaves out. It runs from the press, the Back or the page load until the page has its
+    content, or its error, and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
 
 ### Proven live
 
@@ -792,3 +800,9 @@ None.
   the server stays a non-goal. Criterion 22 replaces it, criterion 21 takes 22's measurement in place of 20's, and goal
   3 and the trial's notes in § 6 say which films they mean (Owner, 2026-12-28). No requirement and nothing built
   changes. ADR disposition: covered by ADR-081.
+- **2026-12-29, the footer under a short page:** R1 has a page shorter than the window bring its footer up in the same
+  frame as its content, and criterion 18 counted that as a shift. Measured on the build, Back to a History of two films
+  is 0.08 on a phone, of which the footer is 0.0728. All that moves otherwise is the bottom bar, sliding back in.
+  Keeping the footer down would leave a gap under every short page. Criterion 23 replaces 18 and leaves the footer's
+  arrival out there, criterion 21 takes 23's measurement in place of 18's, and § 6 names the case (Owner, 2026-12-29).
+  No requirement and nothing built changes. ADR disposition: covered by ADR-081.

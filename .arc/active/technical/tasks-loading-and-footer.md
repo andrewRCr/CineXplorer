@@ -326,7 +326,8 @@ fade.
           after the merge
         - The development server lets the browser keep the fonts, as the live site does (`vite.config.ts`). It had them
           checked again whenever a style was added, and with `swap` the text stood in its fallback meanwhile and moved
-          the page. `tooltip.spec.ts` and `press-areas.spec.ts` each had a case that failed for it, on some machines alone
+          the page. `tooltip.spec.ts` and `press-areas.spec.ts` each had a case that failed for it, on some machines
+          alone
 
 - [x] **2.9 How pages load is written down — R42**
 
@@ -577,7 +578,7 @@ _Exit criterion:_ `film-early.spec.ts` passes, and criterion 22's times hold.
 _Mode:_ `slice` — closes on a first load of Home, signed in and signed out, on which nothing moves once shown.
 
 _Exit criterion:_ in `page-opening.spec.ts`, Home's words show with its film held back and no part of the top bar moves
-once shown, and criterion 18's layout shift holds.
+once shown, and criterion 23's layout shift holds.
 
 - [x] **5.1 Home's film is asked for as the app starts — R9, R39**
 
@@ -675,19 +676,19 @@ once shown, and criterion 18's layout shift holds.
         - The search box keeps the 10.5rem the responsive finish gave it
 
 - [x] **5.6 Check nothing moves on a first load or a return — R1, R2, R11, R13, R15, R33** (`page-opening.spec.ts`,
-  criterion 18's layout shift)
+  criterion 23's layout shift)
 
     **Goal:** The phase's exit criterion is shown on the finished pages.
 
     - `page-opening.spec.ts` passes in Chromium, 113 cases, and in WebKit and Firefox, 110 each. The three they skip set
       the browser's own text size, which only Chromium can
-    - Criterion 18, on a production build with staging's data, signed in and out. At 1280px every case it names is 0. At
+    - Criterion 23, on a production build with staging's data, signed in and out. At 1280px every case it names is 0. At
       390px opening Home is 0, as is Back to the sign-in page a visitor was sent to. Opening each of four films, and
       Back to every other page, is 0.0073, which is the bottom bar sliding back in
     - The account's lists are nearly empty, so its Library, Favorites, Next Up, activity and History were stood in for
       with real films. Its own History, two films long, is shorter than the window. Back to it is 0.0093 at 1280px and
-      0.08 at 390px, of which the footer is 0.0728: it comes up in the same frame as the page's content, as R1 asks.
-      Neither criterion 18 nor § 6 names a page that short
+      0.08 at 390px, of which the footer is 0.0728: it comes up in the same frame as the page's content, as R1 asks. The
+      criterion leaves that out, and what is left is 0 at 1280px and 0.0072 at 390px
     - Criteria 19 and 22 again, since the shared picture and the queries had changed. Medians of six films, each the
       first of its visit:
 
@@ -770,7 +771,7 @@ and links only.
 **What the specs run on.** `stack-check` serves Vite's development build, where React mounts each component twice and
 code comes as separate modules. A query watched by one page alone loses its watcher for a moment there, which cancels a
 request whose `signal` was read (4.3, 5.1). Component tests mount once unless a test asks for `StrictMode`. A case about
-built files (criterion 4) and every measured time or shift (criteria 18, 19 and 22) needs the production build.
+built files (criterion 4) and every measured time or shift (criteria 19, 22 and 23) needs the production build.
 
 **Measuring.** The scripts stay with this work's own files and aren't committed; its session notes say where. Build with
 `npm run build`, and serve `dist/` from this machine with its API and sign-in requests passed on to staging. Two things
@@ -859,11 +860,12 @@ is in § 6.
 Measured on a production build of the branch, served on this work's own machine with staging's data behind it. Each film
 timed is one its tab hasn't read yet, so no answer comes from the browser's own copy:
 
-- [ ] 18. **Layout shift** is under 0.02 at both sizes, on the cases § 6 names, opening Home and opening a film. It is
-    also under 0.02 on Back, from far down another page, to every page criterion 1 names, each when it has to be read
-    again, but for R2's limit. It adds up every shift the browser reports, those just after a press included, which the
-    usual score leaves out. It runs from the press, the Back or the page load until the page has its content, or its
-    error, and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
+- [~] 18. _Replaced by criterion 23 (PRD amendment of 2026-12-29)._ **Layout shift** is under 0.02 at both sizes, on the
+    cases § 6 names, opening Home and opening a film. It is also under 0.02 on Back, from far down another page, to
+    every page criterion 1 names, each when it has to be read again, but for R2's limit. It adds up every shift the
+    browser reports, those just after a press included, which the usual score leaves out. It runs from the press, the
+    Back or the page load until the page has its content, or its error, and every picture then in view has shown or
+    failed. (R1, R2, R11, R13, R15)
 - [ ] 19. **A film's poster and title** show within 0.2 s of the press on a fast line and 0.3 s on the slow one, from a
     card whose poster has loaded, the first film of a visit included. (R15, R20)
 - [~] 20. _Replaced by criterion 22 (PRD amendment of 2026-12-28)._ **A film's whole text** shows within 0.2 s of the
@@ -872,6 +874,12 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
 - [ ] 22. **A film's whole text,** on a fast line in a wide window, after the pointer has rested on its poster for
     0.3 s, shows within 0.2 s of the press for a film TMDB has answered recently, and sooner than with no rest for any
     other. Each film's early request is seen to be sent and to bring that text. (R21)
+- [ ] 23. **Layout shift** is under 0.02 at both sizes, on the cases § 6 names, opening Home and opening a film. It is
+    also under 0.02 on Back, from far down another page, to every page criterion 1 names, each when it has to be read
+    again, but for R2's limit. On a page that turns out shorter than the window, the footer's arrival with the page's
+    content isn't counted, since R1 asks for it. It adds up every other shift the browser reports, those just after a
+    press included, which the usual score leaves out. It runs from the press, the Back or the page load until the page
+    has its content, or its error, and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
 
 ### Proven live
 

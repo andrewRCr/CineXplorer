@@ -479,6 +479,11 @@ for (const colorScheme of ["light", "dark"] as const) {
         ).toBeVisible();
         await expect(page.getByRole("main")).toHaveCount(0);
         await scanPage(page, info);
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        await expect(sheet(page)).toBeHidden();
+        await expect(filters(page)).toHaveAccessibleName("Filters, 2 on");
+        await scanPage(page, info);
     });
 }
 

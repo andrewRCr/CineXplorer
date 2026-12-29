@@ -81,6 +81,8 @@ function PhoneFilterBar({
           <Box as="span" css={{ [iconOnly]: { display: "none" } }}>
             Filters
           </Box>
+          {/* the space keeps the word and the number apart, as the button's name has them */}
+          {count > 0 && " "}
           {count > 0 && (
             <Badge
               rounded="full"

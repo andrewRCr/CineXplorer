@@ -286,6 +286,8 @@ pinned, and the sheet has had its first look on an iPhone.
         - The count's badge is gold with its number in the bar's surface color
         - Tests should now PASS, those of 2.2.c among them
         - `FilterBar.tsx`. Filters loses its word where the bar is under 14.75rem wide
+        - The closed bar is scanned with filters on too. Its word and number ran together, so the button's name didn't
+          hold the words on screen, which `back-steps.spec.ts` found
 
 - [x] **2.3 The sheet's button says what the page shows — R11**
 

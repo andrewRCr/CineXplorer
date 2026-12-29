@@ -1,7 +1,6 @@
 """pagination helper functions for Django QuerySets.
 
-this module provides reusable pagination utilities for standardizing
-pagination across all API endpoints in the application.
+these helpers paginate Django QuerySets and build TMDB-style response metadata.
 
 **design principles:**
 - pure functions: no side effects, returns new data structures

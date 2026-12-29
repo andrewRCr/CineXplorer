@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}
-  # a new push to a pull request supersedes its running checks; runs on main all finish
+  # a new push supersedes the in-progress run for a pull request
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

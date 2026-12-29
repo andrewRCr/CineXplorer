@@ -6,7 +6,7 @@ encapsulating TMDB API interactions for keyword discovery and search.
 architecture:
 - constructor injection of TMDBApiClient for testability
 - methods return Pydantic schemas for type safety
-- error handling via HttpError for API layer consistency.
+- raises domain errors for the API layer to map to HTTP responses.
 """
 
 from __future__ import annotations
@@ -51,7 +51,8 @@ class KeywordService(BaseTMDBService):
             KeywordListResponseSchema with popular keywords
 
         Raises:
-            HttpError: if API error or data processing fails
+            InvalidInputError: if TMDB rejected the request parameters
+            UpstreamError: if TMDB failed otherwise or returned invalid data
 
         Example:
             service = KeywordService()
@@ -79,7 +80,8 @@ class KeywordService(BaseTMDBService):
             KeywordListResponseSchema with keyword search results
 
         Raises:
-            HttpError: if API error or data processing fails
+            InvalidInputError: if TMDB rejected the request parameters
+            UpstreamError: if TMDB failed otherwise or returned invalid data
 
         Example:
             service = KeywordService()

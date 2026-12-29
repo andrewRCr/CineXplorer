@@ -86,6 +86,10 @@ semantic layer as application-level resources.
 This also aligns backend naming with frontend naming (`/browse` → `/api/movies/browse`), though the frontend nesting
 structure (`/browse/now-playing`) is UX hierarchy, not API mirroring.
 
+**Amendment (2026-12-29):** The Upcoming query covers days 5 through 65 from today. Trials in October 2025 used
+30-, 60-, 90- and 180-day windows, and TMDB's Upcoming list covered about three weeks. The reason for choosing
+60 days was unrecorded.
+
 ### Options Considered
 
 **Option A: Four curated endpoints with `/movies/*` routing**

@@ -1,4 +1,4 @@
-/** partially save the signed-in user's movie state by TMDB ID */
+/** read and update the signed-in user's film lists, viewing entries and reviews, and read their activity and history */
 import create, { type ReadOptions } from "./httpService";
 import apiClient from "./apiClient";
 import type { AxiosRequestConfig } from "axios";

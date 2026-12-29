@@ -2,12 +2,8 @@ import { isRecord } from "@/utilities/typeGuards";
 /**
  * utility functions for authentication token management.
  *
- * supports hybrid authentication architecture:
- * - access tokens: localStorage (5-min lifetime, readable by JavaScript)
- * - refresh tokens: HTTP-only cookies (14-day lifetime, unavailable to JavaScript)
- *
- * this balances security with UX - access tokens allow instant auth checks
- * and session warnings, while refresh tokens stay outside browser storage.
+ * access tokens live in sessionStorage for this tab or in localStorage for a
+ * remembered sign-in. Refresh tokens live in HTTP-only cookies.
  */
 
 /**
@@ -109,13 +105,11 @@ const clearLegacyRefreshTokens = () => {
 /**
  * sets authentication tokens in the specified storage
  *
- * for hybrid authentication (default):
- * - access token stored in localStorage for instant auth checks
- * - refresh token managed by backend in HTTP-only cookie (not set here)
- * - isAuthenticated flag for quick boolean checks
+ * stores the access token and isAuthenticated flag together. The backend sets
+ * the refresh cookie.
  *
  * @param accessToken - JWT access token
- * @param storage - storage type (default: localStorage for hybrid auth)
+ * @param storage - localStorage by default, or sessionStorage for this tab
  */
 export const setAuthTokens = (
     accessToken: string,

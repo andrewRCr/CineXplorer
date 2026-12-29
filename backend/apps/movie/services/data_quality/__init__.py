@@ -11,7 +11,7 @@ policy classes:
     CompletenessPolicy - what constitutes complete movie data for display
 
 constants:
-    VOTE_COUNT_THRESHOLD - default minimum votes (10)
+    VOTE_COUNT_THRESHOLD - default minimum votes (3)
     EARLIEST_VALID_RELEASE_YEAR - historical validation cutoff (1888)
     OVERVIEW_PLACEHOLDER_PATTERNS - known TMDB placeholder text
 

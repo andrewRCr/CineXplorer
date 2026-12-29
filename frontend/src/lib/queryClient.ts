@@ -7,8 +7,9 @@ import { QueryClient } from "@tanstack/react-query";
  * default settings optimized for movie discovery data:
  * - staleTime: 5 minutes (movie data doesn't change frequently)
  * - gcTime: 30 minutes (keep cached data available for back navigation)
- * - retry: network errors and 5xx twice with exponential backoff
- * - refetchOnWindowFocus: false (avoid unnecessary refetches during browsing)
+ * - queries retry Axios network and 5xx errors up to twice with exponential backoff, excluding cancellations
+ * - mutations have no automatic retries
+ * - queries skip automatic refetch on window focus and reconnect by default.
  */
 export const queryClient = new QueryClient({
     defaultOptions: {

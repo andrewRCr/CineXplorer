@@ -169,7 +169,7 @@ function NarrowFilterBar({
             }
           >
             {/* the pop-up's own edge is the rule above its first row */}
-            <Box css={{ "& > :first-child": { borderTopWidth: "0" } }}>
+            <Box css={{ "& > :first-of-type": { borderTopWidth: "0" } }}>
               <FilterRows
                 filters={filters}
                 browseParams={browseParams}

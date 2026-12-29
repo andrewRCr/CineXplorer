@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import {
   act,
   fireEvent,
@@ -10,11 +11,16 @@ import {
   within,
 } from "@tests/helpers/test-renderer";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
+import { gate } from "@tests/helpers/web-locks";
 import { createMockMovieListItem } from "@tests/mocks/movieData";
+import { server } from "@tests/mocks/server";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { apiBaseUrl } from "@/config/baseUrls";
+import { movieDetailQuery } from "@/lib/queries";
+import { queryClient } from "@/lib/queryClient";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
 
@@ -168,10 +174,15 @@ async function openByPointer(title: string) {
   expect(titleOf(title)).toBeVisible();
 }
 
+const detailPath = `${apiBaseUrl}/movies/:id`;
+const refuseDetail = () =>
+  HttpResponse.json({ detail: "Read refused." }, { status: 429 });
+
 beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
   hoverDevice(true);
+  server.use(http.get(detailPath, refuseDetail));
 });
 
 afterEach(async () => {
@@ -684,5 +695,193 @@ describe("the app's other tooltips", () => {
     if (!name) throw new Error("The control's name must show");
     expect(getComputedStyle(name).fontSize).toBe("14px");
     expect(getComputedStyle(name).animationName).toContain("scale-in");
+  });
+});
+
+describe("early film details", () => {
+  function recordReads(held?: ReturnType<typeof gate>) {
+    const reads: { film: number; early: string | null }[] = [];
+    server.use(
+      http.get(detailPath, async ({ params, request }) => {
+        const film = Number(params.id);
+        reads.push({
+          film,
+          early: new URL(request.url).searchParams.get("early"),
+        });
+        if (film === first.tmdb_id) await held?.wait;
+        return refuseDetail();
+      }),
+    );
+    return reads;
+  }
+
+  const marked = (film: MovieListItem) => ({
+    film: film.tmdb_id,
+    early: "true",
+  });
+
+  const detail = (film: MovieListItem) =>
+    queryClient.getQueryState(movieDetailQuery(film.tmdb_id).queryKey);
+
+  async function waitForRefusal(film: MovieListItem) {
+    // a refused early read with no page waiting leaves no entry in the cache
+    await vi.waitFor(() => expect(detail(film)).toBeUndefined());
+  }
+
+  it("asks after 80 ms and once per visit, even when a refused read can be tried on a return", async () => {
+    const held = gate();
+    const reads = recordReads(held);
+    await renderCards(<Cards movies={[first]} />);
+    const link = poster(first.title);
+    try {
+      await user.hover(link);
+      await wait(79);
+      expect(detail(first)).toBeUndefined();
+      expect(reads).toEqual([]);
+      await wait(1);
+      expect(detail(first)?.fetchStatus).toBe("fetching");
+      await vi.waitFor(() => expect(reads).toEqual([marked(first)]));
+    } finally {
+      held.release();
+    }
+    await waitForRefusal(first);
+
+    await user.hover(link);
+    await wait(80);
+    expect(reads).toEqual([marked(first)]);
+
+    await user.unhover(link);
+    await user.hover(link);
+    await wait(80);
+    await vi.waitFor(() =>
+      expect(reads).toEqual([marked(first), marked(first)]),
+    );
+    await waitForRefusal(first);
+  });
+
+  it("waits for a pending read and then asks for the poster where the pointer has stayed", async () => {
+    const held = gate();
+    const reads = recordReads(held);
+    await renderCards(<Cards movies={[first, second]} />);
+    try {
+      await user.hover(poster(first.title));
+      await wait(80);
+      await vi.waitFor(() => expect(reads).toEqual([marked(first)]));
+      await user.hover(poster(second.title));
+      await wait(80);
+      expect(reads).toEqual([marked(first)]);
+    } finally {
+      held.release();
+    }
+    await vi.waitFor(() =>
+      expect(reads).toEqual([marked(first), marked(second)]),
+    );
+    await waitForRefusal(second);
+  });
+
+  it("drops a queued poster once the pointer leaves it", async () => {
+    const held = gate();
+    const reads = recordReads(held);
+    await renderCards(<Cards movies={[first, second]} />);
+    try {
+      await user.hover(poster(first.title));
+      await wait(80);
+      await vi.waitFor(() => expect(reads).toEqual([marked(first)]));
+      await user.hover(poster(second.title));
+      await wait(80);
+      await user.unhover(poster(second.title));
+    } finally {
+      held.release();
+    }
+    await waitForRefusal(first);
+    await wait(80);
+    expect(reads).toEqual([marked(first)]);
+
+    await user.hover(poster(second.title));
+    await wait(80);
+    await vi.waitFor(() =>
+      expect(reads).toEqual([marked(first), marked(second)]),
+    );
+    await waitForRefusal(second);
+  });
+
+  it.each(["leave", "scroll", "press", "unmount"])(
+    "cancels a pending rest on %s",
+    async (action) => {
+      const reads = recordReads();
+      const view = await renderCards(<Cards movies={[first, second]} />);
+      const link = poster(first.title);
+      await user.hover(link);
+      await wait(40);
+      switch (action) {
+        case "leave":
+          await user.unhover(link);
+          break;
+        case "scroll":
+          fireEvent.scroll(screen.getByRole("list", { name: "Row" }));
+          await wait(80);
+          expect(detail(first)).toBeUndefined();
+          expect(reads).toEqual([]);
+          // the browser retargets a move at the same coordinates when the page scrolls
+          await user.pointer({
+            target: poster(second.title),
+            coords: { x: spot, y: 1000 + spot },
+          });
+          break;
+        case "press":
+          await user.pointer({ keys: "[MouseRight>]", target: link });
+          break;
+        case "unmount":
+          view.rerender(<Cards movies={[second]} />);
+          break;
+      }
+      await wait(80);
+      expect(detail(first)).toBeUndefined();
+      expect(detail(second)).toBeUndefined();
+      expect(reads).toEqual([]);
+
+      if (action === "press")
+        await user.pointer({ keys: "[/MouseRight]", target: link });
+      await user.hover(poster(second.title));
+      await wait(80);
+      await vi.waitFor(() => expect(reads).toEqual([marked(second)]));
+      await waitForRefusal(second);
+    },
+  );
+
+  it("asks for a resting pen but skips keyboard focus, touch, controls and text", async () => {
+    const reads = recordReads();
+    await renderCards(<Cards movies={[first]} />, { signedIn: true });
+    const link = poster(first.title);
+    await tabTo(link);
+    await wait(80);
+    expect(reads).toEqual([]);
+    await user.tab();
+    await user.hover(controlOf(first.title, "Watched"));
+    await wait(80);
+    expect(reads).toEqual([]);
+    await user.hover(
+      within(screen.getByRole("article", { name: first.title })).getByText(
+        "2024",
+      ),
+    );
+    await wait(80);
+    expect(reads).toEqual([]);
+    await user.pointer([
+      { keys: "[TouchA>]", target: link, coords: { x: 10, y: 10 } },
+      { pointerName: "TouchA", target: link, coords: { x: 11, y: 10 } },
+    ]);
+    await wait(80);
+    expect(reads).toEqual([]);
+
+    // userEvent supports touch and mouse but has no pen
+    fireEvent.pointerMove(link, {
+      pointerType: "pen",
+      clientX: 12,
+      clientY: 10,
+    });
+    await wait(80);
+    await vi.waitFor(() => expect(reads).toEqual([marked(first)]));
+    await waitForRefusal(first);
   });
 });

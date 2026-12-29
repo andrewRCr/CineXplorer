@@ -538,26 +538,25 @@ _Exit criterion:_ `film-early.spec.ts` passes, and criterion 22's times hold.
           `queryClient.ts`'s rule with that first failure not counted
         - A failure that no page saw leaves nothing behind, so the next press starts afresh
 
-- [ ] **4.4 A poster asks once a mouse or pen has rested on it — R21, R39, R40, R42**
+- [x] **4.4 A poster asks once a mouse or pen has rested on it — R21, R39, R40, R42**
 
     **Goal:** Resting asks once, and passing over, touching or scrolling asks for nothing.
 
-    - [ ] **4.4.a Write the tests**
-        - `MovieCardTitle.test.tsx`: 80 ms after a real move, once for each rest; none on touch, on keyboard focus or
-          under a pointer lying still as the page scrolls
-        - A pointer that has come to rest on another poster while a request is on its way asks for that one when it ends
-        - `frontend/e2e/film-early.spec.ts`, local only: R40's five cases, with the refused one changing nothing on
-          screen. The press during a request checks the order the server sees: one marked request, its failure, then the
-          unmarked one
-        - Expect tests to FAIL initially
+    - [x] **4.4.a Write the tests**
+        - `MovieCardTitle.test.tsx`: 80 ms after a real move, once for each rest, for a mouse and a pen. None on touch,
+          on keyboard focus, over the card's controls or text, or for a rest ended early by leaving, a scroll, a press
+          or the card going
+        - A pointer that has come to rest on another poster while a request is on its way asks for that one when it
+          ends, and for nothing if it has left
+        - `frontend/e2e/film-early.spec.ts`, local only: one request for a rest, none for a poster passed over, one at a
+          time, a press during a request, and a refused one that changes nothing on screen. The press during a request
+          checks the order the server sees: one marked request, its failure, then the unmarked one
 
-    - [ ] **4.4.b Ask from `MovieCardTitle`**
-        - `pointerMoved` in `pointerRest.ts` already tells a move from a page that slid under the pointer. The title's
-          own wait is shared between cards and can be zero, so this needs a timer of its own, stopped by leaving, a
-          scroll or a press
-        - `film-early.spec.ts` joins the lists of browser specs, as 1.2.b's did
-        - Run `card-title.spec.ts` and `tooltip.spec.ts`
-        - Tests should now PASS
+    - [x] **4.4.b Ask from `MovieCardTitle`**
+        - A timer of its own beside the title's wait, started by `pointerMoved` with no button held, and stopped by
+          leaving, a scroll anywhere or a press
+        - `film-early.spec.ts` is in the lists of browser specs in `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and
+          `strategy-testing-methodology.md`
 
 - [ ] **4.5 Check a rested poster opens almost with the press — R21, R40** (`film-early.spec.ts`, criterion 22's times)
 

@@ -334,6 +334,8 @@ Setting `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run; `arc-offload` forwa
 height in every palette, its fit from 320px to 1920px at 12px to 24px text, and its press areas.
 `page-opening.spec.ts` holds replies and pictures back locally to check how pages open and return: the footer out of view
 while a page waits, where the page stands, what fades, and reduced motion. Run it in WebKit and Firefox too before merge.
+`film-early.spec.ts` checks locally when a pointer resting on a poster asks for its film, and that a press takes the
+request over. Run it in WebKit and Firefox too before merge.
 `press-areas.spec.ts` presses just outside small controls locally in Chromium. It checks the expanded hit areas
 and their clearance from surrounding controls, including in Arrange, forms, dialogs, notices and the arrows of a row.
 `notice-fit.spec.ts` checks notice wrapping, actions, stack height and placement locally in Chromium.

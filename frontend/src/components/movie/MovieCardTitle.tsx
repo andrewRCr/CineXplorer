@@ -1,7 +1,9 @@
 import {
   startTransition,
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -15,6 +17,7 @@ import {
   type FilmOpeningNote,
 } from "@/components/navigation/filmOpeningNote";
 import { useBackStepLink } from "@/components/navigation/useBackStepLink";
+import { earlyMovieDetail } from "@/lib/earlyMovieDetail";
 import {
   cardTitleOpenDelay,
   enterCardZone,
@@ -26,6 +29,7 @@ import { pointerMoved } from "./pointerRest";
 
 // how long the pointer may take to cross from the poster to its title, or back
 const LEAVE_MS = 150;
+const EARLY_REST_MS = 80;
 const TITLE_FADE_IN = "fade-in";
 // what opens a tooltip of its own on focus: the library's triggers, and the cards' posters
 const TOOLTIP_OWNER =
@@ -99,8 +103,18 @@ export function MovieCardTitle({
   });
   const wait: Timer = useRef(undefined);
   const leaving: Timer = useRef(undefined);
+  const cancelEarlyWait = useRef<(() => void) | undefined>(undefined);
+  const rested = useRef(false);
   const titleZone = useRef({});
   const open = wanted && !posterOnly;
+
+  const leaveEarlyRest = useCallback(() => {
+    cancelEarlyWait.current?.();
+    if (!rested.current) return;
+    rested.current = false;
+    earlyMovieDetail.leave(tmdb_id);
+  }, [tmdb_id]);
+  useLayoutEffect(() => leaveEarlyRest, [leaveEarlyRest]);
 
   const keyboardHolds = () => facts.current.focused && facts.current.keyboard;
   const pointerHolds = () => facts.current.onPoster || facts.current.onTitle;
@@ -172,6 +186,28 @@ export function MovieCardTitle({
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch" || !pointerMoved(event)) return;
     facts.current.onPoster = true;
+    if (
+      (event.pointerType === "mouse" || event.pointerType === "pen") &&
+      event.buttons === 0 &&
+      !rested.current &&
+      cancelEarlyWait.current === undefined
+    ) {
+      const timer = setTimeout(() => {
+        cancel();
+        rested.current = true;
+        earlyMovieDetail.rest(tmdb_id);
+      }, EARLY_REST_MS);
+      const cancel = () => {
+        clearTimeout(timer);
+        window.removeEventListener("scroll", cancel, true);
+        cancelEarlyWait.current = undefined;
+      };
+      cancelEarlyWait.current = cancel;
+      window.addEventListener("scroll", cancel, {
+        capture: true,
+        passive: true,
+      });
+    }
     if (facts.current.wanted) {
       stop(leaving);
       return;
@@ -191,6 +227,7 @@ export function MovieCardTitle({
   const onPointerLeave = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
     facts.current.onPoster = false;
+    leaveEarlyRest();
     stop(wait);
     setEngaged(false);
     settle();
@@ -282,6 +319,7 @@ export function MovieCardTitle({
         // a drag taking the pointer ends its visit with no leave
         onPointerCancel={onPointerLeave}
         onPointerDown={(event) => {
+          cancelEarlyWait.current?.();
           facts.current.pressing = true;
           setTimeout(() => {
             facts.current.pressing = false;

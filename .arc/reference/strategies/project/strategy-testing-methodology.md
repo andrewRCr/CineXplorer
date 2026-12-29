@@ -181,6 +181,7 @@ frontend/
     ├── legal-pages.spec.ts
     ├── footer.spec.ts
     ├── page-opening.spec.ts
+    ├── film-early.spec.ts
     ├── tracking-journey.spec.ts
     ├── rating-selection.spec.ts
     ├── card-layout.spec.ts
@@ -905,6 +906,8 @@ for responsive layout and feedback:
   text size and its press areas.
 - `page-opening.spec.ts` holds back replies, fonts and pictures to check how pages wait, open and return. It reads the
   footer's place, the page's and its animations in every frame (`samplePageFrames` in `page-geometry.ts`).
+- `film-early.spec.ts` records the film requests the server sees while a pointer rests on posters, passes over them and
+  presses one, with the early request held, answered or refused.
 - `phone-dialogs.spec.ts` checks space around small dialogs, scrolling inside them and their wider layouts.
   It also checks Arrange and the phone's film pop-up backdrops.
 - `notice-fit.spec.ts` checks copy wrapping, action placement, stack height, dismissal and short-window placement.

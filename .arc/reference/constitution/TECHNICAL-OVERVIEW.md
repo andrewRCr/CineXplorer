@@ -270,7 +270,8 @@ The project checks backend behavior, frontend components, and complete browser j
   travel and Undo in Arrange and the film pop-up in Chromium, WebKit and Firefox.
   `footer.spec.ts` checks the footer's rows, edges, height and fit at each text size, locally in Chromium.
   `page-opening.spec.ts` checks how pages wait, open and return with their replies held back, locally in Chromium, WebKit
-  and Firefox.
+  and Firefox. `film-early.spec.ts` checks when a pointer resting on a poster asks for its film, locally in the same
+  three.
   `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
   `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop

@@ -453,10 +453,11 @@ one over it sees the same words as for any failed read.
 
 **No API change and no new stored state.** One browser-storage key goes (R24).
 
-**Size.** About 4,000 lines added and 6,700 removed, in one pull request. That is past the project's mark of about 10,000
-changed lines for one piece of work, and it stays one. One review can hold it, since about 6,200 of the lines removed
-are whole files, most of them the old controls and their tests. The three forms share their parts, and none can ship
-alone without leaving two sets of filters on the site.
+**Size.** About 9,700 lines added and 9,000 removed, in one pull request, not counting these planning papers. That is
+nearly twice the project's mark of about 10,000 changed lines for one piece of work, and it stays one. One review can
+hold it: about 13,200 of the changed lines are tests, and about 5,800 of those removed are whole files, most of them the
+old controls and their tests. The code itself is about 2,400 lines added and 2,900 removed. The three forms share their
+parts, and none can ship alone without leaving two sets of filters on the site.
 
 ## 7. Design Considerations
 
@@ -602,4 +603,7 @@ None.
   text on the gold fill falls to 3.3 to 1 over a white page in dark mode. No decision or criterion changes.
 - **2026-12-28, from the same look.** § 7: every sheet leaves in 200ms, in place of 400ms with a slow end, since Safari's
   fill behind its bottom bar outlasted the sheet. Its own short fade after that stays. No requirement, decision or
+  criterion changes.
+- **2026-12-29, once the filters were built.** The size in § 6 is now the measured one, with what it is made of, in place
+  of a forecast of about 4,000 lines added and 6,700 removed. It stays one pull request. No requirement, decision or
   criterion changes.

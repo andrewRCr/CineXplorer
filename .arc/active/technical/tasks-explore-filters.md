@@ -579,8 +579,8 @@ test names the old panel, its fields or its stored key.
         - The page's room for the bar follows the bar alone: no open filter moves the first film
 
     - [x] **4.3.d Correct the privacy policy**
-        - The line on the panel's fingerprint goes from `PrivacyPolicy.tsx`, and the date becomes the day this merges.
-          Home's own disclosure never named it
+        - The line on the panel's fingerprint goes from `PrivacyPolicy.tsx`, and the date becomes December 28, the day of
+          the change. 5.6 sets it to the day this merges. Home's own disclosure never named it
         - Run `legal-pages.spec.ts`
 
     - [x] **4.3.e Search for what is left**
@@ -712,6 +712,15 @@ browsers, and R27's list is recorded.
       of 2.3 (the report and the button), 3.3 (the tablet's count), 4.1 (what is spoken) and 5.2 (offline)
     - Record each part of the two criteria with the test that shows it, beside 5.4's results
 
+- [ ] **5.6 Give the privacy policy the merge's date — R28**
+
+    **Goal:** The policy takes effect on the day visitors get it.
+
+    - On the day of the merge, as the last change before it: `effectiveDate` in `PrivacyPolicy.tsx`. If the merge slips
+      to another day, it is set again
+    - Run `PrivacyPolicy.test.tsx` and `legal-pages.spec.ts`
+    - It stays open through 6.1, which leaves the date in criterion 10 to it
+
 ### **Phase 6:** Verification
 
 - [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criterion 13 is proven after the merge)
@@ -725,7 +734,8 @@ browsers, and R27's list is recorded.
 
 **What waits for what.** Phases run in order. Phases 1 to 4 need only the responsive finish's branch. 5.1 waits until
 the responsive finish, then loading and the footer, are in `main`; 5.3 waits for the button text fix. The pull request
-follows 5.5. Before touching a file another branch also changes, run `node scripts/worktree.mjs overlap <files>`.
+follows 5.5, and 5.6 waits for the day it merges. Before touching a file another branch also changes, run
+`node scripts/worktree.mjs overlap <files>`.
 
 **Shared with loading and the footer** (`tasks-loading-and-footer.md`, 2.3 and 2.4). That work goes first in
 `useScrollPersistence`, `useInfiniteMovies` and the grid's empty message, so what these filters need there is in 5.2. The

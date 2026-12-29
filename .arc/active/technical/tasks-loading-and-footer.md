@@ -704,9 +704,12 @@ once shown, and criterion 23's layout shift holds.
       the browser's own text size, which only Chromium can
     - Criterion 23, on a production build with staging's data, signed in and out. At 1280px every case it names is 0. At
       390px opening Home is 0, as is Back to the sign-in page a visitor was sent to. Opening each of four films, and
-      Back to every other page, is 0.0073, which is the bottom bar sliding back in
-    - The account's lists are nearly empty, so its Library, Favorites, Next Up, activity and History were stood in for
-      with real films. Its own History, two films long, is shorter than the window. Back to it is 0.0093 at 1280px and
+      Back to every other page, is at most 0.0074, which is the bottom bar sliding back in
+    - The account's lists are nearly empty, so its Library, Favorites, Next Up, recent viewings and History were stood in
+      for with real films. The first run gave the recent viewings at an address the app doesn't ask, so Home was measured
+      without "Recently watched". These figures are from a second run, on the build with 1.4's change, which stops if
+      either of Home's lists is missing. A visitor's sign-in was stood in for too
+    - The account's own History, two films long, is shorter than the window. Back to it is 0.0093 at 1280px and
       0.08 at 390px, of which the footer is 0.0728: it comes up in the same frame as the page's content, as R1 asks. The
       criterion leaves that out, and what is left is 0 at 1280px and 0.0072 at 390px
     - Criteria 19 and 22 again, since the shared picture and the queries had changed. Medians of six films, each the

@@ -1,6 +1,7 @@
 import { scanPage } from "./axe";
 import { randomUUID } from "node:crypto";
 import { test, expect } from "./fixtures";
+import { pageRoom } from "./phone-shell";
 import { target } from "./target";
 
 test("sign up and reach the email verification notice", async ({
@@ -39,4 +40,34 @@ test("sign up and reach the email verification notice", async ({
         page.getByRole("status").filter({ hasText: created }),
     ).toHaveText(created);
     await scanPage(page, info);
+});
+
+test("a refused sign-up says why in view on a phone held sideways", async ({
+    page,
+}) => {
+    const reasons =
+        "This password is too common. This password is entirely numeric.";
+    await page.route("**/api/register/", (route) =>
+        route.fulfill({ status: 400, json: { detail: reasons } }),
+    );
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto("/register");
+    for (const [label, value] of [
+        ["Email address", "visitor@example.com"],
+        ["CineXplorer username", "visitor"],
+        ["Password", "12345678"],
+    ])
+        await page.getByLabel(label, { exact: true }).fill(value);
+    await page
+        .getByRole("button", { name: "Create account", exact: true })
+        .click();
+    const alert = page.getByRole("alert").filter({ hasText: reasons });
+    await expect(alert).toBeVisible();
+    await expect
+        .poll(async () => {
+            const box = await alert.boundingBox();
+            const { top, bottom } = await pageRoom(page);
+            return box && box.y >= top && box.y + box.height <= bottom;
+        })
+        .toBe(true);
 });

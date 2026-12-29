@@ -108,6 +108,8 @@ for (const { width, height, status, message } of [
     { width: 390, height: 844, status: 401, message: rejected },
     { width: 768, height: 1024, status: 401, message: rejected },
     { width: 1280, height: 800, status: 401, message: rejected },
+    // a phone on its side, whose window shows only part of the form
+    { width: 844, height: 390, status: 401, message: rejected },
     { width: 390, height: 844, status: 429, message: limited },
 ]) {
     test(`a sign-in refused with ${status} is explained above the form at ${width}px`, async ({

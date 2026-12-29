@@ -1,6 +1,6 @@
 import { Alert, Box, Button, IconButton } from "@chakra-ui/react";
 import { FiX } from "react-icons/fi";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { pressArea } from "@/theme/touch-target";
 
 /**
@@ -19,6 +19,7 @@ import { pressArea } from "@/theme/touch-target";
  *
  * **pattern:**
  * - dismissible via close button (optional) or auto-clears on user action
+ * - comes into view as it arrives or its message changes: a short window can show only the foot of the form it is above
  * - WCAG compliant: `role="alert"`, `aria-live="assertive"` for errors. other statuses carry no live role: pass the
  *   notice's text to `announce` (`@/lib/announcer`), which screen readers hear through the app's `LiveAnnouncer`
  * - uses Alert recipe (no inline style overrides)
@@ -74,9 +75,14 @@ export const FloatingAlert = ({
 }: FloatingAlertProps) => {
   // error alerts get assertive ARIA for screen readers; other alerts are announced through the app's live region
   const isError = status === "error";
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    root.current?.scrollIntoView({ block: "nearest" });
+  }, [children]);
 
   return (
     <Alert.Root
+      ref={root}
       status={status}
       boxShadow="lg"
       position="relative"

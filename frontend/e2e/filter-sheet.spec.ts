@@ -212,6 +212,41 @@ async function sheetFits(page: Page, height: number, size: number) {
 test.describe("the sheet by keyboard, mouse and touch", () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
+    test("announces the films after a filter choice and then a sort", async ({
+        page,
+    }) => {
+        await page.route("**/api/movies/browse?*", (route) => {
+            const params = new URL(route.request().url()).searchParams;
+            if (params.get("sort_by") === "release_date.desc")
+                return route.fulfill({ json: moviePage(41, 1) });
+            if (params.has("genres"))
+                return route.fulfill({ json: moviePage(21, 3, null, 1970) });
+            return route.fulfill({ json: moviePage(1, 1) });
+        });
+
+        await load(page);
+        const live = page.getByRole("status", { name: "", exact: true });
+        await filters(page).click();
+        await row(page, "Genre").click();
+        const drama = sheet(page).getByRole("checkbox", {
+            name: "Drama",
+            exact: true,
+        });
+        await ancestor(drama).tap();
+        await expect(drama).toBeChecked();
+        await expect(button(sheet(page), "Show 1,970 films")).toBeVisible();
+        await expect(live).toHaveText("1,970 films");
+
+        await button(sheet(page), "Show 1,970 films").click();
+        await expect(sheet(page)).toBeHidden();
+        await sort(page).click();
+        await page.getByRole("option", { name: "Newest", exact: true }).click();
+        await expect(
+            page.getByRole("article", { name: "Movie 41" }),
+        ).toBeVisible();
+        await expect(live).toHaveText("1 film");
+    });
+
     test("opens by name, keeps choices, and gives back focus after every way of closing", async ({
         page,
     }) => {

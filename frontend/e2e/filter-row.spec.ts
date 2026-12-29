@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { reuseFilmLists } from "./browse-films";
+import { moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
 import { filterBarTransitions } from "./phone-shell";
 import { certificationOptions, genreOptions } from "@/constants/browseOptions";
@@ -892,6 +893,31 @@ test.describe("a short touch window", () => {
         );
         await liesOnTop(list);
     });
+});
+
+test("a choice in the row has the new number of films announced", async ({
+    page,
+}) => {
+    await page.route("**/api/movies/browse?*", (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        return route.fulfill({
+            json: params.has("genres")
+                ? moviePage(21, 3, null, 1970)
+                : moviePage(1, 1),
+        });
+    });
+    await page.goto("/browse");
+    await expect(page.getByRole("article", { name: "Movie 1" })).toBeVisible();
+    await open(page, "Genre");
+    const drama = dialog(page, "Genre").getByRole("checkbox", {
+        name: "Drama",
+        exact: true,
+    });
+    await ancestor(drama).click();
+    await expect(drama).toBeChecked();
+    await expect(
+        page.getByRole("status", { name: "", exact: true }),
+    ).toHaveText("1,970 films");
 });
 
 test("search suggestions are drawn above the filter bar", async ({ page }) => {

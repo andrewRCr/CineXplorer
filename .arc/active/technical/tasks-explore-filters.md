@@ -509,11 +509,11 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
 _Exit criterion:_ `filter-row.spec.ts` and `filter-popup.spec.ts` pass at the widths criterion 1 names, and no code or
 test names the old panel, its fields or its stored key.
 
-- [ ] **4.1 A screen reader hears the new count — R20**
+- [x] **4.1 A screen reader hears the new count — R20**
 
     **Goal:** Someone who can't see the films change knows how many there are after each choice.
 
-    - [ ] **4.1.a Write the tests**
+    - [x] **4.1.a Write the tests**
         - Once for each changed list, for a filter and for a sort, with the sheet open and closed: films, one film,
           none, and a failure
         - Also for a list read before, for two in a row that say the same, as two totals past ten thousand do, for two
@@ -522,7 +522,7 @@ test names the old panel, its fields or its stored key.
           them, for a list left before it loaded, and for an address corrected on arrival
         - Expect tests to FAIL initially
 
-    - [ ] **4.1.b Announce from what 2.3 reports**
+    - [x] **4.1.b Announce from what 2.3 reports**
         - One hook in the layout, through `announce`. Its words are the tablet's count's (R16)
         - A case in `filter-sheet.spec.ts` and one in `filter-row.spec.ts` read the live region after a choice
         - Tests should now PASS

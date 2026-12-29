@@ -14,6 +14,7 @@ import PageHeader from "@/components/movie/collection/PageHeader";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
 import type { ShownFilms } from "./shownFilms";
+import { useAnnounceShownFilms } from "./useAnnounceShownFilms";
 
 // better prop patterns with discriminated unions and required/optional groups
 type BrowseControlsConfig =
@@ -65,6 +66,7 @@ const MovieCollectionLayout = ({
   const actualFetcher = fetcher || routeFetcher;
   const actualSource = source || routeSource;
   const currentWindow = catalogWindow(location.pathname);
+  useAnnounceShownFilms(currentWindow, shown);
 
   // extract search query from URL for search routes
   // this is needed for TanStack Query cache key and scroll position persistence

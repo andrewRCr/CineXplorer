@@ -452,6 +452,17 @@ that happens without leaving the page.
   TMDB doesn't ask for a link. Without it, the keyboard's order matches the screen in both layouts, and the second row
   needs no press area.
 
+**R43.** The back-to-top button never covers the footer. Only Explore draws it. As the footer comes into view, the
+button stands just above it, at least 12px clear of its top edge, or in its usual place where that is higher. This holds
+at every width, with a phone's bars open or folded.
+
+- It goes up and down with the footer as the page scrolls, with no motion of its own.
+- Routine notices stand 12px above the button in its open place (ADR-068), in the same corner. They rise with it, so
+  neither covers the other. In a window too short for that, they keep the place they have today.
+- The button's size, its place across the page and when it shows stay as the responsive finish leaves them.
+- **The limit:** in a window about 360px wide or narrower, or with large text, it can lie over the end of "No more
+  results", the line above the footer.
+
 ### Tests and documents
 
 **R38.** Backend tests show that early and ordinary requests are counted apart, by account and by address: the 31st
@@ -484,7 +495,8 @@ press's 60 whole. The API's exported schema and the frontend's types are generat
 - **`film-early.spec.ts`:** a rest that asks once, a pointer passing over that doesn't, one request at a time, a press
   during a request that fails, and a refused one that changes nothing.
 - **`footer.spec.ts`:** its rows, which change at `lg` at each text size, its line with the page's edges, its fit from
-  320px to 1920px and from 12px to 24px text, and its height, in every palette, with a scan by axe.
+  320px to 1920px and from 12px to 24px text, and its height, in every palette, with a scan by axe. At the end of
+  Explore, also the back-to-top button and a notice clear of it (R43).
 
 A scan waits for motion that ends (`scanWhenSettled`), but can run between a film's title and its text, so each test
 waits for the text first.
@@ -507,9 +519,11 @@ waits for the text first.
 
 **R42.** Documents:
 
-- **ADR-081 and ADR-082** (§ 8), and the status lines of ADR-060 and ADR-064 for what ADR-081 replaces.
+- **ADR-081 and ADR-082** (§ 8), the status lines of ADR-060 and ADR-064 for what ADR-081 replaces, and ADR-068's for
+  what ADR-082 adds (R43).
 - **The component styling strategy** says how a page waits, how what is late comes in, and that TMDB's pictures go
-  through the shared component. **The layout tokens strategy** gives the footer's rows.
+  through the shared component. **The layout tokens strategy** gives the footer's rows and what stands
+  above it.
 - **The lists of browser specs** in `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and the testing strategy gain the
   three new ones.
 - **The privacy policy and the terms don't change** (§ 6).
@@ -531,6 +545,9 @@ waits for the text first.
 **What the build waits for.** All of it waits for the responsive finish to merge, since it changes `Footer`,
 `BaseLayout`, `LoadingContent`'s callers, `HomeHero`, `FilmHero`, `MovieDetail`, `FilmDetail`, `MovieCard`,
 `apiClient.ts`, the bars and many of their tests.
+
+**The back-to-top button and the notices' place are the finish's code** (`BackToTopButton`, `toaster.tsx`), which R43
+changes. It is built on the finish's last changes to both.
 
 **Two small fixes merge just after it** and before this work reaches their files. Neither is written yet, so what this
 work expects of each is said here, and checked when it starts:
@@ -688,12 +705,16 @@ with the old footer under them.
 - **D11: times are proven on a production build with staging's data before merge, and on staging after it** (§ 9), over
   staging alone, which would find a miss only after the merge, and over holding staging for this branch, which stops
   every other merge meanwhile. _ADR:_ `none`, a one-time check.
+- **D12: the back-to-top button rises above the footer** (R43), over room kept under the footer, which would make it
+  129px tall on a desktop at the end of Explore, and over hiding the button there, where the way back up is longest.
+  _ADR:_ ADR-082, which this work delivers. ADR-068's status line names it, since that ADR says where the button and the
+  notices stand.
 
 **ADRs this work delivers:**
 
 - **ADR-081,** on how pages load: they hold their height, open in one step and fade in only what is late, and a resting
   pointer asks for a film early. It supersedes ADR-060 and ADR-064 in part, as D1, D3 and D5 say.
-- **ADR-082,** on the footer.
+- **ADR-082,** on the footer, and on what stands above it.
 
 ## 9. Success Criteria
 
@@ -753,6 +774,10 @@ is in § 6.
     104px at 390px in every palette, and nothing in it is cut off from 320px to 1920px wide or from 12px to 24px
     browser text. (R35, R36)
 
+24. **Back to top stays off the footer.** At the end of Explore, at 390px, 820px and 1280px wide, and with a phone's
+    bars open and folded, the button lies over no part of the footer and each of the footer's controls can be pressed. A
+    notice showing there covers neither the button nor any of the footer's controls. (R43)
+
 ### Proven before merge
 
 Measured on a production build of the branch, served on this work's own machine with staging's data behind it. Each film
@@ -806,3 +831,8 @@ None.
   Keeping the footer down would leave a gap under every short page. Criterion 23 replaces 18 and leaves the footer's
   arrival out there, criterion 21 takes 23's measurement in place of 18's, and § 6 names the case (Owner, 2026-12-29).
   No requirement and nothing built changes. ADR disposition: covered by ADR-081.
+- **2026-12-29, back to top over the footer:** the responsive finish moved the button in from the window's edge. At the
+  end of Explore that puts it over the shorter footer's palette button, middle included, from 820px up, and over TMDB's
+  notice on a phone with its bars open, and the page can't scroll further to clear them. R43 has the button stand above
+  the footer and the notices rise with it (Owner, 2026-12-29). D12, criterion 24, R40's `footer.spec.ts`, R42's
+  documents and § 6 follow from it. ADR disposition: ADR-082, with ADR-068's status line.

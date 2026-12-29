@@ -16,6 +16,7 @@ footer.
 ### Will Do
 
 - Put the footer on one line, or two short rows below `lg`, with quiet controls and TMDB's logo and notice
+- Keep the back-to-top button and the notices clear of the footer at the end of Explore
 - Hold a waiting page at the window's height and at its top, empty for a second, offline included
 - Fade a new page in, show a return at once, and draw every TMDB picture through one component
 - Ship the three fonts as smaller files that never leave text invisible
@@ -100,6 +101,25 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
     - `footer.spec.ts` passes, 15 cases, with the eight specs run beside it. In all five palettes the footer is 61px tall
       at 1280px and 95.4px at 390px, of the 64px and 104px it may be. At 390px its first row has 8px to spare in Marquee,
       the longest name, and up to 22px in the others
+
+- [ ] **1.4 Back to top stands clear of the footer — R43** (added by the PRD amendment of 2026-12-29, after Phase 5)
+
+    **Goal:** At the end of Explore a visitor can read and press everything in the footer, with the way back up beside it.
+
+    - [ ] **1.4.a Write the browser cases in `footer.spec.ts`**
+        - At the end of Explore at 390px, 820px and 1280px, and with the phone's bars open and folded: the button over
+          no part of the footer, and each footer control taking a press. With a notice showing, it covers neither the
+          button nor a footer control. Seen failing on the code as it stands
+
+    - [ ] **1.4.b Build it**
+        - `BackToTopButton.tsx` stands above the footer as it comes into view, and `toaster.tsx` moves its notices up with
+          it. Built on the finish's last changes to both. `BackToTopButton.test.tsx`, `toaster.test.tsx` and the specs
+          that name the button still pass: `phone-notices`, `phone-width`, `notice-fit`, `tooltip`, `filter-row` and
+          `card-touch`
+
+    - [ ] **1.4.c Write it down**
+        - ADR-082 gains the decision and ADR-068's status line names it. `strategy-layout-tokens.md` and
+          `strategy-component-styling.md` say where the button and the notices stand at the page's end
 
 ### **Phase 2:** What every page shares
 
@@ -854,6 +874,9 @@ is in § 6.
 - [ ] 17. **The footer's height,** measured without the bottom bar's room and the debug links, is at most 64px at 1280px
     and 104px at 390px in every palette, and nothing in it is cut off from 320px to 1920px wide or from 12px to 24px
     browser text. (R35, R36)
+- [ ] 24. **Back to top stays off the footer.** At the end of Explore, at 390px, 820px and 1280px wide, and with a
+    phone's bars open and folded, the button lies over no part of the footer and each of the footer's controls can be
+    pressed. A notice showing there covers neither the button nor any of the footer's controls. (R43)
 
 ### Proven before merge
 

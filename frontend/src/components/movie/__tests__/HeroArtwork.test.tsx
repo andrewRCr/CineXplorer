@@ -24,27 +24,30 @@ function renderArtwork(props: {
     })),
     src: image.getAttribute("src"),
     srcSet: image.getAttribute("srcset"),
+    sizes: image.getAttribute("sizes"),
   };
 }
 
-it("gives Home's cropped hero the original from 80rem wide, 987px tall or at 2x", () => {
+it("gives Home's cropped hero w1280 on phones and offers the original on wider windows", () => {
   expect(renderArtwork({ contained: false })).toEqual({
     sources: [
       {
-        media: "(min-width: 80rem), (min-height: 987px)",
+        media: "(min-width: 80rem), (min-width: 48rem) and (min-height: 987px)",
         srcSet: tmdb("original"),
       },
     ],
     src: tmdb("w1280"),
-    srcSet: `${tmdb("w1280")} 1x, ${tmdb("original")} 2x`,
+    srcSet: `${tmdb("w1280")} 1280w, ${tmdb("original")} 2560w`,
+    sizes: "(min-width: 48rem) 1280px, 64px",
   });
 });
 
-it("gives Home's whole hero the original at 2x only", () => {
+it("gives Home's whole hero w1280 on phones and offers the original by density elsewhere", () => {
   expect(renderArtwork({ contained: true })).toEqual({
     sources: [],
     src: tmdb("w1280"),
-    srcSet: `${tmdb("w1280")} 1x, ${tmdb("original")} 2x`,
+    srcSet: `${tmdb("w1280")} 1280w, ${tmdb("original")} 2560w`,
+    sizes: "(min-width: 48rem) 1280px, 64px",
   });
 });
 
@@ -58,6 +61,7 @@ it("gives the large card the original only in its wide layout on a 2x screen", (
     ],
     src: tmdb("w1280"),
     srcSet: null,
+    sizes: null,
   });
 });
 
@@ -71,6 +75,7 @@ it("gives the wide layout the original from 80rem wide or at 2x and denser, what
     ],
     src: tmdb("w1280"),
     srcSet: null,
+    sizes: null,
   });
 });
 
@@ -79,6 +84,7 @@ it("gives the narrow layout w1280 alone, at any density", () => {
     sources: [],
     src: tmdb("w1280"),
     srcSet: null,
+    sizes: null,
   });
 });
 

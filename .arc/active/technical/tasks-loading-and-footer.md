@@ -614,26 +614,24 @@ once shown, and criterion 18's layout shift holds.
           `FilmHero` shows the credit in the same frame, over the same 400 ms
         - The credit's room is 7rem on a phone and 8rem on a tablet
 
-- [ ] **5.3 A phone gets the hero's lighter still — R12, R39**
+- [x] **5.3 A phone gets the hero's lighter still — R12, R39**
 
     **Goal:** A phone downloads one still of a few hundred kilobytes at most, at any density.
 
-    - [ ] **5.3.a Write the tests**
-        - `HeroArtwork.test.tsx`: Home's image offers `w1280` and the original by width, with the `sizes` below, and its
-          source for tall windows starts at 48rem. The large card and the film page keep today's rules
-        - `page-opening.spec.ts`, in Chromium and in WebKit, counts the stills requested: `w1280` alone at 390px and
-          `deviceScaleFactor: 3`, and again at 6, and the original alone at 820px and `deviceScaleFactor: 2`
-        - Expect tests to FAIL initially
+    - [x] **5.3.a Write the tests**
+        - `HeroArtwork.test.tsx`: Home's image offers `w1280` and the original by width, with its `sizes`, and its
+          source for tall windows starts at 48rem. The large card and the film page keep their rules
+        - `page-opening.spec.ts` lists every still requested: `w1280` alone at 390px, at 3× and at 6×, and the original
+          alone at 820px and 2×
 
-    - [ ] **5.3.b Let Home's image choose by width as well as density**
+    - [x] **5.3.b Let Home's image choose by width as well as density**
         - Its `sizes` is `(min-width: 48rem) 1280px, 64px`, and its `srcSet` names `w1280` as `1280w` and the original
-          as `2560w`. From 48rem those come to 1× and 2×, which is today's rule. Below it `w1280` comes to 20×, enough
-          for any phone, zoomed in too
+          as `2560w`. From 48rem those come to 1× and 2×, as before. Below it `w1280` comes to 20×, enough for any
+          phone, zoomed in too
         - The original's source for tall windows (`HOME_CROPPED_MEDIA`) starts at 48rem, or a phone at least 987px tall
           would take it
         - No source is added for phones. WebKit starts an image's own download as React makes it, before it has its
           sources, so an image that names one file under a source that names another downloads both
-        - Tests should now PASS
 
 - [ ] **5.4 Signed-in Home arrives whole — R13, R39, R40**
 

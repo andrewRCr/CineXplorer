@@ -2984,3 +2984,41 @@ test("the opening Home hero shows a loaded still and its credit without fading f
         stillAnswer.release();
     }
 });
+
+for (const { width, deviceScaleFactor, size } of [
+    { width: 390, deviceScaleFactor: 3, size: "w1280" },
+    { width: 390, deviceScaleFactor: 6, size: "w1280" },
+    { width: 820, deviceScaleFactor: 2, size: "original" },
+]) {
+    test.describe(`the opening Home hero at ${width}px and ${deviceScaleFactor}x`, () => {
+        test.use({ viewport: { width, height: 844 }, deviceScaleFactor });
+
+        test(`requests only the ${size} still`, async ({ page }, info) => {
+            await serveFilmImages(page);
+            await page.route(`**${sessionPath}`, (route) =>
+                route.fulfill(anonymous),
+            );
+            await page.route(`**${homeFilmPath}`, (route) =>
+                route.fulfill({ json: openingHomeFilm }),
+            );
+            const requests: string[] = [];
+            page.on("request", (request) => {
+                const url = new URL(request.url());
+                if (
+                    url.hostname === "image.tmdb.org" &&
+                    url.pathname.endsWith(openingHomeFilm.backdrop_path)
+                )
+                    requests.push(url.href);
+            });
+            const { still, credit } = homePitch(page);
+            const picked = `https://image.tmdb.org/t/p/${size}${openingHomeFilm.backdrop_path}`;
+
+            await page.goto("/", { waitUntil: "domcontentloaded" });
+            await expect(still).toHaveCSS("opacity", "1");
+            await expect(credit).toBeVisible();
+            expect(requests).toEqual([picked]);
+            await expect(still).toHaveJSProperty("currentSrc", picked);
+            await scanPage(page, info);
+        });
+    });
+}

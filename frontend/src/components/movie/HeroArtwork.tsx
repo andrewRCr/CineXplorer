@@ -3,17 +3,18 @@ import type { MovieDetail } from "@/types/movie";
 import { TmdbPicture, type PictureReveal } from "./TmdbPicture";
 
 /**
- * where TMDB's original replaces w1280. Home's hero, left without a rule, takes the original for a large window when
- * it crops, and on any 2x screen through the image's `srcSet`. the large card takes it only in its wide layout, from
- * lg, on a screen of 2x or more. the film page's wide layout takes it for a large window or a dense screen; its narrow
- * layout never does, since w1280 covers a phone at 3x.
+ * where TMDB's original replaces w1280. Home's hero uses w1280 below 48rem. from 48rem it offers the original as the
+ * 2x candidate, and uses it for a large window when it crops. the large card takes it only in its wide layout, from
+ * lg, on a screen of 2x or more. the film page's wide layout takes it for a large window or a dense screen, and its
+ * narrow layout uses w1280.
  */
 const ORIGINAL_MEDIA = {
   card: "(min-width: 64em) and (min-resolution: 2dppx)",
   wide: "(min-width: 80rem), (min-resolution: 2dppx)",
   narrow: null,
 } as const;
-const HOME_CROPPED_MEDIA = "(min-width: 80rem), (min-height: 987px)";
+const HOME_CROPPED_MEDIA =
+  "(min-width: 80rem), (min-width: 48rem) and (min-height: 987px)";
 
 function aimedPosition({
   x,
@@ -67,7 +68,8 @@ export function HeroArtwork({
   return (
     <TmdbPicture
       src={w1280}
-      srcSet={sources ? undefined : `${w1280} 1x, ${original} 2x`}
+      srcSet={sources ? undefined : `${w1280} 1280w, ${original} 2560w`}
+      sizes={sources ? undefined : "(min-width: 48rem) 1280px, 64px"}
       sources={
         originalMedia ? [{ media: originalMedia, srcSet: original }] : []
       }

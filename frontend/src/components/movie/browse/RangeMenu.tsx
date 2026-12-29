@@ -20,6 +20,12 @@ interface RangeMenuProps {
 
 const ANY = "any";
 
+/** how long what was typed still counts with the next key, as in a browser's own menu (ms) */
+const TYPING_PAUSE = 1000;
+
+const isTyped = ({ key, ctrlKey, metaKey, altKey }: KeyboardEvent) =>
+  key.length === 1 && key !== " " && !ctrlKey && !metaKey && !altKey;
+
 export default function RangeMenu({
   filter,
   end,
@@ -35,7 +41,8 @@ export default function RangeMenu({
     setDialog(button?.closest<HTMLElement>('[role="dialog"]') ?? null);
   }, []);
   const content = useRef<HTMLDivElement>(null);
-  const openingKey = useRef<string | null>(null);
+  const markedOnOpening = useRef<string | null>(null);
+  const typed = useRef({ text: "", at: 0 });
   const collection = useMemo(() => {
     const years = filterYears();
     const { lowest, highest, step } =
@@ -103,37 +110,54 @@ export default function RangeMenu({
 
   useLayoutEffect(() => {
     const list = content.current;
-    const key = openingKey.current;
-    if (!select.open || !list || key === null) return;
-    openingKey.current = null;
+    const marked = markedOnOpening.current;
+    if (!select.open || !list || marked === null) return;
+    markedOnOpening.current = null;
     list.focus({ preventScroll: true });
-    if (key.length === 1 && key !== " ") {
-      // feed the opening character to the list so the select keeps one typeahead buffer
-      list.dispatchEvent(
-        new window.KeyboardEvent("keydown", {
-          key,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    } else {
-      select.setHighlightValue(value || ANY);
-    }
-  }, [select, value]);
+    select.setHighlightValue(marked);
+  }, [select]);
 
-  const onClosedKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (select.open || event.defaultPrevented) return;
+  // the library forgets what was typed after 350ms, too soon for a year typed a digit at a time. times are those of
+  // the presses, which a page slow to draw doesn't stretch.
+  const findTyped = ({ key, timeStamp }: KeyboardEvent) => {
+    const { text, at } = typed.current;
+    const find = (start: string) =>
+      collection.items.find(({ label }) =>
+        label.toLowerCase().startsWith(start.toLowerCase()),
+      )?.value;
+    const longer = timeStamp - at < TYPING_PAUSE ? text + key : key;
+    const found = find(longer);
+    typed.current = { text: found ? longer : key, at: timeStamp };
+    return found ?? find(key);
+  };
+
+  const onListKeyDown = (event: KeyboardEvent) => {
+    if (!isTyped(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const found = findTyped(event);
+    if (found) select.setHighlightValue(found);
+  };
+
+  const onTriggerKeyDown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented) return;
+    // the list takes focus as it is drawn, so a quick second key can still come here
+    if (select.open) {
+      onListKeyDown(event);
+      return;
+    }
     const { key } = event;
     if (["Home", "End", "ArrowLeft", "ArrowRight"].includes(key)) {
       event.preventDefault();
       return;
     }
     if (
-      ["Enter", "ArrowUp", "ArrowDown"].includes(key) ||
-      (key.length === 1 && !event.ctrlKey && !event.metaKey)
+      isTyped(event) ||
+      ["Enter", " ", "ArrowUp", "ArrowDown"].includes(key)
     ) {
       event.preventDefault();
-      openingKey.current = key;
+      markedOnOpening.current =
+        (isTyped(event) && findTyped(event)) || value || ANY;
       select.setOpen(true);
     }
   };
@@ -142,6 +166,7 @@ export default function RangeMenu({
     <Select.Positioner>
       <Select.Content
         ref={content}
+        onKeyDownCapture={onListKeyDown}
         maxH={BROWSE_SELECT_MAX_HEIGHT}
         bg={dialog ? "layer-03" : undefined}
         _motionReduce={dialog ? { animation: "none" } : undefined}
@@ -177,7 +202,7 @@ export default function RangeMenu({
           },
           touchTarget,
         ]}
-        onKeyDownCapture={onClosedKeyDown}
+        onKeyDownCapture={onTriggerKeyDown}
       >
         <Select.ValueText />
         <Select.Indicator />

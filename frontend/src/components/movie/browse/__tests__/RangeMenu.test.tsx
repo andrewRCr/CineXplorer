@@ -2,7 +2,15 @@ import { useState } from "react";
 import { Dialog } from "@chakra-ui/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor, within } from "@tests/helpers/test-renderer";
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@tests/helpers/test-renderer";
 import RangeMenu from "../RangeMenu";
 
 function YearRange() {
@@ -227,14 +235,39 @@ describe("RangeMenu", () => {
     },
   );
 
+  it.each([
+    ["finds a year whose digits come most of a second apart", 900, "1987"],
+    // each digit then starts again, and neither 9, 8 nor 7 starts a year, so 1 keeps its first match
+    ["starts again after a longer pause", 1100, "1999"],
+  ])("%s", async (_, pause, marked) => {
+    render(<YearRange />);
+    const press = (element: HTMLElement, index: number) => {
+      const event = createEvent.keyDown(element, { key: "1987"[index] });
+      Object.defineProperty(event, "timeStamp", {
+        value: 5000 + index * pause,
+      });
+      fireEvent(element, event);
+    };
+    press(fromYear(), 0);
+    const list = await screen.findByRole("listbox", { name: "From year" });
+    await waitFor(() => expect(list).toHaveFocus());
+    await act(async () => {
+      for (const index of [1, 2, 3]) press(list, index);
+      await Promise.resolve();
+    });
+    expect(within(list).getByRole("option", { name: marked })).toHaveAttribute(
+      "data-highlighted",
+    );
+    expect(changes()).toHaveTextContent(/^0$/);
+  });
+
   it("carries the opening digit into typeahead and applies only the chosen match", async () => {
     const user = userEvent.setup();
     render(<YearRange />);
     await user.tab();
-    await user.keyboard("2");
+    await user.keyboard("2005");
     const list = await screen.findByRole("listbox", { name: "From year" });
-    await waitFor(() => expect(list).toHaveFocus());
-    await user.keyboard("005");
+    expect(list).toHaveFocus();
     const match = within(list).getByRole("option", {
       name: "2005",
       selected: false,

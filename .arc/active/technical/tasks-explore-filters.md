@@ -137,8 +137,9 @@ filter's choices work by themselves in component tests. The controls show those 
         - It fills with `field-03` and takes `border-strong-02`, with `browseSelectTriggerProps`' focus; 2rem tall, or
           48px where touch applies, its rows too
         - Tests should now PASS
-        - `RangeMenu.tsx`. A closed list's keys are taken on the way down, and the letter that opens it is handed on, so
-          the list's own search has it. It opens towards the side with more room
+        - `RangeMenu.tsx`. A closed list's keys are taken on the way down. It opens towards the side with more room
+        - It finds what is typed by itself, and keeps it for a second between keys. The library forgets it after 350ms,
+          so a year typed slowly, or on a slow phone, was marked by its last digits alone
 
     - [x] **1.3.c Give the sort menu 48px rows and the same height rule**
         - `SortDropdown`'s rows take `touchTarget`, as `LibrarySortSelect`'s do. The responsive finish left Explore's
@@ -697,9 +698,8 @@ report in 2.3 is one call of its own, which leaves the merge two separate change
   quick pick is the range it sets and whether the range is its own. A change is always a whole `Partial<BrowseParams>`,
   so both ends of a range change in one step
 - **The range menu** (1.3; used by 1.4) is given its end's value, the other end's, and what to call with a choice. The
-  library skips a closed list's key whose event is already cancelled, so those keys are taken on the way down. It then
-  never hears what was typed before the list opened, which has to count with what follows: "2" opens the list, and "005"
-  after it still finds 2005
+  library skips a closed list's key whose event is already cancelled, so those keys are taken on the way down. What is
+  typed before the list opens has to count with what follows: "2" opens the list, and "005" after it still finds 2005
 - **The choices** (1.4; used by 2.1, 3.2 and 3.3) are given the filter, `BrowseParams`, what to call with a change, and
   a layout: R10's by room or R13's grid. They hold no state of their own
 - **What the page shows** (2.3; used by 3.3, 4.1 and 5.2): the grid reports one of films, loading, failed or empty, the

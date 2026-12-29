@@ -14,6 +14,7 @@ import {
     getShownUser,
     beginSessionResolution,
     invalidateAuthSession,
+    openHomeForEndedDemo,
     refreshAccessToken,
     reloadPage,
     isRenewalRefusal,
@@ -209,6 +210,8 @@ export async function readSession(
                     if (signal) retryVersions.set(signal, version);
                     throw new RetryableSessionReadError(error);
                 }
+                if (openHomeForEndedDemo(access_token))
+                    throw new CanceledError("The page is leaving for Home");
                 clearEndedSignIn(access_token);
                 if (client.getQueryData(sessionKey)) {
                     reloadPage();

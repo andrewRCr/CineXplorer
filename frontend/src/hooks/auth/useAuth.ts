@@ -54,6 +54,7 @@ import {
     invalidateAuthSession,
     refreshAccessToken,
     isRenewalRefusal,
+    openHomeForEndedDemo,
     reloadPage,
     setShownUser,
     setSignInCheck,
@@ -185,6 +186,7 @@ export function useAuth(): AuthStateProps {
                         change !== getChangeCount()
                     )
                         return;
+                    if (openHomeForEndedDemo(access_token)) return;
                     clearEndedSignIn(access_token);
                     reloadPage();
                 }

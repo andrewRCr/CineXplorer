@@ -71,6 +71,10 @@ export const isTokenFor = (
     user: number | null | undefined,
 ): boolean => typeof user === "number" && getTokenUser(token) === String(user);
 
+/** whether a token signs in a demo account */
+export const isDemoToken = (token: string): boolean =>
+    readClaims(token)?.demo === true;
+
 /**
  * decodes JWT payload and extracts expiration timestamp
  * @param token - JWT token string

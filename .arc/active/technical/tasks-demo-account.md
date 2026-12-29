@@ -376,35 +376,32 @@ back after it has ended.
     - [x] **3.2.c Checks:** `two-sign-ins`, `sign-out-tabs`, `failed-sign-out`, `sign-in`, `sign-in-log-redirect`,
       `movie-detail` and `film-early`, and the whole frontend suite, since every request passes through the check
 
-- [ ] **3.3 A demo that has ended opens Home, which says so — R19**
+- [x] **3.3 A demo that has ended opens Home, which says so — R19**
 
     **Goal:** A visitor who comes back learns why their films are gone, and isn't asked to sign in to an account they
     never had a password for.
 
-    - [ ] **3.3.a Write tests**
-        - A refused token with the demo's mark, met by a request, by a session read and by the idle check: each holds
-          the page's requests, then clears the token, then loads Home with `demo_ended=true`. A refused token without it
-          does what it does today in each place
-        - On Sign in, with and without a verification or reset link, Create account, Forgot password, the privacy policy
-          and the terms, the visitor stays, signed out, with no message, and the link still works. The case without a
-          link has an expired token: while one is still good, Sign in sends its visitor on before any refusal
-        - A refusal that arrives once another tab has cleared the token gives no message: a page on its first session read
-          ends up signed out, and one that shows the demo loads afresh at its next request
-        - `Home.test.tsx`: the message shows once to someone signed out and is announced; the marker leaves the address
-          for someone signed in too, who sees no message; a reload shows none
-        - A sign-out leaves no message in any tab
-        - Expect tests to FAIL initially
+    - [x] **3.3.a Write tests**
+        - `useAuth.ended-demo.test.tsx` (new): a refused token met by a request, by the session read and by the idle
+          check. A demo's opens Home and sends nothing more; any other account's is dealt with as before in each place
+        - On Sign in (alone, and with a verification or reset link), Create account, Forgot password and the legal pages,
+          the visitor stays, signed out, at the same address
+        - No message when another tab has cleared or replaced the token first, or after a sign-out
+        - `Home.test.tsx`: shown and announced once to someone signed out; the marker leaves the address for everyone, and
+          the rest of the address stays
 
-    - [ ] **3.3.b Write the one function in `apiClient.ts`, and call it from the three places**
-        - All but Home's own tests should now PASS
-        - `refreshRequestToken`, `readSession` and `useAuth`'s idle check. `retirePage` comes before `clearEndedSignIn`:
-          in between, another request could fail 3.2's check and reload the page in place
-        - It gives the message only while the stored token is still the refused demo's. Two of the places already check
-          that a token is stored (`canHandlePasswordFailure`); `readSession` doesn't
+    - [x] **3.3.b Write the one function in `apiClient.ts`, and call it from the three places**
+        - `openHomeForEndedDemo` returns false when the page should deal with the refusal as it does any other: another
+          account's, a token another tab has cleared or replaced, and the pages whose visitor stays. The session read and
+          the idle check already keep those pages where they are
+        - A refused request on a sign-in form reloads it, and is left unanswered: the verification form would take a
+          failure for its own answer and drop its link
+        - `isDemoToken` in `tokenUtils.ts`; the marker's name, `DEMO_ENDED_PARAM`, beside the routes
 
-    - [ ] **3.3.c Give Home's hero its line under the actions, and show the message there - tests should now PASS**
-        - Its resting words and the other messages come with 4.2. Home removes the marker, not the hero, which someone
-          signed in never sees
+    - [x] **3.3.c Give Home's hero its line under the actions, and show the message there**
+        - `HomeHero` takes a `notice`, and announces it. Home reads the marker and removes it
+
+    - [x] **3.3.d Checks:** the whole frontend suite, `page-opening`, `sign-in`, `legal-pages` and `background`
 
 - [ ] **3.4 Signing a demo out ends only the demo — R13**
 

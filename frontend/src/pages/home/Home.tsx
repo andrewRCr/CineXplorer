@@ -1,5 +1,6 @@
-import { useLayoutEffect } from "react";
-import { useLocation } from "react-router";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
+import { DEMO_ENDED_PARAM } from "@/constants/routes";
 import { getChangeCount } from "@/lib/session";
 import { SignedInHome } from "./SignedInHome";
 import { Container } from "@chakra-ui/react";
@@ -16,6 +17,21 @@ export default function Home() {
   const { pathname } = useLocation();
   // Home stays mounted when its own link is pressed
   useLayoutEffect(() => scrollToPageTop(pathname), [pathname]);
+  const [params, setParams] = useSearchParams();
+  const marked = params.has(DEMO_ENDED_PARAM);
+  // the marker leaves the address at once, so that a reload or a shared link doesn't say it again
+  const [demoEnded] = useState(marked);
+  useEffect(() => {
+    if (!marked) return;
+    setParams(
+      (current) => {
+        const rest = new URLSearchParams(current);
+        rest.delete(DEMO_ENDED_PARAM);
+        return rest;
+      },
+      { replace: true },
+    );
+  }, [marked, setParams]);
   if (status === "resolving") return <LoadingContent />;
   if (status === "authenticated")
     return (
@@ -23,7 +39,13 @@ export default function Home() {
     );
   return (
     <>
-      <HomeHero />
+      <HomeHero
+        notice={
+          demoEnded
+            ? "Your demo has ended. You can start a new one."
+            : undefined
+        }
+      />
       <Container {...pageContainerProps}>
         <WhatsOn />
       </Container>

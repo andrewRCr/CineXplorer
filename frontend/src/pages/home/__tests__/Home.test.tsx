@@ -7,7 +7,7 @@ import { act } from "@tests/helpers/test-renderer";
 import { StrictMode, useState } from "react";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { beginUserChange } from "@/lib/session";
-import { Link, Routes, Route, useNavigate } from "react-router";
+import { Link, Routes, Route, useLocation, useNavigate } from "react-router";
 import { escapeRegExp } from "lodash";
 import userEvent from "@testing-library/user-event";
 import { waitFor } from "@tests/helpers/test-renderer";
@@ -31,6 +31,8 @@ import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeo
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import Home from "@/pages/home/Home";
 import { homeHandlers } from "./homeFixtures";
+import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
+import { connectAnnouncer } from "@/lib/announcer";
 
 beforeEach(() => {
   beginUserChange(new QueryClient());
@@ -140,6 +142,55 @@ it("switches a rejected stored sign-in to the pitch", async () => {
       name: "Track what you watch. Find what's next.",
     }),
   ).toBeInTheDocument();
+});
+
+const demoEnded = "Your demo has ended. You can start a new one.";
+function Address() {
+  const { pathname, search } = useLocation();
+  return <output aria-label="Address">{`${pathname}${search}`}</output>;
+}
+/** open Home at an address, and collect what screen readers are told */
+function openHome(address: string) {
+  const announced: string[] = [];
+  onTestFinished(connectAnnouncer((message) => announced.push(message)));
+  const { unmount } = renderWithRoute(
+    "/",
+    <AuthContextProvider>
+      <Home />
+      <Address />
+    </AuthContextProvider>,
+    { initialRoute: address },
+  );
+  return {
+    announced,
+    unmount,
+    address: () => screen.getByLabelText("Address").textContent,
+  };
+}
+it("says once, to someone signed out, that their demo has ended", async () => {
+  const { announced, unmount, address } = openHome(
+    `/?demo_ended=true&film=${homeFilm.tmdb_id}`,
+  );
+  expect(await screen.findByText(demoEnded)).toBeVisible();
+  await waitFor(() => expect(address()).toBe(`/?film=${homeFilm.tmdb_id}`));
+  expect(screen.getByText(demoEnded)).toBeVisible();
+  expect(announced).toEqual([demoEnded]);
+
+  // a reload opens the address it was left with
+  const left = address() ?? "";
+  unmount();
+  const again = openHome(left);
+  await screen.findByRole("heading", { level: 1 });
+  expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
+  expect(again.announced).toEqual([]);
+});
+it("drops the word of an ended demo for someone signed in, without saying it", async () => {
+  setAuthTokens(token());
+  const { announced, address } = openHome("/?demo_ended=true");
+  await screen.findByRole("heading", { level: 1, name: "Welcome, Movie" });
+  await waitFor(() => expect(address()).toBe("/"));
+  expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
+  expect(announced).toEqual([]);
 });
 
 const savedFilm = {

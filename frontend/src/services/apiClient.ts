@@ -1,5 +1,10 @@
 import { isRecord } from "@/utilities/typeGuards";
-import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
+import {
+    isLegalDocumentPath,
+    loginPathFor,
+    signInRoute,
+} from "@/utilities/returnPath";
+import { DEMO_ENDED_PARAM, ROUTES } from "@/constants/routes";
 import { apiBaseUrl as BASE_URL } from "@/config/baseUrls";
 import axios, {
     AxiosError,
@@ -10,6 +15,7 @@ import {
     clearEndedSignIn,
     getAuthTokens,
     getTokenExpiration,
+    isDemoToken,
     isSameUser,
     setAuthTokens,
 } from "@/utilities/tokenUtils";
@@ -271,9 +277,16 @@ async function refreshRequestToken(
             !canHandlePasswordFailure(sessionVersion, request.signal)
         )
             throw failure;
+        if (openHomeForEndedDemo(expiredToken)) return new Promise(() => {});
         clearEndedSignIn(expiredToken);
         retirePage();
-        if (isLegalDocumentPath(window.location.pathname)) {
+        const { pathname } = window.location;
+        if (isDemoToken(expiredToken) && signInRoute(pathname)) {
+            // left unanswered, so the form the visitor came for doesn't take this for its own failure
+            window.location.reload();
+            return new Promise(() => {});
+        }
+        if (isLegalDocumentPath(pathname)) {
             // re-read the session and discard the old account's in-memory data
             window.location.reload();
             throw failure;
@@ -324,6 +337,27 @@ export function retirePage(): void {
     window.addEventListener("pageshow", ({ persisted }) => {
         if (persisted) window.location.reload();
     });
+}
+
+/**
+ * end a demo whose sign-in the server has refused, and open Home, which says so. false for any other sign-in, for one
+ * another tab has cleared or replaced, and on a sign-in form or a legal page, whose visitor stays for what they came for
+ */
+export function openHomeForEndedDemo(endedToken: string): boolean {
+    const { access_token } = getAuthTokens();
+    const { pathname } = window.location;
+    if (
+        !isDemoToken(endedToken) ||
+        !access_token ||
+        !isSameUser(access_token, endedToken) ||
+        signInRoute(pathname) ||
+        isLegalDocumentPath(pathname)
+    )
+        return false;
+    retirePage();
+    clearEndedSignIn(endedToken);
+    window.location.href = `${ROUTES.HOME}?${DEMO_ENDED_PARAM}=true`;
+    return true;
 }
 
 /** load the page afresh when it shows someone who is no longer signed in here */

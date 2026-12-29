@@ -16,9 +16,14 @@ export const profile = {
 export function token(
     exp = Math.floor(Date.now() / 1000) + 300,
     user = profile.id,
+    claims: Record<string, unknown> = {},
 ): string {
-    return `${btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${btoa(JSON.stringify({ exp, user_id: user, token_type: "access" }))}.signature`;
+    return `${btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${btoa(JSON.stringify({ exp, user_id: user, token_type: "access", ...claims }))}.signature`;
 }
+
+/** a token with the mark a demo's carry */
+export const demoToken = (exp?: number, user?: number): string =>
+    token(exp, user, { demo: true });
 
 export function clearBrowserAuth(): void {
     // an ended sign-in keeps its page's requests waiting, and here one page serves every test

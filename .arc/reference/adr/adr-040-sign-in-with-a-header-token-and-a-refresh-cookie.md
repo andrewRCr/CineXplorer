@@ -143,6 +143,15 @@ from a demo it would end the account its visitor has signed in to since. That ta
 when the demo is no longer the browser's sign-in it loads afresh and signs nobody out. Every other account's sign-out
 stays as it was, so that someone who signs out on a shared computer leaves nobody signed in.
 
+**Amendment (2026-12-29):** Starting a demo keeps what is on screen, where a sign-in with a password empties the page
+before it is read again. A demo starts from a page that shows nobody, so nothing on it is anyone's: it stays drawn while
+it is read again as the demo, and what isn't on screen is dropped. A visitor who starts one from a film's panel or
+pop-up keeps it open and goes on to rate the film. Emptying the page and remembering what was open across the change was
+not taken, being more to build for the same result. The start reads the demo's profile without renewing its sign-in, and
+until that read ends no other refused request can end the sign-in, so a demo that can't be shown is a start that failed
+and not a demo that has ended. Its token is then cleared and its cookie retired, unless someone else has signed in by
+then.
+
 ## References
 
 - `.arc/reference/strategies/project/strategy-authentication.md`

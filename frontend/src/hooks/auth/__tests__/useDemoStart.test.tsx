@@ -1,0 +1,342 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { http, HttpResponse } from "msw/http";
+import { MemoryRouter } from "react-router";
+import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { Toaster, toaster } from "@/components/core/chakra/toaster";
+import { apiBaseUrl } from "@/config/baseUrls";
+import useAuthContext from "@/hooks/auth/useAuthContext";
+import { useDemoStart } from "@/hooks/auth/useDemoStart";
+import { signOutChannel } from "@/hooks/auth/useSharedSignOut";
+import apiClient, { invalidateAuthSession } from "@/services/apiClient";
+import { setAuthTokens } from "@/utilities/tokenUtils";
+import {
+  authHandlers,
+  clearBrowserAuth,
+  demoToken,
+  profile,
+  token,
+} from "@tests/helpers/auth";
+import { TestProviders } from "@tests/helpers/test-providers";
+import { settleToastSubscriptions } from "@tests/helpers/toast";
+import { gate } from "@tests/helpers/web-locks";
+import { server } from "@tests/mocks/server";
+
+const busy = "The demo is busy. Try again later.";
+const failed = "The demo couldn't start. Try again later.";
+const origin = "http://localhost:3000";
+const demo = {
+  ...profile,
+  username: "demo-user",
+  demo_ends_at: "2030-01-02T10:30:00Z",
+};
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+/** what the server was asked, in order */
+let asked: string[];
+let started: string;
+
+beforeEach(() => {
+  invalidateAuthSession();
+  clearBrowserAuth();
+  authHandlers();
+  act(() => toaster.remove());
+  document.cookie = "csrftoken=csrf-test-token; path=/";
+  window.location.href = `${origin}/movie/1`;
+  window.location.pathname = "/movie/1";
+  asked = [];
+  started = demoToken();
+  server.use(
+    http.post(`${apiBaseUrl}/demo/`, async ({ request }) => {
+      asked.push(`start ${JSON.stringify(await request.json())}`);
+      return HttpResponse.json({ access_token: started, user_id: demo.id });
+    }),
+    http.get(`${apiBaseUrl}/profile/`, () => {
+      asked.push("profile");
+      return HttpResponse.json(demo);
+    }),
+    http.get(`${apiBaseUrl}/personal-films`, ({ request }) =>
+      HttpResponse.json(
+        request.headers.get("Authorization") ? "the demo's" : "anyone's",
+      ),
+    ),
+    http.post(`${apiBaseUrl}/logout/`, () => {
+      asked.push("sign out");
+      return HttpResponse.json({ message: "Logged out" });
+    }),
+    http.post(`${apiBaseUrl}/auth/refresh`, () => {
+      asked.push("renew");
+      return HttpResponse.json({}, { status: 401 });
+    }),
+  );
+});
+
+let client: ReturnType<typeof useQueryClient>;
+function Client() {
+  const current = useQueryClient();
+  return <button onClick={() => (client = current)}>Take the client</button>;
+}
+
+function Page() {
+  const auth = useAuthContext();
+  const [messages, setMessages] = useState<string[]>([]);
+  const { startDemo, isStarting } = useDemoStart((message) =>
+    setMessages((earlier) => [...earlier, message]),
+  );
+  const films = useQuery({
+    queryKey: ["library", "shown"],
+    queryFn: ({ signal }) =>
+      apiClient
+        .get<string>("/personal-films", { signal })
+        .then((answer) => answer.data),
+  });
+  return (
+    <>
+      <p>Shows {auth?.user?.username ?? auth?.status}</p>
+      <p>Films are {films.data}</p>
+      <button onClick={() => void startDemo()}>
+        {isStarting ? "Starting" : "Try the demo"}
+      </button>
+      <button onClick={() => void auth?.login("newcomer", "password", true)}>
+        Sign in
+      </button>
+      <ul>
+        {messages.map((message, i) => (
+          <li key={i}>{message}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** open a page that shows nobody, with its films drawn */
+async function open() {
+  render(
+    <TestProviders>
+      <MemoryRouter>
+        <AuthContextProvider>
+          <Page />
+          <Client />
+        </AuthContextProvider>
+      </MemoryRouter>
+      <Toaster />
+    </TestProviders>,
+  );
+  fireEvent.click(screen.getByText("Take the client"));
+  await settleToastSubscriptions();
+  await screen.findByText("Shows anonymous");
+  await screen.findByText("Films are anyone's");
+}
+const press = () => fireEvent.click(screen.getByText("Try the demo"));
+const messages = () =>
+  screen.queryAllByRole("listitem").map((item) => item.textContent);
+
+describe("starting a demo", () => {
+  it("sends the time zone, signs every tab in and shows the demo", async () => {
+    await open();
+    press();
+    expect(screen.getByText("Starting")).toBeInTheDocument();
+
+    await screen.findByText("Shows demo-user");
+    const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(asked).toEqual([
+      `start ${JSON.stringify({ time_zone })}`,
+      "profile",
+    ]);
+    expect(localStorage.getItem("access_token")).toBe(started);
+    expect(sessionStorage.getItem("access_token")).toBeNull();
+    await screen.findByText("Try the demo");
+    expect(messages()).toEqual([]);
+    expect(window.location.href).toBe(`${origin}/movie/1`);
+  });
+
+  it("keeps what is on screen while it is read again, and drops what isn't", async () => {
+    await open();
+    client.setQueryData(["library", "elsewhere"], "anyone's");
+    const again = gate();
+    server.use(
+      http.get(`${apiBaseUrl}/personal-films`, async () => {
+        asked.push("films");
+        await again.wait;
+        return HttpResponse.json("the demo's");
+      }),
+    );
+    press();
+
+    await screen.findByText("Shows demo-user");
+    await waitFor(() => expect(asked).toContain("films"));
+    expect(screen.getByText("Films are anyone's")).toBeInTheDocument();
+    expect(client.getQueryData(["library", "elsewhere"])).toBeUndefined();
+
+    again.release();
+    await screen.findByText("Films are the demo's");
+    expect(asked.filter((what) => what === "films")).toHaveLength(1);
+  });
+
+  it("ignores a second press while it runs", async () => {
+    await open();
+    press();
+    fireEvent.click(screen.getByText("Starting"));
+    await screen.findByText("Shows demo-user");
+    await act(settle);
+    expect(asked.filter((what) => what.startsWith("start"))).toHaveLength(1);
+  });
+});
+
+describe("a demo that can't start", () => {
+  it.each([
+    { answer: "a 429", respond: () => status(429), says: busy },
+    { answer: "a 503", respond: () => status(503), says: failed },
+    { answer: "a 422", respond: () => status(422), says: failed },
+    { answer: "no answer", respond: () => HttpResponse.error(), says: failed },
+    {
+      answer: "no token",
+      respond: () => HttpResponse.json({}),
+      says: failed,
+    },
+  ])("says so once after $answer, with nobody signed in", async (refusal) => {
+    server.use(http.post(`${apiBaseUrl}/demo/`, refusal.respond));
+    await open();
+    press();
+
+    await screen.findByText(refusal.says);
+    await act(settle);
+    expect(messages()).toEqual([refusal.says]);
+    expect(localStorage.getItem("access_token")).toBeNull();
+    expect(asked).toEqual([]);
+    expect(screen.getByText("Shows anonymous")).toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
+    expect(screen.getByText("Try the demo")).toBeInTheDocument();
+  });
+
+  const unreadable = [
+    { answer: "a 401", respond: () => status(401) },
+    { answer: "a 500", respond: () => status(500) },
+    { answer: "no answer", respond: () => HttpResponse.error() },
+  ];
+
+  it.each(unreadable)(
+    "signs the demo out again when its profile gets $answer",
+    async ({ respond }) => {
+      server.use(
+        http.get(`${apiBaseUrl}/profile/`, () => {
+          asked.push("profile");
+          return respond();
+        }),
+      );
+      await open();
+      press();
+
+      await screen.findByText(failed);
+      await act(settle);
+      expect(messages()).toEqual([failed]);
+      expect(asked.slice(1)).toEqual(["profile", "sign out"]);
+      expect(localStorage.getItem("access_token")).toBeNull();
+      expect(screen.getByText("Shows anonymous")).toBeInTheDocument();
+      expect(screen.getByText("Films are anyone's")).toBeInTheDocument();
+      expect(
+        screen.queryByText("Something went wrong."),
+      ).not.toBeInTheDocument();
+      // it never began, so it hasn't ended
+      expect(window.location.href).toBe(`${origin}/movie/1`);
+      expect(window.location.reload).not.toHaveBeenCalled();
+    },
+  );
+
+  it("leaves someone who has signed in meanwhile alone", async () => {
+    const newcomer = token(undefined, demo.id + 1);
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, () => {
+        // another tab's sign-in, remembered for every tab
+        setAuthTokens(newcomer);
+        return status(401);
+      }),
+    );
+    await open();
+    press();
+
+    await screen.findByText(failed);
+    await act(settle);
+    expect(localStorage.getItem("access_token")).toBe(newcomer);
+    expect(asked).not.toContain("sign out");
+  });
+
+  it("doesn't take the place of someone who signs in here before it shows", async () => {
+    const newcomer = { ...profile, id: demo.id + 1, username: "newcomer" };
+    const theirs = token(undefined, newcomer.id);
+    const reading = gate();
+    const answer = gate();
+    server.use(
+      http.post(`${apiBaseUrl}/token/`, () =>
+        HttpResponse.json({ access_token: theirs, user_id: newcomer.id }),
+      ),
+      http.get(`${apiBaseUrl}/profile/`, async ({ request }) => {
+        if (request.headers.get("Authorization") === `Bearer ${theirs}`)
+          return HttpResponse.json(newcomer);
+        reading.release();
+        await answer.wait;
+        return HttpResponse.json(demo);
+      }),
+    );
+    await open();
+    press();
+    await reading.wait;
+    fireEvent.click(screen.getByText("Sign in"));
+    await screen.findByText("Shows newcomer");
+    answer.release();
+
+    await screen.findByText("Try the demo");
+    await act(settle);
+    expect(screen.getByText("Shows newcomer")).toBeInTheDocument();
+    expect(localStorage.getItem("access_token")).toBe(theirs);
+    expect(asked).not.toContain("sign out");
+  });
+
+  it("isn't an ended demo to the page's other reads either", async () => {
+    const reading = gate();
+    const refuse = gate();
+    let profiles = 0;
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, async () => {
+        if (++profiles === 1) {
+          reading.release();
+          await refuse.wait;
+        }
+        return status(401);
+      }),
+      http.get(`${apiBaseUrl}/personal-films`, ({ request }) =>
+        request.headers.get("Authorization")
+          ? status(401)
+          : HttpResponse.json("anyone's"),
+      ),
+    );
+    await open();
+    press();
+    await reading.wait;
+    // a list read again, and a sign-out in another tab, which has every tab read its session again
+    const otherTab = new BroadcastChannel(signOutChannel);
+    await act(async () => {
+      await apiClient.get("/personal-films").catch(() => {});
+      otherTab.postMessage({ type: "settled" });
+      await settle();
+    });
+    otherTab.close();
+    refuse.release();
+
+    await screen.findByText(failed);
+    await act(settle);
+    expect(window.location.href).toBe(`${origin}/movie/1`);
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+});
+
+const status = (code: number) =>
+  HttpResponse.json({ detail: "Refused" }, { status: code });

@@ -8,6 +8,7 @@ import {
     clearSession,
     getChangeCount,
     isSignInShown,
+    showStartedDemo,
     RetryableSessionReadError,
 } from "@/lib/session";
 /**
@@ -65,6 +66,7 @@ import {
     getTokenUser,
     getInitialAuthenticatedValue,
     getAuthTokens,
+    isSameUser,
     setAuthTokens,
     clearAuthTokens,
     clearEndedSignIn,
@@ -427,6 +429,41 @@ export function useAuth(): AuthStateProps {
         }
     };
 
+    const startDemo = async (): Promise<AuthResult<void>> => {
+        let started: string | undefined;
+        let attempt: number | undefined;
+        try {
+            const { access_token } = await authService.startDemo();
+            if (!access_token) throw new Error("The demo came without a token");
+            started = access_token;
+            invalidateAuthSession();
+            attempt = getAuthSessionVersion();
+            clearAuthTokens();
+            setAuthTokens(started, "localStorage");
+            beginUserChange(client);
+            await showStartedDemo(client);
+            return { success: true, data: undefined };
+        } catch (error: unknown) {
+            const status = isAxiosError(error)
+                ? error.response?.status
+                : undefined;
+            logger.warn("[useAuth] Couldn't start a demo", { status });
+            // a demo that can't be shown is signed out again, unless someone else has signed in by now
+            const { access_token } = getAuthTokens();
+            if (started && access_token && isSameUser(access_token, started)) {
+                clearEndedSignIn(started);
+                await retireRefreshCookie(attempt);
+            }
+            return {
+                success: false,
+                error: {
+                    status: started ? 500 : (status ?? 500),
+                    message: "The demo couldn't start",
+                },
+            };
+        }
+    };
+
     const register = async (
         username: string,
         email: string,
@@ -458,5 +495,13 @@ export function useAuth(): AuthStateProps {
         }
     };
 
-    return { login, status, isAuthenticated, logout, register, user };
+    return {
+        login,
+        startDemo,
+        status,
+        isAuthenticated,
+        logout,
+        register,
+        user,
+    };
 }

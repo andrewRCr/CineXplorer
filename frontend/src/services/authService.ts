@@ -2,6 +2,7 @@ import { isRecord } from "@/utilities/typeGuards";
 import { apiBaseUrl as BASE_URL, siteOrigin } from "@/config/baseUrls";
 import apiClient from "./apiClient";
 import type { components } from "@/types/api";
+import type { AxiosRequestConfig } from "axios";
 import {
     getCsrfToken,
     ensureCsrfTokenCookie,
@@ -11,6 +12,7 @@ import logger from "./logger";
 // type aliases from generated API schema
 type TokenObtainInput = components["schemas"]["TokenObtainInputSchema"];
 type TokenResponse = components["schemas"]["TokenResponseSchema"];
+type DemoStartInput = components["schemas"]["DemoStartSchema"];
 type RegisterInput = components["schemas"]["RegisterInputSchema"];
 type RegisterResponse = components["schemas"]["RegisterResponseSchema"];
 type UserProfile = components["schemas"]["UserProfileSchema"];
@@ -56,6 +58,29 @@ export async function login(
         },
     });
 
+    return response.data;
+}
+
+/**
+ * make a demo account filled with sample films, and sign this browser in to it.
+ * the server sets the refresh cookie, and ends any other sign-in the browser holds.
+ *
+ * @returns the demo's access token
+ */
+export async function startDemo(): Promise<TokenResponse> {
+    await ensureCsrfTokenCookie(BASE_URL);
+    const payload: DemoStartInput = {
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    };
+    const response = await apiClient.post<TokenResponse>(`/demo/`, payload, {
+        skipAuthRefresh: true,
+        // the button that started it says when it fails
+        shouldReportServerError: () => false,
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCsrfToken() || "",
+        },
+    });
     return response.data;
 }
 
@@ -146,8 +171,15 @@ export async function logout(): Promise<LogoutResponse> {
  */
 export async function getUserProfile(
     signal?: AbortSignal,
+    options?: Pick<
+        AxiosRequestConfig,
+        "skipAuthRefresh" | "shouldReportServerError"
+    >,
 ): Promise<UserProfile> {
-    const response = await apiClient.get<UserProfile>(`/profile/`, { signal });
+    const response = await apiClient.get<UserProfile>(`/profile/`, {
+        ...options,
+        signal,
+    });
     return response.data;
 }
 

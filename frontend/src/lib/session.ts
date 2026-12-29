@@ -22,7 +22,7 @@ import {
 } from "@/services/apiClient";
 import * as authService from "@/services/authService";
 import type { components } from "@/types/api";
-import type { QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 import { toaster } from "@/components/core/chakra/toaster";
 
 /** a tab's save ownership changes whenever its signed-in user changes */
@@ -57,10 +57,9 @@ export function beginUserChange(client: QueryClient) {
     for (const id of saveToastIds) toaster.remove(id);
     saveToastIds.clear();
 }
+const belongsToUser = (query: Query) => query.queryKey[0] !== sessionKey[0];
 export const resetUserQueries = (client: QueryClient) =>
-    client.resetQueries({
-        predicate: (query) => query.queryKey[0] !== sessionKey[0],
-    });
+    client.resetQueries({ predicate: belongsToUser });
 export function changeOfUser(client: QueryClient) {
     beginUserChange(client);
     return resetUserQueries(client);
@@ -160,6 +159,31 @@ export function isSignInShown(client: QueryClient): boolean {
     return access_token
         ? isTokenFor(access_token, shown.id)
         : !signedInByPassword;
+}
+
+/**
+ * read and show the demo this tab has just started, whose token is already stored. its refusal comes back to the start,
+ * and no other request ends the sign-in meanwhile. nobody was signed in before, so what is on screen is anyone's: it
+ * stays drawn while it is read again, and the rest is dropped
+ */
+export async function showStartedDemo(client: QueryClient): Promise<void> {
+    const version = getAuthSessionVersion();
+    const release = beginSessionResolution();
+    try {
+        await client.cancelQueries({ queryKey: sessionKey });
+        const user = await authService.getUserProfile(undefined, {
+            skipAuthRefresh: true,
+            shouldReportServerError: () => false,
+        });
+        if (version !== getAuthSessionVersion())
+            throw new CanceledError("Authentication session read changed");
+        signedInByPassword = true;
+        client.setQueryData(sessionKey, user);
+    } finally {
+        release();
+    }
+    client.removeQueries({ type: "inactive", predicate: belongsToUser });
+    void client.invalidateQueries({ predicate: belongsToUser });
 }
 
 export async function readSession(

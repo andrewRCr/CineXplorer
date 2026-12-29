@@ -420,32 +420,29 @@ back after it has ended.
 
 ### **Phase 4:** A visitor starts a demo, uses it and moves on from it
 
-- [ ] **4.1 A start signs the browser in, or leaves it as it was — R13, R24, R25**
+- [x] **4.1 A start signs the browser in, or leaves it as it was — R13, R24, R25**
 
     **Goal:** The three places that offer the demo share one start, so they can't differ in what they keep, clear or
     say.
 
-    - [ ] **4.1.a Write tests beside the hook's others, with the network mocked**
-        - A start sends the browser's time zone, stores the token for every tab, and reads the profile
-        - What is on screen stays drawn while it is read again, and what isn't is dropped
-        - A 429 gives the busy message, and anything else the other. Neither the start nor the profile read raises the
-          general notice for a server error
-        - A profile that can't be read, a refusal included, clears the token and asks for the cookie to be cleared, and
-          isn't treated as an ended demo. If someone else has signed in by then, their sign-in is left alone
+    - [x] **4.1.a Write tests beside the hook's others, with the network mocked:** `useDemoStart.test.tsx`
+        - A start sends the browser's time zone, stores the token for every tab, and reads the profile. What is on screen
+          stays drawn while it is read again, once, and what isn't is dropped
+        - A 429 gives the busy message, and anything else the other, once, with no general notice for a server error
+        - A profile that can't be read clears the token and the cookie, and isn't treated as an ended demo, by the start
+          or by anything else the page reads meanwhile. Someone who has signed in by then, in this tab or another, stays
         - A second press while one runs does nothing
-        - Expect tests to FAIL initially
 
-    - [ ] **4.1.b Add `startDemo` to `authService` and `useAuth` - tests should now PASS**
-        - It follows `login`, with two differences. The user changes (`beginUserChange`), but the page isn't emptied
-          with `resetUserQueries`. Resetting inactive queries and fetching active ones again should do it: that was
-          worked out from the code and not tried, so 4.1.a's cases decide. And a refusal of the start's own profile read
-          comes back to the start, from each of 3.3's three places, with the token still stored
-        - The start then clears the token and asks for the cookie to be cleared only if the stored token is still the
-          demo's (R13). `retireRefreshCookie` can't tell: it knows only this tab's own sign-ins
-        - One small hook holds the running state and the message for the three places. A running button is
-          `aria-disabled`, never `disabled`, so it keeps its focus
+    - [x] **4.1.b Add `startDemo` to `authService` and `useAuth`**
+        - `showStartedDemo` in `session.ts` reads the profile itself, without renewal, so its refusal comes straight back
+          to the start and never reaches 3.3's three places. It holds the switch a provider's return already uses
+          (`beginSessionResolution`), so no other refused request ends the sign-in meanwhile, and
+          `openHomeForEndedDemo` heeds it too
+        - Off-screen queries are removed and the rest invalidated. That keeps the page drawn, as planned but not tried
+        - `useDemoStart` holds the running state and the two messages, and hands a refusal's to the place that shows it.
+          The buttons' `aria-disabled` comes with each button
 
-    - [ ] **4.1.c Amend ADR-040** with a dated amendment for D26: after a start, what is on screen stays
+    - [x] **4.1.c Amend ADR-040** with a dated amendment for D26: after a start, what is on screen stays
 
 - [ ] **4.2 Home offers the demo and greets it — R21, R24 to R26**
 

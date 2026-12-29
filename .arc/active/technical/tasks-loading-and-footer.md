@@ -463,15 +463,16 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
           there in 240 ms (`pageMotion.posterTravel`)
         - The page opens the folded bars in the same step, so they slide back in with the poster
 
-- [ ] **3.7 Check a film opens on what was pressed — R15, R20, R26, R27** (`page-opening.spec.ts` in three browsers,
+- [x] **3.7 Check a film opens on what was pressed — R15, R20, R26, R27** (`page-opening.spec.ts` in three browsers,
   criterion 19's times)
 
     **Goal:** The phase's exit criterion is shown on the code as it stands.
 
-    - Run `page-opening.spec.ts` in Chromium, then with `--browser=webkit`, then with `--browser=firefox`, one at a time
-    - Run its two tap cases with `--repeat-each=20` in each browser, for criterion 11
-    - Measure criterion 19 on a production build with staging's data, as the Implementation Notes say, and record the
-      medians
+    - `page-opening.spec.ts` passes in Chromium, WebKit and Firefox, 90 cases in each
+    - Its two tap cases pass 20 times each in all three
+    - Criterion 19, on a production build with staging's data, each film the first of its visit, medians of six. The
+      poster and title are there 37 ms after the press at 1280px and 44 ms at 390px on the fast line, and 37 ms and 45
+      ms on the slow one. The poster is whole at once, and the title's fade ends at 230 to 260 ms
 
 ### **Phase 4:** A resting pointer asks for a film early
 

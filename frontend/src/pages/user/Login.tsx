@@ -142,6 +142,7 @@ const Login = () => {
 
       // the submit button shows the sign-in's progress (formik.isSubmitting)
       setIsLoggingIn(true);
+      clearErrorAlert();
       const response = await login(
         username,
         password,

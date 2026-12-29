@@ -129,6 +129,39 @@ it("shows a refused registration in the card, before the form", async () => {
   );
 });
 
+it("clears a refusal while the form is sent again, so the same one arrives afresh", async () => {
+  let held = gate();
+  server.use(
+    http.post(`${apiBaseUrl}/register/`, async () => {
+      await held.wait;
+      return HttpResponse.json(
+        { detail: "Try again in a few minutes." },
+        { status: 503 },
+      );
+    }),
+  );
+  render(
+    <AuthContextProvider>
+      <Register />
+    </AuthContextProvider>,
+  );
+  held.release();
+  await submitRegistration();
+  expect(await screen.findByRole("alert")).toBeVisible();
+
+  held = gate();
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Create account" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+  );
+  held.release();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Try again in a few minutes.",
+  );
+});
+
 it("says a password is too short only once the form is sent, and keeps it from the server", async () => {
   const tooShort = "Password must be at least 8 characters";
   let requests = 0;

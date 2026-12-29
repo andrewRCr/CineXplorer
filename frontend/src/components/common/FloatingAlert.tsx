@@ -19,7 +19,8 @@ import { pressArea } from "@/theme/touch-target";
  *
  * **pattern:**
  * - dismissible via close button (optional) or auto-clears on user action
- * - comes into view as it arrives or its message changes: a short window can show only the foot of the form it is above
+ * - comes into view as it arrives: a short window can show only the foot of the form it is above. clear the old alert as
+ *   a form is sent again, so that the same refusal arrives, and is announced, afresh
  * - WCAG compliant: `role="alert"`, `aria-live="assertive"` for errors. other statuses carry no live role: pass the
  *   notice's text to `announce` (`@/lib/announcer`), which screen readers hear through the app's `LiveAnnouncer`
  * - uses Alert recipe (no inline style overrides)
@@ -78,7 +79,12 @@ export const FloatingAlert = ({
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     root.current?.scrollIntoView({ block: "nearest" });
-  }, [children]);
+    // typing clears an error, and the field being typed in may have scrolled out of view as the alert came in
+    return () => {
+      if (document.activeElement instanceof HTMLInputElement)
+        document.activeElement.scrollIntoView({ block: "nearest" });
+    };
+  }, []);
 
   return (
     <Alert.Root

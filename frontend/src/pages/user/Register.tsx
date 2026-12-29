@@ -49,6 +49,7 @@ const Register = () => {
     },
     onSubmit: async (values, { setFieldError }) => {
       const { username, email, password } = values;
+      setRegistrationError("");
       // checked here, not in validate, so nobody is corrected while still typing
       if (isPasswordTooShort(password)) {
         setFieldError("password", PASSWORD_TOO_SHORT);

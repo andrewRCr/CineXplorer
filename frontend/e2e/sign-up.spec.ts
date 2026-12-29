@@ -1,5 +1,6 @@
 import { scanPage } from "./axe";
 import { randomUUID } from "node:crypto";
+import type { Locator } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { pageRoom } from "./phone-shell";
 import { target } from "./target";
@@ -58,16 +59,31 @@ test("a refused sign-up says why in view on a phone held sideways", async ({
         ["Password", "12345678"],
     ])
         await page.getByLabel(label, { exact: true }).fill(value);
-    await page
-        .getByRole("button", { name: "Create account", exact: true })
-        .click();
+    const inView = (element: Locator) =>
+        expect
+            .poll(async () => {
+                const box = await element.boundingBox();
+                const { top, bottom } = await pageRoom(page);
+                return box && box.y >= top && box.y + box.height <= bottom;
+            })
+            .toBe(true);
     const alert = page.getByRole("alert").filter({ hasText: reasons });
-    await expect(alert).toBeVisible();
-    await expect
-        .poll(async () => {
-            const box = await alert.boundingBox();
-            const { top, bottom } = await pageRoom(page);
-            return box && box.y >= top && box.y + box.height <= bottom;
-        })
-        .toBe(true);
+    // sent again unchanged, the form is refused in the same words
+    for (const attempt of ["first", "second"])
+        await test.step(`${attempt} refusal`, async () => {
+            await page
+                .getByRole("button", { name: "Create account", exact: true })
+                .click();
+            await expect(alert).toBeVisible();
+            await inView(alert);
+        });
+
+    // the field that sent the form gives way to the alert, then comes back for typing
+    const password = page.getByLabel("Password", { exact: true });
+    await password.press("Enter");
+    await inView(alert);
+    await page.keyboard.type("9");
+    await expect(alert).toHaveCount(0);
+    await expect(password).toBeFocused();
+    await inView(password);
 });

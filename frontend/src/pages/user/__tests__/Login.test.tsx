@@ -323,8 +323,8 @@ describe("resending from an unverified sign-in", () => {
 });
 
 describe("signing in with a password", () => {
-  it("shows its progress on the button alone", async () => {
-    const held = gate();
+  it("shows its progress on the button alone, and a repeated refusal afresh", async () => {
+    let held = gate();
     server.use(
       http.post(`${apiBaseUrl}/token/`, async () => {
         await held.wait;
@@ -358,6 +358,14 @@ describe("signing in with a password", () => {
     );
     expect(screen.getAllByText("Signing in...")).toHaveLength(1);
     expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
+    held.release();
+    await waitFor(() => expectErrorInCard("Invalid username or password."));
+
+    held = gate();
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    );
     held.release();
     await waitFor(() => expectErrorInCard("Invalid username or password."));
   });

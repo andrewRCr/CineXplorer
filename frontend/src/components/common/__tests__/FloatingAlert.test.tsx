@@ -38,17 +38,25 @@ it("uses the raised strong border for an action in dark mode", () => {
   );
 });
 
-it("comes into view as it arrives and each time its message changes", () => {
+it("comes into view as it arrives, and brings back the field being typed in as it goes", () => {
   const reveal = vi.spyOn(Element.prototype, "scrollIntoView");
-  const { rerender } = render(
-    <FloatingAlert status="error">Too common.</FloatingAlert>,
+  const form = (message?: string) => (
+    <>
+      {message && <FloatingAlert status="error">{message}</FloatingAlert>}
+      <input aria-label="Password" />
+    </>
   );
-  expect(reveal.mock.contexts).toEqual([screen.getByRole("alert")]);
-  expect(reveal).toHaveBeenCalledWith({ block: "nearest" });
+  const { rerender } = render(form("Too common."));
+  const alert = screen.getByRole("alert");
+  const field = screen.getByLabelText("Password");
+  expect(reveal.mock.contexts).toEqual([alert]);
+  expect(reveal).toHaveBeenLastCalledWith({ block: "nearest" });
 
-  rerender(<FloatingAlert status="error">Too common.</FloatingAlert>);
-  expect(reveal).toHaveBeenCalledTimes(1);
-  rerender(<FloatingAlert status="error">Only digits.</FloatingAlert>);
-  expect(reveal).toHaveBeenCalledTimes(2);
+  field.focus();
+  rerender(form("Only digits."));
+  expect(reveal.mock.contexts).toEqual([alert]);
+  rerender(form());
+  expect(reveal.mock.contexts).toEqual([alert, field]);
+  expect(reveal).toHaveBeenLastCalledWith({ block: "nearest" });
   reveal.mockRestore();
 });

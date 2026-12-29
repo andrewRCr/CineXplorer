@@ -4,7 +4,7 @@ import { createContext, createRef, useContext, type RefObject } from "react";
 export type SearchFor = (words: string) => void;
 
 interface Shell {
-    /** the filter bar's height as drawn, its open filters and border included, or zero on a page without one (px) */
+    /** the filter bar's height as drawn, including its border, or zero on a page without one (px) */
     filterBarHeight: number;
     setFilterBarHeight: (height: number) => void;
     /** whether the window is a phone's, where the bars fold to one button as the page scrolls down */
@@ -15,8 +15,6 @@ interface Shell {
     isFolded: boolean;
     /** whether what a fold hides is out of reach: from just after focus has left it until it starts to show again */
     isOutOfReach: boolean;
-    /** whether the bottom bar's links are out of reach: with the rest, and while open filters cover them */
-    areLinksOutOfReach: boolean;
     /** whether the folded button is there, so that focus can move to it, or from it, before the other goes */
     isButtonShown: boolean;
     /** opens the bars at once; they then fold only after 15px more */
@@ -37,7 +35,6 @@ interface Shell {
     setNarrowRow: (row: HTMLElement | null) => void;
     /** a page's filter bar hands itself over, and null as it goes: its lists keep the bars open */
     setFilterBar: (bar: HTMLElement | null) => void;
-    setFiltersOpen: (open: boolean) => void;
     foldedButton: RefObject<HTMLButtonElement | null>;
     /** the link focus goes to as the folded button goes: the current page's, or Home's */
     returnLink: RefObject<HTMLAnchorElement | null>;
@@ -51,7 +48,6 @@ export const ShellContext = createContext<Shell>({
     isWide: true,
     isFolded: false,
     isOutOfReach: false,
-    areLinksOutOfReach: false,
     isButtonShown: false,
     open: () => {},
     openFromButton: () => {},
@@ -61,7 +57,6 @@ export const ShellContext = createContext<Shell>({
     searchFor: () => {},
     setNarrowRow: () => {},
     setFilterBar: () => {},
-    setFiltersOpen: () => {},
     foldedButton: createRef(),
     returnLink: createRef(),
 });

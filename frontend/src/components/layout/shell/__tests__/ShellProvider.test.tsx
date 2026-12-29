@@ -49,7 +49,7 @@ const drawn = [new DOMRect()] as unknown as DOMRectList;
 
 /** Explore's filters, kept in the address as its page keeps them */
 function Filters() {
-  const state = useMovieCollectionState({ enableAdvancedFilters: false });
+  const state = useMovieCollectionState();
   return (
     <BrowseControlsSection
       showControls

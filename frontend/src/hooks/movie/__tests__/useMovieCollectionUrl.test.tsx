@@ -8,17 +8,14 @@ import {
   useNavigate,
   type Navigator,
 } from "react-router";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import { useMovieCollectionUrl } from "@/hooks/movie/useMovieCollectionUrl";
 
-function renderBrowseUrl(
-  initialEntries: string[],
-  discardFilterDrafts?: () => void,
-) {
+function renderBrowseUrl(initialEntries: string[]) {
   return renderHook(
     () => ({
-      ...useMovieCollectionUrl(discardFilterDrafts),
+      ...useMovieCollectionUrl(),
       location: useLocation(),
       navigate: useNavigate(),
     }),
@@ -159,30 +156,6 @@ it("keeps a new navigation to the same URL between filter callbacks", () => {
   });
 
   expect(result.current.location.search).toBe("?minYear=2001");
-});
-
-it("resets drafts on navigation, including Back to the same URL", () => {
-  const discardFilterDrafts = vi.fn();
-  const { result } = renderBrowseUrl(["/browse"], discardFilterDrafts);
-
-  act(() => result.current.handleBrowseParamsChange({ minYear: "2001" }));
-  const filteredLocation = result.current.location;
-  expect(discardFilterDrafts).not.toHaveBeenCalled();
-
-  act(() => void result.current.navigate(filteredLocation.search));
-  expect(result.current.location.search).toBe(filteredLocation.search);
-  expect(discardFilterDrafts).toHaveBeenCalledTimes(1);
-
-  act(() => void result.current.navigate(-1));
-  expect(result.current.location.key).toBe(filteredLocation.key);
-  expect(discardFilterDrafts).toHaveBeenCalledTimes(2);
-
-  act(
-    () =>
-      void result.current.navigate(filteredLocation.search, { replace: true }),
-  );
-  expect(result.current.location.search).toBe(filteredLocation.search);
-  expect(discardFilterDrafts).toHaveBeenCalledTimes(3);
 });
 
 it("uses the reset as the base for the next update in the same render", () => {

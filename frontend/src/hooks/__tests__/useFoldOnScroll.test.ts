@@ -63,16 +63,6 @@ describe("folding", () => {
         expect(fold.current.folded).toBe(false);
     });
 
-    it("tells its owner of each frame down past 200px", () => {
-        const onScrollDown = vi.fn();
-        renderFold({ onScrollDown });
-        scrollTo(150);
-        expect(onScrollDown).not.toHaveBeenCalled();
-        scrollTo(300);
-        scrollTo(400);
-        expect(onScrollDown).toHaveBeenCalledTimes(2);
-    });
-
     it("reads the position once for all the scrolls of a frame, where the last one left it", () => {
         const fold = renderFold({});
         let reads = 0;
@@ -154,12 +144,10 @@ describe("opening", () => {
 });
 
 describe("holding", () => {
-    it("stays open while held, still telling its owner of each frame down", () => {
-        const onScrollDown = vi.fn();
-        const fold = renderFold({ isHeld: () => true, onScrollDown });
+    it("stays open while held", () => {
+        const fold = renderFold({ isHeld: () => true });
         scrollTo(600);
         expect(fold.current.folded).toBe(false);
-        expect(onScrollDown).toHaveBeenCalledOnce();
     });
 
     it("folds on the next move down once a hold ends without a call to open", () => {
@@ -244,18 +232,15 @@ describe("a page a dialog holds still", () => {
         expect(fold.current.folded).toBe(false);
     });
 
-    it("stays open through it, and calls nothing", async () => {
-        const onScrollDown = vi.fn();
-        const fold = renderFold({ onScrollDown });
+    it("stays open through the jump to the top and back", async () => {
+        const fold = renderFold({});
         scrollTo(600);
         scrollTo(500);
-        onScrollDown.mockClear();
         hold();
         scrollTo(0);
         await letGoAt(500);
         scrollTo(500);
         expect(fold.current.folded).toBe(false);
-        expect(onScrollDown).not.toHaveBeenCalled();
         scrollTo(515);
         expect(fold.current.folded).toBe(true);
     });

@@ -62,7 +62,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [narrowRow, setNarrowRow] = useState<HTMLElement | null>(null);
   const [filterBar, setFilterBar] = useState<HTMLElement | null>(null);
-  const [areFiltersOpen, setFiltersOpen] = useState(false);
   const { folded, open } = useFoldOnScroll({
     enabled: isPhone,
     threshold: PHONE_FOLD_THRESHOLD,
@@ -147,10 +146,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     open();
   }, [open]);
 
-  // filters taller than a short window's room lie over the bottom bar, whose links would take focus unseen
   const room = useSyncExternalStore(subscribeToWindow, readRoom);
-  const areLinksCovered =
-    areFiltersOpen && room !== null && filterBarHeight > room;
 
   const shell = useMemo(
     () => ({
@@ -160,7 +156,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       isWide,
       isFolded: folded,
       isOutOfReach: folded && settled,
-      areLinksOutOfReach: (folded && settled) || areLinksCovered,
       isButtonShown: folded || settled,
       open,
       openFromButton,
@@ -170,7 +165,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       searchFor,
       setNarrowRow,
       setFilterBar,
-      setFiltersOpen,
       foldedButton,
       returnLink,
     }),
@@ -186,7 +180,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       setSearchOpen,
       setBarSearch,
       searchFor,
-      areLinksCovered,
     ],
   );
   return (

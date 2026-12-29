@@ -549,11 +549,11 @@ test names the old panel, its fields or its stored key.
           control to a notice over it
         - Back to top has a layer of its own, 8, between the bottom bar, now 7, and the filter bar's 9
 
-- [ ] **4.3 The panel, its state and its holds are gone — R24**
+- [x] **4.3 The panel, its state and its holds are gone — R24**
 
     **Goal:** Someone reading this code meets one set of filters, and nothing kept for the old one.
 
-    - [ ] **4.3.a Take out the old controls and their tests**
+    - [x] **4.3.a Take out the old controls and their tests**
         - `AdvancedFiltersPanel`, `advancedFiltersIds`, `CertificationFilter`, `ClearBrowseParamsButton`,
           `ConnectedDropdowns`, `GenrePopover`, `GenreSelector`, `QuickBrowseBar`, `RatingSelector`, `YearSelector` and
           `useBrowseFilterContrast`, each with its tests, `FilterDrafts.test.tsx` and `FilterDraftPageClose.test.tsx`
@@ -563,7 +563,7 @@ test names the old panel, its fields or its stored key.
         - `selectStyles.ts` keeps what `SortDropdown` and `LibrarySortSelect` use. `browse-filter-contrast.ts` stays
           until 5.3, since the contrast check reads it
 
-    - [ ] **4.3.b Take out the panel's state and what waited for typed values**
+    - [x] **4.3.b Take out the panel's state and what waited for typed values**
         - `useMovieCollectionState`: the panel's state, its override and `enableAdvancedFilters`; and what its tests say
           of them. `advancedPanelOverride.ts` goes
         - `useMovieCollectionUrl`: `discardFilterDrafts`, its `popstate` listener and their test. What lets two changes
@@ -571,22 +571,25 @@ test names the old panel, its fields or its stored key.
         - `browseParamUtils.ts` loses `hasAdvancedFilterValues`; `yearFilterAnalysis.ts`, `CORE_GENRE_IDS`,
           `coreGenreOptions` and `yearOptions` go
 
-    - [ ] **4.3.c Take out the shell's part**
+    - [x] **4.3.c Take out the shell's part**
         - `ShellProvider`, `useShell` and `holds.ts`: `setFiltersOpen`, `areLinksCovered` and `filterDrawer`.
           `areLinksOutOfReach` is then `isOutOfReach`, so it goes too, and `BottomBar.tsx` reads that one. `isFolded`
           can't stand in: it changes before focus has moved off the links
         - `CollapsibleSubNav` loses its drawer, and `useFoldOnScroll` its `onScrollDown`, which only the panel used
         - The page's room for the bar follows the bar alone: no open filter moves the first film
 
-    - [ ] **4.3.d Correct the privacy policy**
+    - [x] **4.3.d Correct the privacy policy**
         - The line on the panel's fingerprint goes from `PrivacyPolicy.tsx`, and the date becomes the day this merges.
           Home's own disclosure never named it
         - Run `legal-pages.spec.ts`
 
-    - [ ] **4.3.e Search for what is left**
+    - [x] **4.3.e Search for what is left**
         - No code or test names the advanced filters, the typed fields, the drawer or the stored key. Comments and
           tokens too: `layout-subnav`'s notes in `theme/layout/` name `QuickBrowseBar`
         - Run every spec these tasks name, once
+        - The old menu look of `SortDropdown` went too, with what else only the panel read in `browseParamUtils.ts`
+        - What a search still finds is the API's own description of its query options, and a case about the entry form's
+          fields. Every spec these tasks name passes, with those of the bars, press areas, page titles and suggestions
 
 - [ ] **4.4 The decision and the new bar are written down — R28**
 

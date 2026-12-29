@@ -523,9 +523,6 @@ for (const { size, test } of atTextSizes(12, 16, 20, 24)) {
                     );
                 }
                 await expect(trigger(page, "Genre")).toBeVisible();
-                await expect(
-                    page.getByTestId("collapsible-sub-nav-drawer"),
-                ).toHaveCount(0);
                 // the row fits itself to a new width as the next frame is drawn, so it can be read too soon
                 await expect
                     .poll(async () => {

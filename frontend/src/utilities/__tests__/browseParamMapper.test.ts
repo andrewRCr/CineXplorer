@@ -63,7 +63,7 @@ describe("browseParamMapper - Backend Schema Compatibility", () => {
         });
 
         // note: decade handling ("2020s" → 2020-2029) was removed from browseParamMapper
-        // because the UI (ConnectedDropdowns) converts decades to year ranges BEFORE storing.
+        // a decade choice supplies its year bounds
         // the mapper now receives minYear: "2020", maxYear: "2029" directly.
     });
 
@@ -142,7 +142,7 @@ describe("browseParamMapper - Backend Schema Compatibility", () => {
 
     describe("Range Filter Parameter Generation", () => {
         it("generates precise date ranges for year filters", () => {
-            // arrange: user applies year range via advanced panel or decade preset
+            // arrange: a choice applies a year range
             // note: decade presets (2020's) are converted to minYear/maxYear by UI before reaching mapper
             const browseParams = createBrowseParams({
                 genres: [28],

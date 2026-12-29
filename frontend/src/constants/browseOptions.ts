@@ -1,5 +1,4 @@
 import type { SortOption } from "@/types/browseTypes";
-import { CORE_GENRE_IDS } from "./browseDefaults";
 
 // master genre map for DRYness
 const GENRE_MAP = {
@@ -31,42 +30,8 @@ export const genreOptions = [
         .sort((a, b) => a.label.localeCompare(b.label)),
 ];
 
-export const coreGenreOptions = [
-    { value: "", label: "Any Genre" },
-    ...CORE_GENRE_IDS.map((id) => ({
-        value: id,
-        label: GENRE_MAP[id as keyof typeof GENRE_MAP],
-    })),
-];
-
-// dynamically generate last 2 years, then decade ranges capped at 1970s.
-// this creates exactly 9 menu items (including "Any Year") to match genre dropdown height.
-const CURRENT_YEAR = new Date().getFullYear();
-const last2Years = Array.from({ length: 2 }, (_, i) => {
-    const year = (CURRENT_YEAR - i).toString();
-    return { value: year, label: year };
-});
-const decadeRanges = [
-    "2020's",
-    "2010's",
-    "2000's",
-    "1990's",
-    "1980's",
-    "1970's",
-].map((decade) => ({ value: decade, label: decade }));
-
-export const yearOptions = [
-    { value: "", label: "Any Year" },
-    ...last2Years,
-    ...decadeRanges,
-];
-
-// consolidated sort options (5 total) - single dropdown, no advanced/minimal split
-// only meaningful sort directions included:
-// - popularity.asc removed (produces garbage results - untracked movies)
-// - vote_average.asc removed (produces garbage results - unrated movies)
-// - original_title.desc removed (Z-A broken for Latin languages - Unicode ordering
-//   causes all non-Latin mislabeled movies to cluster at the front)
+// only dates go both ways. least popular or lowest rated first would start with films that no one follows or has rated, and
+// Z to A with films in other scripts that are listed under the wrong language
 export const sortOptions: SortOption[] = [
     { value: "popularity.desc", label: "Most Popular" },
     { value: "vote_average.desc", label: "Highest Rated" },

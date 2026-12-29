@@ -9,31 +9,27 @@ import {
   BROWSE_SELECT_TRIGGER_CSS,
 } from "./selectStyles";
 
-const SORT_WIDTH = "170px";
-
-interface SortDropdownProps extends Pick<
+type SortDropdownProps = Pick<
   ComponentProps<typeof Select.Root>,
   "open" | "onOpenChange"
-> {
+> & {
   browseParams: BrowseParams;
   onSortChange: (sortBy: BrowseParams["sortBy"]) => void;
   pageSource?: string;
-  compact?: boolean;
-  rowLabel?: string;
-}
+} & (
+    { compact: true; rowLabel?: never } | { compact?: never; rowLabel: string }
+  );
 
 const SortDropdown = ({
   browseParams,
   onSortChange,
   pageSource,
-  compact = false,
+  compact,
   rowLabel,
   open,
   onOpenChange,
 }: SortDropdownProps) => {
   const labelId = useId();
-  const wide = rowLabel !== undefined;
-  const fitWords = compact || wide;
   const currentSortValue = browseParams.sortBy;
 
   // get available sort options based on language (hides title sorts for non-Latin)
@@ -59,30 +55,11 @@ const SortDropdown = ({
 
   return (
     <>
-      {!wide &&
-        (compact ? (
-          <Text id={labelId} srOnly>
-            Sort by
-          </Text>
-        ) : (
-          <>
-            <Box width="20px" flexShrink={0} />
-            <Text
-              id={labelId}
-              fontSize="sm"
-              fontWeight="400"
-              fontFamily="body"
-              color="on-muted"
-              alignSelf="center"
-              flexShrink={0}
-              mr={2}
-            >
-              Sort by
-            </Text>
-          </>
-        ))}
-
-      {/* sort dropdown */}
+      {compact && (
+        <Text id={labelId} srOnly>
+          Sort by
+        </Text>
+      )}
       <Box
         position="relative"
         {...(compact && { bg: "layer-01", borderRadius: "4px" })}
@@ -103,7 +80,7 @@ const SortDropdown = ({
           }}
         >
           <Select.Trigger
-            w={fitWords ? "max-content" : SORT_WIDTH}
+            w="max-content"
             {...browseSelectTriggerProps()}
             borderRadius="4px"
             {...(compact && {
@@ -112,11 +89,11 @@ const SortDropdown = ({
               minW: "7.5rem",
               fontSize: "sm",
             })}
-            {...(wide && { h: "8", minH: "8", fontSize: "sm" })}
+            {...(!compact && { h: "8", minH: "8", fontSize: "sm" })}
             css={[
               BROWSE_SELECT_TRIGGER_CSS,
-              fitWords && pressArea(),
-              wide && {
+              pressArea(),
+              !compact && {
                 padding: "0.375rem 0.75rem",
                 gap: "1.5",
                 "& [data-part=indicator]": {
@@ -139,18 +116,16 @@ const SortDropdown = ({
           >
             <Select.ValueText
               placeholder="Sort by"
-              {...(fitWords && {
-                lineClamp: "none",
-                maxW: "full",
-                whiteSpace: "nowrap",
-              })}
+              lineClamp="none"
+              maxW="full"
+              whiteSpace="nowrap"
             />
             <Select.Indicator />
           </Select.Trigger>
           <Select.Positioner>
             <Select.Content
-              w={fitWords ? "max-content" : SORT_WIDTH}
-              minW={fitWords ? "8rem" : undefined}
+              w="max-content"
+              minW="8rem"
               maxH={BROWSE_SELECT_MAX_HEIGHT}
             >
               {sortCollection.items.map((item) => {
@@ -160,8 +135,8 @@ const SortDropdown = ({
                     key={item.value}
                     item={item}
                     css={touchTarget}
-                    fontSize={fitWords ? "sm" : undefined}
-                    minH={wide ? "8" : undefined}
+                    fontSize="sm"
+                    minH={compact ? undefined : "8"}
                     fontStyle={isDisabled ? "italic" : "normal"}
                   >
                     {item.label}

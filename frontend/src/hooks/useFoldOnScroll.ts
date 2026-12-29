@@ -23,8 +23,6 @@ interface FoldOnScrollOptions {
     threshold?: number;
     /** whether something keeps it open, read in the frame that would fold */
     isHeld: () => boolean;
-    /** called in each frame that moves down past the threshold, held or not */
-    onScrollDown?: () => void;
 }
 
 /**
@@ -38,7 +36,6 @@ export function useFoldOnScroll({
     enabled,
     threshold = FOLD_THRESHOLD,
     isHeld,
-    onScrollDown,
 }: FoldOnScrollOptions) {
     const [folded, setFolded] = useState(false);
     const isFolded = useRef(false);
@@ -78,7 +75,6 @@ export function useFoldOnScroll({
         if (!isGoingDown.current || y < threshold) {
             fold(false);
         } else if (movedDown) {
-            onScrollDown?.();
             if (isHeld()) {
                 fold(false);
             } else if (!isFolded.current) {

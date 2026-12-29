@@ -470,9 +470,7 @@ async function openPhoneFilters() {
   const nav = within(screen.getByRole("navigation", { name: "Film filters" }));
   const opener = nav.getByRole("button", { name: /^Filters(?:, \d on)?$/ });
   expect(opener).toHaveAttribute("aria-haspopup", "dialog");
-  expect(
-    nav.queryByRole("button", { name: "Advanced filters", hidden: true }),
-  ).toBeNull();
+  expect(nav.getAllByRole("button", { hidden: true })).toEqual([opener]);
   await user.click(opener);
   const dialog = await screen.findByRole("dialog", { name: "Filters" });
   expect(dialog).toBeVisible();

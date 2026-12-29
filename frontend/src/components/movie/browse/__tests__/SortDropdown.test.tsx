@@ -1,23 +1,21 @@
 /** SortDropdown rendering and selection tests */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
+import { useState } from "react";
 import { render, screen } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
-import SortDropdown from "../SortDropdown";
+import SortDropdown from "@/components/movie/browse/SortDropdown";
 import { createMockBrowseParams } from "@tests/mocks/browseParams";
 
+const ignoreChange = () => {};
+
 describe("SortDropdown", () => {
-  const mockOnSortChange = vi.fn();
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("Basic Rendering", () => {
     it("renders sort dropdown with label", () => {
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams()}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
@@ -27,49 +25,56 @@ describe("SortDropdown", () => {
     it("displays current sort value in trigger", () => {
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams({ sortBy: "vote_average.desc" })}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
       // check the combobox trigger displays the selected value
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
       expect(trigger).toHaveTextContent("Highest Rated");
     });
 
     it("displays default sort (Most Popular) in trigger", () => {
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams({ sortBy: "popularity.desc" })}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
       expect(trigger).toHaveTextContent("Most Popular");
     });
   });
 
   describe("Sort Selection", () => {
-    it("calls onSortChange when option is selected", async () => {
+    it("displays the selected sort", async () => {
       const user = userEvent.setup();
 
-      render(
-        <SortDropdown
-          browseParams={createMockBrowseParams()}
-          onSortChange={mockOnSortChange}
-        />,
-      );
+      function SortControl() {
+        const [browseParams, setBrowseParams] = useState(
+          createMockBrowseParams,
+        );
+        return (
+          <SortDropdown
+            compact
+            browseParams={browseParams}
+            onSortChange={(sortBy) =>
+              setBrowseParams((current) => ({ ...current, sortBy }))
+            }
+          />
+        );
+      }
 
-      // open dropdown and select option
-      const trigger = screen.getByRole("combobox");
-
+      render(<SortControl />);
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
       await user.click(trigger);
-      await screen.findByRole("listbox");
+      await user.click(await screen.findByRole("option", { name: "Newest" }));
 
-      await user.click(screen.getByText("Newest"));
-
-      expect(mockOnSortChange).toHaveBeenCalledWith("release_date.desc");
+      expect(trigger).toHaveTextContent("Newest");
     });
 
     it("shows all 5 sort options when language is Latin-script", async () => {
@@ -77,12 +82,13 @@ describe("SortDropdown", () => {
 
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams({ language: "en" })}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
 
       await user.click(trigger);
       await screen.findByRole("listbox");
@@ -104,13 +110,14 @@ describe("SortDropdown", () => {
 
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams()}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
           pageSource="upcoming"
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
 
       await user.click(trigger);
       await screen.findByRole("listbox");
@@ -125,13 +132,14 @@ describe("SortDropdown", () => {
 
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams()}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
           pageSource="popular"
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
 
       await user.click(trigger);
       await screen.findByRole("listbox");
@@ -148,12 +156,13 @@ describe("SortDropdown", () => {
 
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams({ language: "" })}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
 
       await user.click(trigger);
       await screen.findByRole("listbox");
@@ -173,12 +182,13 @@ describe("SortDropdown", () => {
 
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams({ language: "ja" })}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
 
       await user.click(trigger);
       await screen.findByRole("listbox");
@@ -192,12 +202,13 @@ describe("SortDropdown", () => {
 
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams({ language: "ko" })}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
 
       await user.click(trigger);
       await screen.findByRole("listbox");
@@ -211,12 +222,13 @@ describe("SortDropdown", () => {
 
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams({ language: "en" })}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
 
       await user.click(trigger);
       await screen.findByRole("listbox");
@@ -230,12 +242,13 @@ describe("SortDropdown", () => {
 
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams({ language: "fr" })}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
 
       await user.click(trigger);
       await screen.findByRole("listbox");
@@ -249,12 +262,13 @@ describe("SortDropdown", () => {
 
       render(
         <SortDropdown
+          compact
           browseParams={createMockBrowseParams({ language: "es" })}
-          onSortChange={mockOnSortChange}
+          onSortChange={ignoreChange}
         />,
       );
 
-      const trigger = screen.getByRole("combobox");
+      const trigger = screen.getByRole("combobox", { name: "Sort by" });
 
       await user.click(trigger);
       await screen.findByRole("listbox");

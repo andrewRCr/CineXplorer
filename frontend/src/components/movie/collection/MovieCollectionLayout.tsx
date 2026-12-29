@@ -81,7 +81,6 @@ const MovieCollectionLayout = ({
   const { browseParams, onBrowseParamsChange } = useMovieCollectionState({
     defaultBrowseParams,
     releaseWindow: currentWindow,
-    enableAdvancedFilters: false,
   });
 
   const actualTitle =

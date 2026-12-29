@@ -1,5 +1,4 @@
 import type { FieldFill } from "@/theme/field-fill";
-import { lightActiveFilterHoverText } from "@/theme/color/browse-filter-contrast";
 
 export const BROWSE_SELECT_MAX_HEIGHT = "min(var(--available-height), 70dvh)";
 
@@ -39,15 +38,5 @@ export const BROWSE_SELECT_TRIGGER_CSS = {
     "& [data-part='indicator']": {
         width: "16px",
         height: "16px",
-    },
-};
-
-export const ACTIVE_FILTER_TRIGGER_CSS = {
-    ...BROWSE_SELECT_TRIGGER_CSS,
-    _hover: {
-        "& [data-part='value-text']": {
-            color: lightActiveFilterHoverText,
-            _dark: { color: "primary" },
-        },
     },
 };

@@ -2,7 +2,6 @@ import {
     useMemo,
     useCallback,
     useContext,
-    useEffectEvent,
     useLayoutEffect,
     useRef,
 } from "react";
@@ -44,10 +43,7 @@ function readHistoryKey(navigator: object): string | undefined {
  * note: pagination is handled internally by TanStack Query (infinite scroll),
  * not via URL params.
  */
-export const useMovieCollectionUrl = (
-    discardFilterDrafts?: () => void,
-    readStrictly = false,
-) => {
+export const useMovieCollectionUrl = (readStrictly = false) => {
     const location = useLocation();
     const navigate = useNavigate();
     const navigationType = useNavigationType();
@@ -68,10 +64,6 @@ export const useMovieCollectionUrl = (
     } | null>(null);
     const replacementKeys = useRef(new Set<string>());
     const committedKey = useRef(location.key);
-    const canDiscardFilterDrafts = discardFilterDrafts !== undefined;
-    const discardAfterNavigation = useEffectEvent(() =>
-        discardFilterDrafts?.(),
-    );
 
     useLayoutEffect(() => {
         if (committedKey.current === location.key) return;
@@ -80,7 +72,6 @@ export const useMovieCollectionUrl = (
         const filterReplacement =
             navigationType === NavigationType.Replace &&
             replacementKeys.current.has(location.key);
-        if (!filterReplacement) discardAfterNavigation();
 
         // the router can draw one replacement while later ones wait, and a change made then still builds on the last of
         // them. anything else drawn is a new base, so returning to a history entry can't reuse an old one.
@@ -89,20 +80,6 @@ export const useMovieCollectionUrl = (
             replacementKeys.current.clear();
         }
     }, [location.key, navigationType, navigator]);
-
-    useLayoutEffect(() => {
-        if (!canDiscardFilterDrafts) return;
-
-        const discardOnReturn = () => {
-            // Back can return to this entry before the intervening route renders
-            if (readHistoryKey(navigator) !== committedKey.current) return;
-            pendingUpdate.current = null;
-            replacementKeys.current.clear();
-            discardAfterNavigation();
-        };
-        window.addEventListener("popstate", discardOnReturn);
-        return () => window.removeEventListener("popstate", discardOnReturn);
-    }, [canDiscardFilterDrafts, navigator]);
 
     // update URL when browse params change
     const handleBrowseParamsChange = useCallback(

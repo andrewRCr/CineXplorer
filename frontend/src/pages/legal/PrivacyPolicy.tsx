@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 26, 2026"
+      effectiveDate="December 28, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -361,10 +361,6 @@ export default function PrivacyPolicy() {
         <List.Item>
           a marker that a Google or GitHub sign-in is in progress, until you
           close the tab;
-        </List.Item>
-        <List.Item>
-          a fingerprint of your advanced filters when you close that panel, so
-          it stays closed, until you close the tab;
         </List.Item>
         <List.Item>
           a marker that the page reloaded after failing to load part of a new

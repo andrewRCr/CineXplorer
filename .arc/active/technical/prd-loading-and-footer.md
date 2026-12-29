@@ -73,8 +73,9 @@ stated here. Code is named as it stands on `technical/responsive-finish`.
    limit R2 states.
 2. A film opens on the poster and title that were pressed. Its text then comes in one step, with only a late still and
    the visitor's own log after it (R15).
-3. On a computer, a pointer that has rested on a poster brings the film's text almost with the press (criterion 20), and
-   asking early never costs a visitor the film they press.
+3. On a computer, a pointer that has rested on a poster brings the film's text almost with the press if TMDB has
+   answered for that film recently, and sooner than without the rest if it hasn't (criterion 22). Asking early never
+   costs a visitor the film they press.
 4. Home doesn't build up in pieces: its words show together as soon as the visitor is known and Home's code is in, and
    its still as soon as it can come.
 5. No text is invisible while a font loads, and no picture from TMDB leaves a gap or pops in.
@@ -607,6 +608,8 @@ Elsewhere a page may move to correct what it first showed, and nothing is built 
 | Pointer rested 300 ms first | 0.08 s | 0.19 s |
 
 - Touch has no pointer to rest, so phones always get the first row.
+- The trial timed the same few popular films over and over, which TMDB answers in about 0.13 s. For a film it hasn't
+  answered recently it takes about 0.7 s, so the text comes at about 0.55 s after a 0.3 s rest, and 0.78 s with none.
 - The hand-over in R24 was probed in the locked version of the query library. A press got its film each time: during and
   after an early success, a 429 and a 503.
 - The top bar stayed the same element through Home, a film, Explore and Back, frame by frame at three window sizes.
@@ -761,8 +764,13 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
     and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
 19. **A film's poster and title** show within 0.2 s of the press on a fast line and 0.3 s on the slow one, from a card
     whose poster has loaded, the first film of a visit included. (R15, R20)
-20. **A film's whole text** shows within 0.2 s of the press on a fast line, in a wide window, after the pointer has
+20. [~] **A film's whole text** shows within 0.2 s of the press on a fast line, in a wide window, after the pointer has
     rested on its poster for 0.3 s. Each film's early request is seen to be sent and to bring that text. (R21)
+    _Replaced by criterion 22 (amendment of 2026-12-28)._
+
+22. **A film's whole text,** on a fast line in a wide window, after the pointer has rested on its poster for 0.3 s,
+    shows within 0.2 s of the press for a film TMDB has answered recently, and sooner than with no rest for any other.
+    Each film's early request is seen to be sent and to bring that text. (R21)
 
 ### Proven live
 
@@ -775,3 +783,12 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
 ## 10. Open Questions
 
 None.
+
+## Amendments
+
+- **2026-12-28, how soon a rested film's text comes:** criterion 20 gave every film 0.2 s after a 0.3 s rest. Timed on
+  the build, that holds only for a film TMDB has answered recently. Its first answer for any other takes about 0.7 s,
+  longer than the rest and the 0.2 s together, so no way of asking early could meet it, and keeping TMDB's answers on
+  the server stays a non-goal. Criterion 22 replaces it, criterion 21 takes 22's measurement in place of 20's, and goal
+  3 and the trial's notes in § 6 say which films they mean (Owner, 2026-12-28). No requirement and nothing built
+  changes. ADR disposition: covered by ADR-081.

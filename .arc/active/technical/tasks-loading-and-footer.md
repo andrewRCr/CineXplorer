@@ -477,7 +477,7 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
 
 _Mode:_ `slice` — closes on a film's text there almost with the press, at no cost to any press.
 
-_Exit criterion:_ `film-early.spec.ts` passes, and criterion 20's time holds.
+_Exit criterion:_ `film-early.spec.ts` passes, and criterion 22's times hold.
 
 - [ ] **4.1 The server counts early requests apart — R22, R38**
 
@@ -572,12 +572,13 @@ _Exit criterion:_ `film-early.spec.ts` passes, and criterion 20's time holds.
         - Run `card-title.spec.ts` and `tooltip.spec.ts`
         - Tests should now PASS
 
-- [ ] **4.5 Check a rested poster opens almost with the press — R21, R40** (`film-early.spec.ts`, criterion 20's times)
+- [ ] **4.5 Check a rested poster opens almost with the press — R21, R40** (`film-early.spec.ts`, criterion 22's times)
 
     **Goal:** The phase's exit criterion is shown on the code as it stands.
 
-    - Run `film-early.spec.ts`, then measure criterion 20 as 3.7 did, and record the median and that each film's early
-      request was sent and brought its text
+    - Run `film-early.spec.ts`, then measure criterion 22 as 3.7 did, for films TMDB has just answered and for films it
+      hasn't, each with the rest and without it. Record the medians, and that each film's early request was sent and
+      brought its text
 
 ### **Phase 5:** Home and the bar settle once
 
@@ -705,7 +706,7 @@ once shown, and criterion 18's layout shift holds.
       to the pages it opens
     - Measure criterion 18 on a production build with staging's data: every case it names, at both sizes, and record
       each
-    - Measure criteria 19 and 20 again if a file they rest on has changed since 3.7 and 4.5
+    - Measure criteria 19 and 22 again if a file they rest on has changed since 3.7 and 4.5
 
 ### **Phase 6:** Verification
 
@@ -774,7 +775,7 @@ and links only.
 **What the specs run on.** `stack-check` serves Vite's development build, where React mounts each component twice and
 code comes as separate modules. A query watched by one page alone loses its watcher for a moment there, which cancels a
 request whose `signal` was read (4.3, 5.1). Component tests mount once unless a test asks for `StrictMode`. A case about
-built files (criterion 4) and every measured time or shift (criteria 18 to 20) needs the production build.
+built files (criterion 4) and every measured time or shift (criteria 18, 19 and 22) needs the production build.
 
 **Measuring.** The scripts stay with this work's own files and aren't committed; its session notes say where. Build with
 `npm run build`, and serve `dist/` from this machine with its API and sign-in requests passed on to staging. Two things
@@ -870,8 +871,12 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
     error, and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
 - [ ] 19. **A film's poster and title** show within 0.2 s of the press on a fast line and 0.3 s on the slow one, from a
     card whose poster has loaded, the first film of a visit included. (R15, R20)
-- [ ] 20. **A film's whole text** shows within 0.2 s of the press on a fast line, in a wide window, after the pointer
-    has rested on its poster for 0.3 s. Each film's early request is seen to be sent and to bring that text. (R21)
+- [~] 20. _Replaced by criterion 22 (PRD amendment of 2026-12-28)._ **A film's whole text** shows within 0.2 s of the
+    press on a fast line, in a wide window, after the pointer has rested on its poster for 0.3 s. Each film's early
+    request is seen to be sent and to bring that text. (R21)
+- [ ] 22. **A film's whole text,** on a fast line in a wide window, after the pointer has rested on its poster for
+    0.3 s, shows within 0.2 s of the press for a film TMDB has answered recently, and sooner than with no rest for any
+    other. Each film's early request is seen to be sent and to bring that text. (R21)
 
 ### Proven live
 

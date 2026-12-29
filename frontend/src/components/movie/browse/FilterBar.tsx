@@ -2,6 +2,10 @@ import { useRef, useState, type ComponentProps } from "react";
 import { Badge, Box, Button, HStack } from "@chakra-ui/react";
 import { LuSettings2 } from "react-icons/lu";
 import { useShell } from "@/components/layout/shell/useShell";
+import {
+  showWords,
+  type ShownFilms,
+} from "@/components/movie/collection/shownFilms";
 import { pressArea, pressRoom } from "@/theme/touch-target";
 import { countActiveParams } from "@/utilities/browseParamUtils";
 import { pageFilters } from "@/utilities/filterValues";
@@ -16,6 +20,7 @@ const iconOnly = "@container (width < 14.75rem)";
 
 type FilterBarProps = ComponentProps<typeof QuickBrowseBar> & {
   releaseWindow: CatalogWindow | null;
+  shown?: ShownFilms;
 };
 
 function PhoneFilterBar({
@@ -23,6 +28,7 @@ function PhoneFilterBar({
   onBrowseParamsChange,
   pageSource,
   releaseWindow,
+  shown,
 }: FilterBarProps) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
@@ -97,7 +103,7 @@ function PhoneFilterBar({
         open={open}
         onClose={() => setOpen(false)}
         openerRef={opener}
-        buttonWords="Show films"
+        buttonWords={showWords(shown)}
       />
     </Box>
   );

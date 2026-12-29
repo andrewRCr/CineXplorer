@@ -782,7 +782,7 @@ describe("changing Explore's filters on a phone", () => {
       expect(
         Object.fromEntries(new URLSearchParams(arrivals.at(-1)?.search)),
       ).toEqual(Object.fromEntries(new URLSearchParams(address)));
-      await user.click(screen.getByRole("button", { name: "Show films" }));
+      await user.click(screen.getByRole("button", { name: /^Show / }));
       if (initial.includes("original_title"))
         expect(
           screen.getByRole("combobox", { name: "Sort by" }),
@@ -816,7 +816,7 @@ describe("changing Explore's filters on a phone", () => {
     await waitFor(() => expect(requests).toHaveLength(2));
     expect(requests[1]).toEqual({ page: "1", sort_by: "release_date.desc" });
     expect(arrivals.at(-1)?.search).toBe("?sortBy=release_date.desc");
-    await user.click(screen.getByRole("button", { name: "Show films" }));
+    await user.click(screen.getByRole("button", { name: /^Show / }));
     expect(
       await screen.findByRole("button", { name: "Filters" }),
     ).toBeVisible();
@@ -851,7 +851,7 @@ describe("changing Explore's filters on a phone", () => {
     await waitFor(() => expect(requests).toHaveLength(2));
     expect(requests[1]).toEqual({ page: "1", sort_by: "popularity.desc" });
     expect(arrivals.at(-1)?.search).toBe("");
-    await user.click(screen.getByRole("button", { name: "Show films" }));
+    await user.click(screen.getByRole("button", { name: /^Show / }));
     expect(
       await screen.findByRole("button", { name: "Filters" }),
     ).toBeVisible();
@@ -879,7 +879,7 @@ describe("changing Explore's filters on a phone", () => {
       genres: "28",
     });
     expect(action).toBeChecked();
-    await user.click(screen.getByRole("button", { name: "Show films" }));
+    await user.click(screen.getByRole("button", { name: /^Show / }));
     expect(
       await screen.findByRole("article", { name: "Movie 2" }),
     ).toBeVisible();
@@ -893,7 +893,7 @@ describe("changing Explore's filters on a phone", () => {
       await screen.findByRole("button", { name: "Genre Any", expanded: true }),
     ).toBeVisible();
     expect(arrivals.at(-1)?.search).toBe("");
-    await reopen.click(screen.getByRole("button", { name: "Show films" }));
+    await reopen.click(screen.getByRole("button", { name: /^Show / }));
     expect(
       await screen.findByRole("article", { name: "Movie 1" }),
     ).toBeVisible();

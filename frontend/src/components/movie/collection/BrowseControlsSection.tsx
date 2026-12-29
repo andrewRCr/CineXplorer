@@ -9,6 +9,7 @@ import { BackToTopButton } from "@/components/navigation/BackToTopButton";
 import { FOLD_THRESHOLD, useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 import type { CatalogWindow } from "@/utilities/catalogWindow";
 import type { BrowseParams } from "@/types/browseTypes";
+import type { ShownFilms } from "./shownFilms";
 
 /**
  * whether the row stays showing: one of its lists is open, wherever focus is, or the control focused in it matches
@@ -38,6 +39,8 @@ interface BrowseControlsSectionProps {
   onSetAdvancedPanelOpen?: (open: boolean) => void;
   source?: string;
   releaseWindow?: CatalogWindow | null;
+  /** what the page's grid last said it shows */
+  shown?: ShownFilms;
 }
 
 const BrowseControlsSection = ({
@@ -51,6 +54,7 @@ const BrowseControlsSection = ({
   onSetAdvancedPanelOpen,
   source,
   releaseWindow = null,
+  shown,
 }: BrowseControlsSectionProps) => {
   const shell = useShell();
   const { isPhone } = shell;
@@ -158,6 +162,7 @@ const BrowseControlsSection = ({
             onToggleAdvanced={onToggleAdvancedPanel}
             pageSource={source}
             releaseWindow={releaseWindow}
+            shown={shown}
           />
         </Box>
       </CollapsibleSubNav>

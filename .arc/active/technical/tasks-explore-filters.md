@@ -285,11 +285,11 @@ pinned, and the sheet has had its first look on an iPhone.
         - Tests should now PASS, those of 2.2.c among them
         - `FilterBar.tsx`. Filters loses its word where the bar is under 14.75rem wide
 
-- [ ] **2.3 The sheet's button says what the page shows — R11**
+- [x] **2.3 The sheet's button says what the page shows — R11**
 
     **Goal:** A visitor knows how many films a choice leaves before closing the sheet.
 
-    - [ ] **2.3.a Write the tests**
+    - [x] **2.3.a Write the tests**
         - `VirtualizedMovieGrid.test.tsx`: it reports films with their total, loading, failed and empty, for a first
           read, a later page that loads or fails, a refresh, a retry, and a list left for another
         - It also reports a visitor's retry once that has ended, for a list whose first read failed and for one that was
@@ -298,15 +298,14 @@ pinned, and the sheet has had its first look on an iPhone.
           closes the sheet
         - A page that reports nothing, as `/browse/sequential` does, reads "Show films"
         - Expect tests to FAIL initially
-        - In so far: every case but the button's own press
+        - `VirtualizedMovieGrid.test.tsx`, `shownFilms.test.ts` and `FilterSheetCount.test.tsx`, which presses the button
 
-    - [ ] **2.3.b Report the list to the layout, and write the button**
+    - [x] **2.3.b Report the list to the layout, and write the button**
         - The contract is under "What the page shows" in the Implementation Notes. `useResultsText.ts`' own number
           format gives the total
         - The empty message still shows offline before a read until 5.1 brings `main`'s rule, so that case waits for 5.2
         - Tests should now PASS
-        - In so far: the report, as `reportShown` in the outlet's context, and the words in `shownFilms.ts`. The button
-          waits for 2.2
+        - The report is `reportShown` in the outlet's context, and the words are in `shownFilms.ts`
 
 - [ ] **2.4 The films stay drawn behind the sheet, and a change takes them to the top — R23**
 

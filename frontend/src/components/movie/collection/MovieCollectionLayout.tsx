@@ -52,7 +52,7 @@ const MovieCollectionLayout = ({
   const location = useLocation();
   const { isPhone } = useShell();
   const filterPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
-  const [, reportShown] = useState<ShownFilms>();
+  const [shown, reportShown] = useState<ShownFilms>();
 
   // get fetcher and source based on current route
   // pass location.search to ensure React Router location is the source of truth
@@ -170,6 +170,7 @@ const MovieCollectionLayout = ({
           onSetAdvancedPanelOpen={setIsAdvancedPanelOpen}
           source={actualSource}
           releaseWindow={currentWindow}
+          shown={shown}
         />
       )}
 

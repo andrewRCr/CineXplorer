@@ -20,7 +20,7 @@ const row = (page: Page, name: string) =>
     button(sheet(page), new RegExp(`^${name} `));
 const rows = (page: Page) => ancestor(row(page, "Genre"), 2);
 const close = (page: Page) => button(sheet(page), "Close");
-const showFilms = (page: Page) => button(sheet(page), "Show films");
+const showFilms = (page: Page) => button(sheet(page), "Show 1 film");
 
 test.beforeEach(async ({ page }) => {
     await page.route("**/api/movies/browse?*", (route) =>
@@ -293,13 +293,13 @@ test.describe("the sheet by keyboard, mouse and touch", () => {
     }) => {
         await load(page, "?genres=28");
         for (const [open, dismiss] of [
-            ["keyboard", "Show films"],
+            ["keyboard", "Show 1 film"],
             ["keyboard", "Close"],
             ["keyboard", "Escape"],
-            ["mouse", "Show films"],
+            ["mouse", "Show 1 film"],
             ["mouse", "Close"],
             ["mouse", "outside"],
-            ["touch", "Show films"],
+            ["touch", "Show 1 film"],
             ["touch", "Close"],
             ["touch", "outside"],
         ]) {

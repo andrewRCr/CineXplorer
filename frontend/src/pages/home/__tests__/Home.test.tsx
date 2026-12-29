@@ -19,12 +19,17 @@ import {
 } from "@tests/mocks/movieData";
 import { homeFilm } from "./homeFixtures";
 import useAuthContext from "@/hooks/auth/useAuthContext";
-import { beforeEach, it, expect, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, it, expect, onTestFinished, vi } from "vitest";
 import { render, screen, within } from "@tests/helpers/test-renderer";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
-import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
+import {
+  authHandlers,
+  clearBrowserAuth,
+  demoToken,
+  token,
+} from "@tests/helpers/auth";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { gate } from "@tests/helpers/web-locks";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
@@ -403,6 +408,88 @@ it("keeps the nothing-saved line and hides the greeting on a return visit", asyn
     screen.getByText("Films you add to your watchlist will show up here."),
   ).toBeInTheDocument();
 });
+
+describe("a demo", () => {
+  const demo = { ...profile, username: "demo-1a2b", first_name: "" };
+  const line =
+    "Rate, log and rearrange anything you like. It's all yours until Tuesday.";
+  beforeEach(() => {
+    // a Monday
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-01-07T12:00Z") });
+    onTestFinished(() => void vi.useRealTimers());
+    document.cookie = "csrftoken=csrf-test-token; path=/";
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, () =>
+        HttpResponse.json({ ...demo, demo_ends_at: "2030-01-08T10:30:00Z" }),
+      ),
+      http.post(`${apiBaseUrl}/demo/`, () =>
+        HttpResponse.json({ access_token: demoToken(), user_id: demo.id }),
+      ),
+    );
+  });
+  const greeting = () =>
+    screen.findByRole("heading", { level: 1, name: "Welcome to the demo" });
+
+  it("is greeted by its own words and told its last day, on arrival only", async () => {
+    setAuthTokens(demoToken());
+    homeWithNavigation();
+    await greeting();
+    expect(screen.getByText(line)).toBeVisible();
+    // it opened here, so nothing has taken the visitor's focus
+    expect(document.body).toHaveFocus();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("link", { name: "Leave Home" }));
+    await user.click(screen.getByRole("link", { name: "Return Home" }));
+    await screen.findByRole("heading", { name: "Home", hidden: true });
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
+  });
+
+  it("started here moves focus to its greeting once that shows", async () => {
+    const lists = gate();
+    server.use(
+      http.get(libraryUrl, async () => {
+        await lists.wait;
+        return HttpResponse.json(createMockMoviePage([savedFilm]));
+      }),
+    );
+    homeWithNavigation();
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Try the demo" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /demo/ }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(document.body).toHaveFocus();
+    lists.release();
+
+    expect(await greeting()).toHaveFocus();
+    expect(screen.getByText(line)).toBeVisible();
+  });
+
+  it("started here leaves focus where the visitor has moved it", async () => {
+    const lists = gate();
+    server.use(
+      http.get(libraryUrl, async () => {
+        await lists.wait;
+        return HttpResponse.json(createMockMoviePage([savedFilm]));
+      }),
+    );
+    homeWithNavigation();
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Try the demo" }));
+    const elsewhere = screen.getByRole("link", { name: "Leave Home" });
+    act(() => elsewhere.focus());
+    lists.release();
+
+    await greeting();
+    expect(elsewhere).toHaveFocus();
+  });
+});
+
 function BrowserBack() {
   const navigate = useNavigate();
   return <button onClick={() => void navigate(-1)}>Browser back</button>;

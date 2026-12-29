@@ -444,36 +444,33 @@ back after it has ended.
 
     - [x] **4.1.c Amend ADR-040** with a dated amendment for D26: after a start, what is on screen stays
 
-- [ ] **4.2 Home offers the demo and greets it — R21, R24 to R26**
+- [x] **4.2 Home offers the demo and greets it — R21, R24 to R26**
 
     **Goal:** One press on Home shows a stranger the whole app, and tells them how long they have it.
 
-    - [ ] **4.2.a Write component tests**
-        - `HomeHero.test.tsx`: the solid button, "Create account" outlined, the "Sign in" link and the line. While a
-          start runs the button says so and keeps focus. Each refusal takes the line's place, once, and is announced
+    - [x] **4.2.a Write component tests**
+        - `HomeHero.test.tsx`: the button, "Create account", the "Sign in" link and the line. While a start runs the
+          button says so, keeps focus and ignores another press. Each refusal takes the line's place and is announced each
+          time; word of an ended demo goes once a new one is asked for
         - `Home.test.tsx`: after a start, focus goes to the greeting once it shows, unless the visitor has moved it. The
           greeting and its line show on arrival only
-        - The day: for a demo started just before 10:30 UTC and one just after, on each of its days, in three time
-          zones, the weekday of its end, and "later today" on that day and after it
-        - Expect tests to FAIL initially
+        - `demoEnd.test.ts`: demos started just before and just after 10:30 UTC, on each of their days, in Los Angeles,
+          London and Kiritimati, where 10:30 UTC is already the next day; and a night the job missed
 
-    - [ ] **4.2.b Begin `frontend/e2e/demo.spec.ts`, skipping staging**
-        - By touch at 390px and by keyboard at 1280px: from Home to "Welcome to the demo" with no form, a Watchlist led
-          by a Next Up film, a rating, a move in Next Up, a film opened in a second tab that is signed in, and both
-          changes kept after a reload. Each page it reaches is scanned
-        - A refusal, answered by the test and not the server, leaves focus on the button
-        - Expect it to FAIL initially
+    - [x] **4.2.b Begin `frontend/e2e/demo.spec.ts`, skipping staging**
+        - By touch at 390px and by keyboard at 1280px: from Home to the greeting with no form, a rating, a move in Next
+          Up, a film opened in a second tab that is signed in, and both changes kept after a reload. Each page it reaches
+          is scanned. A film's details are served by the test, with what the server has saved for the visitor
+        - A refusal, answered by the test, leaves focus on the button and moves nothing
 
-    - [ ] **4.2.c Build the hero's button and line - the hero's tests should now PASS**
-        - The line keeps room for its longest message at each width, so nothing below moves
-        - No agreement notice goes beside the button
+    - [x] **4.2.c Build the hero's button and line**
+        - The longest message is drawn unseen behind the line, so nothing below moves when the words change
 
-    - [ ] **4.2.d Build the greeting and the one function that names the day - the rest should now PASS**
-        - `SettledHome` in `SignedInHome.tsx` greets a demo by its own words when the profile has `demo_ends_at`. 4.5
-          uses the same function. The site's dates are written in `en-US`
+    - [x] **4.2.d Build the greeting and the one function that names the day,** `demoEndDay` in `utilities/demoEnd.ts`
 
-    - [ ] **4.2.e Checks:** a signed-out Home case in `text-size.spec.ts` at 12px and 24px default text and 320px wide;
-      `background`, `home-watchlist` and `legal-pages`, which open Home
+    - [x] **4.2.e Checks:** a signed-out Home case in `text-size.spec.ts` at 12px, 16px and 24px default text and 320px
+      wide. 16px was added, since only there does the longest message take a line more than the resting words. Then
+      `background`, `home-watchlist` and `legal-pages`, which open Home, and the whole frontend suite
 
 - [ ] **4.3 A film page starts a demo without closing its controls — R22, R24, R25**
 

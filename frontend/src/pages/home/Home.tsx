@@ -8,7 +8,7 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import LoadingContent from "@/components/layout/LoadingContent";
 import { scrollToPageTop } from "@/components/layout/usePageWait";
 import { pageContainerProps } from "@/components/layout/pageContainer";
-import { HomeHero } from "./HomeHero";
+import { DEMO_ENDED, HomeHero } from "./HomeHero";
 import { HomeBand } from "./HomeBand";
 import { WhatsOn } from "./WhatsOn";
 
@@ -32,19 +32,21 @@ export default function Home() {
       { replace: true },
     );
   }, [marked, setParams]);
+  const [startedHere, setStartedHere] = useState(false);
   if (status === "resolving") return <LoadingContent />;
   if (status === "authenticated")
     return (
-      <SignedInHome key={getChangeCount()} generation={getChangeCount()} />
+      <SignedInHome
+        key={getChangeCount()}
+        generation={getChangeCount()}
+        startedHere={startedHere}
+      />
     );
   return (
     <>
       <HomeHero
-        notice={
-          demoEnded
-            ? "Your demo has ended. You can start a new one."
-            : undefined
-        }
+        notice={demoEnded ? DEMO_ENDED : undefined}
+        onStart={() => setStartedHere(true)}
       />
       <Container {...pageContainerProps}>
         <WhatsOn />

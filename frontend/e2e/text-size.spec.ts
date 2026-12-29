@@ -2070,3 +2070,65 @@ for (const { size, test: sized } of atTextSizes(16)) {
             });
     });
 }
+
+// signed-out Home's actions, and the line under them
+
+// at 16px the longest message takes a line more than the resting words, and at the others it takes as many
+for (const { size, test } of atTextSizes(12, 16, 24)) {
+    test(`Home's actions fit, and its line changes without moving the page, at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 844 });
+        await useHomeCatalogue(page, target.baseURL);
+        const refusals = [
+            { status: 429, says: "The demo is busy. Try again later." },
+            { status: 503, says: "The demo couldn't start. Try again later." },
+        ];
+        let answer = 429;
+        await page.route("**/api/demo/", (route) =>
+            route.fulfill({ status: answer, json: { detail: "" } }),
+        );
+        const main = page.getByRole("main");
+        const start = main.getByRole("button", {
+            name: "Try the demo",
+            exact: true,
+        });
+        const fits = async (element: Locator) => {
+            await expect(element).toBeVisible();
+            const { left, right } = await edgesOf(element);
+            expect(left).toBeGreaterThanOrEqual(0);
+            expect(right).toBeLessThanOrEqual(320);
+        };
+        const nextSection = () =>
+            page
+                .getByRole("heading", {
+                    name: "Popular in theaters",
+                    exact: true,
+                })
+                .evaluate(
+                    (heading) => heading.getBoundingClientRect().top + scrollY,
+                );
+
+        await page.goto("/");
+        await fits(start);
+        for (const name of ["Create account", "Sign in"])
+            await fits(main.getByRole("link", { name, exact: true }));
+        await fits(main.getByText("The demo needs no sign-up."));
+        await scanPage(page, info);
+        const place = await nextSection();
+
+        for (const { status, says } of refusals) {
+            answer = status;
+            await start.click();
+            await fits(main.getByText(says, { exact: true }));
+            expect(await nextSection()).toBeCloseTo(place, 0);
+        }
+
+        await page.goto("/?demo_ended=true");
+        await fits(
+            main.getByText("Your demo has ended. You can start a new one."),
+        );
+        expect(await nextSection()).toBeCloseTo(place, 0);
+        await scanPage(page, info);
+    });
+}

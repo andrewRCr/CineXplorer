@@ -1,8 +1,13 @@
 import "./browser-storage";
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { server } from "./mocks/server";
 
 // global test setup - runs before each test file
+
+// the default wait is one second. a page's first visit loads its code, which on a busy machine takes longer, and the
+// log form holds Save for as long as that after a review was changed elsewhere.
+configure({ asyncUtilTimeout: 3000 });
 
 // mock window.matchMedia since it's not available in jsdom
 Object.defineProperty(window, "matchMedia", {

@@ -50,6 +50,10 @@ off at a glance.
 - WCAG's text spacing adds room under paragraphs. A title, a year or a label that isn't one is a plain box, or it is
   pushed out of a fixed row.
 - An icon's own fill can beat a recipe in a browser where a component test can't see it.
+- A notice that asks for another press can lie over the button it means. The log dialog tells the notices where its
+  buttons are, as the film pop-up does.
+- A browser case that uses the local film catalogue has to skip staging itself. Running the specs with staging's
+  settings against an address nothing answers shows which ones would run there.
 - What a date field draws can't be measured from the page. Chromium's own tools can read it.
 
 ## Related Documentation
@@ -70,4 +74,6 @@ off at a glance.
   a button that shows a password.
 - Separate work: the film pickers' message inside their list of choices, which `main` has too; and the last 15px of a
   full-width drawer, hidden behind the scrollbar's room in a narrow window with a mouse.
-- Left as they are: the rare cases listed in tasks 9.3.f, 9.4.d and 9.4.e.
+- Separate work too: splitting the two long browser specs this work adds, once the branches that also edit them have
+  merged; and back to top over the TMDB credit at a page's end on a tablet, which goes with the footer's new layout.
+- Left as they are: the rare cases listed in tasks 9.3.f, 9.4.d, 9.4.e and 9.4.g.

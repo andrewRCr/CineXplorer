@@ -168,7 +168,8 @@ class MovieService(BaseTMDBService):
             next_tmdb_page_start metadata for pagination continuation
 
         Raises:
-            HttpError: if API error or data processing fails
+            InvalidInputError: if TMDB rejected the request parameters
+            UpstreamError: if TMDB failed otherwise or returned invalid data
 
         Note:
             newest-first without an explicit year or date constraint defaults to
@@ -269,7 +270,8 @@ class MovieService(BaseTMDBService):
             MovieListResponseSchema with now playing movies
 
         Raises:
-            HttpError: if API error or data processing fails
+            InvalidInputError: if TMDB rejected the request parameters
+            UpstreamError: if TMDB failed otherwise or returned invalid data
 
         Note:
             business logic (preset building, filter merging) handled in Service layer.
@@ -326,7 +328,8 @@ class MovieService(BaseTMDBService):
             MovieListResponseSchema with upcoming movies
 
         Raises:
-            HttpError: if API error or data processing fails
+            InvalidInputError: if TMDB rejected the request parameters
+            UpstreamError: if TMDB failed otherwise or returned invalid data
 
         Note:
             business logic (preset building, filter merging) handled in Service layer.
@@ -376,7 +379,8 @@ class MovieService(BaseTMDBService):
             MovieListResponseSchema with filtered search results
 
         Raises:
-            HttpError: if API error or data processing fails
+            InvalidInputError: if TMDB rejected the request parameters
+            UpstreamError: if TMDB failed otherwise or returned invalid data
 
         Note:
             year and rating filters use two-pass architecture: TMDB API (primary)
@@ -485,7 +489,8 @@ class MovieService(BaseTMDBService):
             list of GenreSchema instances
 
         Raises:
-            HttpError: if API error or data processing fails
+            InvalidInputError: if TMDB rejected the request parameters
+            UpstreamError: if TMDB failed otherwise or returned invalid data
         """
         response = self._tmdb_client.get("genre/movie/list")
 

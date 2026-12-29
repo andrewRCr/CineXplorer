@@ -66,8 +66,11 @@ it.each([
   async ({ input, selected }) => {
     server.use(
       http.get(endpoint, ({ request }) =>
+        // choosing a film searches for its title too, which can answer before the list is opened again
         HttpResponse.json(
-          new URL(request.url).searchParams.get("query") === "al" ? movies : [],
+          new URL(request.url).searchParams.get("query")?.startsWith("al")
+            ? movies
+            : [],
         ),
       ),
     );

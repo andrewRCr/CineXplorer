@@ -88,4 +88,4 @@ were: the first closes once its save succeeds, and the second doesn't hold focus
 - The two dialogs replace the library's focus trap with one that spans the dialog and the notices, and take over where
   the notice library sends focus. The app declares `@zag-js/focus-trap`, which Chakra already brings, and has to keep
   it at the version Chakra resolves.
-- A notice at the top of the page that is raised while one of these dialogs is open waits until it closes.
+- The keyboard reaches a notice at the top of the page only once one of these dialogs closes, if it still shows.

@@ -570,9 +570,10 @@ test("uses up the gap, then the Sort by words, then wraps whole controls with te
     };
     const roomyGap = await gap();
     expect(roomyGap).toBeGreaterThan(8);
-    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.setViewportSize({ width: 1080, height: 800 });
+    // the row fits itself to a new width as the next frame is drawn
+    await expect.poll(gap).toBeLessThan(roomyGap);
     await expect(words).toBeVisible();
-    expect(await gap()).toBeLessThan(roomyGap);
     await page.setViewportSize({ width: 1024, height: 800 });
     await expect(words).toBeHidden();
     await expect(sort(page)).toBeVisible();

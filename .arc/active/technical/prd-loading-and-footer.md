@@ -8,10 +8,10 @@
 
 **Related Work** (what each provides, and what waits for it, is in § 6):
 
-- ⏳ Depends on: the responsive finish (`technical/responsive-finish`, ADR-071 to ADR-073), which changes most of the
-  same files
-- ⏳ Depends on, in small part: two small fixes that merge just after it, one to `apiClient.ts` and one to what a failed
-  refresh leaves on screen
+- ✅ Builds on: the responsive finish (`technical/responsive-finish`, ADR-071 to ADR-073), which changes most of the
+  same files, merged 2026-12-29
+- Stands without: two small fixes that were to merge just after it, one to `apiClient.ts` and one to what a failed
+  refresh leaves on screen. Neither had when this work was finished
 - ✅ Builds on: the bottom bar for phones and tablets (ADR-068), merged 2026-12-23
 - ✅ Builds on: the pages for people and the steps back between films and people (ADR-069, ADR-070), merged 2026-12-22
 

@@ -425,22 +425,22 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
         - A page that opens with the details in hand starts from the note's `w342` if this tab has shown it.
           `components/movie/shownPictures.ts` holds what the tab has shown
 
-- [ ] **3.5 A film's larger poster lies over the card's — R19, R39**
+- [x] **3.5 A film's larger poster lies over the card's — R19, R39**
 
     **Goal:** On a dense screen the pressed poster never goes blank while its larger copy loads.
 
-    - [ ] **3.5.a Write the tests**
-        - From 2× density, opened from a card or the release calendar: its `w342` shows at once and the `w500` fades in
-          on it. A `w500` that fails leaves the `w342`, or the placeholder where there was none
-        - Opened from a `w92` row in a tab that hasn't shown the film's `w342`, the plain box stays until the film
-          page's own poster loads. A `w342` the tab has shown is there at once
-        - Below 2×, `w342` alone is requested. `FilmDetail.images.test.tsx` holds today's cases
-        - Expect tests to FAIL initially
+    - [x] **3.5.a Write the tests**
+        - `FilmDetail.images.test.tsx`: from a card, the release calendar and a `w92` row whose `w342` this tab has
+          shown, the `w342` shows at once and stays until the `w500` covers it. From a row whose `w342` it hasn't shown,
+          the plain box stays until the film's own poster loads, or the placeholder shows if that fails
+        - `TmdbPicture.test.tsx`: the picture's name goes to the larger copy, and back to the smaller one if the larger
+          fails
 
-    - [ ] **3.5.b Give the shared picture a smaller copy to lie on**
-        - Only when this tab has shown that copy, by its own address, so nothing is downloaded for it
-        - A case in `page-opening.spec.ts` at `deviceScaleFactor: 2` shows the poster in every frame
-        - Tests should now PASS
+    - [x] **3.5.b Give the shared picture a smaller copy to lie on**
+        - The `w342` takes the place 3.4 gave a corrected poster, under the picture that is loading, and only if this
+          tab has shown that address. Below 2× density `w342` alone is requested
+        - A poster this tab has shown doesn't fade with the page
+        - A case in `page-opening.spec.ts` at `deviceScaleFactor: 2` finds the poster in every frame from the press
 
 - [ ] **3.6 The pressed poster travels to its place — R27, R29, R40**
 

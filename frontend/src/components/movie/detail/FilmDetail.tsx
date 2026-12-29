@@ -79,6 +79,7 @@ interface FilmDetailProps {
 
 const posterAddress = (size: "w342" | "w500", path: string) =>
   `https://image.tmdb.org/t/p/${size}${path}`;
+const largePosterMedia = "(min-resolution: 2dppx)";
 
 export function FilmDetail({
   filmId,
@@ -90,18 +91,21 @@ export function FilmDetail({
   const page = useRef<HTMLDivElement>(null);
   useOpensPage();
   const [opening] = useState(() => {
-    const cardPoster =
-      movie?.poster_path &&
-      note?.poster_path &&
-      movie.poster_path !== note.poster_path
-        ? posterAddress("w342", note.poster_path)
-        : undefined;
+    const cardPoster = note?.poster_path
+      ? posterAddress("w342", note.poster_path)
+      : undefined;
+    const correctedPoster =
+      movie?.poster_path && movie.poster_path !== note?.poster_path;
     return {
       fade: fadeOnOpen,
       whole: movie !== undefined,
       title: movie?.title ?? note?.title,
+      posterShown: Boolean(cardPoster && hasShownPicture(cardPoster)),
       cardPoster:
-        cardPoster && hasShownPicture(cardPoster) ? cardPoster : undefined,
+        cardPoster &&
+        (correctedPoster || window.matchMedia(largePosterMedia).matches)
+          ? cardPoster
+          : undefined,
     };
   });
   const { ref: openingRef, fade: fadeOpening } = usePageFadeParts();
@@ -111,7 +115,7 @@ export function FilmDetail({
   useLayoutEffect(() => {
     if (!opening.fade) return;
     const stopOpening = fadeOpening();
-    const stopPoster = opening.cardPoster ? undefined : fadePoster();
+    const stopPoster = opening.posterShown ? undefined : fadePoster();
     const stopDetails = opening.whole ? fadeDetails() : undefined;
     return () => {
       stopOpening();
@@ -234,7 +238,7 @@ export function FilmDetail({
               posterPath
                 ? [
                     {
-                      media: "(min-resolution: 2dppx)",
+                      media: largePosterMedia,
                       srcSet: posterAddress("w500", posterPath),
                     },
                   ]

@@ -1971,3 +1971,134 @@ for (const reducedMotion of posterMotionPreferences) {
         });
     });
 }
+
+test.describe("opening a film on a dense screen", () => {
+    test.use({ deviceScaleFactor: 2, reducedMotion: "no-preference" });
+
+    test("keeps a loaded poster in every frame as its larger copy fades in", async ({
+        page,
+    }, info) => {
+        await serveFilmImages(page);
+        const releaseDetails = await holdPage(page, "a film");
+        const largeImage = gate();
+        const largeRequested = gate();
+        const small = "https://image.tmdb.org/t/p/w342/poster-1.jpg";
+        const large = "https://image.tmdb.org/t/p/w500/poster-1.jpg";
+        await page.route(large, async (route) => {
+            largeRequested.release();
+            await largeImage.wait;
+            await route.fulfill({
+                contentType: "image/svg+xml",
+                body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="750"><rect width="100%" height="100%" fill="#777"/></svg>',
+            });
+        });
+        try {
+            await browseWithMatchingStill(page);
+            const opener = filmLink(page);
+            const card = opener.getByRole("img", { name: "Movie 1" });
+            await expect(card).toHaveCSS("opacity", "1");
+            await expect(card).toHaveJSProperty("currentSrc", small);
+            await expect(card).toHaveJSProperty("naturalWidth", 342);
+            const sample = await opener.evaluateHandle(
+                (link, addresses) => {
+                    const frames: {
+                        path: string;
+                        small: number;
+                        large: number;
+                    }[] = [];
+                    const opacity = (image: HTMLImageElement) => {
+                        if (!image.complete || !image.naturalWidth) return 0;
+                        let combined = 1;
+                        for (
+                            let element: HTMLElement | null = image;
+                            element;
+                            element = element.parentElement
+                        ) {
+                            const style = getComputedStyle(element);
+                            if (
+                                style.display === "none" ||
+                                style.visibility !== "visible"
+                            )
+                                return 0;
+                            combined *= Number(style.opacity);
+                        }
+                        return combined;
+                    };
+                    let frame = 0;
+                    const look = () => {
+                        const [small, large] = addresses.map((address) =>
+                            Math.max(
+                                0,
+                                ...Array.from(document.images)
+                                    .filter(
+                                        (image) => image.currentSrc === address,
+                                    )
+                                    .map(opacity),
+                            ),
+                        );
+                        frames.push({ path: location.pathname, small, large });
+                        frame = requestAnimationFrame(look);
+                    };
+                    link.addEventListener("click", look, {
+                        capture: true,
+                        once: true,
+                    });
+                    return {
+                        frames,
+                        stop() {
+                            link.removeEventListener("click", look, {
+                                capture: true,
+                            });
+                            cancelAnimationFrame(frame);
+                            return frames;
+                        },
+                    };
+                },
+                [small, large],
+            );
+            try {
+                await opener.click();
+                await expect(filmTitle(page)).toBeVisible();
+                await largeRequested.wait;
+                await expect
+                    .poll(() =>
+                        sample.evaluate(({ frames }) =>
+                            frames.some(({ path }) => path === "/movie/1"),
+                        ),
+                    )
+                    .toBe(true);
+                const poster = filmPoster(page);
+                const place = await boxOf(poster);
+                releaseDetails();
+                await waitForFilmReady(page);
+                await scanPage(page, info);
+                largeImage.release();
+                await expect(poster).toHaveJSProperty("currentSrc", large);
+                await expect(poster).toHaveCSS("opacity", "1");
+                expect(await boxOf(poster)).toEqual(place);
+
+                const frames = await sample.evaluate((observer) =>
+                    observer.stop(),
+                );
+                expect(
+                    frames.filter(
+                        ({ small, large }) => small === 0 && large === 0,
+                    ),
+                ).toEqual([]);
+                expect(
+                    frames.some(
+                        ({ large, small }) =>
+                            large > 0 && large < 1 && small === 1,
+                    ),
+                ).toBe(true);
+                await scanPage(page, info);
+            } finally {
+                await sample.evaluate((observer) => observer.stop());
+                await sample.dispose();
+            }
+        } finally {
+            releaseDetails();
+            largeImage.release();
+        }
+    });
+});

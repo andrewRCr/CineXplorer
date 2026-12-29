@@ -121,26 +121,34 @@ function PictureRequests({
   }
   const previous =
     keepPrevious && covered?.request !== request ? covered : undefined;
+  const [failedRequest, setFailedRequest] = useState<string>();
+  if (failedRequest !== undefined && failedRequest !== request) {
+    setFailedRequest(undefined);
+  }
+  // the responsive request names the picture while its smaller copy is underneath
+  const namesReplacement = previous?.request === src;
   return (
     <>
       {previous && (
         <PictureRequest
           key={previous.request}
           {...previous.picture}
-          alt={alt}
+          alt={namesReplacement && failedRequest !== request ? "" : alt}
           onShow={undefined}
-          onError={undefined}
+          onError={namesReplacement ? () => setCovered(undefined) : undefined}
         />
       )}
       <PictureRequest
         key={request}
         {...picture}
         overPrevious={Boolean(previous)}
+        hideFromAT={Boolean(previous) && !namesReplacement}
         fallback={previous ? undefined : picture.fallback}
         onCover={
           keepPrevious ? () => setCovered({ request, picture }) : undefined
         }
         onError={() => {
+          if (namesReplacement) setFailedRequest(request);
           if (!previous && keepPrevious) setCovered(undefined);
           picture.onError?.(Boolean(previous));
         }}
@@ -161,9 +169,11 @@ function PictureRequest({
   onShow,
   onError,
   overPrevious,
+  hideFromAT,
   onCover,
 }: Omit<PictureRequestProps, "onError"> & {
   overPrevious?: boolean;
+  hideFromAT?: boolean;
   onCover?: () => void;
   onError?: () => void;
 }) {
@@ -273,7 +283,7 @@ function PictureRequest({
       {...imageProps}
       position={overPrevious ? "absolute" : imageProps?.position}
       inset={overPrevious ? 0 : imageProps?.inset}
-      aria-hidden={overPrevious ? true : imageProps?.["aria-hidden"]}
+      aria-hidden={hideFromAT || imageProps?.["aria-hidden"]}
       ref={ref}
       src={src}
       srcSet={srcSet}

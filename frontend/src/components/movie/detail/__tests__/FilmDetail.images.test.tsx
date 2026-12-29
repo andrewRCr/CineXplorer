@@ -9,6 +9,9 @@ import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
+import MovieCard from "@/components/movie/MovieCard";
+import { FilmPoster } from "@/components/movie/sections/FilmPoster";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import {
   clearFilmOpening,
   filmOpeningClick,
@@ -18,11 +21,16 @@ import { gate } from "@tests/helpers/web-locks";
 import {
   fireEvent,
   renderWithRoute,
+  renderWithRoutes,
   screen,
   waitFor,
+  within,
 } from "@tests/helpers/test-renderer-with-routes";
 import { mockViewport } from "@tests/helpers/viewport";
-import { createMockMovieDetail } from "@tests/mocks/movieData";
+import {
+  createMockMovieDetail,
+  createMockMovieListItem,
+} from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import MovieDetail from "@/pages/movie/MovieDetail";
@@ -279,6 +287,100 @@ it.each([1280, 800, 390])(
     );
   },
 );
+
+type PosterSource = "card" | "calendar" | "row";
+
+function openFromPoster(source: PosterSource, seen: boolean) {
+  const movie = {
+    ...film,
+    backdrop_path: null,
+    poster_path: `/${source}-${seen}-opening.jpg`,
+  };
+  const card = createMockMovieListItem(movie);
+  mockViewport(1280, 900);
+  const matchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+  if (!matchMedia) throw new Error("Expected a viewport media mock");
+  vi.mocked(window.matchMedia).mockImplementation((query) =>
+    query === "(min-resolution: 2dppx)"
+      ? { ...matchMedia(query), matches: true }
+      : matchMedia(query),
+  );
+  serve(movie);
+  onTestFinished(() => clearFilmOpening(movie.tmdb_id));
+  const small = tmdb("w342", movie.poster_path);
+  const large = tmdb("w500", movie.poster_path);
+  renderWithRoutes(
+    [
+      {
+        path: "/",
+        element:
+          source === "card" ? (
+            <MovieCard movie={card} showControls={false} />
+          ) : (
+            <>
+              {source === "row" && seen && (
+                <FilmPoster film={{ ...card, title: "Earlier poster" }} />
+              )}
+              <Link to={filmPath(movie)} onClick={filmOpeningClick(card)}>
+                {source === "calendar" ? (
+                  <FilmPoster film={card} />
+                ) : (
+                  <TmdbPicture
+                    src={tmdb("w92", movie.poster_path)}
+                    alt={movie.title}
+                  />
+                )}
+                Open film
+              </Link>
+            </>
+          ),
+      },
+      { path: "/movie/:id", element: <MovieDetail /> },
+    ],
+    { system: styleSystem },
+  );
+  if (source === "row" && seen) {
+    loadPicture(screen.getByRole("img", { name: "Earlier poster" }));
+  }
+  loadPicture(screen.getByRole("img", { name: movie.title }));
+  fireEvent.click(
+    screen.getByRole("link", {
+      name: source === "card" ? movie.title : /Open film/,
+    }),
+  );
+  expect(
+    screen.getByRole("heading", { name: movie.title, level: 1 }),
+  ).toBeVisible();
+  return { small, large };
+}
+
+it.each(["card", "calendar", "row"] satisfies PosterSource[])(
+  "opens from a %s on the previously shown w342 until w500 covers it",
+  async (source) => {
+    const { small, large } = openFromPoster(source, true);
+    const replacement = poster();
+    const box = expectWaitingPicture(replacement);
+    const underneath = within(box).getByAltText("");
+    expect(underneath).toHaveAttribute("src", small);
+    expect(underneath).not.toHaveAttribute("srcset");
+    expect(underneath).toBeVisible();
+    expect(within(box).getAllByRole("img")).toEqual([replacement]);
+
+    loadPicture(replacement, large);
+    expect(replacement).toBeVisible();
+    expect(underneath).not.toBeInTheDocument();
+    await screen.findByRole("region", { name: "Your film" });
+  },
+);
+
+it("keeps the plain box for a w92 row until the film's own poster loads or fails", async () => {
+  openFromPoster("row", false);
+  const box = expectWaitingPicture(poster());
+  expect(within(box).queryByAltText("")).toBeNull();
+  await screen.findByRole("region", { name: "Your film" });
+  fireEvent.error(poster());
+  expect(poster()).not.toHaveAttribute("src");
+});
 
 it.each([1280, 800])(
   "shows a named placeholder when there is no poster at %i px",

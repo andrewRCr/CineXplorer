@@ -1,6 +1,11 @@
 import { StrictMode, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@tests/helpers/test-renderer";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@tests/helpers/test-renderer";
 import { expectResolvedColor, styleSystem } from "@tests/helpers/theme-styles";
 import { loadPicture } from "@tests/helpers/picture";
 import { TmdbPicture } from "@/components/movie/TmdbPicture";
@@ -225,6 +230,36 @@ describe("TmdbPicture", () => {
     expect(poster()).toBe(loaded);
     expect(loaded).toBeVisible();
     expect(shown).not.toBeInTheDocument();
+  });
+
+  it("names the larger copy while it loads and the smaller copy if it fails", () => {
+    const small = address("w342", "larger-copy");
+    const large = address("w500", "larger-copy");
+    const { rerender } = render(<TmdbPicture src={small} alt="A poster" />);
+    loadPicture(poster());
+    rerender(<></>);
+    rerender(
+      <TmdbPicture
+        src={small}
+        sources={[{ media: "(min-resolution: 2dppx)", srcSet: large }]}
+        alt="A poster"
+        keepPrevious
+        initialPreviousSrc={small}
+        boxProps={boxLabel}
+      />,
+    );
+
+    const replacement = poster();
+    expect(replacement).toHaveStyle({ opacity: "0" });
+    const underneath = within(posterBox()).getByAltText("");
+    expect(underneath).toHaveAttribute("src", small);
+    expect(underneath).toBeVisible();
+    expect(screen.getAllByRole("img")).toEqual([replacement]);
+    fireEvent.error(replacement);
+
+    expect(screen.getAllByRole("img")).toEqual([underneath]);
+    expect(poster()).toBe(underneath);
+    expect(underneath).toBeVisible();
   });
 
   it.each([true, false])(

@@ -1,4 +1,4 @@
-import { Box, Field } from "@chakra-ui/react";
+import { Field, Flex } from "@chakra-ui/react";
 import { StyledInput } from "@/components/common";
 import { useId } from "react";
 import type { ReactNode, ChangeEvent, FocusEvent } from "react";
@@ -8,13 +8,13 @@ import type { ReactNode, ChangeEvent, FocusEvent } from "react";
  *
  * reusable form field with consistent styling for authentication forms.
  * wraps Field.Root, Field.Label, StyledInput, and Field.ErrorText with
- * the standard layout pattern (fixed height container, absolute error positioning).
+ * the standard layout pattern: a row under the input holds the error, then any helper content at its right.
  *
  * @example
  * ```tsx
  * <FormField
  *   name="email"
- *   label="Email Address"
+ *   label="Email address"
  *   type="email"
  *   value={formik.values.email}
  *   error={formik.errors.email}
@@ -44,6 +44,13 @@ import type { ReactNode, ChangeEvent, FocusEvent } from "react";
  * ```
  */
 
+// a phone would otherwise capitalize or correct what has to be typed exactly
+const accountNameHints = {
+  autoCapitalize: "none",
+  autoCorrect: "off",
+  spellCheck: false,
+} as const;
+
 interface FormFieldProps {
   /** field name used by the form */
   name: string;
@@ -67,11 +74,9 @@ interface FormFieldProps {
   required?: boolean;
   /** top margin for spacing between fields */
   mt?: number | string;
-  /** minimum height for the field container - defaults to "80px" */
-  minH?: string;
   /** placeholder text for the input */
   placeholder?: string;
-  /** HTML autocomplete attribute */
+  /** what the field holds, for a password manager. "username" and "email" also turn off a phone's typing help. */
   autoComplete?: string;
   /** maximum character length */
   maxLength?: number;
@@ -93,7 +98,6 @@ export const FormField = ({
   autoFocus,
   required = true,
   mt,
-  minH = "80px",
   placeholder,
   autoComplete,
   maxLength,
@@ -104,51 +108,55 @@ export const FormField = ({
   const isInvalid = !!error && touched;
 
   return (
-    <Box minH={minH} w="100%" mt={mt}>
-      <Field.Root
-        required={required}
-        invalid={isInvalid}
+    <Field.Root
+      required={required}
+      invalid={isInvalid}
+      w="100%"
+      gap={0}
+      mt={mt}
+      // the error's line reaches into the gap under the field, so an empty one leaves the form no looser
+      mb={children ? undefined : "calc(-1 * min(14px, {spacing.3.5}))"}
+    >
+      <Field.Label htmlFor={inputId} fontSize="md" fontWeight="medium" mb="3.5">
+        {label}
+      </Field.Label>
+      <StyledInput
+        autoFocus={autoFocus}
+        id={inputId}
+        name={name}
+        type={type}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        {...((autoComplete === "username" || autoComplete === "email") &&
+          accountNameHints)}
+        maxLength={maxLength}
+        disabled={disabled}
+      />
+      {/* one line of error always has its room, so showing one moves nothing; more lines, or helper content that no
+          longer fits beside the error, move what follows down */}
+      <Flex
         w="100%"
-        position="relative"
+        minH="1rem"
+        mt={1}
+        wrap="wrap"
+        align="flex-start"
+        justify="flex-end"
+        columnGap={3}
+        rowGap={1}
       >
-        <Field.Label
-          htmlFor={inputId}
-          fontSize="16px"
-          fontWeight="medium"
-          mb={2}
-        >
-          {label}
-        </Field.Label>
-        <StyledInput
-          autoFocus={autoFocus}
-          id={inputId}
-          name={name}
-          type={type}
-          value={value}
-          onChange={onChange}
-          onBlur={onBlur}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          maxLength={maxLength}
-          disabled={disabled}
-        />
         <Field.ErrorText
-          fontSize="14px"
-          position="absolute"
-          top="100%"
-          left="0"
-          right="0"
-          mt="4px"
+          fontSize="sm"
+          lineHeight="1rem"
           color="destructive"
+          me="auto"
         >
           {error}
         </Field.ErrorText>
-      </Field.Root>
-      {children && (
-        <Box w="100%" textAlign="right" mt={1}>
-          {children}
-        </Box>
-      )}
-    </Box>
+        {children}
+      </Flex>
+    </Field.Root>
   );
 };

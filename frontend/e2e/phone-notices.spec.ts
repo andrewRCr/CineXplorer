@@ -40,7 +40,7 @@ async function openFailingExplore(page: Page) {
 
 /** scrolls down the failing Explore until its notice shows, with back to top beside it */
 async function raiseNotice(page: Page) {
-    const notice = page.getByRole("status", { name: /^Server error/ });
+    const notice = page.getByRole("status", { name: /^Something went wrong/ });
     const backToTop = page.getByRole("button", {
         name: "Scroll to top",
         exact: true,
@@ -65,7 +65,7 @@ for (const { width, height, text } of [
         await setTextSize(page, text);
         const { notice } = await raiseNotice(page);
         await expect(notice).toBeInViewport({ ratio: 1 });
-        await expect(notice.getByText("Server error")).toBeInViewport({
+        await expect(notice.getByText("Something went wrong.")).toBeInViewport({
             ratio: 1,
         });
         await expect(notice.getByRole("button")).toBeInViewport({ ratio: 1 });
@@ -91,16 +91,25 @@ for (const width of [640, 1280])
                 .press("Enter");
         await mark(0, "Watchlist");
         await mark(1, "Watchlist");
+        // half the window holds one or two of these, so the oldest leave as others arrive
         const earlier = page.getByRole("status", {
-            name: /^(Server error|Failed to update watchlist)/,
+            name: /^(Something went wrong|Couldn't update your watchlist)/,
         });
-        await expect(earlier).toHaveCount(3);
+        await expect(earlier).not.toHaveCount(0);
         await mark(1, "Like");
         const newest = page.getByRole("status", {
-            name: /^Failed to save changes/,
+            name: /^Couldn't save your changes/,
         });
         await expect(newest).toBeInViewport({ ratio: 1 });
-        await expect(earlier).toHaveCount(3);
+        const notices = page
+            .getByRole("region", { name: /^Notifications, bottom-end/ })
+            .getByRole("status");
+        await expect(async () => {
+            const top = await topOf(notices.last());
+            expect((await footOf(notices.first())) - top).toBeLessThanOrEqual(
+                150,
+            );
+        }).toPass({ timeout: 5000 });
     });
 
 test("a routine notice sits above the bottom bar, and above back to top while that shows", async ({
@@ -113,7 +122,7 @@ test("a routine notice sits above the bottom bar, and above back to top while th
     expect(button.width).toBe(48);
     expect(button.height).toBe(48);
     expect(await page.evaluate(() => document.body.clientWidth)).toBe(
-        button.x + button.width + 24,
+        button.x + button.width + 8 + 48 + 8,
     );
     const bar = await topOf(bottomBar(page));
     expect(await footOf(backToTop)).toBe(bar - 12);
@@ -135,7 +144,7 @@ test("a routine notice sits above the bottom bar, and above back to top while th
 
     // and to each width's own place as the window crosses between them
     await page.setViewportSize({ width: 1024, height: 800 });
-    await expect.poll(() => footOf(notice)).toBe(800 - 80);
+    await expect.poll(() => footOf(notice)).toBe(800 - 24);
     await page.setViewportSize({ width: 1023, height: 800 });
     await expect.poll(() => footOf(notice)).toBe(bar - 12);
 });
@@ -151,7 +160,7 @@ test("a priority notice sits below the top bar, and stays there as the bar goes"
         await route.fulfill({ json: { email: "reader@example.com" } });
     });
     await page.goto("/login?verify=fixture-key");
-    await page.getByRole("button", { name: "Complete Verification" }).click();
+    await page.getByRole("button", { name: "Complete verification" }).click();
     try {
         await requested.wait;
         await page.keyboard.press("Escape");

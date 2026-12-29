@@ -15,8 +15,9 @@ import {
   type Location,
 } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Dialog, IconButton, Portal } from "@chakra-ui/react";
+import { Button, Dialog, IconButton } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
+import { DialogFrame } from "@/components/core/DialogFrame";
 import {
   EntryDialogContext,
   type EntryDialogOptions,
@@ -26,6 +27,7 @@ import { showEntryFeedback } from "./entryDialogFeedback";
 import { ROUTES } from "@/constants/routes";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { getChangeCount, getSaveSignal } from "@/lib/session";
+import { pressArea } from "@/theme/touch-target";
 import { normalizesLocation } from "@/utilities/urlNormalization";
 import { returnPathFrom, signInRoute } from "@/utilities/returnPath";
 
@@ -214,7 +216,6 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
           if (!open) requestClose();
         }}
         placement="center"
-        size={{ mdDown: "full", md: "md" }}
         scrollBehavior="inside"
         onExitComplete={restoreFocusAfterExit}
         restoreFocus={request !== null && request.owner === getChangeCount()}
@@ -231,41 +232,37 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
           return opener.current?.isConnected ? opener.current : returnFocus();
         }}
       >
-        <Portal>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content
-              maxW={{ base: "100dvw", md: "560px" }}
-              bg="layer-01"
-              color="foreground"
-              aria-describedby={undefined}
+        <DialogFrame maxW="560px" aria-describedby={undefined}>
+          <Dialog.Header>
+            <Dialog.Title>
+              {request?.options.entry ? "Edit entry" : "Review or log"}
+            </Dialog.Title>
+          </Dialog.Header>
+          <Dialog.Body>
+            {isOpen && request && (
+              <EntryForm
+                key={request.id}
+                {...request.options}
+                owner={request.owner}
+                onSaved={(result) => saved(result, request)}
+                onCancel={requestClose}
+                onReviewDirtyChange={reviewChanged}
+                onSavingChange={savingChanged}
+              />
+            )}
+          </Dialog.Body>
+          <Dialog.CloseTrigger asChild>
+            <IconButton
+              aria-label="Close"
+              variant="ghost"
+              // the press area alone would make it `relative`, out of the corner
+              position="absolute"
+              css={pressArea()}
             >
-              <Dialog.Header>
-                <Dialog.Title>
-                  {request?.options.entry ? "Edit entry" : "Review or log"}
-                </Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body>
-                {isOpen && request && (
-                  <EntryForm
-                    key={request.id}
-                    {...request.options}
-                    owner={request.owner}
-                    onSaved={(result) => saved(result, request)}
-                    onCancel={requestClose}
-                    onReviewDirtyChange={reviewChanged}
-                    onSavingChange={savingChanged}
-                  />
-                )}
-              </Dialog.Body>
-              <Dialog.CloseTrigger asChild>
-                <IconButton aria-label="Close" variant="ghost">
-                  <LuX />
-                </IconButton>
-              </Dialog.CloseTrigger>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Portal>
+              <LuX />
+            </IconButton>
+          </Dialog.CloseTrigger>
+        </DialogFrame>
       </Dialog.Root>
       <Dialog.Root
         role="alertdialog"
@@ -278,39 +275,36 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
         placement="center"
         size="sm"
       >
-        <Portal>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content bg="layer-01" color="foreground">
-              <Dialog.Header>
-                <Dialog.Title>{question.title}</Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body>
-                <Dialog.Description>{question.text}</Dialog.Description>
-              </Dialog.Body>
-              <Dialog.Footer>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    if (owns(request)) setDiscardOpen(false);
-                  }}
-                >
-                  {question.stay}
-                </Button>
-                <Button
-                  onClick={() => {
-                    if (!owns(request)) return;
-                    setDiscardOpen(false);
-                    setReviewDirty(false);
-                    closeLocally(request);
-                  }}
-                >
-                  {question.leave}
-                </Button>
-              </Dialog.Footer>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Portal>
+        <DialogFrame>
+          <Dialog.Header>
+            <Dialog.Title>{question.title}</Dialog.Title>
+          </Dialog.Header>
+          <Dialog.Body>
+            <Dialog.Description>{question.text}</Dialog.Description>
+          </Dialog.Body>
+          <Dialog.Footer>
+            <Button
+              variant="secondary"
+              css={pressArea()}
+              onClick={() => {
+                if (owns(request)) setDiscardOpen(false);
+              }}
+            >
+              {question.stay}
+            </Button>
+            <Button
+              css={pressArea()}
+              onClick={() => {
+                if (!owns(request)) return;
+                setDiscardOpen(false);
+                setReviewDirty(false);
+                closeLocally(request);
+              }}
+            >
+              {question.leave}
+            </Button>
+          </Dialog.Footer>
+        </DialogFrame>
       </Dialog.Root>
     </EntryDialogContext.Provider>
   );

@@ -228,7 +228,7 @@ for (const [name, login, next, destination, tab, action] of scenarios) {
                 (window as OAuthTestWindow).finishOAuthLoading?.(),
             );
             await expect(
-                page.getByLabel("Username or Email Address", { exact: true }),
+                page.getByLabel("Username or email address", { exact: true }),
             ).toBeVisible();
             await scanPage(page, info);
             await log.click();

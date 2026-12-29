@@ -13,7 +13,11 @@ import {
   renderWithRoutes,
   type RenderWithRoutesOptions,
 } from "@tests/helpers/test-renderer-with-routes";
-import { prepareLibrary, storedFilm } from "@tests/helpers/library";
+import {
+  expectLoadingCards,
+  prepareLibrary,
+  storedFilm,
+} from "@tests/helpers/library";
 import { expectResolvedColor, styleSystem } from "@tests/helpers/theme-styles";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
@@ -224,7 +228,9 @@ it("offers Retry for the pool alone while Next Up shows its film", async () => {
   const nextUp = await screen.findByRole("region", { name: "Next Up" });
   expect(within(nextUp).getByRole("article", { name: "Film 2" })).toBeVisible();
   // the toast mounts hidden and shows a frame later
-  await waitFor(() => expect(screen.getByText("Server error")).toBeVisible());
+  await waitFor(() =>
+    expect(screen.getByText("Something went wrong.")).toBeVisible(),
+  );
   failed = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
@@ -382,17 +388,16 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
     }),
   );
   page();
-  const loading = { name: "Loading films" };
   try {
     await act(async () => {
       await Promise.all([started.nextUp.wait, started.pool.wait]);
     });
-    expect(screen.queryByRole("status", loading)).not.toBeInTheDocument();
+    expectLoadingCards();
 
     held.nextUp.release();
     const row = await screen.findByRole("region", { name: "Next Up" });
     await within(row).findByRole("article", { name: "Film 2" });
-    const skeleton = screen.getByRole("status", loading);
+    const skeleton = expectLoadingCards();
     expect(row.compareDocumentPosition(skeleton)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
@@ -406,7 +411,7 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
   ).toBeVisible();
 });
 
-it("holds an answered pool until the first Next Up read settles", async () => {
+it("shows loading cards in place of an answered pool until the first Next Up read settles", async () => {
   const nextUp = gate();
   const movies = [rankedFilm(2), storedFilm(1)];
   server.use(
@@ -425,6 +430,7 @@ it("holds an answered pool until the first Next Up read settles", async () => {
     expect(
       screen.queryByRole("grid", { name: "Films" }),
     ).not.toBeInTheDocument();
+    expectLoadingCards();
   } finally {
     nextUp.release();
   }

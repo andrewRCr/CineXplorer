@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /** a stretch of the window, top to foot, in pixels */
 export interface WindowSpan {
@@ -6,9 +6,9 @@ export interface WindowSpan {
     bottom: number;
 }
 
-/** the part of the window an open pop-up takes, which routine notices keep clear of */
+/** the part of the window an open pop-up or dialog's controls take, which routine notices keep clear of */
 export interface NoticeObstacle {
-    /** the pop-up's own controls, which notices cover last and least */
+    /** the controls, which notices cover last and least */
     controls: WindowSpan;
     /** the button that opened the pop-up, as measured, which notices clear with it where they can */
     opener: WindowSpan | null;
@@ -72,6 +72,42 @@ export function setNoticeObstacle(next: NoticeObstacle | null) {
 
 export function useNoticeObstacle() {
     return useSyncExternalStore(obstacleStore.subscribe, obstacleStore.read);
+}
+
+/**
+ * while an element is shown, tells the notices where the controls in it sit, so they keep clear of them. `place` reads
+ * that again whenever the element can have changed size or moved.
+ */
+export function usePlaceForNotices(
+    element: HTMLElement | null,
+    place: (element: HTMLElement) => Omit<NoticeObstacle, "window">,
+) {
+    useEffect(() => {
+        if (!element) return;
+        const measure = () =>
+            setNoticeObstacle({
+                ...place(element),
+                window: window.innerHeight,
+            });
+        measure();
+        const resized = new ResizeObserver(measure);
+        resized.observe(element);
+        // a menu is placed again as the page scrolls and its button moves, and the button with it
+        const placed = new MutationObserver(measure);
+        placed.observe(element, { attributeFilter: ["style"] });
+        window.addEventListener("resize", measure);
+        // a dialog scales as it opens, and what it holds can scroll
+        document.addEventListener("animationend", measure);
+        document.addEventListener("scroll", measure, true);
+        return () => {
+            resized.disconnect();
+            placed.disconnect();
+            window.removeEventListener("resize", measure);
+            document.removeEventListener("animationend", measure);
+            document.removeEventListener("scroll", measure, true);
+            setNoticeObstacle(null);
+        };
+    }, [element, place]);
 }
 
 /** back to top reports whether it shows, and that it doesn't as it goes with its page */

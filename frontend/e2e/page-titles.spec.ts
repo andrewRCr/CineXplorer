@@ -100,6 +100,6 @@ test("names sign-in while its page module is loading", async ({
     } finally {
         module.release();
     }
-    await expect(page.getByLabel("Username or Email Address")).toBeVisible();
+    await expect(page.getByLabel("Username or email address")).toBeVisible();
     await scanPage(page, info);
 });

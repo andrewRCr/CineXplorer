@@ -5,7 +5,6 @@ import { Box, Button, HStack, Image, Stack, Text } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { MoviePicker } from "@/components/movie/MoviePicker";
 import {
-  isLostCreate,
   isReviewConflict,
   mayHaveLanded,
   refreshFilms,
@@ -17,7 +16,14 @@ import {
 } from "@/hooks/movie/useUserMovieState";
 import { movieEntriesQuery } from "@/lib/queries";
 import { createSaveToastId, getChangeCount } from "@/lib/session";
+import {
+  onTouch,
+  pressArea,
+  pressAreaUnder,
+  pressRoom,
+} from "@/theme/touch-target";
 import { toaster } from "@/components/core/chakra/toaster";
+import { usePlaceForNotices } from "@/components/core/noticePlacement";
 import type { MoviePickerItem } from "@/types/movie";
 import { EntryFormFields } from "./EntryFormFields";
 import {
@@ -37,6 +43,7 @@ import type {
 } from "@/services/userMovieDataService";
 
 export type EntrySavedResult = {
+  title: string;
   dateOn: boolean;
   record: UserMovieDataSchema;
   sent: UserMovieDataPatchSchema;
@@ -65,6 +72,19 @@ export interface EntryFormProps extends EntryDialogOptions {
   onReviewDirtyChange: (dirty: boolean) => void;
   onSavingChange: (saving: boolean) => void;
 }
+
+/** "Liked" takes a press 18px down from its middle and the buttons under it one 24px up, so at small text they part */
+const underLiked =
+  "max(0px, calc(42px - {sizes.5} / 2 - {spacing.4} - {sizes.10} / 2))";
+
+/** the place of the form's buttons, its last row, which a failed save's notice asks the visitor to press again */
+function buttonsPlace(form: HTMLElement) {
+  const { top, bottom } = (
+    form.querySelector('[type="submit"]')?.parentElement ?? form
+  ).getBoundingClientRect();
+  return { controls: { top, bottom }, opener: null, modal: true };
+}
+
 export function EntryForm({
   film: initialFilm,
   dateOn,
@@ -76,6 +96,8 @@ export function EntryForm({
   onReviewDirtyChange,
   onSavingChange,
 }: EntryFormProps) {
+  const [form, setForm] = useState<HTMLFormElement | null>(null);
+  usePlaceForNotices(form, buttonsPlace);
   const [owner] = useState(() => openingOwner ?? getChangeCount());
   const [draftId] = useState(() => crypto.randomUUID());
   const client = useQueryClient();
@@ -253,6 +275,7 @@ export function EntryForm({
         if (owner === getChangeCount())
           onSaved({
             kind: "save",
+            title: film.title,
             dateOn: false,
             before: record.before,
             record,
@@ -271,7 +294,7 @@ export function EntryForm({
           : {}),
         ...(sends("liked") ? { liked: fields.liked } : {}),
       };
-      const saved = { dateOn: values.dateOn, sent };
+      const saved = { title: film.title, dateOn: values.dateOn, sent };
       if (entry) {
         const { waived, was } = reviewCheck.current;
         const { before, record } = await writes.editEntry(entry.id, {
@@ -333,7 +356,7 @@ export function EntryForm({
         onSavingChange(false);
         await new Promise((resolve) => setTimeout(resolve, 1000));
       }
-      if (!attempt || !isLostCreate(error)) return;
+      if (!attempt || !mayHaveLanded(error)) return;
       if (!attempt.notice && formOpen.current)
         setLostFilms((films) => new Set(films).add(film.tmdbId));
       // a toast still fading out swallows a new one with its ID
@@ -341,7 +364,7 @@ export function EntryForm({
       attempt.notice = createSaveToastId();
       toaster.error({
         id: attempt.notice,
-        title: "Couldn't confirm the save",
+        title: "Couldn't confirm the save.",
         description: formOpen.current ? openAdvice : closedAdvice,
       });
     } finally {
@@ -359,6 +382,7 @@ export function EntryForm({
   };
   return (
     <form
+      ref={setForm}
       onSubmit={(event) => {
         void handleSubmit(submit)(event);
       }}
@@ -376,20 +400,26 @@ export function EntryForm({
             ) : (
               <PosterPlaceholder aria-label="Poster unavailable" w="12" />
             )}
-            <Stack gap="1">
-              <Text fontWeight="semibold">{film.title}</Text>
-              <Text>{film.year ?? "Year unknown"}</Text>
-            </Stack>
-            {filmChangeable && !entry && (
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={formState.isSubmitting}
-                onClick={() => choose(undefined)}
-              >
-                Change
-              </Button>
-            )}
+            <HStack flex="1" minW="0" wrap="wrap">
+              {/* no basis: "Change" drops under the title only where the title's longest word leaves it no room */}
+              <Stack gap="1" flex="1 1 0" maxW="full">
+                <Text fontWeight="semibold" overflowWrap="break-word">
+                  {film.title}
+                </Text>
+                <Text>{film.year ?? "Year unknown"}</Text>
+              </Stack>
+              {filmChangeable && !entry && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  css={pressArea()}
+                  disabled={formState.isSubmitting}
+                  onClick={() => choose(undefined)}
+                >
+                  Change
+                </Button>
+              )}
+            </HStack>
           </HStack>
         ) : (
           <MoviePicker disabled={formState.isSubmitting} onSelect={choose} />
@@ -398,9 +428,13 @@ export function EntryForm({
           <Text role="status">Loading this film's log…</Text>
         )}
         {film && logFailed && (
-          <Box role="alert">
+          <Box role="alert" css={onTouch({ mb: pressRoom("{sizes.10}") })}>
             <Text>Couldn't load this film's log.</Text>
-            <Button type="button" onClick={() => void log.refetch()}>
+            <Button
+              type="button"
+              css={pressAreaUnder("{sizes.10}")}
+              onClick={() => void log.refetch()}
+            >
               Retry
             </Button>
           </Box>
@@ -418,12 +452,18 @@ export function EntryForm({
         {needsEntryContent && (
           <Text role="alert">An entry needs a date or a review.</Text>
         )}
-        <HStack justify="end">
-          <Button type="button" variant="secondary" onClick={onCancel}>
+        <HStack justify="end" wrap="wrap" mt={underLiked}>
+          <Button
+            type="button"
+            variant="secondary"
+            css={pressArea()}
+            onClick={onCancel}
+          >
             Cancel
           </Button>
           <Button
             type="submit"
+            css={pressArea()}
             disabled={!canSave}
             loading={formState.isSubmitting}
             loadingText="Saving…"

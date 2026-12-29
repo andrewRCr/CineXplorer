@@ -1,14 +1,17 @@
 import type { Ref } from "react";
-import { Box, Container, Heading, Spinner, Text } from "@chakra-ui/react";
+import { Box, Container, Spinner } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
-import { DetailPageState } from "@/components/layout/DetailPageState";
+import {
+  DetailLoadError,
+  DetailNotFound,
+  DetailPageState,
+} from "@/components/layout/DetailPageState";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import type { CardGridHandle } from "@/components/movie/collection/shared/CardGrid";
 import { BackToCollectionLink } from "@/components/navigation";
 import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import type { PersonDetail } from "@/types/movie";
-import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { KnownFor } from "./KnownFor";
 import { PersonHeader } from "./PersonHeader";
 import { PersonFilms } from "./PersonFilms";
@@ -17,6 +20,9 @@ interface PersonPageProps {
   person: PersonDetail | undefined;
   error: Error | null;
   isPending: boolean;
+  isNotFound: boolean;
+  onRetry: () => void;
+  retryRef: Ref<HTMLButtonElement>;
   backLinkRef: Ref<HTMLAnchorElement>;
   filmGridRef?: Ref<CardGridHandle>;
   biographyRef?: Ref<CollapsibleTextHandle>;
@@ -36,6 +42,9 @@ function PersonPageContent({
   person,
   error,
   isPending,
+  isNotFound,
+  onRetry,
+  retryRef,
   backLinkRef,
   filmGridRef,
   biographyRef,
@@ -49,19 +58,19 @@ function PersonPageContent({
     );
   }
 
-  const isNotFound = getErrorStatus(error) === 404;
   if (error || !person) {
     const failed = error && !isNotFound;
     return (
       <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
-        <Heading as="h1" size="xl" mb={4}>
-          {failed ? "Error Loading Person" : "Person Not Found"}
-        </Heading>
-        <Text color="on-muted">
-          {failed
-            ? getErrorMessage(error)
-            : "The person you're looking for doesn't exist or has been removed."}
-        </Text>
+        {failed ? (
+          <DetailLoadError
+            kind="person"
+            onRetry={onRetry}
+            retryRef={retryRef}
+          />
+        ) : (
+          <DetailNotFound kind="person" />
+        )}
       </DetailPageState>
     );
   }

@@ -81,7 +81,7 @@ What am I styling?
 │
 └─ Movie rating/badge? → [Movie UI](#building-movie-specific-ui)
    ├─ TMDB scores: Plain dot and number or dash on cards; outlined or filled chip on the film page
-   ├─ User ratings and card marks: imdb-gold, with RatingStars for earned stars
+   ├─ User ratings, marks and selected filters: imdb-gold
    └─ Genre tags: Badge variant="neutral"
 ```
 
@@ -128,6 +128,9 @@ CineXplorer uses IBM Carbon's layer-based elevation philosophy (see ADR-006). Al
   </Menu.Content>
 </Menu>
 ```
+
+Small dialogs built with `DialogFrame` use `layer-01` and share the
+[small-dialog layout](./strategy-layout-tokens.md#small-dialogs) below `md`.
 
 **Floating navigation surfaces:**
 
@@ -372,12 +375,10 @@ Hover adds primary-colored border to signal interactivity.
 <Button variant="subtle" selected={isActive}>Theme</Button>
 ```
 
-**Selected state:** Supports `selected` prop for toggle-style buttons. Selected buttons don't change appearance on hover.
-
-**Examples:** Theme selector buttons, sort dropdowns, in-panel controls, active filter indicators
-
-**Why dedicated selection tokens?** Selected state transitions from "button semantics" to "interactive surface semantics"
-(layer-selected). This semantic shift requires different foreground pairing for WCAG compliance across themes.
+Pass `selected` for a toggle such as a Library filter or a person's role filter. When selected, it has an
+`imdb-gold/28` fill and an `imdb-gold` border that holds on hover. When off, its fill goes from `foreground/6`
+to `foreground/12` on hover. Both states use `foreground` for text. See
+[ADR-071](../../../adr/adr-071-turn-a-films-marks-gold-when-they-are-on.md).
 
 ### Ghost Variant (Dismissive Actions)
 
@@ -520,69 +521,42 @@ Greetings, progress for an action on the same screen, form errors and notices th
 toasts: progress goes to the control's loading state (a button's `loading` and `loadingText`), and errors and notices
 go to an Alert next to the form (see [Alert Positioning](#alert-positioning)).
 
+Use a short, emphasized title for what the action did. The optional description continues on the same line and
+wraps with it. For a film save, use the shared copy in `saveFeedback.ts` for any further change the visitor needs
+to know about. Give Undo an accessible name that includes the film's title.
+
 ```tsx
-import { toaster, priorityToaster } from "@/components/core/chakra/toaster";
+import { priorityToaster } from "@/components/core/chakra/toaster";
 
-// Default toaster (bottom-right) - routine feedback
-toaster.success({ title: "Changes saved", description: "Your settings have been updated." });
-toaster.error({ title: "Save failed", description: "Please try again.", closable: true });
-toaster.warning({ title: "You're offline", description: "Changes will save when you reconnect." });
-toaster.info({ title: "Link copied" });
-
-// Priority toaster (top-right) - important notifications
-priorityToaster.success({ title: "Password reset successfully!", description: "You are now logged in." });
-
-// Toast with action (e.g., undo)
-toaster.success({
-  title: "Removed from watchlist",
-  action: { label: "Undo", onClick: () => handleUndo() },
+priorityToaster.error({
+  title: "We couldn't sign you out.",
+  description: "You're still signed in.",
 });
 ```
 
-**Toast positioning:**
+`toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens and clears Back to
+top while it shows. In a short window the notice can overlap those controls so the newest notice fits. Beside an open
+film pop-up or the log dialog, it keeps clear of the controls the pop-up or dialog reports with `usePlaceForNotices`:
+the pop-up's own, and the row that holds the dialog's Save. `priorityToaster` puts important feedback at the top right,
+below the top bar, including confirmation when a password reset signs the visitor in.
 
-| Toaster           | Position     | Use Cases                                                |
-|-------------------|--------------|----------------------------------------------------------|
-| `toaster`         | bottom-right | Routine feedback (save, update, background actions)      |
-| `priorityToaster` | top-right    | Important confirmations, critical feedback               |
+Notices use a solid `layer-03` surface with a status accent. They fit the window with side margins, up to 24rem
+wide. Undo shares the row when the text keeps enough room. Longer actions and Undo in tighter widths sit below the
+text. Each stack sheds its oldest timed notices when it exceeds half the window's height, keeping the newest and
+any notices that wait to be closed.
 
-**When to use priority position:**
+Film-save confirmations stay for four seconds, or eight with a button. Errors default to eight seconds, info to five,
+and warnings to six. A film's failed Undo stays until closed, unless the server refuses to turn Watched off. That
+and a log that can't be deleted take an error's eight seconds. Loading notices stay until dismissed by the caller.
+Timers pause while the visitor hovers over or focuses the notices, or while the page is hidden.
 
-- A confirmation the visitor would miss after an auth flow moves them (a password reset that signs them in)
-- Critical action confirmations (account changes, destructive actions)
+In Arrange and the phone's film pop-up, Tab moves from the last dialog control through bottom notices, newest
+first, then to the first dialog control. Shift+Tab reverses the order. Escape from a notice returns focus to the
+dialog control it came from. Dismissing or acting on the notice also returns focus there. After a keyboard removal
+in Arrange, the next film takes focus and the removal's Undo is one Tab away.
 
-**Available status types:**
-
-| Type      | Use Cases                                  | Accent |
-|-----------|--------------------------------------------|--------|
-| `success` | Confirmations, completed actions           | Green  |
-| `warning` | Caution states (offline, retrying)         | Amber  |
-| `error`   | Errors, failed operations (closable: true) | Red    |
-| `info`    | Informational confirmations (link copied)  | Blue   |
-
-**What the composition provides:**
-
-- Solid layer background (`layer-03`) for visibility above all content including modals
-- Colored left accent border (4px) for status indication
-- Title with semantic color for emphasis
-- Description with foreground color for readability
-- Action trigger with tertiary styling for undo/retry actions
-- Close trigger with muted styling and hover state
-- Shadow elevation (`shadow-md`) for floating appearance
-
-**Duration by type (enforced by composition):**
-
-- Success: 4 seconds (quick confirmation)
-- Info: 5 seconds (time to read)
-- Warning: 6 seconds (needs attention)
-- Error: 8 seconds or closable (critical, needs action)
-- Loading: Persists until dismissed programmatically
-
-Durations are applied automatically by the toaster wrapper - call sites don't need to specify duration unless
-overriding the default. Override with explicit `duration` prop when needed (e.g., actionable toasts may need
-longer visibility).
-
-**Composition reference:** `frontend/src/components/core/chakra/toaster.tsx`
+See `frontend/src/components/core/chakra/toaster.tsx` and
+[ADR-073](../../../adr/adr-073-say-what-a-press-did-in-one-line-and-let-the-keyboard-reach-it.md).
 
 ### Key Distinction: Alert vs Badge vs Toast
 
@@ -628,9 +602,8 @@ Toasts float over varied backgrounds and need solid fills for consistent readabi
 
 ### Alert Positioning
 
-A form's alerts sit in its card, above the form, as the card's first child (sign-in, forgot password).
-`FloatingAlertContainer` floats an alert top-center over the page instead, without shifting the layout
-(registration's errors).
+The sign-in, password recovery and registration forms place alerts in their cards, above the form.
+Registration errors wrap within the card, including long unbroken words.
 
 **Announcing notices:** a non-error notice carries no live role of its own. Show it where it belongs and pass its
 text to `announce` (`@/lib/announcer`), which writes it into the app's one polite live region, `LiveAnnouncer`. That
@@ -659,13 +632,6 @@ useEffect(() => {
   )}
   <form>...</form>
 </AuthFormCard>
-
-// Floating top-center over the page
-<FloatingAlertContainer>
-  <FloatingAlert status="error" onDismiss={...}>
-    That username is taken.
-  </FloatingAlert>
-</FloatingAlertContainer>
 ```
 
 **Auth-specific guidance:**
@@ -684,7 +650,6 @@ useEffect(() => {
 
 **Edge cases:**
 
-- Actionable toasts (with action buttons) blur the line - use longer duration or `closable: true`
 - If user needs to reference the message while fixing something, prefer Alert
 
 ---
@@ -1191,6 +1156,20 @@ It is one non-interactive image named "Rated 3.5 out of 5 stars", takes no focus
 ```
 
 `MovieUserScore` displays TMDB scores; user ratings use `RatingStars`.
+
+### Film Marks and Rating Controls
+
+`FilmPanel` uses one button per mark, with the icon in an `ActionCircle` above its label. The circle and icon use
+gold for an active mark. An inactive circle uses a faint foreground tint that deepens on hover. The label always
+uses `foreground`. Review or log uses the inactive circle in the pop-up. The pop-up and the card's touch menu can
+wrap their marks to two rows. On the card's hover bar and the film pop-up opener, the active icon alone turns gold.
+
+A rated or logged film keeps the gold Watched eye. The control exposes why it stays watched to assistive technology
+and explains it when pressed in the film controls. Interactive empty stars are outlines. The film pop-up draws
+40px stars with 48px square targets. In the panel under the poster, stars draw at 32px, with 40×48px targets
+where the primary pointer cannot hover. The stars stay at full strength for signed-out visitors.
+
+See [ADR-071](../../../adr/adr-071-turn-a-films-marks-gold-when-they-are-on.md).
 
 ### Genre Tags and Badges
 

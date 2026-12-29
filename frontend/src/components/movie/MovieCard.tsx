@@ -28,6 +28,7 @@ import { markIcons } from "./markIcons";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
+import { touchSize } from "@/theme/touch-target";
 
 // ============================================================================
 // MovieCard component
@@ -202,9 +203,7 @@ const MovieCard = ({
             insetInlineStart="1.5"
             display="flex"
             css={{
-              "@media (hover: none)": {
-                "& > *": { minW: "12", minH: "12" },
-              },
+              "@media (hover: none)": { "& > *": touchSize },
             }}
           >
             {posterControl}
@@ -243,6 +242,7 @@ function MovieCardDetails({
   const { state, press, save } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
+    movie.title,
   );
   const auth = useAuthContext();
   const mark =

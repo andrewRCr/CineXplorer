@@ -1,17 +1,15 @@
+import { useCallback, useState, type ReactNode, type RefObject } from "react";
 import {
-  useCallback,
-  useEffect,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
-import { Drawer, IconButton, Popover, Portal } from "@chakra-ui/react";
+  defineStyle,
+  Drawer,
+  IconButton,
+  Popover,
+  Portal,
+} from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
-import {
-  type NoticeObstacle,
-  setNoticeObstacle,
-} from "@/components/core/noticePlacement";
-import { touchTarget } from "@/theme/touch-target";
+import { usePlaceForNotices } from "@/components/core/noticePlacement";
+import { useNoticeFocus } from "@/components/core/useNoticeFocus";
+import { pressArea } from "@/theme/touch-target";
 
 /** the open sheet's place, at the window's foot, all of it controls; its backdrop holds the page, bar and all */
 function sheetPlace(sheet: HTMLElement) {
@@ -33,30 +31,15 @@ function menuPlace(menu: HTMLElement, button: HTMLElement | null) {
   };
 }
 
-/** while the pop-up is open, it tells the notices where it sits, so they keep clear of its controls */
-function usePlaceForNotices(
-  popup: HTMLElement | null,
-  place: (popup: HTMLElement) => Omit<NoticeObstacle, "window">,
-) {
-  useEffect(() => {
-    if (!popup) return;
-    const measure = () =>
-      setNoticeObstacle({ ...place(popup), window: window.innerHeight });
-    measure();
-    const resized = new ResizeObserver(measure);
-    resized.observe(popup);
-    // the menu is placed again as the page scrolls and its button moves, and the button with it
-    const placed = new MutationObserver(measure);
-    placed.observe(popup, { attributeFilter: ["style"] });
-    window.addEventListener("resize", measure);
-    return () => {
-      resized.disconnect();
-      placed.disconnect();
-      window.removeEventListener("resize", measure);
-      setNoticeObstacle(null);
-    };
-  }, [popup, place]);
-}
+/**
+ * the sheet's close button grows with the title it stands beside, and takes a finger's press past its edges at small
+ * text. the press area's own `relative` would take it out of the sheet's corner.
+ */
+const closeStyle = defineStyle({
+  ...pressArea(),
+  position: "absolute",
+  boxSize: "12",
+});
 
 interface FilmControlsPopupProps {
   form: "sheet" | "menu";
@@ -92,6 +75,7 @@ export function FilmControlsPopup({
   );
   usePlaceForNotices(sheet, sheetPlace);
   usePlaceForNotices(menu, menuAndButtonPlace);
+  useNoticeFocus(sheet, open);
 
   // remove the focus trap, scroll lock and outside dismissal together when the controls close
   if (!open) return null;
@@ -114,7 +98,12 @@ export function FilmControlsPopup({
 
   if (form === "sheet") {
     return (
-      <Drawer.Root {...root} placement="bottom" initialFocusEl={() => false}>
+      <Drawer.Root
+        {...root}
+        placement="bottom"
+        trapFocus={false}
+        initialFocusEl={() => false}
+      >
         <Portal>
           <Drawer.Backdrop />
           <Drawer.Positioner>
@@ -124,7 +113,9 @@ export function FilmControlsPopup({
                 <IconButton
                   aria-label="Close"
                   variant="ghost"
-                  css={touchTarget}
+                  css={closeStyle}
+                  // level with the title's first line, whose middle is half its 1.25rem under the sheet's padding
+                  top="0.5"
                 >
                   <LuX />
                 </IconButton>

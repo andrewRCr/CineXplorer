@@ -320,6 +320,18 @@ describe("BackToTopButton", () => {
       expect(computedStyle.right).not.toBe("0px");
     });
 
+    it("stands in from the page's content by a card's 48px menu button and 8px more", () => {
+      simulateScrollTo(300);
+      render(<BackToTopButton />);
+
+      // past 90rem, half of what the window has over the page. the 88px is the page's own 32px at its side, then 56px.
+      expect(
+        window.getComputedStyle(
+          screen.getByRole("button", { name: /scroll to top/i }),
+        ).right,
+      ).toBe("calc(88px + max(0px, 50% - 720px))");
+    });
+
     it("has z-index applied for floating element", () => {
       simulateScrollTo(300);
 

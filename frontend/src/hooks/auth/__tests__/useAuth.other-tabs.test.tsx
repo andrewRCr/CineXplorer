@@ -198,9 +198,9 @@ describe("a sign-out in another tab", () => {
     saved.release();
     await waitFor(() => expect(running?.state.status).toBe("error"));
     expect(isCancel(running?.state.error)).toBe(true);
-    expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+    expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
     expect(
-      screen.queryByText("Failed to update watchlist"),
+      screen.queryByText("Couldn't update your watchlist."),
     ).not.toBeInTheDocument();
   });
 

@@ -68,7 +68,7 @@ export async function pressSignOut(page: Page) {
 /** fills the sign-in form on the page, and leaves focus in it */
 export async function fillSignIn(page: Page) {
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(target.username);
     await page.getByLabel("Password", { exact: true }).fill(target.password);
 }
@@ -77,7 +77,7 @@ export async function fillSignIn(page: Page) {
 export async function submitSignIn(page: Page, info: TestInfo) {
     await fillSignIn(page);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
 }
 

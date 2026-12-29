@@ -7,6 +7,7 @@ import {
   styleSystem,
 } from "@tests/helpers/theme-styles";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
+import { toastRecipe } from "../toast";
 
 afterEach(() => act(() => toaster.remove()));
 
@@ -42,3 +43,8 @@ it.each(["success", "warning", "error", "info"] as const)(
     });
   },
 );
+
+it("leaves a toast's width to its window, with no least width", () => {
+  expect(toastRecipe.base?.root).toHaveProperty("maxW");
+  expect(toastRecipe.base?.root).not.toHaveProperty("minW");
+});

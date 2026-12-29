@@ -31,7 +31,7 @@ export const SKELETON_COUNT = 20;
  */
 export const placeholderMovie: MovieListItem = {
     tmdb_id: 0,
-    title: "Loading Movie Title",
+    title: "Loading film title",
     release_date: "2000-01-01",
     poster_path: "",
     vote_average: 0,

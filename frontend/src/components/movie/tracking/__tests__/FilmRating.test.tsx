@@ -286,18 +286,16 @@ it.each(
   );
   if (clear) {
     const feedback = await screen.findByRole("status", {
-      name: "Rating cleared",
+      name: "Rating cleared.",
     });
     if (reversed) {
-      expect(feedback).toHaveAccessibleDescription(
-        "Also restored: not watched.",
-      );
+      expect(feedback).toHaveAccessibleDescription("Not watched.");
       expect(
         within(feedback).getByRole("button", { name: "Don't restore" }),
       ).toBeInTheDocument();
     } else {
       expect(
-        within(feedback).getByRole("button", { name: "Undo" }),
+        within(feedback).getByRole("button", { name: "Undo, Test Movie" }),
       ).toBeInTheDocument();
     }
   } else {
@@ -348,7 +346,7 @@ it.each(["zero", "Clear"])(
     // the answer and the toast arrive on the real clock once the save is sent
     vi.useRealTimers();
     await waitFor(() =>
-      expect(screen.getByText("Rating cleared")).toBeVisible(),
+      expect(screen.getByText("Rating cleared.")).toBeVisible(),
     );
     expect(
       screen.queryByRole("button", { name: "Clear rating" }),
@@ -474,7 +472,7 @@ it.each(["anonymous", "resolving"])(
         within(group()).queryByRole("radio", { checked: true }),
       ).not.toBeInTheDocument();
       expect(requests).toEqual([]);
-      expect(getComputedStyle(group()).opacity).toBe("0.5");
+      expect(getComputedStyle(group()).opacity).toBe("1");
     } finally {
       held.release();
       view.unmount();
@@ -518,7 +516,7 @@ it("a refused rating restores the confirmed stars and shows the save error", asy
     .setup()
     .click(within(group()).getByRole("radio", { name: "5 stars" }));
   await waitFor(() =>
-    expect(screen.getByText("Failed to save changes")).toBeVisible(),
+    expect(screen.getByText("Couldn't save your changes.")).toBeVisible(),
   );
   expect(
     within(group()).getByRole("radio", { checked: true }),

@@ -231,9 +231,9 @@ E2E_BASE_URL=https://localhost:{SITE_PORT} arc-offload npm run test:e2e -- e2e/b
 
 The Chromium specs use catalogue fixtures locally and have no test retries. `browse.spec.ts` also keeps Search's
 first row drawn while any of it shows under a long query at 320px, locally only. `library.spec.ts` covers the
-signed-in Watchlist, Library and History journey. `list-order.spec.ts` covers Next Up and Favorites, mark reversal,
-order after reload and on Home, and a focused poster's whole focus ring in the row. It skips staging and also runs
-once each in WebKit and Firefox before merge.
+signed-in Watchlist, Library and History journey, and the size and colors of the Library's filters, locally only.
+`list-order.spec.ts` covers Next Up and Favorites, mark reversal, order after reload and on Home, and a focused
+poster's whole focus ring in the row. It skips staging and also runs once each in WebKit and Firefox before merge.
 `legal-pages.spec.ts` checks the public pages from the Home footer,
 privacy section links, and phone-width overflow. `search-suggestions.spec.ts` finds and opens a film from the bar's
 suggestions, signed out, by keyboard at desktop width and by touch at 360×800. Journeys scan reached pages with axe;
@@ -265,8 +265,9 @@ and reduced-motion zoom behavior, pointer targets, the poster, place badge and l
 reaches them on a card it half covers, the place badge's focus halo, and a press on one badge that ends another's edit.
 `card-touch.spec.ts` checks touch targets, including the Next Up badge opening its field in one tap, a part-shown card
 brought whole as it opens and its field kept in the row when that tap ends another film's edit, long placeholder titles
-clear of the corner controls on touch cards, and the open touch menu's scan and fit inside a 320px window with a long
-title. `card-placeholder.spec.ts` checks long titles printed whole
+clear of the corner controls on touch cards, the open touch menu's scan and fit inside a 320px window with a long
+title, and its place at its own poster's left edge, at the right one in the last column, and only as far from either as
+the window takes. `card-placeholder.spec.ts` checks long titles printed whole
 on a 138px card's placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks hover
 timing, a pointer resting in the gap beside the poster, keyboard focus and scrolling, keyboard focus keeping a title the
 pointer leaves or a scroll brings posters or controls under a resting pointer, one resting since the page loaded
@@ -278,11 +279,15 @@ opening the film.
 spacing and total grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image
 selection by width and density, a focused poster's whole focus ring in Home's row, Log's focus returned in view, and
 focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a late reorder and a first
-film gaining its still, and Home's greeting or hidden heading shown as it takes keyboard focus. The narrow row stays
-on its last page after scrolling to the end and resizing. At 1280px, arrows appear on edges with more films, page by
-whole cards, hand keyboard focus to the first whole poster with its ring in view when Next reaches the end, and
-keep a quick second click there from opening or changing the film beneath. `home-watchlist-panel.spec.ts` checks panel
-sizing, including after a resize across 1024px, whole genres and long titles.
+film gaining its still, Home's greeting or hidden heading shown as it takes keyboard focus, and the columns of Home's
+recent viewings and opening weeks at 820px and 1280px. The narrow row stays on its last page after scrolling to the end
+and resizing. At 1280px, arrows appear on edges with more films, page by whole cards, hand keyboard focus to the first
+whole poster with its ring in view when Next reaches the end, and keep a quick second click there from opening or
+changing the film beneath. `home-watchlist-panel.spec.ts` checks panel sizing, including after a resize across 1024px,
+whole genres and long titles.
+The local-only `phone-dialogs.spec.ts` walks the log, delete, email and password dialogs through their states at 16px and
+24px default text in Chromium. It checks the dialogs' room and held top edge, their wider layouts at 820px, the
+review box's growth and scrolling, and the backdrops for the small dialogs, Arrange and the film pop-up.
 The local-only `still-placement.spec.ts` serves a still with a mark at its aim and reads the mark's place from a
 screenshot, on the film page at 390px, 800px, 1280px and 1920px and on Home's large card at 390px and 1280px, before and
 after a resize.
@@ -291,18 +296,20 @@ targets. Its artwork and scroll navigation cases skip staging. The local catalog
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a
 held or failed still. Desktop checks at 1280px cover reserved still space and edges, poster alignment and overlap,
 the panel under the poster, the credit line between the title and the year, facts to the right, whole credit names as
-links, the longest crew name in full, each person in the cast and crew rows as one Tab stop, the panel's marks as three
-tiles of one width, and Review or log's mouse height. Axe scans run in both color modes, the band grows at 1600px and
-2560px, and a failed still leaves the back link first.
+links, the longest crew name in full, each person in the cast and crew rows as one Tab stop, the panel's three
+equal-width mark buttons with circles over labels, and Review or log's mouse height. Axe scans run in both color
+modes, the band grows at 1600px and 2560px, and a failed still leaves the back link first. At 820px and 1280px the
+arrows of the cast and crew rows lie beside the portraits, and at 390px "Cinematography" breaks with a hyphen.
 At 390px and 3× scale, the spec checks the cropped `w1280` band, the back link over it and poster overlapping it,
 wrapping genres, the credit line under the title, overview expansion and collapse, touch targets, cast snapping and
 the longest crew name in full. The button under the overview opens a sheet resting on the window's foot at full
-width, with four tiles above touch-sized stars and focus on Watched. Widening to 800px closes the sheet, restores button
-focus and leaves the page exposed and scrollable. The tablet checks cover the 260px band, facts under the poster, the
-credits band with a writer counted and named again at 1280px, the back link's arrow alone, the button under the
-overview, the open menu under its button, 360px wide and inside the window, with its four tiles, and cast and crew arrow
-sizes. Axe scans cover the phone page, open sheet and tablet page. Separate cases check a long director name at 1024px
-and 1280px, a writer counted at 800px and named again at 1280px, and merged credits that wrap at 800px when the label or
+width, with four mark controls above touch-sized stars and focus on Watched. Widening to 800px closes the sheet,
+restores button focus and leaves the page exposed and scrollable. The tablet checks cover the 260px band, facts under
+the poster, the credits band with a writer counted and named again at 1280px, the back link's arrow alone, the button
+under the overview, the open menu under its button, 360px wide and inside the window, with its four mark controls,
+and cast and crew arrow sizes. Axe scans cover the phone page, open sheet and tablet page. Separate cases check a
+long director name at 1024px and 1280px, a writer counted at 800px and named again at 1280px, and merged credits that
+wrap at 800px when the label or
 count cannot fit. At 1280px, a touch case checks control and arrow sizes and a film change resets scroll and the people
 rows. At 390px a long unbroken tagline leaves the page no wider than its body, and blank texts leave no row.
 Reselecting the same film preserves the page position. The focused back link's ring rests on a halo of the page's
@@ -319,6 +326,17 @@ mouse, keyboard and touch. It checks the person's page at 1280px, 800px, 390px a
 biography, "Known for" by keyboard and mouse, and a grid of 200 films. `back-steps.spec.ts` checks that "Back" lands on
 the link pressed at each step of a walk between films and people, within 2px of its old height and focused, then returns
 to Explore as it was. Run it once each in WebKit and Firefox before merge. Both skip staging.
+`text-size.spec.ts` starts Chromium with default text sizes from 12px to 24px, locally only. It checks that breakpoints
+and text follow the size, that Arrange's rows, the Library's heading, a card's touch menu, History, the sign-in forms
+and the log dialog hold on a phone, and that links outside running text stay at least 24px tall.
+Setting `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run; `arc-offload` forwards names with that prefix. A few cases
+state what happens at their own sizes only, such as a row that wraps or ten films across, and fail at a size where it
+doesn't: read such a failure before taking it for a fault.
+`press-areas.spec.ts` presses just outside small controls locally in Chromium. It checks the expanded hit areas
+and their clearance from surrounding controls, including in Arrange, forms, dialogs, notices and the arrows of a row.
+`notice-fit.spec.ts` checks notice wrapping, actions, stack height and placement locally in Chromium.
+`notice-keyboard.spec.ts` checks focus travel and Undo in Arrange and the phone's film pop-up locally in Chromium,
+WebKit and Firefox.
 At 360px, `phone-width.spec.ts` checks page,
 button and sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the
 first Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row

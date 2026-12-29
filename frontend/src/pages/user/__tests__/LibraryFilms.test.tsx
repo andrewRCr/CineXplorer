@@ -5,11 +5,13 @@ import { useLocation } from "react-router";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
+  expectLoadingCards,
   filmPage,
   prepareLibrary,
   renderLibrary,
   storedFilm,
 } from "@tests/helpers/library";
+import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import { createMockUserMovieData } from "@tests/mocks/movieData";
 import Library from "@/pages/user/Library";
@@ -293,6 +295,43 @@ it("corrects invalid sorting", async () => {
     expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/library$/),
   );
 });
+it("shows loading cards from the first moment, then Favorites above them, then the films", async () => {
+  const favorites = gate();
+  const films = gate();
+  server.use(
+    http.get(url, async ({ request }) => {
+      const isFavorites =
+        new URL(request.url).searchParams.get("favorite") === "true";
+      await (isFavorites ? favorites : films).wait;
+      return HttpResponse.json(filmPage([isFavorites ? 2 : 1]));
+    }),
+  );
+  page();
+  const loading = { name: "Loading films" };
+  try {
+    await screen.findByRole("status", loading);
+    expectLoadingCards();
+    expect(
+      screen.queryByRole("article", { name: "Film 2" }),
+    ).not.toBeInTheDocument();
+
+    favorites.release();
+    const row = await screen.findByRole("region", { name: "Favorites" });
+    await within(row).findByRole("article", { name: "Film 2" });
+    expect(row.compareDocumentPosition(expectLoadingCards())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  } finally {
+    favorites.release();
+    films.release();
+  }
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  expect(
+    await within(grid).findByRole("article", { name: "Film 1" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("status", loading)).not.toBeInTheDocument();
+});
+
 it("retries a failed first read", async () => {
   let fail = true;
   server.use(

@@ -56,11 +56,13 @@ it.each(cases)(
     );
     await waitFor(() =>
       expect(
-        notifications.getByRole("status", { name: `Added to ${title}` }),
+        notifications.getByRole("status", { name: `Added to ${title}.` }),
       ).toBeVisible(),
     );
     expect(notifications.getAllByRole("status")).toHaveLength(1);
-    expect(notifications.getByRole("button", { name: "Undo" })).toBeVisible();
+    expect(
+      notifications.getByRole("button", { name: `Undo, ${film}` }),
+    ).toBeVisible();
     expect(patches).toEqual([{ id, ...patch }]);
   },
 );
@@ -79,7 +81,7 @@ it("closes the picker to its focused button without a tooltip after a touch choi
   expect(screen.queryByRole("combobox", { name })).not.toBeInTheDocument();
   await waitFor(() =>
     expect(
-      screen.getByRole("status", { name: "Added to Next Up" }),
+      screen.getByRole("status", { name: "Added to Next Up." }),
     ).toBeVisible(),
   );
   expect(patches).toEqual([{ id: 1, user_next_up: true }]);
@@ -97,7 +99,7 @@ it("clears the always-open field and keeps its focus after a touch choice", asyn
   expect(input).toHaveAttribute("aria-expanded", "false");
   await waitFor(() =>
     expect(
-      screen.getByRole("status", { name: "Added to Next Up" }),
+      screen.getByRole("status", { name: "Added to Next Up." }),
     ).toBeVisible(),
   );
 });
@@ -122,7 +124,7 @@ it("cannot choose the same film while its add is saving", async () => {
   expect(patches).toHaveLength(1);
   save.release();
   await waitFor(() =>
-    expect(screen.getByText("Added to Next Up")).toBeVisible(),
+    expect(screen.getByText("Added to Next Up.")).toBeVisible(),
   );
 });
 
@@ -146,7 +148,7 @@ it.each([
     await user.click(await screen.findByRole("option", { name: /Blue New/ }));
     await waitFor(() =>
       expect(
-        screen.getByRole("status", { name: `Added to ${title}` }),
+        screen.getByRole("status", { name: `Added to ${title}.` }),
       ).toBeVisible(),
     );
 

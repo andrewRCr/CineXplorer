@@ -5,6 +5,7 @@ import { useFormik } from "formik";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import * as authService from "@/services/authService";
+import { pressArea } from "@/theme/touch-target";
 import { getErrorMessage, hasErrorStatus } from "@/utilities/axiosErrorUtils";
 import { loginPathFor } from "@/utilities/returnPath";
 
@@ -58,14 +59,16 @@ const ForgotPassword = () => {
       >
         <AuthFormCard>
           <VStack gap="24px" align="flex-start">
-            <Text as="h1" fontSize="20px" fontWeight="semibold">
+            <Text as="h1" fontSize="xl" fontWeight="semibold">
               Check your email
             </Text>
-            <Text fontSize="16px" color="on-muted">
+            <Text fontSize="md" color="on-muted">
               If an account exists with that email address, we've sent password
               reset instructions. Check your inbox and spam folder.
             </Text>
-            <TextLink to={loginPath}>Back to login</TextLink>
+            <TextLink to={loginPath} minH="24px" css={pressArea()}>
+              Back to sign in
+            </TextLink>
           </VStack>
         </AuthFormCard>
       </Box>
@@ -91,41 +94,43 @@ const ForgotPassword = () => {
         )}
         <form onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
-            <Text as="h1" fontSize="20px" fontWeight="semibold">
+            <Text as="h1" fontSize="xl" fontWeight="semibold">
               Reset your password
             </Text>
-            <Text fontSize="16px" color="on-muted">
+            <Text fontSize="md" color="on-muted">
               Enter your email address and we'll send you a link to reset your
               password.
             </Text>
             <FormField
               name="email"
-              label="Email Address"
+              label="Email address"
               type="email"
               value={formik.values.email}
               error={formik.errors.email}
               touched={formik.touched.email}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
+              autoComplete="email"
               autoFocus
             />
 
             <Button
               type="submit"
+              css={pressArea()}
               variant="solid"
               bg="primary"
               color="on-primary"
               _hover={{ bg: "primary-hover" }}
               _active={{ bg: "primary-active" }}
               width="full"
-              fontSize="16px"
+              fontSize="md"
               loading={formik.isSubmitting}
               loadingText="Sending..."
             >
               Send reset link
             </Button>
 
-            <Text textAlign="center" w="100%" fontSize="16px">
+            <Text textAlign="center" w="100%" fontSize="md">
               Remember your password?{" "}
               <TextLink to={loginPath}>Sign in</TextLink>
             </Text>

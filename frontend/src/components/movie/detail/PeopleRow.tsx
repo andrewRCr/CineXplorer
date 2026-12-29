@@ -18,6 +18,9 @@ interface PeopleRowProps {
 
 const arrowTop = "calc(48px + {spacing.2})";
 
+/** the width an arrow takes at the row's edge, with the space it stands in from there */
+const arrowRoom = "calc(48px + {spacing.2})";
+
 function personLink(item: Element) {
   return item.querySelector<HTMLAnchorElement>("a[href]");
 }
@@ -29,11 +32,17 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
   const gap = peopleRowGap(desktop);
   const inlinePadding = gap / 2;
   const layout = useCallback(
-    (width: number) => peopleRowLayout(width - gap, desktop),
+    (width: number) =>
+      peopleRowLayout(
+        width - gap,
+        desktop,
+        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+      ),
     [desktop, gap],
   );
   const scroll = usePosterScroll(layout);
   const { listRef, attachList } = usePosterListRef(scroll.ref);
+  const hasArrows = desktop && !(scroll.atStart && scroll.atEnd);
 
   if (!people.length) return null;
 
@@ -68,7 +77,9 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
           scrollbarWidth="none"
           css={{ "&::-webkit-scrollbar": { display: "none" } }}
           listStyleType="none"
-          m="0"
+          my="0"
+          // the arrows stand beside the portraits, and a row with room for everyone has none
+          mx={hasArrows ? arrowRoom : "0"}
           py="2"
           px={`${inlinePadding}px`}
         >

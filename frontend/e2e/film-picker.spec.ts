@@ -24,11 +24,11 @@ const afterNextFrame = (page: Page) =>
 async function openLog(page: Page, info: TestInfo, { phone = false } = {}) {
     await page.goto("/login?next=%2Fbrowse");
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(target.username);
     await page.getByLabel("Password", { exact: true }).fill(target.password);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
     const banner = page.getByRole("banner");
     if (!phone)

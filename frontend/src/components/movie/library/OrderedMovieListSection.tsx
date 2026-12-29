@@ -3,6 +3,7 @@ import { Box, Button, Flex, Separator, Text } from "@chakra-ui/react";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import type { useOrderedMovieList } from "@/hooks/movie/useListMove";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
+import { pressArea } from "@/theme/touch-target";
 import type { MovieListItem } from "@/types/movie";
 import {
   ArrangeMovieListDialog,
@@ -87,6 +88,7 @@ export function OrderedMovieListSection({
                     ref={arrangeButton}
                     variant="outline"
                     size="sm"
+                    css={pressArea()}
                     aria-haspopup="dialog"
                     onClick={() => setArranging(true)}
                   >

@@ -1,5 +1,6 @@
 import {
     useCallback,
+    useEffect,
     useLayoutEffect,
     useRef,
     useState,
@@ -29,12 +30,19 @@ function sameIds(a: Set<number>, b: Set<number>) {
     return a.size === b.size && Array.from(a).every((id) => b.has(id));
 }
 
-/** keep each item in layout and render its extra controls when visible or focused */
+/**
+ * keep each item in layout and render its extra controls when visible or focused. where a notice can take focus from
+ * the list, `noticeOriginRef` holds the control it came from: its item counts as focused meanwhile, and when that item
+ * goes, the neighbor's control is named there instead of taking focus. `onTakeOver` hears each time a neighbor's
+ * control takes over, by focus or by name, from an item that left.
+ */
 export function useMovieListVisibility(
     films: readonly MovieListItem[],
     listRef: RefObject<HTMLUListElement | HTMLOListElement | null>,
     keepFocusVisible?: (element: HTMLElement, index: number) => void,
     emptyFocusEl?: () => HTMLElement | null,
+    noticeOriginRef?: RefObject<HTMLElement | null>,
+    onTakeOver?: (leftId: number, control: HTMLElement) => void,
 ) {
     const [visibleIds, setVisibleIds] = useState<Set<number> | null>(null);
     const [focusedId, setFocusedId] = useState<number | null>(null);
@@ -42,6 +50,7 @@ export function useMovieListVisibility(
     const previousIds = useRef<number[]>([]);
     const pendingFocus = useRef<{
         id: number;
+        leftId: number;
         item: Element;
         control: MovieListControl;
     } | null>(null);
@@ -77,11 +86,13 @@ export function useMovieListVisibility(
                 focus.current = null;
                 if (
                     document.activeElement === document.body ||
-                    document.activeElement === current.element
+                    document.activeElement === current.element ||
+                    noticeOriginRef?.current === current.element
                 ) {
                     if (next !== undefined && item) {
                         pendingFocus.current = {
                             id: next,
+                            leftId: current.id,
                             item,
                             control: current.control,
                         };
@@ -159,14 +170,41 @@ export function useMovieListVisibility(
             observer.disconnect();
             observer.takeRecords();
         };
-    }, [emptyFocusEl, films, keepFocusVisible, listRef]);
+    }, [emptyFocusEl, films, keepFocusVisible, listRef, noticeOriginRef]);
 
     useLayoutEffect(() => {
         const pending = pendingFocus.current;
         if (!pending || pending.id !== focusedId) return;
         pendingFocus.current = null;
-        matchingMovieListControl(pending.item, pending.control)?.focus();
-    }, [focusedId]);
+        const element = matchingMovieListControl(pending.item, pending.control);
+        if (!element) return;
+        if (noticeOriginRef?.current) {
+            noticeOriginRef.current = element;
+            focus.current = {
+                id: pending.id,
+                element,
+                control: describeMovieListControl(pending.item, element),
+            };
+        } else element.focus();
+        onTakeOver?.(pending.leftId, element);
+    }, [focusedId, noticeOriginRef, onTakeOver]);
+
+    // focus can come back from a notice to a control outside the list, and the item kept for it is let go
+    useEffect(() => {
+        if (!noticeOriginRef) return;
+        const letGo = () => {
+            if (
+                noticeOriginRef.current ||
+                !focus.current ||
+                document.activeElement === focus.current.element
+            )
+                return;
+            focus.current = null;
+            setFocusedId(null);
+        };
+        document.addEventListener("focusin", letGo);
+        return () => document.removeEventListener("focusin", letGo);
+    }, [noticeOriginRef]);
 
     const focusProps = useCallback(
         (id: number): MovieListItemFocusProps => ({
@@ -192,12 +230,13 @@ export function useMovieListVisibility(
                         return;
                     // a removed item is handled by the layout effect
                     if (!currentTarget.isConnected) return;
+                    if (noticeOriginRef?.current === target) return;
                     focus.current = null;
                     setFocusedId(null);
                 });
             },
         }),
-        [],
+        [noticeOriginRef],
     );
     return {
         measured: visibleIds !== null,

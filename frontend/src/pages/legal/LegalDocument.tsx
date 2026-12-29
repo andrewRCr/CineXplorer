@@ -1,4 +1,4 @@
-import { Box, Heading, Stack, Text } from "@chakra-ui/react";
+import { Box, Heading, Link, Stack, Text } from "@chakra-ui/react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { NavigationType, useLocation, useNavigationType } from "react-router";
 
@@ -15,7 +15,7 @@ export function LegalDocument({
 }: LegalDocumentProps) {
   const { hash, key } = useLocation();
   const navigationType = useNavigationType();
-  const content = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const titleHeading = useRef<HTMLHeadingElement>(null);
 
   useLayoutEffect(() => {
@@ -100,16 +100,14 @@ export function LegalDocument({
   }, [hash, key, navigationType]);
 
   return (
-    <Stack asChild gap={4} py={8} mx="auto" w="full" maxW="3xl" minW="0">
-      <main ref={content}>
-        <Heading as="h1" size="2xl" ref={titleHeading} tabIndex={-1}>
-          {title}
-        </Heading>
-        <Text color="on-muted">
-          <strong>Effective:</strong> {effectiveDate}
-        </Text>
-        {children}
-      </main>
+    <Stack ref={content} gap={4} py={8} mx="auto" w="full" maxW="3xl" minW="0">
+      <Heading as="h1" size="2xl" ref={titleHeading} tabIndex={-1}>
+        {title}
+      </Heading>
+      <Text color="on-muted">
+        <strong>Effective:</strong> {effectiveDate}
+      </Text>
+      {children}
     </Stack>
   );
 }
@@ -136,6 +134,20 @@ export function LegalHeading({
     >
       {children}
     </Heading>
+  );
+}
+
+export function ContactLink() {
+  return (
+    <Link
+      // part of the line it stands in, so an address too long for a narrow window's line breaks where that line ends
+      display="inline"
+      overflowWrap="anywhere"
+      variant="underline"
+      href="mailto:cinexplorer@andrewcreekmore.dev"
+    >
+      cinexplorer@andrewcreekmore.dev
+    </Link>
   );
 }
 

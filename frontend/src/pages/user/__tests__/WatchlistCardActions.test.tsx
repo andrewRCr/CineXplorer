@@ -125,7 +125,7 @@ const addName = "Add Film 3 to Next Up";
 
 async function expectJoin(position: number) {
   await waitFor(() =>
-    expect(screen.getByText("Added to Next Up")).toBeVisible(),
+    expect(screen.getByText("Added to Next Up.")).toBeVisible(),
   );
   const row = screen.getByRole("region", { name: "Next Up" });
   expect(
@@ -191,7 +191,7 @@ it("keeps a failed join in the pool and appends it on retry", async () => {
   const add = within(card).getByRole("button", { name: addName });
   expect(within(card).queryByRole("textbox")).not.toBeInTheDocument();
   await user.click(add);
-  await screen.findByRole("status", { name: "Failed to save changes" });
+  await screen.findByRole("status", { name: "Couldn't save your changes." });
   expect(card).toBeVisible();
   const row = screen.getByRole("region", { name: "Next Up" });
   expect(
@@ -223,7 +223,7 @@ it("keeps a pool film, and focus on its plus, when Next Up is full", async () =>
   await tabTo(user, add);
   await user.keyboard("{Enter}");
   expect(
-    await screen.findByRole("status", { name: "Next Up is full" }),
+    await screen.findByRole("status", { name: "Next Up is full." }),
   ).toHaveAccessibleDescription("Move a film out to make room.");
   expect(card).toBeVisible();
   expect(add).toHaveFocus();
@@ -258,7 +258,7 @@ it.each([
     }
     await user.keyboard("{Enter}");
     await waitFor(() => {
-      expect(screen.getByText("Moved out of Next Up")).toBeVisible();
+      expect(screen.getByText("Moved out of Next Up.")).toBeVisible();
       expect(held.started).toBe(true);
     });
     expect(within(card).getByRole("button", control(removed))).toHaveFocus();
@@ -340,7 +340,7 @@ it.each([
     }
     await user.keyboard("{Enter}");
     await waitFor(() => {
-      expect(screen.getByText("Added to Next Up")).toBeVisible();
+      expect(screen.getByText("Added to Next Up.")).toBeVisible();
       expect(held.started).toBe(true);
     });
     expect(within(card).getByRole("button", control(added))).toHaveFocus();
@@ -522,7 +522,7 @@ it.each(["pointer", "menu"])(
       );
     }
     await waitFor(() =>
-      expect(screen.getByText("Moved out of Next Up")).toBeVisible(),
+      expect(screen.getByText("Moved out of Next Up.")).toBeVisible(),
     );
     expect(await poolCard(1)).toBeVisible();
     await waitFor(() =>

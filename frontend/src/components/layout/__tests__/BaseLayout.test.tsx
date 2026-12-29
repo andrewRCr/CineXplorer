@@ -7,7 +7,7 @@ import {
   Link,
   useLocation,
 } from "react-router";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
@@ -70,7 +70,7 @@ it("contains a page error between a working bar and footer", async () => {
     name: "Oops! Something went wrong",
   });
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  expect(screen.getByRole("button", { name: "Try Again" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   const banner = screen.getByRole("banner");
   const footer = screen.getByRole("contentinfo");
   expect(
@@ -108,7 +108,7 @@ it("retries a failed page in place", async () => {
   renderLayout(<RetryPage />);
   expect(screen.getByText("Oops! Something went wrong")).toBeVisible();
   fail = false;
-  await user.click(screen.getByRole("button", { name: "Try Again" }));
+  await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(
     screen.getByRole("heading", { name: "Ready after retry" }),
   ).toBeVisible();
@@ -169,7 +169,7 @@ it.each([null, "google", "github"])(
     renderLayout(<Page />);
     expect(screen.getByRole("banner")).toBeVisible();
     const message = provider
-      ? `Logging in with ${provider === "google" ? "Google" : "GitHub"}...`
+      ? `Signing in with ${provider === "google" ? "Google" : "GitHub"}...`
       : "Loading...";
     expect(screen.getByText(message)).toBeVisible();
     expect(screen.getByRole("contentinfo")).toBeVisible();
@@ -204,4 +204,30 @@ it("colors the error display separator with the subtle theme border", async () =
     "border-top-color",
     "var(--chakra-colors-border-subtle-01)",
   );
+});
+
+it("holds the page in the one main landmark, apart from the bars and the footer", () => {
+  renderLayout(<h1>Film page</h1>);
+  const main = screen.getByRole("main");
+  expect(
+    within(main).getByRole("heading", { level: 1, name: "Film page" }),
+  ).toBeVisible();
+  const shell = [
+    screen.getByRole("banner"),
+    screen.getByRole("contentinfo"),
+    ...screen.getAllByRole("navigation"),
+  ];
+  for (const part of shell) {
+    expect(main).not.toContainElement(part);
+    expect(part).not.toContainElement(main);
+  }
+});
+
+it("keeps a page's error in the main landmark", () => {
+  renderLayout(<BrokenPage />);
+  expect(
+    within(screen.getByRole("main")).getByRole("heading", {
+      name: "Oops! Something went wrong",
+    }),
+  ).toBeVisible();
 });

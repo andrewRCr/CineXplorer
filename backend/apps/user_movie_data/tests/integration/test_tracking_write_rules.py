@@ -97,7 +97,7 @@ def test_watched_press_cannot_restore_the_state_from_before_a_log(
         refused = json_patch(client, RECORD_URL, {"user_watched": False, "press": True})
 
     assert refused.status_code == 409, refused.content
-    assert refused.json()["detail"] == "Delete this film's entries before marking it unwatched"
+    assert refused.json()["detail"] == "Delete this film's entries first."
     record.refresh_from_db()
     assert record.user_watched is True
     assert UserMovieEntry.objects.filter(record=record, pk=logged.json()["entry"]["id"]).exists()

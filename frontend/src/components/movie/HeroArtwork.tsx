@@ -1,6 +1,6 @@
 import type { FeaturedMovie } from "@/services/movieService";
 import type { MovieDetail } from "@/types/movie";
-import { TmdbPicture } from "./TmdbPicture";
+import { TmdbPicture, type PictureReveal } from "./TmdbPicture";
 
 /**
  * where TMDB's original replaces w1280. Home's hero, left without a rule, takes the original for a large window when
@@ -36,6 +36,7 @@ export function HeroArtwork({
   focusPoint,
   mirrored = false,
   sources,
+  reveal,
   onError,
 }: {
   path: string;
@@ -45,6 +46,7 @@ export function HeroArtwork({
   mirrored?: boolean;
   /** the large card's or the film page's rule for the image's sources; left out, Home's hero's */
   sources?: keyof typeof ORIGINAL_MEDIA;
+  reveal?: PictureReveal;
   onError: () => void;
 }) {
   const aimed = !contained && aim;
@@ -66,6 +68,7 @@ export function HeroArtwork({
         originalMedia ? [{ media: originalMedia, srcSet: original }] : []
       }
       alt=""
+      reveal={reveal}
       boxProps={{
         position: "absolute",
         inset: 0,

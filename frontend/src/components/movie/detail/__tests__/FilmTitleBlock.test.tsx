@@ -16,8 +16,14 @@ const score = "6.8 · 4 votes";
 const genres = ["Action,", "Adventure"] as const;
 const facts = ["1999", "2h 4m", "PG-13", ...genres, score];
 
+function showTitle(movie: MovieDetail, wide = true) {
+  render(
+    <FilmTitleBlock title={movie.title} details={{ film: movie, wide }} />,
+  );
+}
+
 it("renders the film title as the only level-one heading", () => {
-  render(<FilmTitleBlock film={film} wide />);
+  showTitle(film);
 
   const title = screen.getByRole("heading", { level: 1, name: film.title });
   expect(screen.getAllByRole("heading", { level: 1 })).toEqual([title]);
@@ -37,7 +43,7 @@ it.each([
 ])(
   "orders the film facts and hides bullets in the $layout layout",
   ({ wide, line }) => {
-    render(<FilmTitleBlock film={film} wide={wide} />);
+    showTitle(film, wide);
 
     const bullets = screen.getAllByText("•");
     expect(bullets).toHaveLength(line.filter((text) => text === "•").length);
@@ -81,7 +87,7 @@ it.each<{
     omitted: facts.slice(0, -1),
   },
 ])("omits $missing and its separator", ({ overrides, omitted }) => {
-  render(<FilmTitleBlock film={{ ...film, ...overrides }} wide />);
+  showTitle({ ...film, ...overrides });
 
   const shown = facts.filter((fact) => !omitted.includes(fact));
   for (const fact of shown) {
@@ -139,7 +145,7 @@ it.each<{
 ])(
   "leaves out $blank with its separator, keeping the facts that have text",
   ({ overrides, shown, bullets, certificate }) => {
-    render(<FilmTitleBlock film={{ ...film, ...overrides }} wide />);
+    showTitle({ ...film, ...overrides });
 
     expect(screen.getByText(score)).toBeVisible();
     for (const text of shown) expect(screen.getByText(text)).toBeVisible();
@@ -151,15 +157,13 @@ it.each<{
 );
 
 it("shows an unrated score when the film has no votes", () => {
-  render(
-    <FilmTitleBlock film={{ ...film, vote_average: 0, vote_count: 0 }} wide />,
-  );
+  showTitle({ ...film, vote_average: 0, vote_count: 0 });
 
   expect(screen.getByText("Not yet rated")).toBeVisible();
 });
 
 it("renders genres as plain text", () => {
-  render(<FilmTitleBlock film={film} wide />);
+  showTitle(film);
 
   for (const genre of genres) {
     expect(screen.getByText(genre)).toBeVisible();

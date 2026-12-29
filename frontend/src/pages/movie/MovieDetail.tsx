@@ -1,13 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { useLayoutEffect, useState } from "react";
+import { useLocation, useNavigationType, useParams } from "react-router";
 import {
   DetailLoadError,
   DetailNotFound,
   DetailPageState,
 } from "@/components/layout/DetailPageState";
+import { isPageReturn } from "@/components/layout/usePageFade";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { useDetailPageState } from "@/components/layout/useDetailPageState";
 import { FilmDetail } from "@/components/movie/detail/FilmDetail";
+import {
+  clearFilmOpening,
+  readFilmOpening,
+} from "@/components/navigation/filmOpeningNote";
 import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import { movieDetailQuery } from "@/lib/queries";
 import { getErrorStatus } from "@/utilities/axiosErrorUtils";
@@ -17,53 +23,55 @@ import { tmdbIdFrom } from "@/utilities/tmdbId";
 export default function MovieDetail() {
   const { id } = useParams<{ id: string }>();
   const filmId = tmdbIdFrom(id);
+  return <MovieDetailForId key={filmId} filmId={filmId} />;
+}
+
+function MovieDetailForId({ filmId }: { filmId: number }) {
+  const [note] = useState(() => readFilmOpening(filmId));
+  const navigation = useNavigationType();
+  const location = useLocation();
+  const state: unknown = location.state;
+  const [returning] = useState(() => isPageReturn(navigation, state));
   const detail = useQuery(movieDetailQuery(filmId));
-  const { data: movie, error, isPending: isLoading } = detail;
+  const { data: movie, error, isPending, isFetched } = detail;
   const { backLinkRef, retryRef, onRetry } = useDetailPageState(filmId, detail);
 
-  if (isLoading) {
-    return (
-      <PageTitle title={filmPageTitles.loading}>
-        <DetailPageState waitingFor="Loading film" backLinkRef={backLinkRef} />
-      </PageTitle>
-    );
-  }
+  useLayoutEffect(() => {
+    if (movie) clearFilmOpening(filmId);
+  }, [filmId, location.key, movie]);
 
-  // an ID that isn't a number is never read
+  // a missing film is authoritative, even if an earlier read found it
   const isNotFound =
     !Number.isSafeInteger(filmId) || getErrorStatus(error) === 404;
 
-  if (error && !isNotFound) {
+  if (!isNotFound && (movie || isPending)) {
+    const title = movie?.title ?? note?.title;
     return (
-      <PageTitle title={filmPageTitles.error}>
-        <DetailPageState backLinkRef={backLinkRef}>
-          <DetailLoadError kind="film" onRetry={onRetry} retryRef={retryRef} />
-        </DetailPageState>
+      <PageTitle title={title?.trim() ? title : filmPageTitles.loading}>
+        <BackStepPageName value={title}>
+          <FilmDetail
+            filmId={filmId}
+            note={note}
+            movie={movie}
+            fadeOnOpen={!returning && (Boolean(movie) || !isFetched)}
+            backLinkRef={backLinkRef}
+          />
+        </BackStepPageName>
       </PageTitle>
     );
   }
 
-  if (isNotFound || !movie) {
-    return (
-      <PageTitle title={filmPageTitles.notFound}>
-        <DetailPageState backLinkRef={backLinkRef}>
-          <DetailNotFound kind="film" />
-        </DetailPageState>
-      </PageTitle>
-    );
-  }
-
-  return (
-    <PageTitle
-      title={movie.title.trim() ? movie.title : filmPageTitles.loading}
-    >
-      <BackStepPageName value={movie.title}>
-        <FilmDetail
-          key={movie.tmdb_id}
-          movie={movie}
-          backLinkRef={backLinkRef}
-        />
-      </BackStepPageName>
+  return isNotFound || !error ? (
+    <PageTitle title={filmPageTitles.notFound}>
+      <DetailPageState backLinkRef={backLinkRef}>
+        <DetailNotFound kind="film" />
+      </DetailPageState>
+    </PageTitle>
+  ) : (
+    <PageTitle title={filmPageTitles.error}>
+      <DetailPageState backLinkRef={backLinkRef}>
+        <DetailLoadError kind="film" onRetry={onRetry} retryRef={retryRef} />
+      </DetailPageState>
     </PageTitle>
   );
 }

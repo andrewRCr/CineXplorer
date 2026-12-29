@@ -1,6 +1,18 @@
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { beforeEach, expect, it } from "vitest";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
+import { beforeEach, expect, it, onTestFinished } from "vitest";
+import {
+  clearFilmOpening,
+  filmOpeningClick,
+  recordFilmOpening,
+} from "@/components/navigation/filmOpeningNote";
+import { connectAnnouncer } from "@/lib/announcer";
+import { movieDetailQuery } from "@/lib/queries";
+import { loadPicture, pictureBox } from "@tests/helpers/picture";
+import { mockViewport } from "@tests/helpers/viewport";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { apiBaseUrl } from "@/config/baseUrls";
 import MovieDetail from "@/pages/movie/MovieDetail";
@@ -157,3 +169,210 @@ it("says a film isn't there, with a way back and nothing to try again", async ()
     screen.queryByRole("button", { name: "Try again" }),
   ).not.toBeInTheDocument();
 });
+
+it("opens on the pressed film and adds its details without replacing what is already there", async () => {
+  mockViewport(1280, 900);
+  const held = gate();
+  const movie = {
+    ...film,
+    poster_path: "/pressed-poster.jpg",
+    backdrop_path: "/pressed-still.jpg",
+    backdrop_aim: { x: 0.5, y: 0.5, aspect: 1.5 },
+  };
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, async () => {
+      await held.wait;
+      return HttpResponse.json(movie);
+    }),
+  );
+  const heard: string[] = [];
+  onTestFinished(connectAnnouncer((message) => heard.push(message)));
+  const user = userEvent.setup();
+  renderWithRoutes(
+    [
+      {
+        path: "/browse",
+        element: (
+          <Link to="/movie/550?from=browse" onClick={filmOpeningClick(movie)}>
+            Open Fight Club
+          </Link>
+        ),
+      },
+      { path: "/movie/:id", element: <MovieDetail /> },
+    ],
+    { initialRoute: "/browse", reactStrictMode: true },
+  );
+
+  try {
+    await user.click(screen.getByRole("link", { name: "Open Fight Club" }));
+    const title = screen.getByRole("heading", { level: 1, name: movie.title });
+    const back = screen.getByRole("link", { name: "Back to Results" });
+    const image = screen.getByRole("img", { name: "Poster for Fight Club" });
+    const box = pictureBox(image);
+    const still = screen.getByAltText("");
+    expect(document.title).toBe("Fight Club | CineXplorer");
+    expect(image).toHaveAttribute(
+      "src",
+      expect.stringContaining(movie.poster_path),
+    );
+    expect(still).toHaveAttribute(
+      "src",
+      expect.stringContaining(movie.backdrop_path),
+    );
+    loadPicture(
+      still,
+      `https://image.tmdb.org/t/p/original${movie.backdrop_path}`,
+    );
+    expect(still).toHaveStyle({ opacity: "0" });
+    expect(
+      screen.queryByRole("region", { name: "Your film", hidden: true }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Your log", hidden: true }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(movie.overview ?? "")).not.toBeInTheDocument();
+    expect(heard).toEqual([]);
+    await waitFor(() => expect(heard).toEqual(["Loading film"]), {
+      timeout: 3000,
+    });
+
+    back.focus();
+    act(() => held.release());
+    await screen.findByRole("region", { name: "Your film" });
+    expect(screen.getByRole("heading", { level: 1, name: movie.title })).toBe(
+      title,
+    );
+    expect(screen.getByRole("link", { name: "Back to Results" })).toBe(back);
+    expect(back).toHaveFocus();
+    expect(
+      pictureBox(screen.getByRole("img", { name: "Poster for Fight Club" })),
+    ).toBe(box);
+    expect(screen.getByAltText("")).toBe(still);
+    expect(still).not.toHaveStyle({ opacity: "0" });
+    expect(screen.getByText(movie.overview ?? "")).toBeVisible();
+    expect(heard).toEqual(["Loading film"]);
+  } finally {
+    held.release();
+    clearFilmOpening(movie.tmdb_id);
+  }
+});
+
+it("uses the note again during retry and keeps the film through a failed refresh", async () => {
+  mockViewport(1280, 900);
+  const retry = gate();
+  const refreshed = gate();
+  let reads = 0;
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, async () => {
+      if (++reads === 2) {
+        await retry.wait;
+        return HttpResponse.json(film);
+      }
+      if (reads === 3) refreshed.release();
+      return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+    }),
+  );
+  recordFilmOpening(film);
+  onTestFinished(() => clearFilmOpening(film.tmdb_id));
+  const user = userEvent.setup();
+  renderWithRoutes(
+    [
+      {
+        path: "/movie/:id",
+        element: (
+          <>
+            <MovieDetail />
+            <RefreshFilm />
+          </>
+        ),
+      },
+    ],
+    { initialRoute: "/movie/550?from=browse" },
+  );
+  try {
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: film.title }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Back to Results" })).toHaveFocus();
+    expect(
+      screen.queryByRole("region", { name: "Your film" }),
+    ).not.toBeInTheDocument();
+  } finally {
+    retry.release();
+  }
+  await screen.findByRole("region", { name: "Your film" });
+  await user.click(screen.getByRole("button", { name: "Refresh film" }));
+  await refreshed.wait;
+  await screen.findByText("Refresh finished");
+  expect(
+    screen.getByRole("heading", { level: 1, name: film.title }),
+  ).toBeVisible();
+  expect(screen.getByRole("region", { name: "Your film" })).toBeVisible();
+});
+
+function RefreshFilm() {
+  const client = useQueryClient();
+  const [finished, setFinished] = useState(false);
+  return (
+    <button
+      onClick={() =>
+        void client.invalidateQueries().then(() => setFinished(true))
+      }
+    >
+      {finished ? "Refresh finished" : "Refresh film"}
+    </button>
+  );
+}
+
+it("shows cached details at once and spends the opening note for that visit", async () => {
+  mockViewport(1280, 900);
+  const held = holdFilm();
+  const user = userEvent.setup();
+  renderWithRoutes(
+    [
+      { path: "/browse", element: <FilmLinks /> },
+      { path: "/movie/:id", element: <MovieDetail /> },
+    ],
+    { initialRoute: "/browse", reactStrictMode: true },
+  );
+
+  try {
+    await user.click(screen.getByRole("link", { name: "Open with details" }));
+    expect(screen.getByRole("region", { name: "Your film" })).toBeVisible();
+    expect(screen.getByText(film.overview ?? "")).toBeVisible();
+    await user.click(screen.getByRole("link", { name: "Back to Results" }));
+    await user.click(
+      screen.getByRole("link", { name: "Open without details" }),
+    );
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(document.title).toBe("Film | CineXplorer");
+  } finally {
+    held.release();
+    clearFilmOpening(film.tmdb_id);
+  }
+});
+
+function FilmLinks() {
+  const client = useQueryClient();
+  const query = movieDetailQuery(film.tmdb_id);
+  return (
+    <>
+      <Link
+        to="/movie/550?from=browse"
+        onClick={() => {
+          client.setQueryData(query.queryKey, film);
+          recordFilmOpening(film);
+        }}
+      >
+        Open with details
+      </Link>
+      <Link
+        to="/movie/550"
+        onClick={() => client.removeQueries({ queryKey: query.queryKey })}
+      >
+        Open without details
+      </Link>
+    </>
+  );
+}

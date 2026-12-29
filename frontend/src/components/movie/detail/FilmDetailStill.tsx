@@ -1,5 +1,6 @@
 import { Box, Theme } from "@chakra-ui/react";
 import { HeroArtwork } from "@/components/movie/HeroArtwork";
+import type { PictureReveal } from "@/components/movie/TmdbPicture";
 import type { MovieDetail } from "@/types/movie";
 
 export function FilmDetailStill({
@@ -7,24 +8,29 @@ export function FilmDetailStill({
   height,
   aim,
   sources,
+  reveal,
   onError,
 }: {
-  path: string;
+  path: string | undefined;
   height: string;
   aim: MovieDetail["backdrop_aim"];
   sources: "narrow" | "wide";
+  reveal: PictureReveal;
   onError: () => void;
 }) {
   return (
     <Box w="full" position="relative" h={height}>
       <Theme appearance="dark" bg="background" position="absolute" inset={0}>
-        <HeroArtwork
-          path={path}
-          contained={false}
-          aim={aim}
-          sources={sources}
-          onError={onError}
-        />
+        {path && (
+          <HeroArtwork
+            path={path}
+            contained={false}
+            aim={aim}
+            sources={sources}
+            reveal={reveal}
+            onError={onError}
+          />
+        )}
       </Theme>
       <Box
         position="absolute"

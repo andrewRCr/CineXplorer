@@ -1,6 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
 import type { components } from "@/types/api";
-import { historyEntry, historyPage } from "../tests/helpers/history";
+import {
+    historyChanges,
+    historyEntry,
+    historyPage,
+} from "../tests/helpers/history";
 import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
 import {
@@ -8,7 +12,9 @@ import {
     fullMovieDetail,
     moviePage,
 } from "./catalogue";
-import { serveFilmImages } from "./film-images";
+import { filmStill, serveFilmImages } from "./film-images";
+import { filmControls, waitForFilmReady } from "./film-ready";
+import { lead, supplyWatchlist, watchlistFilm } from "./home-watchlist-fixture";
 import {
     boxOf,
     boxesAtOnce,
@@ -18,11 +24,19 @@ import {
     revealGridPoster,
     samplePageFades,
     samplePageFrames,
-    tapOnBackFade,
+    samplePartFades,
+    tapAfterFilmTitle,
     textLines,
     topOf,
 } from "./page-geometry";
-import { bottomBar, pageLink, readScroll, scrollPageBy } from "./phone-shell";
+import {
+    barMovements,
+    bottomBar,
+    foldShell,
+    pageLink,
+    readScroll,
+    scrollPageBy,
+} from "./phone-shell";
 import { expect as baseExpect, test } from "./fixtures";
 import { target } from "./target";
 
@@ -225,6 +239,7 @@ test.describe("poster sizes in a dense tab", () => {
                 "currentSrc",
                 `${tmdb}/w500/poster-1.jpg`,
             );
+            await waitForFilmReady(page);
             await scanPage(page, info);
 
             await page
@@ -256,6 +271,7 @@ test.describe("poster sizes in a dense tab", () => {
 
             await cardPoster.click();
             await expect(filmPoster).toBeVisible();
+            await waitForFilmReady(page);
             await page.goBack();
             await expect(cardPoster).toHaveCSS("opacity", "1");
             expect(
@@ -946,8 +962,10 @@ for (const viewport of [
                         );
                     }
                     // a reload on the page being left drops the previous page's in-memory queries
+                    if (explore) await waitForFilmReady(page);
                     await page.reload();
                     await expect(source).toBeVisible();
+                    if (explore) await waitForFilmReady(page);
                     if (!explore)
                         await expect(
                             main.getByRole("link", {
@@ -1090,10 +1108,12 @@ test.describe("returning to a saved place after a held read", () => {
                 exact: true,
             });
             await expect(source).toBeVisible();
+            if (scenario.name === "a person") await waitForFilmReady(page);
             const release = await holdPage(page, scenario.name);
             try {
                 await page.reload();
                 await expect(source).toBeVisible();
+                if (scenario.name === "a person") await waitForFilmReady(page);
                 await scrollPageBy(page, 2000);
                 expect(await readScroll(page)).toBeGreaterThan(0);
                 await page
@@ -1177,6 +1197,7 @@ test.describe("returning to a saved place after a held read", () => {
             });
             await expect(source).toBeVisible();
 
+            await waitForFilmReady(page);
             const release = await holdRead(page, endpoint, answer);
             if (measured) {
                 await page.route(
@@ -1189,6 +1210,7 @@ test.describe("returning to a saved place after a held read", () => {
                 if (measured) await page.clock.fastForward(31 * 60 * 1000);
                 else await page.reload();
                 await expect(source).toBeVisible();
+                await waitForFilmReady(page);
                 await scrollPageBy(page, 2000);
                 expect(await readScroll(page)).toBeGreaterThan(0);
                 await main
@@ -1227,7 +1249,7 @@ test.describe("returning to a saved place after a held read", () => {
 test.describe("page fades on a phone", () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-    test("Home, Explore and a film share a still shell and accept a tap during the fade", async ({
+    test("Home, Explore and a film share a still shell on opening and return", async ({
         page,
     }, info) => {
         await page.route(`**${sessionPath}`, (route) =>
@@ -1283,15 +1305,17 @@ test.describe("page fades on a phone", () => {
         try {
             await poster.tap();
             await expect(back).toBeVisible();
-            await expect(film).toHaveCount(0);
-            await scanPage(page, info, { waiting: true });
-            const tapBack = await tapOnBackFade(page, back);
+            await expect(film).toBeVisible();
+            await scanPage(page, info);
             release();
-            expect(await tapBack()).toBe(true);
+            await waitForFilmReady(page);
+            await scanPage(page, info);
+            await back.tap();
             await expect(explore).toBeVisible();
             await scanPage(page, info);
             expect(await readFilm()).toEqual([
-                { path: "/movie/1", heading: true, back: true, shell: false },
+                { path: "/movie/1", heading: false, back: true, shell: false },
+                { path: "/movie/1", heading: true, back: false, shell: false },
             ]);
             expect(await boxesAtOnce(page, bars)).toEqual(places);
             for (const [index, part] of shell.entries()) {
@@ -1306,6 +1330,7 @@ test.describe("page fades on a phone", () => {
             const readBack = await samplePageFades(page, shell);
             await page.goBack();
             await expect(film).toBeVisible();
+            await waitForFilmReady(page);
             await scanPage(page, info);
             expect(await readBack()).toEqual([]);
         } finally {
@@ -1414,4 +1439,448 @@ test("a return fades newly read Home content and shows replacements for list pla
         releaseExplore();
         releaseHome();
     }
+});
+
+const filmTitle = (page: Page) =>
+    page.getByRole("heading", { level: 1, name: "Movie 1", exact: true });
+const filmBack = (page: Page) =>
+    page.getByRole("main").getByRole("link", { name: "Back to Results" });
+const filmPoster = (page: Page) =>
+    page.getByRole("img", { name: "Poster for Movie 1", exact: true });
+const filmLink = (page: Page) =>
+    page.getByRole("main").getByRole("link", { name: "Movie 1", exact: true });
+
+async function browseWithMatchingStill(page: Page) {
+    const film = fullMovieDetail(1);
+    const list = moviePage(1, 20);
+    list.results[0] = film;
+    await page.route("**/api/movies/browse*", (route) =>
+        route.fulfill({ json: list }),
+    );
+    await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
+    await page.goto("/browse");
+    await expect(filmLink(page)).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+}
+
+for (const width of [390, 1280]) {
+    test.describe(`opening a film at ${width}px`, () => {
+        test.use({
+            viewport: { width, height: 844 },
+            reducedMotion: "no-preference",
+        });
+
+        test("keeps the opening parts while the loaded still and details fade in together", async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            const release = await holdPage(page, "a film");
+            await browseWithMatchingStill(page);
+            const main = page.getByRole("main");
+            const still = filmStill(page, "/still-1.jpg");
+            const opening = [filmBack(page), filmPoster(page), filmTitle(page)];
+            const readFrames = await samplePageFrames(page, {
+                back: 'main a[aria-label="Back to Results"]',
+                poster: 'main img[alt="Poster for Movie 1"]',
+                title: "main h1",
+            });
+            try {
+                await filmLink(page).click();
+                await expect(filmTitle(page)).toBeVisible();
+                await expect(page).toHaveTitle("Movie 1 | CineXplorer");
+                await expect(filmControls(page)).toHaveCount(0);
+                await expect(
+                    main.getByRole("region", { name: "Cast" }),
+                ).toHaveCount(0);
+                await expect(still).toHaveJSProperty("complete", true);
+                await expect(still).toHaveCSS("opacity", "0");
+                const pictureSize = width === 390 ? "w1280" : "original";
+                await expect(still).toHaveJSProperty(
+                    "currentSrc",
+                    `https://image.tmdb.org/t/p/${pictureSize}/still-1.jpg`,
+                );
+                await scanPage(page, info);
+                const originals = await Promise.all(
+                    opening.map((part) => part.elementHandle()),
+                );
+                const places = await boxesAtOnce(page, opening);
+                const readFades = await samplePartFades(page, {
+                    back: 'main a[aria-label="Back to Results"]',
+                    poster: 'main img[alt="Poster for Movie 1"]',
+                    title: "main h1",
+                    still: 'main img[src$="/still-1.jpg"]',
+                    controls:
+                        'main section[aria-label="Your film"], main button[aria-haspopup="dialog"]',
+                    cast: "main section[aria-labelledby] h2",
+                });
+                release();
+                await waitForFilmReady(page);
+                await expect(still).toHaveCSS("opacity", "1");
+                await scanPage(page, info);
+                const fades = await readFades();
+                expect(fades.map(({ part }) => part).sort()).toEqual([
+                    "cast",
+                    "controls",
+                    "still",
+                ]);
+                expect(new Set(fades.map(({ time }) => time)).size).toBe(1);
+                expect(fades.map(({ duration }) => duration)).toEqual([
+                    200, 200, 200,
+                ]);
+                // the address can change while Explore is still in view
+                const frames = (await readFrames()).filter(
+                    ({ path, parts }) =>
+                        path === "/movie/1" && (parts.back || parts.poster),
+                );
+                const expected = {
+                    poster: places[1],
+                    title: places[2],
+                };
+                expect(frames.length).toBeGreaterThan(0);
+                for (const { parts } of frames) {
+                    expect({
+                        poster: parts.poster,
+                        title: parts.title,
+                    }).toEqual(expected);
+                    // a font that comes late can change the width of the Back label
+                    expect({ ...parts.back, right: 0 }).toEqual({
+                        ...places[0],
+                        right: 0,
+                    });
+                }
+                expect(await boxesAtOnce(page, opening)).toEqual(places);
+                for (const [index, part] of opening.entries()) {
+                    expect(
+                        await part.evaluate(
+                            (element, original) => element === original,
+                            originals[index],
+                        ),
+                    ).toBe(true);
+                }
+            } finally {
+                release();
+            }
+        });
+
+        test("a late still fades on its own without moving the film or shell", async ({
+            page,
+        }, info) => {
+            const image = await serveFilmImages(page, { still: "hold" });
+            const details = await holdPage(page, "a film");
+            await browseWithMatchingStill(page);
+            const still = filmStill(page, "/still-1.jpg");
+            try {
+                await filmLink(page).click();
+                await expect(filmTitle(page)).toBeVisible();
+                await image.requested;
+                details();
+                await waitForFilmReady(page);
+                await scanPage(page, info);
+                await expect(still).toHaveCSS("opacity", "0");
+                const parts = [
+                    page.getByRole("banner"),
+                    filmTitle(page),
+                    filmPoster(page),
+                    filmControls(page),
+                    page.getByRole("contentinfo"),
+                    ...(width === 390 ? [bottomBar(page)] : []),
+                ];
+                const boxes = await boxesAtOnce(page, parts);
+                const readFades = await samplePartFades(page, {
+                    still: 'main img[src$="/still-1.jpg"]',
+                    title: "main h1",
+                    top: "header",
+                    footer: "footer",
+                });
+                image.release();
+                await expect(still).toHaveCSS("opacity", "1");
+                expect(await boxesAtOnce(page, parts)).toEqual(boxes);
+                expect(await readFades()).toEqual([
+                    { part: "still", duration: 400, time: expect.any(Number) },
+                ]);
+                await scanPage(page, info);
+            } finally {
+                details();
+                image.release();
+            }
+        });
+    });
+}
+
+test.describe("tapping a film while its title fades in", () => {
+    test.use({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        reducedMotion: "no-preference",
+    });
+
+    for (const destination of ["page", "bottom bar"]) {
+        test(`a tap reaches the ${destination} 60 ms after the title shows`, async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            const release = await holdPage(page, "a film");
+            await browseWithMatchingStill(page);
+            const opener = filmLink(page);
+            try {
+                const link =
+                    destination === "page"
+                        ? filmBack(page)
+                        : bottomBar(page).getByRole("link", {
+                              name: "Home",
+                              exact: true,
+                          });
+                if (destination === "bottom bar") {
+                    await opener.scrollIntoViewIfNeeded();
+                    await foldShell(page, 150);
+                }
+                const motion =
+                    destination === "bottom bar"
+                        ? await barMovements(page)
+                        : undefined;
+                await tapAfterFilmTitle(page, "Movie 1", link, () =>
+                    opener.evaluate((element) => {
+                        if (element instanceof HTMLElement) element.click();
+                    }),
+                );
+                await expect(page).toHaveURL(
+                    destination === "page" ? /\/browse/ : /\/$/,
+                );
+                if (motion)
+                    expect(await motion.jsonValue()).toContain(
+                        "Main: width 240ms",
+                    );
+                await scanPage(page, info);
+            } finally {
+                release();
+            }
+        });
+    }
+});
+
+const noteSources: {
+    kind: string;
+    id: number;
+    title: string;
+    poster: string | null;
+    still?: string;
+    signedIn?: boolean;
+    open: (page: Page) => Promise<void>;
+}[] = [
+    {
+        kind: "the large Watchlist card",
+        id: 1,
+        title: "Large card film",
+        poster: null,
+        still: "/home-watchlist-still.svg",
+        signedIn: true,
+        async open(page) {
+            (await holdPage(page, "signed-in Home"))();
+            await supplyWatchlist(page, () => [
+                watchlistFilm("Large card film", true, 1),
+            ]);
+            await page.goto("/");
+            await lead(page, "Large card film").click();
+        },
+    },
+    {
+        kind: "the release calendar",
+        id: 21,
+        title: "Movie 21",
+        poster: "/poster-21.jpg",
+        async open(page) {
+            await page.goto("/");
+            await page
+                .getByRole("region", { name: "Most anticipated", exact: true })
+                .getByRole("link", { name: /Movie 21/ })
+                .click();
+        },
+    },
+    {
+        kind: "a biography",
+        id: 1,
+        title: "Movie 1",
+        poster: "/poster-1.jpg",
+        still: "/still-1.jpg",
+        async open(page) {
+            await page.goto("/person/1");
+            await page
+                .getByRole("button", { name: "Read more", exact: true })
+                .click();
+            await page
+                .getByRole("paragraph")
+                .getByRole("link", { name: "Movie 1", exact: true })
+                .click();
+        },
+    },
+    {
+        kind: "a search suggestion",
+        id: 1,
+        title: "Movie 1",
+        poster: "/poster-1.jpg",
+        async open(page) {
+            await page.goto("/browse");
+            await page
+                .getByRole("combobox", { name: "Search films", exact: true })
+                .fill("movie");
+            await page
+                .getByRole("listbox", { name: "Suggestions", exact: true })
+                .getByRole("option", { name: /^Movie 1 \(/ })
+                .click();
+        },
+    },
+    {
+        kind: "a logged film in History",
+        id: 1,
+        title: "Entry 1",
+        poster: "/poster-1.jpg",
+        signedIn: true,
+        async open(page) {
+            await page.route("**/api/user-movie-data/history?*", (route) =>
+                route.fulfill({
+                    json: historyPage([
+                        historyEntry(1, { poster_path: "/poster-1.jpg" }),
+                    ]),
+                }),
+            );
+            await page.goto("/history");
+            await page
+                .getByRole("link", { name: "Entry 1", exact: true })
+                .click();
+        },
+    },
+    {
+        kind: "a changed film in History",
+        id: 2,
+        title: "Film 2",
+        poster: "/film-2.jpg",
+        signedIn: true,
+        async open(page) {
+            await page.route("**/api/user-movie-data/history?*", (route) =>
+                route.fulfill({
+                    json: historyPage([historyChanges("rating", [2])]),
+                }),
+            );
+            await page.goto("/history");
+            await page
+                .getByRole("link", { name: "Film 2", exact: true })
+                .click();
+        },
+    },
+    {
+        kind: "Recently watched",
+        id: 2,
+        title: "Movie 2",
+        poster: null,
+        signedIn: true,
+        async open(page) {
+            (await holdPage(page, "signed-in Home"))();
+            await page.goto("/");
+            await page
+                .getByRole("region", { name: "Recently watched", exact: true })
+                .getByRole("link", { name: "Movie 2", exact: true })
+                .click();
+        },
+    },
+    {
+        kind: "the hero credit",
+        id: 947,
+        title: "Lawrence of Arabia",
+        poster: null,
+        async open(page) {
+            await page.route("**/api/movies/featured*", (route) =>
+                route.fulfill({
+                    json: {
+                        tmdb_id: 947,
+                        title: "Lawrence of Arabia",
+                        release_date: "1962-12-11",
+                        backdrop_path: "/hero-still.jpg",
+                        tagline: null,
+                        focus_point: null,
+                        mirrored: false,
+                        directors: [],
+                    } satisfies components["schemas"]["FeaturedMovieSchema"],
+                }),
+            );
+            await page.goto("/");
+            await page
+                .getByRole("link", { name: "Lawrence of Arabia", exact: true })
+                .click();
+        },
+    },
+];
+
+test.describe("opening from a film link", () => {
+    test.use({
+        viewport: { width: 1280, height: 800 },
+        reducedMotion: "reduce",
+    });
+
+    for (const source of noteSources) {
+        test(`shows the note from ${source.kind} before adding the details`, async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            await page.route(`**${sessionPath}`, (route) =>
+                route.fulfill(source.signedIn ? signedIn : anonymous),
+            );
+            const release = await holdRead(page, `/api/movies/${source.id}`, {
+                json: { ...fullMovieDetail(source.id), title: source.title },
+            });
+            const heading = page.getByRole("heading", {
+                level: 1,
+                name: source.title,
+                exact: true,
+            });
+            try {
+                await source.open(page);
+                await expect(heading).toBeVisible();
+                await expect(page).toHaveTitle(`${source.title} | CineXplorer`);
+                if (source.poster) {
+                    await expect(
+                        page.getByRole("img", {
+                            name: `Poster for ${source.title}`,
+                        }),
+                    ).toHaveAttribute(
+                        "src",
+                        `https://image.tmdb.org/t/p/w342${source.poster}`,
+                    );
+                }
+                if (source.still)
+                    await expect(filmStill(page, source.still)).toHaveCSS(
+                        "opacity",
+                        "0",
+                    );
+                await expect(filmControls(page)).toHaveCount(0);
+                release();
+                await waitForFilmReady(page);
+                await scanPage(page, info);
+            } finally {
+                release();
+            }
+        });
+    }
+
+    test("an address opens without a heading and shows the details once ready", async ({
+        page,
+    }, info) => {
+        await serveFilmImages(page);
+        const release = await holdPage(page, "a film");
+        try {
+            await page.goto("/movie/1");
+            await expect(filmBack(page)).toBeVisible();
+            await expect(page).toHaveTitle("Film | CineXplorer");
+            await expect(
+                page.getByRole("main").getByRole("heading", { level: 1 }),
+            ).toHaveCount(0);
+            await expect(filmControls(page)).toHaveCount(0);
+            await scanPage(page, info, { waiting: true });
+            release();
+            await waitForFilmReady(page);
+            await expect(filmTitle(page)).toBeVisible();
+            await scanPage(page, info);
+        } finally {
+            release();
+        }
+    });
 });

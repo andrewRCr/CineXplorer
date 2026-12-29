@@ -69,6 +69,7 @@ it("frames the back link and spinner without a heading while the film loads", as
   );
   renderDetail();
   try {
+    expect(document.title).toBe("Film | CineXplorer");
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     const backLink = screen.getByRole("link", { name: "Back to Results" });
     // eslint-disable-next-line testing-library/no-node-access

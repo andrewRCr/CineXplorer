@@ -111,7 +111,7 @@ it("cuts the overview again when visiting a different film already read", async 
   await user.click(screen.getByRole("link", { name: `Open ${first.title}` }));
   await screen.findByRole("heading", { name: first.title, level: 1 });
 
-  await user.click(screen.getByRole("button", { name: "Read more" }));
+  await user.click(await screen.findByRole("button", { name: "Read more" }));
   expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute(
     "aria-expanded",
     "true",
@@ -119,10 +119,9 @@ it("cuts the overview again when visiting a different film already read", async 
 
   await user.click(screen.getByRole("link", { name: `Open ${second.title}` }));
   await screen.findByRole("heading", { name: second.title, level: 1 });
-  expect(screen.getByRole("button", { name: "Read more" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
+  expect(
+    await screen.findByRole("button", { name: "Read more" }),
+  ).toHaveAttribute("aria-expanded", "false");
 });
 
 it.each([800, 390])(

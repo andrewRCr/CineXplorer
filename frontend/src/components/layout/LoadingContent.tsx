@@ -2,7 +2,7 @@ import { Box, Text, VStack, Spinner } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { pageMotion } from "@/theme/page-motion";
 import { HeldPageArea } from "./HeldPageArea";
-import { useFadeAfterWait } from "./PageFade";
+import { useFadeAfterWait } from "./usePageFade";
 import { usePageWait } from "./usePageWait";
 
 interface LoadingContentProps {

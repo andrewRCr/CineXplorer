@@ -378,50 +378,33 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
           the film in this tab, as before
         - `MovieCard`'s comparison includes `backdrop_path`
 
-- [ ] **3.3 The film page opens on the note, and everything else comes in one fade — R15, R16, R18, R39, R40, R41**
+- [x] **3.3 The film page opens on the note, and everything else comes in one fade — R15, R16, R18, R39, R40, R41**
 
     **Goal:** The page a visitor sees first is already the page they asked for, and it changes once.
 
-    - [ ] **3.3.a Write the component tests**
-        - With the details held: the Back link, the poster and the title, the title in the tab, room for the still, and
-          no controls, text or log. After a second, "Loading film" in the text's place, said once
-        - Details already in the browser: the page whole from the start
-        - A film known to have no still opens in that layout. From an address there is no title, and the tab says "Film"
-        - A failed read shows today's error page, and "Try again" goes back to the note's page and then the film. A film
-          TMDB doesn't have shows "Film not found"
-        - The Back link keeps its focus as the details come (`MovieDetail.loading.test.tsx`), and a failed refresh
-          leaves the film on screen
-        - `MovieDetail.headings.test.tsx`: a heading while it loads when there is a note, and none from an address
-        - Expect tests to FAIL initially
+    - [x] **3.3.a Write the component tests**
+        - `MovieDetail.loading.test.tsx`: the page a note opens and what the details add to it, the details already in
+          the browser, a read that fails and is tried again, a failed refresh, and a tab's title with and without a note
+        - `FilmDetail.images.test.tsx`: the still's room while the details are held, for a film with a still and one
+          known to have none
+        - Component tests that went on from the film's heading wait for its details
 
-    - [ ] **3.3.b Add the film's cases to `page-opening.spec.ts`**
-        - From a poster card at both sizes, details held then released: the title and poster there from the first frame,
-          the same elements and in the same place after, and one fade for everything else. The film has a still and the
-          card matches its details
-        - The still held back until after the text fades in by itself. The page, the bars and the footer don't move
-        - Links of each kind in R14's table, and an address, with a scan by axe once the film is ready
-        - A film's heading no longer means its page is ready. One shared step in `e2e/` waits for something only the
-          details bring, such as the film's controls. Every spec that opens a film from a link and then scans, measures
-          or reloads uses it: `movie-detail.spec.ts` and `back-to-results.spec.ts` do so today, and a search for the
-          others comes first. Component tests that go on from the heading wait the same way
-        - `page-titles.spec.ts`'s film case reads its title from the note
-        - Sixty milliseconds after the title shows, a tap at the place a link has then: once on the page, once on the
-          bottom bar sliding back in. Each opens its page
-        - Expect tests to FAIL initially
+    - [x] **3.3.b Add the film's cases to `page-opening.spec.ts`**
+        - From a poster card at both sizes, the Back link, poster and title hold their place in every frame and
+          everything else arrives in one fade. A late still fades by itself without moving the page, the bars or the
+          footer
+        - The other links in R14's table, an address, and the two taps 60 ms after the title shows
+        - `e2e/film-ready.ts` waits for the film's own controls, which only the details bring. Every spec that opens a
+          film and then scans, measures or reloads uses it
 
-    - [ ] **3.3.c Draw the film page from what is known so far**
-        - `FilmDetail` takes a film that may be only the note, or nothing but its ID. The Back link, the poster's box
-          and the title are the same elements before and after, so `MovieDetail` draws one page for both and keys it by
-          the address's ID
-        - The still downloads unseen with the sources it will have, and shows once `backdrop_aim` is known. One that has
-          loaded by then comes in with the text and has no fade of its own
-        - The page opens itself, without 2.5's wrapper (see "The fade"), and holds R1's height until the details are in
-        - `FilmPanel`, `FilmLog`, the credits, the facts and the people need the details, so none is drawn before
-        - The page reads the note as it opens, even with the details already in hand, since the note knows which poster
-          the card showed. It goes once the details are in, and stays through a failed read
-        - If the fix for a failed refresh hasn't merged, an error page still shows only where today's does
-        - Run `movie-detail.spec.ts`, `back-steps.spec.ts`, `page-titles.spec.ts` and each spec 3.3.b changed
-        - Tests should now PASS
+    - [x] **3.3.c Draw the film page from what is known so far**
+        - `MovieDetail` is keyed by the address's ID and draws one `FilmDetail` before and after the details. The parts
+          that need them (`FilmPanel`, `FilmLog`, the credits, facts and people) come with them
+        - The still downloads unseen and shows once its aim is known. `TmdbPicture`'s `reveal` says whether it waits,
+          comes in with the page, or fades by itself
+        - The page opens itself. What pages share for that is in `components/layout/usePageFade.ts`
+        - The note is read once as the page opens and goes when the details are in. A failed refresh leaves the film on
+          screen, and an answer that TMDB has no such film still shows "Film not found"
 
 - [ ] **3.4 The details win over the note — R16, R17, R39**
 

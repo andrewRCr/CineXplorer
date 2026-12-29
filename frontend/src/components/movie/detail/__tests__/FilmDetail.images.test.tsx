@@ -1,10 +1,16 @@
 import { expectWaitingPicture, pictureBox } from "@tests/helpers/picture";
 import { styleSystem } from "@tests/helpers/theme-styles";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
+import {
+  clearFilmOpening,
+  filmOpeningClick,
+  recordFilmOpening,
+} from "@/components/navigation/filmOpeningNote";
+import { gate } from "@tests/helpers/web-locks";
 import {
   fireEvent,
   renderWithRoute,
@@ -173,8 +179,12 @@ it("tries the next film's still when returning directly to a previously read fil
   renderWithRoute(
     "/movie/:id",
     <>
-      <Link to={filmPath(film)}>Open {film.title}</Link>
-      <Link to={filmPath(nextFilm)}>Open {nextFilm.title}</Link>
+      <Link to={filmPath(film)} onClick={filmOpeningClick(film)}>
+        Open {film.title}
+      </Link>
+      <Link to={filmPath(nextFilm)} onClick={filmOpeningClick(nextFilm)}>
+        Open {nextFilm.title}
+      </Link>
       <MovieDetail />
     </>,
     { initialRoute: filmPath(nextFilm) },
@@ -183,6 +193,7 @@ it("tries the next film's still when returning directly to a previously read fil
 
   await user.click(screen.getByRole("link", { name: `Open ${film.title}` }));
   await filmHeading(film);
+  await screen.findByRole("region", { name: "Your film" });
   expect(screen.queryByAltText("")).toHaveAttribute("src", stillUrl);
   fireEvent.error(screen.getByAltText(""));
   await waitFor(() =>
@@ -193,6 +204,7 @@ it("tries the next film's still when returning directly to a previously read fil
     screen.getByRole("link", { name: `Open ${nextFilm.title}` }),
   );
   await filmHeading(nextFilm);
+  await screen.findByRole("region", { name: "Your film" });
   expect(screen.queryByAltText("")).toHaveAttribute(
     "src",
     tmdb("w1280", "/second-film-still.jpg"),
@@ -280,5 +292,51 @@ it.each([1280, 800])(
 
     fireEvent.error(poster());
     await waitFor(() => expect(poster()).not.toHaveAttribute("src"));
+  },
+);
+
+it.each([null, "/fight-club-still.jpg"])(
+  "uses the note's still room while the details are held (%s)",
+  async (backdropPath) => {
+    mockViewport(1280, 900);
+    const details = gate();
+    const movie = { ...film, backdrop_path: backdropPath };
+    server.use(
+      http.get(`${apiBaseUrl}/movies/550`, async () => {
+        await details.wait;
+        return HttpResponse.json(movie);
+      }),
+    );
+    recordFilmOpening(movie);
+    onTestFinished(() => clearFilmOpening(movie.tmdb_id));
+    renderWithRoute("/movie/:id", <MovieDetail />, {
+      initialRoute: filmPath(movie),
+      system: styleSystem,
+    });
+    try {
+      expect(
+        screen.getByRole("heading", { name: film.title, level: 1 }),
+      ).toBeVisible();
+      const back = screen.getByRole("link", { name: "Back to Results" });
+      // the link's backing is absolutely placed over the band and in the grid when the band is absent
+      // eslint-disable-next-line testing-library/no-node-access
+      const backing = back.parentElement?.parentElement;
+      if (!backing) throw new Error("Expected the Back link's backing");
+      if (backdropPath) {
+        expect(backing).toHaveStyle({ position: "absolute" });
+        fireEvent.error(screen.getByAltText(""));
+        expect(screen.queryByAltText("")).not.toBeInTheDocument();
+        expect(backing).toHaveStyle({ position: "absolute" });
+      } else {
+        expect(screen.queryByAltText("")).not.toBeInTheDocument();
+        expect(backing).not.toHaveStyle({ position: "absolute" });
+      }
+      details.release();
+      await screen.findByRole("region", { name: "Your film" });
+      expect(screen.getByRole("link", { name: "Back to Results" })).toBe(back);
+      expect(backing).not.toHaveStyle({ position: "absolute" });
+    } finally {
+      details.release();
+    }
   },
 );

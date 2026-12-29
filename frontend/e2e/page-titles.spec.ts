@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
+import { waitForFilmReady } from "./film-ready";
 import { expect, test } from "./fixtures";
 import { target } from "./target";
 
@@ -73,7 +74,10 @@ test("names the film page while its details load, with its code already there", 
         });
         await film.getByRole("link", { name: "Movie 1", exact: true }).click();
         await details.requested;
-        await expect(page).toHaveTitle("Film | CineXplorer");
+        await expect(page).toHaveTitle("Movie 1 | CineXplorer");
+        await expect(
+            page.getByRole("heading", { name: "Movie 1", level: 1 }),
+        ).toBeVisible();
     } finally {
         details.release();
     }
@@ -81,6 +85,7 @@ test("names the film page while its details load, with its code already there", 
     await expect(
         page.getByRole("heading", { name: "Movie 1", level: 1 }),
     ).toBeVisible();
+    await waitForFilmReady(page);
     expect(code).toEqual([]);
     await scanPage(page, info);
     await page.goBack();

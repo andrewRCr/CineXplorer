@@ -22,7 +22,7 @@ import { authHandlers, clearBrowserAuth, profile } from "@tests/helpers/auth";
 import { server } from "@tests/mocks/server";
 import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
 import LoadingContent from "@/components/layout/LoadingContent";
-import { useOpensPage } from "@/components/layout/PageFade";
+import { useOpensPage } from "@/components/layout/usePageFade";
 import Home from "@/pages/home/Home";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
 import { gate } from "@tests/helpers/web-locks";

@@ -660,58 +660,104 @@ export async function samplePageFades(page: Page, shell: Locator[] = []) {
     };
 }
 
-/** finds the Back link's tap point on the first frame that fades it in */
-export async function tapOnBackFade(page: Page, back: Locator) {
-    const label = await back.getAttribute("aria-label");
-    if (!label) throw new Error("Expected a named Back link");
-    const pending = await page.evaluateHandle((label) => {
-        const fading = (link: Element) =>
-            document
-                .getAnimations()
-                .some(
-                    ({ effect }) =>
-                        effect instanceof KeyframeEffect &&
-                        effect.target?.contains(link) &&
-                        effect
+/** the decorative spinner has no role or name of its own */
+export function pageSpinner(page: Page) {
+    return page.getByRole("main").locator(".chakra-spinner");
+}
+
+/** records the first frame and duration of the opacity animation reaching each part */
+export async function samplePartFades(
+    page: Page,
+    selectors: Record<string, string>,
+) {
+    const sample = await page.evaluateHandle((selectors) => {
+        const fades: {
+            part: string;
+            time: number;
+            duration: number;
+        }[] = [];
+        const seen = new Map<string, Set<Animation>>();
+        const look = (time: number) => {
+            const running = document.getAnimations();
+            for (const [part, selector] of Object.entries(selectors)) {
+                const element = document.querySelector(selector);
+                if (!element) continue;
+                const observed = seen.get(part) ?? new Set<Animation>();
+                seen.set(part, observed);
+                for (const animation of running) {
+                    const effect = animation.effect;
+                    if (
+                        observed.has(animation) ||
+                        !(effect instanceof KeyframeEffect) ||
+                        !effect.target?.contains(element) ||
+                        !effect
                             .getKeyframes()
-                            .some(({ opacity }) => opacity === "0"),
-                );
-        let clickedWhileFading = false;
-        const point = new Promise<{ x: number; y: number }>((resolve) => {
-            const look = () => {
-                const link = document.querySelector(
-                    `main a[aria-label="${CSS.escape(label)}"]`,
-                );
-                if (!link || !fading(link)) {
-                    requestAnimationFrame(look);
-                    return;
+                            .some(({ opacity }) => opacity === "0")
+                    )
+                        continue;
+                    observed.add(animation);
+                    fades.push({
+                        part,
+                        time,
+                        duration: Number(effect.getTiming().duration),
+                    });
                 }
-                const { x, y, width, height } = link.getBoundingClientRect();
-                link.addEventListener(
-                    "click",
-                    () => {
-                        clickedWhileFading = fading(link);
-                    },
-                    { once: true },
-                );
-                resolve({ x: x + width / 2, y: y + height / 2 });
-            };
-            requestAnimationFrame(look);
-        });
-        return { point, clicked: () => clickedWhileFading };
-    }, label);
+            }
+            frame = requestAnimationFrame(look);
+        };
+        let frame = requestAnimationFrame(look);
+        return {
+            async stop() {
+                await new Promise(requestAnimationFrame);
+                cancelAnimationFrame(frame);
+                return fades;
+            },
+        };
+    }, selectors);
     return async () => {
         try {
-            const { x, y } = await pending.evaluate(({ point }) => point);
-            await page.touchscreen.tap(x, y);
-            return await pending.evaluate(({ clicked }) => clicked());
+            return await sample.evaluate((observer) => observer.stop());
         } finally {
-            await pending.dispose();
+            await sample.dispose();
         }
     };
 }
 
-/** the decorative spinner has no role or name of its own */
-export function pageSpinner(page: Page) {
-    return page.getByRole("main").locator(".chakra-spinner");
+/** taps the link's current box 60 ms after the first frame with the film title */
+export async function tapAfterFilmTitle(
+    page: Page,
+    title: string,
+    link: Locator,
+    open: () => Promise<void>,
+) {
+    const timing = await page.evaluateHandle(
+        (title) => ({
+            afterTitle: new Promise<boolean>((resolve) => {
+                let frame = requestAnimationFrame(function look() {
+                    if (
+                        document.querySelector("main h1")?.textContent === title
+                    ) {
+                        clearTimeout(timeout);
+                        setTimeout(() => resolve(true), 60);
+                    } else {
+                        frame = requestAnimationFrame(look);
+                    }
+                });
+                const timeout = setTimeout(() => {
+                    cancelAnimationFrame(frame);
+                    resolve(false);
+                }, 5000);
+            }),
+        }),
+        title,
+    );
+    try {
+        await open();
+        if (!(await timing.evaluate(({ afterTitle }) => afterTitle)))
+            throw new Error("The film title did not show during the wait");
+        const { x, y, width, height } = await boxOf(link);
+        await page.touchscreen.tap(x + width / 2, y + height / 2);
+    } finally {
+        await timing.dispose();
+    }
 }

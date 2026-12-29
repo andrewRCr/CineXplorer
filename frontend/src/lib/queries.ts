@@ -61,18 +61,29 @@ function readWithSignal<T>(
         .finally(() => signal.removeEventListener("abort", cancel));
 }
 
+export async function readMovieDetail(
+    tmdbId: number,
+    mode: AbortSignal | "early",
+) {
+    if (!Number.isSafeInteger(tmdbId)) {
+        throw new Error("Invalid film ID");
+    }
+    const service = fetchMovieDetail();
+    if (mode === "early") {
+        const { data } = await service.get<MovieDetail>(
+            tmdbId,
+            { early: true },
+            { noOneWaiting: true },
+        ).request;
+        return data;
+    }
+    return readWithSignal(mode, service.get<MovieDetail>(tmdbId));
+}
+
 export const movieDetailQuery = (tmdbId: number) =>
     queryOptions({
         queryKey: ["movies", "detail", tmdbId] as const,
-        queryFn: async ({ signal }) => {
-            if (!Number.isSafeInteger(tmdbId)) {
-                throw new Error("Invalid film ID");
-            }
-            return readWithSignal(
-                signal,
-                fetchMovieDetail().get<MovieDetail>(tmdbId),
-            );
-        },
+        queryFn: ({ signal }) => readMovieDetail(tmdbId, signal),
     });
 
 export const personDetailQuery = (tmdbId: number) =>

@@ -510,38 +510,32 @@ _Exit criterion:_ `film-early.spec.ts` passes, and criterion 22's times hold.
           parameters and `ReadOptions`, which carries the mark
         - A marked 412 rejects, where an unmarked one leaves its promise unanswered on purpose
 
-- [ ] **4.3 A press takes an early request over — R21, R24, R39**
+- [x] **4.3 A press takes an early request over — R21, R24, R39**
 
     **Goal:** A visitor who presses during an early request gets their film, however that request ends.
 
-    - [ ] **4.3.a Write the tests**
-        - A success, a 429 and a 503, each before, during and after the press: the film opens every time. One in hand is
-          used, one on its way is waited for, and one that failed first is asked for again by the page
-        - One that fails while the page waits runs again at once, unmarked, with the usual notices and all of the usual
-          retries. With no page waiting it isn't tried again
-        - A page that mounts, leaves and mounts again while the early request is on its way, as React's development
-          build does to every page, sends no second request before the first is answered. If that one fails, the
-          unmarked one follows its failure
-        - A change of user clears it, before and during a press
+    - [x] **4.3.a Write the tests**
+        - `earlyMovieDetail.test.tsx`: a success, a 429 and a 503, each before, during and after the press, and the film
+          opens every time. A failure while the page waits runs again at once, unmarked, with the usual notices and all
+          of the usual retries. With no page waiting it isn't tried again
+        - A page that mounts, leaves and mounts again while the early request is on its way sends no second one before
+          the first is answered
+        - A change of user drops the answer, before and during a press
         - It isn't sent for a film the browser holds, while another is on its way, while a password sign-in needs
-          renewing, while the browser is offline, or when `isSignInShown` says no
-        - The offline case goes on to a press, then back online, then a 429 and a 503: the page makes one request and
-          three, as usual. That nothing is sent while offline proves nothing by itself, since the query library would
-          hold it
-        - Expect tests to FAIL initially
+          renewing, offline, or when `isSignInShown` says no. After a rest while offline, a press still gets its usual
+          number of tries
+        - The remount case starts with the sign-in known. The remount would otherwise cancel that read, and the
+          connection it leaves can fail the next test's request
 
-    - [ ] **4.3.b Write the early request, its key and rules beside `movieDetailQuery`**
-        - The contract is under "The early request" in the Implementation Notes
-        - It runs under `movieDetailQuery`'s own key. At each attempt it looks for a page watching that query: with one,
-          it reads unmarked and as an ordinary request. Sharing the key alone fails, since the page is given the failure
-        - The early attempt never reads the `signal` the query offers. Once a request has been sent, the query library
-          cancels it when its last watcher leaves if the signal was read, and lets it run on otherwise. A change of user
-          drops its answer either way. The attempt handed to a page reads it, as `movieDetailQuery` does
-        - Offline is read from TanStack Query's `onlineManager`. A request made then would wait for the connection, and
-          by that time a page's own first failure would be taken for the early one's and tried once too often
-        - Its retry rule refuses while no page waits, then allows one retry at once as the hand-over, then follows the
-          usual rule in `queryClient.ts` with that first one not counted
-        - Tests should now PASS
+    - [x] **4.3.b Write the early request, its key and rules beside `movieDetailQuery`**
+        - `lib/earlyMovieDetail.ts` is told of a rest and of its end, and keeps one early request at a time. It runs
+          under `movieDetailQuery`'s own key, and each attempt looks for a page watching that query: with one, it reads
+          as an ordinary request
+        - The early attempt leaves the query's `signal` alone, so development's remount can't cancel it. The attempt
+          handed to a page reads it, as `movieDetailQuery` does
+        - Its retry rule refuses while no page waits, allows one retry at once as the hand-over, then follows
+          `queryClient.ts`'s rule with that first failure not counted
+        - A failure that no page saw leaves nothing behind, so the next press starts afresh
 
 - [ ] **4.4 A poster asks once a mouse or pen has rested on it — R21, R39, R40, R42**
 

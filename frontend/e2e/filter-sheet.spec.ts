@@ -550,8 +550,18 @@ for (const { size, test } of atTextSizes(12, 24)) {
         await ring(row(page, "Language"));
         await row(page, "Genre").press("Enter");
         expect(await choices.count()).toBe(0);
+        const played = await page.evaluateHandle(() => {
+            const names: string[] = [];
+            document.addEventListener(
+                "animationstart",
+                ({ animationName }) => names.push(animationName),
+                true,
+            );
+            return names;
+        });
         await page.keyboard.press("Escape");
-        expect(await sheet(page).count()).toBe(0);
+        await expect(sheet(page)).toHaveCount(0);
+        expect(await played.jsonValue()).toEqual([]);
     });
 }
 

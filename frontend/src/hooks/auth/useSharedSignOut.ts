@@ -6,10 +6,9 @@ import {
     clearSession,
     getChangeCount,
     isSignInShown,
-    reloadPage,
     resetUserQueries,
 } from "@/lib/session";
-import { holdRequests } from "@/services/apiClient";
+import { holdRequests, reloadPage } from "@/services/apiClient";
 import logger from "@/services/logger";
 import { clearTabTokens } from "@/utilities/tokenUtils";
 import { isRecord } from "@/utilities/typeGuards";

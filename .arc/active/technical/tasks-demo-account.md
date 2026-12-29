@@ -348,34 +348,33 @@ back after it has ended.
           sign-up answers while Redis is down
         - In Phases 3 to 5 no name or file has moved, apart from the note below on what they build on
 
-- [ ] **3.2 A page whose sign-in is gone loads afresh at its next request — R20, R32**
+- [x] **3.2 A page whose sign-in is gone loads afresh at its next request — R20, R32**
 
     **Goal:** No tab goes on showing someone who is no longer signed in there, and none acts as whoever is.
 
-    - [ ] **3.2.a Change and add tests**
+    - [x] **3.2.a Change and add tests**
         - `useAuth.two-people.test.tsx` and `two-sign-ins.spec.ts`: a save on a page whose shared sign-in was replaced
-          is never sent, and the page loads afresh with no notice about the save. Two cases still reach the server and
-          its 412: one provider's session replacing another, and a save before the page's first read of its person ends
-        - `apiClient.two-people.test.ts`: with the shared token cleared, and with it replaced, a request isn't sent and
-          the page reloads once; a page signed in for its own tab, a provider's page and a page that shows nobody send
-          theirs; a provider's page that finds a demo's token reloads
-        - The film request of a resting pointer isn't sent and the page stays. Pressing that film opens it, and that
-          page's next request reloads it: the one for its details or, when the browser has those, for its viewings
+          or cleared is never sent, and the page loads afresh with no notice about the save. One provider's session
+          replacing another still reaches the server and its 412, as does a save before the first session read ends
+        - `apiClient.two-people.test.ts`: nothing is sent and the page reloads once, also for requests that waited out a
+          sign-out; a page signed in for its own tab, a provider's page and a page that shows nobody send theirs
+        - `earlyMovieDetail.test.tsx`: a resting pointer leaves the page alone, and the press reloads it, by its details
+          or by its viewings; a rest stopped on its way is handed to the page the press opened
         - The idle check reloads the page before it renews anything
-        - Expect tests to FAIL initially
+        - **Changed as well:** in `useAuth.other-tabs.test.tsx`, a tab whose own sign-in went with someone else's
+          sign-out loads afresh instead of clearing in place. Four tests there paired one person's token with another's
+          profile, which the server never does, and now use the right token. In `Home.test.tsx` a second person signs in
+          after a sign-out: the server already refuses a page that shows one person and signs in another
 
-    - [ ] **3.2.b Make the check in the request interceptor and at the idle check - tests should now PASS**
-        - `session.ts` imports `apiClient.ts`, so `isSignInShown` is handed in, as `setShownUser` is
-        - It runs after the wait for held requests and before a token is read or renewed. A page that fails it is
-          retired and reloaded, as `reloadPage` does
-        - The stopped request is left unanswered, as a 412's is. A cancellation would reach the error handlers of saves,
-          list moves and viewings, which show a notice unless the user has changed in this tab
-        - A resting pointer's film request is cancelled instead, since its page stays and a later press can be waiting on
-          it
-        - Error reports (`logger.ts`) go through `apiClient` too, and are checked like any other request
+    - [x] **3.2.b Make the check in the request interceptor and at the idle check**
+        - `useAuth` hands `isSignInShown` to `apiClient.ts` (`setSignInCheck`). It runs after the wait for held requests
+          and before a token is read or renewed
+        - `reloadPage` moved to `apiClient.ts`, beside `retirePage`, which the 412's answer now shares
+        - A request that waited out one hold waits again if the page was retired meanwhile, so the page reloads once
+        - The stopped request is left unanswered; a resting pointer's film request is cancelled
 
-    - [ ] **3.2.c Checks:** `two-sign-ins`, `sign-out-tabs`, `failed-sign-out`, `sign-in`, `sign-in-log-redirect` and
-      `movie-detail`
+    - [x] **3.2.c Checks:** `two-sign-ins`, `sign-out-tabs`, `failed-sign-out`, `sign-in`, `sign-in-log-redirect`,
+      `movie-detail` and `film-early`, and the whole frontend suite, since every request passes through the check
 
 - [ ] **3.3 A demo that has ended opens Home, which says so — R19**
 

@@ -1,7 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { isCancel } from "axios";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
 import { Toaster } from "@/components/core/chakra/toaster";
@@ -244,7 +252,7 @@ describe("a sign-out in another tab", () => {
         return HttpResponse.json(someoneElse);
       }),
     );
-    const theirs = token();
+    const theirs = token(undefined, someoneElse.id);
     setAuthTokens(theirs, "sessionStorage");
     const tab = await openTab(byToken);
     await waitFor(() =>
@@ -257,6 +265,7 @@ describe("a sign-out in another tab", () => {
     await waitFor(() => expect(profiles).toBe(2));
     expect(tab.result.current.auth.user).toEqual(someoneElse);
     expect(sessionStorage.getItem("access_token")).toBe(theirs);
+    expect(window.location.reload).not.toHaveBeenCalled();
   });
 
   it("drops lists read with the remembered sign-in in a tab showing nobody", async () => {
@@ -288,7 +297,7 @@ describe("a sign-out in another tab", () => {
     setAuthTokens(token(), "sessionStorage");
     const tab = await openTab(byToken);
     await waitFor(() => expect(tab.result.current.auth.user).toEqual(profile));
-    const newer = token(Math.floor(Date.now() / 1000) + 290);
+    const newer = token(undefined, someoneElse.id);
     setAuthTokens(newer, "localStorage");
     server.use(http.get(profileUrl, () => HttpResponse.json(someoneElse)));
 
@@ -300,6 +309,7 @@ describe("a sign-out in another tab", () => {
     );
     expect(localStorage.getItem("access_token")).toBe(newer);
     expect(sessionStorage.getItem("access_token")).toBeNull();
+    expect(window.location.reload).not.toHaveBeenCalled();
   });
 
   it("keeps someone else signed in while their provider can't be asked", async () => {
@@ -456,9 +466,17 @@ describe("a sign-out in another tab", () => {
     },
   );
 
-  it("clears someone else's tab when the sign-out ended their sign-in too", async () => {
+  it("loads someone else's tab afresh when the sign-out ended their sign-in too", async () => {
+    // one page serves every test here, so this one's mustn't answer Back in a later test
+    const listening = vi.spyOn(window, "addEventListener");
+    const { calls } = listening.mock;
+    onTestFinished(() => {
+      for (const [type, listener] of calls)
+        if (type === "pageshow") window.removeEventListener(type, listener);
+      listening.mockRestore();
+    });
     server.use(http.get(profileUrl, () => HttpResponse.json(someoneElse)));
-    setAuthTokens(token(), "localStorage");
+    setAuthTokens(token(undefined, someoneElse.id), "localStorage");
     const tab = await openTab(byToken);
     await waitFor(() =>
       expect(tab.result.current.auth.user).toEqual(someoneElse),
@@ -468,12 +486,11 @@ describe("a sign-out in another tab", () => {
     clearAuthTokens();
     await hear(signedOut);
     expect(tab.result.current.auth.user).toEqual(someoneElse);
+    expect(window.location.reload).not.toHaveBeenCalled();
     await hear(settled);
 
-    await waitFor(() =>
-      expect(tab.result.current.auth.status).toBe("anonymous"),
-    );
-    await waitFor(() => expect(tab.result.current.films).toBe("public"));
+    await waitFor(() => expect(window.location.reload).toHaveBeenCalledOnce());
+    expect(tab.reads).toEqual(["personal"]);
   });
 
   it("loads a page afresh when Back restores it after the sign-out it missed", async () => {
@@ -561,7 +578,7 @@ describe("a sign-out in another tab", () => {
         reading ? "resolving" : "anonymous",
       ),
     );
-    const fresh = token(Math.floor(Date.now() / 1000) + 900);
+    const fresh = token(undefined, someoneElse.id);
     server.use(
       http.post(`${apiBaseUrl}/token/`, () =>
         HttpResponse.json({
@@ -604,6 +621,7 @@ describe("a sign-out in another tab", () => {
     );
     expect(sessionStorage.getItem("access_token")).toBe(fresh);
     expect(tab.signOutRequests).toBe(0);
+    expect(window.location.reload).not.toHaveBeenCalled();
   });
 });
 

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Page, TestInfo } from "@playwright/test";
+import type { Page, Request, TestInfo } from "@playwright/test";
 import { listOrderAccount, startSession } from "./list-order-account";
 import { submitLogin } from "./login";
 import { menuOpened } from "./page-geometry";
@@ -298,17 +298,26 @@ for (const { theirs, now } of [
 
             await page.bringToFront();
             await expect(shows(page, tracking)).toBeVisible();
-            const answered = page.waitForResponse(
-                (response) =>
-                    new URL(response.url()).pathname ===
-                        `/api/user-movie-data/${tracking.id}` &&
-                    response.request().method() === "PATCH",
-            );
+            const answers: number[] = [];
+            const saves: string[] = [];
+            const isSave = (request: Request) =>
+                request.method() === "PATCH" &&
+                new URL(request.url()).pathname ===
+                    `/api/user-movie-data/${tracking.id}`;
+            page.on("request", (request) => {
+                if (isSave(request)) saves.push(request.url());
+            });
+            page.on("response", (response) => {
+                if (isSave(response.request())) answers.push(response.status());
+            });
             await watchlist.click();
-            expect((await answered).status()).toBe(412);
 
             // the page loads again as the second person, with nothing saved for them
             await expect(shows(page, second)).toBeVisible({ timeout: 15000 });
+            // two provider sign-ins leave the page no token to compare, so the save goes and the server refuses it
+            const refused = theirs === now;
+            expect(saves).toHaveLength(refused ? 1 : 0);
+            expect(answers).toEqual(refused ? [412] : []);
             await expect(shows(page, tracking)).toHaveCount(0);
             await expect(page).toHaveURL(new RegExp(`/movie/${tracking.id}$`));
             await expect(watchlist).toHaveAttribute("aria-pressed", "false");

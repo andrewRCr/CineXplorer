@@ -5,9 +5,9 @@ import {
     sessionKey,
     beginUserChange,
     resetUserQueries,
-    reloadPage,
     clearSession,
     getChangeCount,
+    isSignInShown,
     RetryableSessionReadError,
 } from "@/lib/session";
 /**
@@ -54,7 +54,9 @@ import {
     invalidateAuthSession,
     refreshAccessToken,
     isRenewalRefusal,
+    reloadPage,
     setShownUser,
+    setSignInCheck,
 } from "@/services/apiClient";
 import { isCancel } from "axios";
 import logger from "@/services/logger";
@@ -163,6 +165,10 @@ export function useAuth(): AuthStateProps {
             const change = getChangeCount();
             const { access_token } = getAuthTokens();
             if (isAuthenticated && access_token && areTokensExpired()) {
+                if (!isSignInShown(client)) {
+                    reloadPage();
+                    return;
+                }
                 try {
                     await refreshAccessToken();
                 } catch (error) {
@@ -278,6 +284,10 @@ export function useAuth(): AuthStateProps {
                 : undefined;
         });
     }, [client, loadedFor]);
+    useLayoutEffect(() => {
+        setSignInCheck(() => isSignInShown(client));
+        return () => setSignInCheck(() => true);
+    }, [client]);
     const tellOtherTabs = useSharedSignOut();
     const logout = useCallback(
         async ({ repeated = false } = {}) => {

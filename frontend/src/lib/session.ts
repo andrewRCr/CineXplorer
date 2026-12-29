@@ -15,7 +15,7 @@ import {
     beginSessionResolution,
     invalidateAuthSession,
     refreshAccessToken,
-    retirePage,
+    reloadPage,
     isRenewalRefusal,
     isRenewalResponse,
 } from "@/services/apiClient";
@@ -146,12 +146,6 @@ function isPasswordSessionRefusal(error: unknown): boolean {
     if (isRenewalResponse(error)) return isRenewalRefusal(error);
     const status = isAxiosError(error) ? error.response?.status : undefined;
     return status === 401 || status === 403;
-}
-
-/** load the page afresh when it shows someone who is no longer signed in here */
-export function reloadPage() {
-    retirePage();
-    window.location.reload();
 }
 
 /** a provider's session leaves no token to compare, so the page keeps how the person it shows signed in */

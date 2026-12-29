@@ -166,6 +166,10 @@ function SignInAgain() {
     </button>
   );
 }
+function SignOut() {
+  const auth = useAuthContext();
+  return <button onClick={() => void auth?.logout()}>Sign out</button>;
+}
 function homeWithNavigation(strict = false) {
   const content = (
     <AuthContextProvider>
@@ -506,13 +510,17 @@ it("does not choose a new user's page from the previous user's cached watchlist"
   render(
     <AuthContextProvider>
       <Home />
+      <SignOut />
       <SignInAgain />
     </AuthContextProvider>,
   );
   await screen.findByRole("heading", { name: "Welcome back, Movie" });
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: "Sign in again" }));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  await screen.findByRole("heading", {
+    name: "Track what you watch. Find what's next.",
+  });
+  await user.click(screen.getByRole("button", { name: "Sign in again" }));
   profileRead.release();
   await waitFor(() => expect(secondReads).toBeGreaterThan(0));
   expect(

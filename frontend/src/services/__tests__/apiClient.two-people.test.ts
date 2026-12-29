@@ -1,12 +1,23 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import { isCancel } from "axios";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw/http";
-import { apiBaseUrl } from "@/config/baseUrls";
+import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
+import { sessionQuery } from "@/lib/queries";
+import { isSignInShown, sessionKey } from "@/lib/session";
 import apiClient, {
+    holdRequests,
     invalidateAuthSession,
     refreshAccessToken,
+    setSignInCheck,
 } from "@/services/apiClient";
 import { setAuthTokens } from "@/utilities/tokenUtils";
-import { clearBrowserAuth, token } from "@tests/helpers/auth";
+import {
+    authHandlers,
+    clearBrowserAuth,
+    profile,
+    token,
+} from "@tests/helpers/auth";
 import { gate, installWebLocks } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 
@@ -161,5 +172,97 @@ describe("a tab with its own sign-in beside someone else's", () => {
 
         await expect(renewal).rejects.toThrow();
         expect(localStorage.getItem("access_token")).toBe(newcomers);
+    });
+});
+
+describe("a page that shows someone", () => {
+    /** open a page, and read who it shows: signed in with a password, through a provider, or not at all */
+    async function show(how: "remembered" | "own tab" | "provider" | "nobody") {
+        authHandlers();
+        if (how === "remembered") setAuthTokens(token(), "localStorage");
+        if (how === "own tab") setAuthTokens(token(), "sessionStorage");
+        if (how === "provider")
+            server.use(
+                http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, () =>
+                    HttpResponse.json({
+                        meta: { is_authenticated: true },
+                        data: { user: profile },
+                    }),
+                ),
+            );
+        const client = new QueryClient();
+        await client.fetchQuery(sessionQuery());
+        expect(client.getQueryData(sessionKey)).toEqual(
+            how === "nobody" ? null : profile,
+        );
+        setSignInCheck(() => isSignInShown(client));
+        serve(newcomers);
+    }
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+    const ask = () => void apiClient.get("/personal-films").catch(() => {});
+    const clearShared = () => localStorage.clear();
+    const replaceShared = () => setAuthTokens(newcomers, "localStorage");
+
+    afterEach(() => setSignInCheck(() => true));
+
+    describe.each([
+        { how: "remembered", now: "cleared", change: clearShared },
+        { how: "remembered", now: "someone else's", change: replaceShared },
+        { how: "provider", now: "someone else's", change: replaceShared },
+    ] as const)("($how), once the shared token is $now", ({ how, change }) => {
+        it("sends nothing and loads afresh, once", async () => {
+            await show(how);
+            change();
+
+            ask();
+            ask();
+            await settle();
+
+            expect(sent).toEqual([]);
+            expect(window.location.reload).toHaveBeenCalledOnce();
+        });
+
+        it("does so for requests that waited out a sign-out", async () => {
+            await show(how);
+            const release = holdRequests();
+            ask();
+            ask();
+            change();
+            release();
+            await settle();
+
+            expect(sent).toEqual([]);
+            expect(window.location.reload).toHaveBeenCalledOnce();
+        });
+
+        it("drops a request nobody is waiting for, and stays", async () => {
+            await show(how);
+            change();
+
+            const early = apiClient.get("/personal-films", {
+                noOneWaiting: true,
+            });
+
+            await expect(early).rejects.toSatisfy(isCancel);
+            expect(sent).toEqual([]);
+            expect(window.location.reload).not.toHaveBeenCalled();
+        });
+    });
+
+    it.each([
+        { how: "own tab", change: replaceShared, as: "their own" },
+        { how: "provider", change: clearShared, as: "the session" },
+        { how: "nobody", change: replaceShared, as: "whoever signed in" },
+    ] as const)("($how) goes on sending as $as", async ({ how, change }) => {
+        await show(how);
+        const own = sessionStorage.getItem("access_token");
+        change();
+
+        ask();
+        await settle();
+
+        const expected = own ?? localStorage.getItem("access_token");
+        expect(sent).toEqual([expected && `Bearer ${expected}`]);
+        expect(window.location.reload).not.toHaveBeenCalled();
     });
 });

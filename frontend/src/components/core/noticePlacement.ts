@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 
 /** a stretch of the window, top to foot, in pixels */
 export interface WindowSpan {
@@ -53,6 +53,7 @@ function createStore<Value>(initial: Value) {
 
 const obstacleStore = createStore<NoticeObstacle | null>(null);
 const backToTopStore = createStore(false);
+const backToTopReachStore = createStore(0);
 
 const sameSpan = (one?: WindowSpan, other?: WindowSpan) =>
     one?.top === other?.top && one?.bottom === other?.bottom;
@@ -117,6 +118,28 @@ export function setBackToTopShown(shown: boolean) {
 
 export function useBackToTopShown() {
     return useSyncExternalStore(backToTopStore.subscribe, backToTopStore.read);
+}
+
+/** back to top reports how far its top edge is from the window's foot, in pixels, and 0 as it goes */
+export function setBackToTopReach(reach: number) {
+    if (reach !== backToTopReachStore.read()) backToTopReachStore.write(reach);
+}
+
+/**
+ * keeps that distance on the notices' own group as `--back-to-top-reach`. it can change with every frame of a scroll,
+ * and on the page's root each change would have the browser style the whole page again.
+ */
+export function useBackToTopReach(group: HTMLElement | null) {
+    useLayoutEffect(() => {
+        if (!group) return;
+        const follow = () =>
+            group.style.setProperty(
+                "--back-to-top-reach",
+                `${backToTopReachStore.read()}px`,
+            );
+        follow();
+        return backToTopReachStore.subscribe(follow);
+    }, [group]);
 }
 
 /**

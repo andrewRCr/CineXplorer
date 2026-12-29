@@ -116,8 +116,10 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
         - `BackToTopButton.tsx` is sticky in Explore's own column and the last thing drawn in it, so the browser holds it
           at the window's foot and stops it 16px above the footer. Away from the footer it stands where it did, to the
           pixel, at five window sizes, and still moves with the fold
-        - The button keeps `--back-to-top-reach`, how far its top edge is from the window's foot, and `toaster.tsx` places
-          the notices above whichever is higher, that or the button's open place
+        - The button reports how far its top edge is from the window's foot, and `noticePlacement.ts` keeps that on the
+          notices' own group as `--back-to-top-reach`. `toaster.tsx` places them above whichever is higher, that or the
+          button's open place. It stood on the document until code review found that each scroll then restyled the
+          whole page: 15.1 ms a frame at the end of Explore with the processor slowed four times, and 3.6 ms now
         - `phone-notices.spec.ts` read the usual places at the page's end, so that case now scrolls the footer out of view
           first. What it checks is unchanged
 

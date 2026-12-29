@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from "react";
 import {
   noticeBottom,
+  useBackToTopReach,
   useBackToTopShown,
   useNoticeObstacle,
 } from "@/components/core/noticePlacement";
@@ -331,7 +332,7 @@ function useToastStack(store: ToastStore) {
     });
     return () => changed.disconnect();
   }, [group, store]);
-  return { setGroup, stacked, newest };
+  return { group, setGroup, stacked, newest };
 }
 
 /**
@@ -341,7 +342,8 @@ function useToastStack(store: ToastStore) {
 export const Toaster = () => {
   const obstacle = useNoticeObstacle();
   const backToTopShown = useBackToTopShown();
-  const { setGroup, stacked, newest } = useToastStack(rawToaster);
+  const { group, setGroup, stacked, newest } = useToastStack(rawToaster);
+  useBackToTopReach(group);
   // beside an open pop-up, toasts take the place that covers least of it, and of the bars unless the pop-up already
   // holds the page
   const besidePopUp = (popUp: NonNullable<typeof obstacle>) => {

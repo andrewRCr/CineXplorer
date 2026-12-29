@@ -154,7 +154,8 @@ it("says a password is too short only once the form is sent, and keeps it from t
   expect(screen.queryByText(tooShort)).not.toBeInTheDocument();
 
   await user.clear(password);
-  await submitRegistration("7 chars");
+  // seven characters, though the emoji counts twice in the string's `length`
+  await submitRegistration("abcd12🎬");
   expect(await screen.findByText(tooShort)).toBeVisible();
   expect(password).toBeInvalid();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();

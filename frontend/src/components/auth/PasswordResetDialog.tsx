@@ -9,7 +9,7 @@ import {
   CloseButton,
 } from "@chakra-ui/react";
 import { DialogFrame } from "@/components/core/DialogFrame";
-import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT } from "@/constants/password";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
 import { PasswordRefusedError } from "@/services/authService";
 import { pressArea } from "@/theme/touch-target";
 import { FormField } from "./FormField";
@@ -65,7 +65,7 @@ export const PasswordResetDialog = ({
     if (!password) {
       setPasswordError("Password is required");
       valid = false;
-    } else if (password.length < MIN_PASSWORD_LENGTH) {
+    } else if (isPasswordTooShort(password)) {
       setPasswordError(PASSWORD_TOO_SHORT);
       valid = false;
     } else {

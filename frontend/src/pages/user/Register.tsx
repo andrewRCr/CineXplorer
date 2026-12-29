@@ -6,7 +6,7 @@ import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT } from "@/constants/password";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { pressArea } from "@/theme/touch-target";
 import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
@@ -50,7 +50,7 @@ const Register = () => {
     onSubmit: async (values, { setFieldError }) => {
       const { username, email, password } = values;
       // checked here, not in validate, so nobody is corrected while still typing
-      if (password.length < MIN_PASSWORD_LENGTH) {
+      if (isPasswordTooShort(password)) {
         setFieldError("password", PASSWORD_TOO_SHORT);
         return;
       }

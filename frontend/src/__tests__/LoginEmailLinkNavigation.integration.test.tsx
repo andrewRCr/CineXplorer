@@ -210,6 +210,42 @@ describe("Login email link navigation", () => {
     expect(currentAddress()).toBe("/library");
   });
 
+  it("says a registration failed on the legal page opened meanwhile", async () => {
+    const received = gate();
+    const response = gate();
+    const failure =
+      "We couldn't send your verification email, so no account was created. Try again in a few minutes.";
+    server.use(
+      http.post(`${apiBaseUrl}/register/`, async () => {
+        received.release();
+        await response.wait;
+        return HttpResponse.json({ detail: failure }, { status: 503 });
+      }),
+    );
+    const user = userEvent.setup();
+    startAt("/register");
+    try {
+      await user.type(
+        await screen.findByLabelText("Email address"),
+        "new-viewer@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("CineXplorer username"),
+        "new-viewer",
+      );
+      await user.type(screen.getByLabelText("Password"), "Fresh-pass-42");
+      await user.click(screen.getByRole("button", { name: "Create account" }));
+      await received.wait;
+      openLink("/privacy");
+      await screen.findByRole("heading", { level: 1, name: /Privacy Policy/ });
+    } finally {
+      response.release();
+    }
+
+    await waitFor(() => expect(screen.getByText(failure)).toBeVisible());
+    expect(currentAddress()).toBe("/privacy");
+  });
+
   it("leaves a verification error open when the session read from a Google referrer settles", async () => {
     const session = gate();
     vi.spyOn(document, "referrer", "get").mockReturnValue(

@@ -579,23 +579,21 @@ _Mode:_ `slice` — closes on a first load of Home, signed in and signed out, on
 _Exit criterion:_ in `page-opening.spec.ts`, Home's words show with its film held back and no part of the top bar moves
 once shown, and criterion 18's layout shift holds.
 
-- [ ] **5.1 Home's film is asked for as the app starts — R9, R39**
+- [x] **5.1 Home's film is asked for as the app starts — R9, R39**
 
     **Goal:** The hero's film is on its way before anyone knows who is visiting.
 
-    - [ ] **5.1.a Write the tests**
-        - At `/` with no sign-in marker: one request for the featured film, sent before the sign-in check answers, and
-          none from `HomeHero` afterwards if it succeeded or is still on its way, one that mounts twice meanwhile
-          included. If it failed, `HomeHero` asks again as it opens, which is how the hero recovers. With a marker, or
-          at another address: none
-        - Expect tests to FAIL initially
+    - [x] **5.1.a Write the tests**
+        - One request goes out before the sign-in check answers, and the hero sends none of its own while that one is on
+          its way or has succeeded, though it mounts twice. After a failure the hero asks again as it opens. None goes
+          out with a sign-in marker in either storage, at another address, or for a film the address names
+        - `page-opening.spec.ts` sees the request while the session's answer is held
 
-    - [ ] **5.1.b Ask for it at the app's start**
-        - `prefetchQuery` where the app starts, on the client the app uses, with `featuredFilmQuery()`'s options and
-          key, which `HomeHero` reads when its address names no film. Its read is its own, since `featuredFilmQuery`'s
-          takes the query's `signal` and this one mustn't (4.3 says why)
-        - Home's own code is already requested on the first render, before the sign-in is known
-        - Tests should now PASS
+    - [x] **5.1.b Ask for it at the app's start**
+        - `prefetchHomeFilm` runs in `main.tsx` before the first render. `featuredFilmQuery` takes `cancelOnUnmount`,
+          and this read turns it off, so the query's `signal` is never read and the hero mounting twice doesn't cancel
+          it
+        - `featuredFilmIdFrom` reads the film a development address can name, for the start and the hero alike
 
 - [ ] **5.2 The hero's words wait for nothing, and its still brings its credit — R10, R11, R39, R40**
 

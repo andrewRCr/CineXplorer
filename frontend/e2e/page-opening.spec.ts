@@ -2483,3 +2483,47 @@ for (const reason of ["a loading card", "reduced motion", "a return"]) {
         });
     });
 }
+
+test("Home asks for its featured film while the session answer is held", async ({
+    page,
+}, info) => {
+    await serveFilmImages(page);
+    const releaseSession = await holdRead(page, sessionPath, anonymous);
+    const filmAnswer = gate();
+    const film = {
+        tmdb_id: 947,
+        title: "Lawrence of Arabia",
+        release_date: "1962-12-11",
+        backdrop_path: "/home-still.jpg",
+        tagline: null,
+        focus_point: null,
+        mirrored: false,
+        directors: ["David Lean"],
+    } satisfies components["schemas"]["FeaturedMovieSchema"];
+    let reads = 0;
+    await page.route("**/api/movies/featured", async (route) => {
+        reads++;
+        await filmAnswer.wait;
+        await route.fulfill({ json: film });
+    });
+
+    try {
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+        await expect.poll(() => reads).toBe(1);
+        const headline = page.getByRole("heading", {
+            name: "Track what you watch. Find what's next.",
+        });
+        await expect(headline).toHaveCount(0);
+        releaseSession();
+        await expect(headline).toBeVisible();
+        filmAnswer.release();
+        await expect(
+            page.getByRole("link", { name: film.title }),
+        ).toBeVisible();
+        expect(reads).toBe(1);
+        await scanPage(page, info);
+    } finally {
+        releaseSession();
+        filmAnswer.release();
+    }
+});

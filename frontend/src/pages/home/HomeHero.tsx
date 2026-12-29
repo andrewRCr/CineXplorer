@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams, Link as RouterLink } from "react-router";
 import { Box, Button, Flex, Heading, Link, Text } from "@chakra-ui/react";
-import { featuredFilmQuery } from "@/lib/queries";
+import { featuredFilmIdFrom, featuredFilmQuery } from "@/lib/queries";
 import { FilmHero } from "@/components/movie/FilmHero";
 import { pressArea } from "@/theme/touch-target";
 import { homeFilmPath } from "@/utilities/filmLinks";
@@ -9,10 +9,9 @@ import { signInPathFor } from "@/utilities/returnPath";
 
 export function HomeHero() {
   const [params] = useSearchParams();
-  const candidate = import.meta.env.DEV ? Number(params.get("film")) : 0;
-  const filmId =
-    Number.isSafeInteger(candidate) && candidate > 0 ? candidate : undefined;
-  const { data: film } = useQuery(featuredFilmQuery(filmId));
+  const { data: film } = useQuery(
+    featuredFilmQuery(featuredFilmIdFrom(params)),
+  );
   return (
     <FilmHero
       film={film}

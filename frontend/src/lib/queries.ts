@@ -181,7 +181,17 @@ export const homeWindowQuery = (window: "now-playing" | "upcoming") =>
             ),
     });
 
-export const featuredFilmQuery = (film?: number) =>
+export function featuredFilmIdFrom(params: URLSearchParams) {
+    const candidate = import.meta.env.DEV ? Number(params.get("film")) : 0;
+    return Number.isSafeInteger(candidate) && candidate > 0
+        ? candidate
+        : undefined;
+}
+
+export const featuredFilmQuery = (
+    film?: number,
+    { cancelOnUnmount = true } = {},
+) =>
     queryOptions({
         queryKey: ["featured", film ?? null] as const,
         staleTime: Infinity,
@@ -189,7 +199,13 @@ export const featuredFilmQuery = (film?: number) =>
         refetchOnMount: false,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
-        queryFn: ({ signal }) => readWithSignal(signal, getFeaturedMovie(film)),
+        queryFn: (context) => {
+            const operation = getFeaturedMovie(film);
+            // leave the signal unread so the startup request survives the hero's remount
+            return cancelOnUnmount
+                ? readWithSignal(context.signal, operation)
+                : operation.request.then(({ data }) => data);
+        },
     });
 
 export const homeWatchlistQuery = () =>

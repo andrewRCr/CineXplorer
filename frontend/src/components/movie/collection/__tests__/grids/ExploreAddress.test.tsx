@@ -1134,7 +1134,14 @@ describe("the wide filter row", () => {
 
 async function openTabletFilters(user: ReturnType<typeof userEvent.setup>) {
   await user.click(rowFilters().getByRole("button", { name: /^Filters/ }));
-  return screen.findByRole("dialog", { name: "Filters" });
+  const popup = await screen.findByRole("dialog", { name: "Filters" });
+  // an open pop-up takes focus a frame later
+  await waitFor(() =>
+    expect(
+      within(popup).getByRole("button", { name: /^Genre / }),
+    ).toHaveFocus(),
+  );
+  return popup;
 }
 
 describe("filters in the tablet bar", () => {

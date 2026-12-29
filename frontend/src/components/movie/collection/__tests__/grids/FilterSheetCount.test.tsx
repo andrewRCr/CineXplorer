@@ -42,6 +42,10 @@ async function openFilters(
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Filters" }));
   await screen.findByRole("dialog", { name: "Filters" });
+  // the open sheet takes focus a frame later
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Genre Any" })).toHaveFocus(),
+  );
   return user;
 }
 
@@ -75,7 +79,9 @@ describe("the button at the foot of a phone's filters", () => {
     const user = await openFilters();
     await user.click(await screen.findByRole("button", { name: words }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("button", { name: "Filters" })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Filters" })).toHaveFocus(),
+    );
   });
 
   it("follows a choice made in the sheet, through its loading", async () => {

@@ -1,8 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 import { certificationOptions, genreOptions } from "@/constants/browseOptions";
 import { scanPage } from "./axe";
-import { moviePage } from "./catalogue";
+import { movieDetail, moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
+import { waitForFilmReady } from "./film-ready";
 import { choiceBoxes, fits, pitch } from "./filter-geometry";
 import { ancestor, boxOf, menuOpened } from "./page-geometry";
 import { expectShellOpen, foldedButton, scrollPageBy } from "./phone-shell";
@@ -546,6 +547,16 @@ for (const phone of ["an iPhone", "another phone"]) {
                 top: Number.parseFloat(document.body.style.top) || 0,
                 scrollY: Math.round(window.scrollY),
             }));
+        /** the visitor's place as last saved for the one list this page has shown, and when it was saved */
+        const savedPlace = (page: Page) =>
+            page.evaluate(() => {
+                const key = Object.keys(sessionStorage).find((name) =>
+                    name.startsWith("scroll-"),
+                );
+                const saved: { position?: number; timestamp?: number } =
+                    JSON.parse(sessionStorage.getItem(key ?? "") ?? "{}");
+                return saved;
+            });
         /** the films a visitor can see in some part, by title */
         const filmsInView = (page: Page) =>
             page.locator("article").evaluateAll((films) =>
@@ -568,6 +579,37 @@ for (const phone of ["an iPhone", "another phone"]) {
                     });
                 });
         });
+
+        /** taps a film where it shows, so the page doesn't move to bring it into view */
+        async function openFilmInView(page: Page) {
+            await page.route(/\/api\/movies\/\d+$/, (route) =>
+                route.fulfill({
+                    json: movieDetail(
+                        Number(route.request().url().split("/").at(-1)),
+                    ),
+                }),
+            );
+            const spot = await page
+                .getByRole("article")
+                .getByRole("link", { name: /^Movie \d+$/ })
+                .evaluateAll((links) => {
+                    for (const link of links) {
+                        const box = link.getBoundingClientRect();
+                        const spot = {
+                            x: box.x + box.width / 2,
+                            y: box.y + box.height / 2,
+                        };
+                        const top = document.elementFromPoint(spot.x, spot.y);
+                        if (link.contains(top)) return spot;
+                    }
+                    throw new Error("Expected a film in view to press");
+                });
+            await page.touchscreen.tap(spot.x, spot.y);
+            await expect(
+                page.getByRole("heading", { name: /^Movie \d+$/ }),
+            ).toBeVisible();
+            await waitForFilmReady(page);
+        }
 
         async function openDownTheList(page: Page) {
             let next = () => {};
@@ -602,6 +644,10 @@ for (const phone of ["an iPhone", "another phone"]) {
             await expectShellOpen(page);
             await expect.poll(() => filmsInView(page)).not.toEqual([]);
             const seen = await filmsInView(page);
+            await expect
+                .poll(async () => (await savedPlace(page)).position)
+                .toBe(4960);
+            const openedAt = await page.evaluate(() => Date.now());
             await filters(page).tap();
             await expect(sheet(page)).toBeVisible();
             expect(await pageHold(page)).toEqual(
@@ -609,25 +655,45 @@ for (const phone of ["an iPhone", "another phone"]) {
                     ? { isPinned: true, top: -4960, scrollY: 0 }
                     : { isPinned: false, top: 0, scrollY: 4960 },
             );
-            return { seen, next };
+            return { seen, next, openedAt };
         }
 
         test("the films stay behind the sheet, and where they were once it closes", async ({
             page,
         }) => {
-            const { seen, next } = await openDownTheList(page);
+            const { seen, next, openedAt } = await openDownTheList(page);
             expect(await filmsInView(page)).toEqual(seen);
+            // pinning moves the window to 0, which reads as a scroll and saves the place again
+            if (phone === "an iPhone")
+                await expect
+                    .poll(async () => (await savedPlace(page)).timestamp)
+                    .toBeGreaterThan(openedAt);
+            expect((await savedPlace(page)).position).toBe(4960);
             const arrived = page.waitForResponse(/tmdb_page_start=3/);
             next();
             await arrived;
             await expect(button(sheet(page), "Show 160 films")).toBeVisible();
             expect(await filmsInView(page)).toEqual(seen);
+            expect((await savedPlace(page)).position).toBe(4960);
             await button(sheet(page), "Show 160 films").tap();
             await expect(sheet(page)).toBeHidden();
+            expect((await savedPlace(page)).position).toBe(4960);
             await expect
                 .poll(() => pageHold(page))
                 .toEqual({ isPinned: false, top: 0, scrollY: 4960 });
             expect(await filmsInView(page)).toEqual(seen);
+
+            await openFilmInView(page);
+            expect((await savedPlace(page)).position).toBe(4960);
+            await page
+                .getByRole("link", { name: "Back to Results", exact: true })
+                .tap();
+            await expect.poll(() => filmsInView(page)).toEqual(seen);
+            expect(await pageHold(page)).toEqual({
+                isPinned: false,
+                top: 0,
+                scrollY: 4960,
+            });
         });
 
         test("a change shows the new list from its top, behind the sheet and once it closes", async ({

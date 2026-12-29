@@ -648,26 +648,26 @@ browsers, and R27's list is recorded.
         - Ran the whole unit suite, and in Chromium `page-opening.spec.ts` and `footer.spec.ts` with the filter specs, the
           phone specs and the others that open Explore
 
-- [ ] **5.2 A visitor's place and an offline list hold with both changes in — R11, R20, R21, R23**
+- [x] **5.2 A visitor's place and an offline list hold with both changes in — R11, R20, R21, R23**
 
     **Goal:** Closing the sheet never costs a visitor their place, and being offline never reads as "no films".
 
-    - [ ] **5.2.a Write the tests**
-        - `useScrollPersistence.test.tsx`: a pinned page saves how far down it was pinned, never 0
-        - `filter-sheet.spec.ts` adds criterion 8's saved place. It is read while the sheet is still open, once a save
-          has had its 200ms and one more page has arrived, again as the sheet closes, and after a film is opened and
-          left. A right place saved at the end would hide a 0 on the way
-        - Offline, through TanStack Query's `onlineManager`: a new choice shows loading cards, "Show films" and an empty
-          count, and says nothing; once back online, the films, their count and one announcement
-        - Offline, a list read more than five minutes ago keeps its films and its count
-        - Expect the saved place to FAIL initially. The offline cases may pass at once, since `main` brings their rule
+    - [x] **5.2.a Write the tests**
+        - `useScrollPersistence.test.tsx`: a pinned page saves how far down it was pinned, never 0, both as the browser
+          reports the pin as a scroll and as a visitor's press ends a return
+        - `filter-sheet.spec.ts` reads criterion 8's saved place once the pin has been saved, after one more page has
+          arrived, as the sheet closes and after a film is opened. Going back to the results then finds the same films
+        - Offline, in `MovieCollectionAnnouncements.test.tsx` and `FilterSheetCount.test.tsx`: a new choice shows loading
+          cards, "Show films" and an empty count, and says nothing; once back online, the films, their count and one
+          announcement. A list already read keeps its films and its count while it waits to be read again
+        - The saved place failed first, on the emulated iPhone alone. The offline cases passed at once, since the merge
+          brought their rule; the two for a new choice fail with the old rule put back
 
-    - [ ] **5.2.b Save the place from the page's own reading**
-        - Both places in the hook that save `window.scrollY` read it through `pageHold.ts`: `handleScroll`, and
+    - [x] **5.2.b Save the place from the page's own reading**
+        - Both places in the hook that saved `window.scrollY` read `pageScrollY` from `pageHold.ts`: `handleScroll`, and
           `visitorTookOver`, for a visitor who moves the page before a return has ended. Nothing else in the hook
-          changes
-        - Run `back-to-results.spec.ts` and `library.spec.ts`
-        - Tests should now PASS
+          changed
+        - `back-to-results.spec.ts` and `library.spec.ts` pass with it
 
 - [ ] **5.3 The contrast check covers the filters in every palette — R24, R25**
 

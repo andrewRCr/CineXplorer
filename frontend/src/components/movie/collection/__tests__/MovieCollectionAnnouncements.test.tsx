@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { HttpResponse, http } from "msw";
 import {
   createMemoryRouter,
@@ -42,6 +42,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   sessionStorage.clear();
@@ -247,6 +248,48 @@ it("announces already read lists on Back and Forward within Browse", async () =>
   } finally {
     refresh.release();
   }
+});
+
+it("waits in silence for a choice made offline, and announces its films once they are read", async () => {
+  serve((params) =>
+    params.has("genres") ? browsePage(21, 3, 1970) : browsePage(1, 1),
+  );
+  const { user } = visit();
+  await movie(1);
+  await preserveNotice();
+  act(() => onlineManager.setOnline(false));
+
+  const dialog = await drama(user);
+  expect(
+    await dialog.findByRole("button", { name: "Show films" }),
+  ).toBeVisible();
+  expect(screen.getByText("Loading results...")).toBeVisible();
+  expect(screen.getAllByTestId(/^skeleton-loader-/)).toHaveLength(20);
+  expect(
+    screen.queryByText("No films match your filters."),
+  ).not.toBeInTheDocument();
+  expect(liveRegion()).toHaveTextContent(notice);
+
+  const said: string[] = [];
+  const listener = new MutationObserver(() => {
+    const words = liveRegion().textContent;
+    if (words) said.push(words);
+  });
+  listener.observe(liveRegion(), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  act(() => onlineManager.setOnline(true));
+  expect(
+    await dialog.findByRole("button", { name: "Show 1,970 films" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("article", { name: "Movie 21", hidden: true }),
+  ).toBeInTheDocument();
+  await spoken(films);
+  listener.disconnect();
+  expect(said).toEqual([films]);
 });
 
 it("announces a choice made before the page's first list finishes", async () => {

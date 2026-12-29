@@ -1,8 +1,9 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { onlineManager } from "@tanstack/react-query";
 import { HttpResponse, http } from "msw/http";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { mockViewport } from "@tests/helpers/viewport";
 import { server } from "@tests/mocks/server";
@@ -18,6 +19,8 @@ import {
 } from "./grid-test-utils";
 
 beforeEach(() => mockViewport(390, 844));
+
+afterEach(() => onlineManager.setOnline(true));
 
 async function openFilters(
   path: "/browse" | "/browse/sequential" = "/browse",
@@ -104,6 +107,36 @@ describe("the button at the foot of a phone's filters", () => {
     ).toBeVisible();
   });
 
+  it("keeps the films and number of a list that waits offline to be read again", async () => {
+    let total = 1970;
+    const reads = serveBrowse((_, params) =>
+      params.has("genres") ? browsePage(21, 12) : browsePage(1, 20, total),
+    );
+    const user = await openFilters();
+    await screen.findByRole("button", { name: "Show 1,970 films" });
+    await user.click(screen.getByRole("button", { name: "Genre Any" }));
+    const drama = screen.getByRole("checkbox", { name: "Drama" });
+    await user.click(drama);
+    await screen.findByRole("button", { name: "Show 12 films" });
+
+    act(() => onlineManager.setOnline(false));
+    await user.click(drama);
+    expect(
+      await screen.findByRole("button", { name: "Show 1,970 films" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("article", { name: "Movie 1", hidden: true }),
+    ).toBeInTheDocument();
+    expect(reads).toHaveLength(2);
+
+    // back online it is read again, so it was waiting for that all along
+    total = 1971;
+    act(() => onlineManager.setOnline(true));
+    expect(
+      await screen.findByRole("button", { name: "Show 1,971 films" }),
+    ).toBeVisible();
+  });
+
   it("gives no number on a page that reports none", async () => {
     serveBrowse(() => browsePage(1, 20, 1970));
     await openFilters("/browse/sequential", <SequentialMovieGrid />);
@@ -134,6 +167,23 @@ describe("the foot of a tablet's filters", () => {
     const popup = within(screen.getByRole("dialog", { name: "Filters" }));
     expect(await popup.findByText(words, { exact: true })).toBeVisible();
     expect(popup.queryByRole("button", { name: words })).toBeNull();
+  });
+
+  it("leaves the count empty for a choice made offline until its films load", async () => {
+    serveBrowse((_, params) =>
+      params.has("genres") ? browsePage(21, 12) : browsePage(1, 20, 1970),
+    );
+    const user = await openFilters();
+    const popup = within(screen.getByRole("dialog", { name: "Filters" }));
+    expect(await popup.findByText("1,970 films")).toBeVisible();
+    act(() => onlineManager.setOnline(false));
+    await user.click(popup.getByRole("button", { name: "Genre Any" }));
+    await user.click(popup.getByRole("checkbox", { name: "Drama" }));
+    await waitFor(() =>
+      expect(popup.queryByText(/films/i)).not.toBeInTheDocument(),
+    );
+    act(() => onlineManager.setOnline(true));
+    expect(await popup.findByText("12 films")).toBeVisible();
   });
 
   it("leaves the count empty until the first films load", async () => {

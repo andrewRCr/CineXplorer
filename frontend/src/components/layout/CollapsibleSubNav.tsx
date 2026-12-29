@@ -29,7 +29,8 @@ import type { ReactNode } from "react";
 import { shellPart } from "@/theme/scroll-margin";
 import { shellMotion } from "@/theme/shell-motion";
 import { filterDrawer } from "./shell/holds";
-import { foldingPart } from "./shell/useShell";
+import { useNarrowBarSurface } from "./shell/useNarrowBarSurface";
+import { foldingPart, useShell } from "./shell/useShell";
 
 export interface CollapsibleSubNavProps {
   /** content to render inside the sub-nav (typically QuickBrowseBar) */
@@ -78,6 +79,8 @@ export function CollapsibleSubNav({
   onElement,
 }: CollapsibleSubNavProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const { isPhone } = useShell();
+  const surface = useNarrowBarSurface();
 
   // measured before the first paint, so a list that restores its place finds the room above it right
   const reportHeight = useEffectEvent((height: number) =>
@@ -118,7 +121,6 @@ export function CollapsibleSubNav({
       right={0}
       width="100%"
       zIndex={Z_INDEX}
-      // keep the filter bar solid
       bg="layer-01"
       borderBottomWidth="1px"
       borderColor="border-strong-01"
@@ -133,7 +135,11 @@ export function CollapsibleSubNav({
             }
           : "translateY(0%)"
       }
-      css={{ transitionProperty: "transform", ...shellMotion }}
+      css={{
+        ...(isPhone ? surface : {}),
+        transitionProperty: "transform",
+        ...shellMotion,
+      }}
       // performance optimization for animations
       style={{ willChange: "transform" }}
     >

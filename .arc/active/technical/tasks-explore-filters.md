@@ -286,6 +286,8 @@ pinned, and the sheet has had its first look on an iPhone.
         - The count's badge is gold with its number in the bar's surface color
         - Tests should now PASS, those of 2.2.c among them
         - `FilterBar.tsx`. Filters loses its word where the bar is under 14.75rem wide
+        - On a phone the bar takes the top bar's surface (`useNarrowBarSurface.ts`), as the PRD's amendment says, with a
+          solid base under each control
         - The closed bar is scanned with filters on too. Its word and number ran together, so the button's name didn't
           hold the words on screen, which `back-steps.spec.ts` found
 
@@ -462,6 +464,7 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
 
     - [ ] **3.3.b Build it from 2.1's rows and 3.1's pop-up**
         - No window uses the old row or the panel after this
+        - A tablet's bar takes the top bar's surface too, as a phone's does, now that no field or bare word is on it
         - Tests should now PASS
 
 - [ ] **3.4 An open pop-up keeps its bar, and a window that changes form closes it — R1, R15, R26**

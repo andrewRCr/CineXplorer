@@ -101,7 +101,7 @@ Tokens are organized by semantic purpose, not visual appearance:
 
 - `background` / `foreground` - Base page layer
 - `layer-01` / `layer-02` / `layer-03` - Elevation hierarchy
-- `bar-surface` - Translucent `layer-01` for the narrow top and bottom bars
+- `bar-surface` - Translucent `layer-01` for the narrow top and bottom bars and a phone's filter bar
 - `popover` / `on-popover` - Overlay content
 
 **Action/emphasis tokens:**

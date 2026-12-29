@@ -46,56 +46,59 @@ function PhoneFilterBar({
         gap="1"
         py={`max(0.5rem, ${pressRoom("2.5rem")})`}
       >
-        <Button
-          ref={opener}
-          type="button"
-          aria-label={count ? `Filters, ${count} on` : "Filters"}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          variant={count ? "subtle" : "outline"}
-          selected={count > 0}
-          bg={count ? undefined : "field-02"}
-          color="foreground"
-          borderWidth="1px"
-          minW="12"
-          h="10"
-          fontSize="sm"
-          px="2"
-          gap="1"
-          flexShrink="0"
-          css={[
-            pressArea(),
-            {
-              "& svg": { w: "1rem", h: "1rem" },
-              [roomy]: {
-                px: "3",
-                gap: "2",
-                "& svg": { w: "1.125rem", h: "1.125rem" },
+        {/* a solid base, so what is behind the bar never shows through a control's words */}
+        <Box bg="layer-01" borderRadius="md" flexShrink="0">
+          <Button
+            ref={opener}
+            type="button"
+            aria-label={count ? `Filters, ${count} on` : "Filters"}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            variant={count ? "subtle" : "outline"}
+            selected={count > 0}
+            bg={count ? undefined : "field-02"}
+            color="foreground"
+            borderWidth="1px"
+            minW="12"
+            h="10"
+            fontSize="sm"
+            px="2"
+            gap="1"
+            flexShrink="0"
+            css={[
+              pressArea(),
+              {
+                "& svg": { w: "1rem", h: "1rem" },
+                [roomy]: {
+                  px: "3",
+                  gap: "2",
+                  "& svg": { w: "1.125rem", h: "1.125rem" },
+                },
+                [iconOnly]: { px: "1" },
               },
-              [iconOnly]: { px: "1" },
-            },
-          ]}
-          onClick={() => setOpen(true)}
-        >
-          <LuSettings2 aria-hidden="true" />
-          <Box as="span" css={{ [iconOnly]: { display: "none" } }}>
-            Filters
-          </Box>
-          {/* the space keeps the word and the number apart, as the button's name has them */}
-          {count > 0 && " "}
-          {count > 0 && (
-            <Badge
-              rounded="full"
-              bg="imdb-gold"
-              color="layer-01"
-              px="1"
-              fontSize="xs"
-              fontWeight="bold"
-            >
-              {count}
-            </Badge>
-          )}
-        </Button>
+            ]}
+            onClick={() => setOpen(true)}
+          >
+            <LuSettings2 aria-hidden="true" />
+            <Box as="span" css={{ [iconOnly]: { display: "none" } }}>
+              Filters
+            </Box>
+            {/* the space keeps the word and the number apart, as the button's name has them */}
+            {count > 0 && " "}
+            {count > 0 && (
+              <Badge
+                rounded="full"
+                bg="imdb-gold"
+                color="layer-01"
+                px="1"
+                fontSize="xs"
+                fontWeight="bold"
+              >
+                {count}
+              </Badge>
+            )}
+          </Button>
+        </Box>
         <SortDropdown
           compact
           browseParams={browseParams}

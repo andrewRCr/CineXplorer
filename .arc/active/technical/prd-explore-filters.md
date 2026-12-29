@@ -86,8 +86,10 @@ phone, and on a tablet a pop-up with the same rows. A window that changes from o
 open; focus inside it goes to Filters, or to Genre's control where the row takes over.
 
 **R2.** The filters are Genre, Year, Rating, Certification and Language, each once, in that order, with the same
-choices and words in all three forms. The word "Advanced" and the row's "Browse by" go. The bar keeps its place, its
-solid surface and its name, "Film filters".
+choices and words in all three forms. The word "Advanced" and the row's "Browse by" go. The bar keeps its place and
+its name, "Film filters". Below the wide row its surface is the top bar's: solid at the page's top and while search is
+open, and see-through over the same blur once the page has scrolled. Its controls keep a solid base there, so nothing
+behind the bar shows through their words. The wide row's bar stays solid.
 
 ### What each filter offers
 
@@ -593,3 +595,7 @@ None.
   project's mark for one piece of work, with the reason it stays one. Loading and the footer joins the work this one
   waits for, R26 names the helper that sets a browser's text size, and § 6 says that the finish leaves Explore's sort
   menu out of its 48px rows. No requirement, decision or criterion changes.
+- **2026-12-28, after the sheet's first look on an iPhone.** R2: below the wide row, the filter bar takes the top bar's
+  surface in place of a solid one, since the two looked like separate bars once the page had scrolled. It was kept solid
+  while it held menus and typed fields with thin edges. The two controls it holds now keep a solid base, without which
+  text on the gold fill falls to 3.3 to 1 over a white page in dark mode. No decision or criterion changes.

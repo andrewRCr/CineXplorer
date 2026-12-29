@@ -73,7 +73,10 @@ const SortDropdown = ({
       )}
 
       {/* sort dropdown */}
-      <Box position="relative">
+      <Box
+        position="relative"
+        {...(compact && { bg: "layer-01", borderRadius: "4px" })}
+      >
         <Select.Root
           ids={{ label: labelId }}
           collection={sortCollection}

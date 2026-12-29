@@ -15,6 +15,7 @@ import { boxOf, setTextSize } from "./page-geometry";
 import {
     bottomBar,
     expectInsideViewport,
+    filterBar,
     foldShell,
     followNextPage,
     openShell,
@@ -260,22 +261,27 @@ async function expectSurface(bar: Locator, { filter, fill }: typeof solid) {
     await expect(bar).toHaveCSS("background-color", fill);
 }
 
-test("the bars are see-through, and the top one solid at the page's top and while search is open", async ({
+async function expectTopSurface(page: Page, surface: typeof solid) {
+    for (const bar of [page.getByRole("banner"), filterBar(page)])
+        await expectSurface(bar, surface);
+}
+
+test("the bars are see-through, and those at the top solid at the page's top and while search is open", async ({
     page,
 }) => {
     await page.goto("/browse");
     await expect(page.getByRole("article").first()).toBeVisible();
     const banner = page.getByRole("banner");
     await expectSurface(bottomBar(page), seeThrough);
-    await expectSurface(banner, solid);
+    await expectTopSurface(page, solid);
     await scrollPageBy(page, 20);
-    await expectSurface(banner, seeThrough);
+    await expectTopSurface(page, seeThrough);
     await banner.getByRole("button", { name: "Search films" }).click();
-    await expectSurface(banner, solid);
+    await expectTopSurface(page, solid);
     await banner.getByRole("button", { name: "Close search" }).click();
-    await expectSurface(banner, seeThrough);
+    await expectTopSurface(page, seeThrough);
     await scrollPageBy(page, -20);
-    await expectSurface(banner, solid);
+    await expectTopSurface(page, solid);
 });
 
 test("the bars are solid where less transparency is asked for, and the wide one always", async ({
@@ -286,17 +292,48 @@ test("the bars are solid where less transparency is asked for, and the wide one 
     await page.goto("/browse");
     await expect(page.getByRole("article").first()).toBeVisible();
     await scrollPageBy(page, 20);
-    const banner = page.getByRole("banner");
-    await expectSurface(banner, seeThrough);
+    await expectTopSurface(page, seeThrough);
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setEmulatedMedia", {
         features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
     });
     await expectSurface(bottomBar(page), solid);
-    await expectSurface(banner, solid);
+    await expectTopSurface(page, solid);
     await page.setViewportSize({ width: 1024, height: 800 });
     await session.send("Emulation.setEmulatedMedia", { features: [] });
-    await expectSurface(banner, solid);
+    await expectTopSurface(page, solid);
+});
+
+test("the filter bar's controls keep a solid base over what the bar shows through", async ({
+    page,
+}) => {
+    await page.goto("/browse?genres=35");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    await scrollPageBy(page, 20);
+    await expectSurface(filterBar(page), seeThrough);
+    for (const control of [
+        page.getByRole("button", { name: "Filters, 1 on" }),
+        page.getByRole("combobox", { name: "Sort by" }),
+    ])
+        await expect
+            .poll(() =>
+                control.evaluate((element) => {
+                    const bar = element.closest("nav");
+                    for (
+                        let under: Element | null = element;
+                        under && under !== bar;
+                        under = under.parentElement
+                    )
+                        if (
+                            /^rgb\(/.test(
+                                getComputedStyle(under).backgroundColor,
+                            )
+                        )
+                            return true;
+                    return false;
+                }),
+            )
+            .toBe(true);
 });
 
 for (const signedIn of [false, true])

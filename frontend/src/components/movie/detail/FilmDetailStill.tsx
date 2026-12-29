@@ -16,7 +16,7 @@ export function FilmDetailStill({
   aim: MovieDetail["backdrop_aim"];
   sources: "narrow" | "wide";
   reveal: PictureReveal;
-  onError: () => void;
+  onError: (keptPrevious: boolean) => void;
 }) {
   return (
     <Box w="full" position="relative" h={height}>
@@ -28,6 +28,7 @@ export function FilmDetailStill({
             aim={aim}
             sources={sources}
             reveal={reveal}
+            keepPrevious
             onError={onError}
           />
         )}

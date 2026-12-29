@@ -9,6 +9,7 @@ import {
   filmOpeningClick,
   recordFilmOpening,
 } from "@/components/navigation/filmOpeningNote";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { connectAnnouncer } from "@/lib/announcer";
 import { movieDetailQuery } from "@/lib/queries";
 import { loadPicture, pictureBox } from "@tests/helpers/picture";
@@ -17,7 +18,7 @@ import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { apiBaseUrl } from "@/config/baseUrls";
 import MovieDetail from "@/pages/movie/MovieDetail";
 import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
-import { act, screen, waitFor } from "@tests/helpers/test-renderer";
+import { act, fireEvent, screen, waitFor } from "@tests/helpers/test-renderer";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { gate } from "@tests/helpers/web-locks";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
@@ -376,3 +377,123 @@ function FilmLinks() {
     </>
   );
 }
+
+it("takes the full title with the details and their pictures when they are ready", async () => {
+  mockViewport(390, 900);
+  const details = gate();
+  const note = {
+    tmdb_id: film.tmdb_id,
+    title: "Dr. Strangelove",
+    poster_path: "/short-title-poster.jpg",
+    backdrop_path: "/short-title-still.jpg",
+  };
+  const movie = {
+    ...film,
+    title:
+      "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb",
+    poster_path: "/full-title-poster.jpg",
+    backdrop_path: "/full-title-still.jpg",
+    backdrop_aim: { x: 0.5, y: 0.5, aspect: 1.5 },
+  };
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, async () => {
+      await details.wait;
+      return HttpResponse.json(movie);
+    }),
+  );
+  recordFilmOpening(note);
+  onTestFinished(() => clearFilmOpening(note.tmdb_id));
+  renderFromBrowse();
+  try {
+    expect(
+      screen.getByRole("heading", { level: 1, name: note.title }),
+    ).toBeVisible();
+    const shown = screen.getByRole("img", { name: `Poster for ${note.title}` });
+    loadPicture(shown, `https://image.tmdb.org/t/p/w342${note.poster_path}`);
+    const held = screen.getByAltText("");
+    loadPicture(held);
+    expect(held).toHaveStyle({ opacity: "0" });
+
+    details.release();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: movie.title }),
+    ).toBeVisible();
+    expect(document.title).toBe(`${movie.title} | CineXplorer`);
+    const name = `Poster for ${movie.title}`;
+    expect(screen.getByRole("img", { name })).toBe(shown);
+    expect(shown).toBeVisible();
+    const detailPoster = `https://image.tmdb.org/t/p/w342${movie.poster_path}`;
+    const replacement = screen.getByAltText(
+      (alt, image) =>
+        alt === name && image?.getAttribute("src") === detailPoster,
+    );
+    expect(replacement).toHaveStyle({ opacity: "0" });
+    const still = screen.getByAltText("");
+    expect(still).toHaveAttribute(
+      "src",
+      expect.stringContaining(movie.backdrop_path),
+    );
+    expect(still).toHaveStyle({ opacity: "0" });
+    expect(held).not.toBeInTheDocument();
+
+    loadPicture(replacement, detailPoster);
+    expect(screen.getByRole("img", { name })).toBe(replacement);
+    expect(replacement).toBeVisible();
+    expect(shown).not.toBeInTheDocument();
+    loadPicture(still);
+    expect(still).toBeVisible();
+  } finally {
+    details.release();
+  }
+});
+
+it("opens cached details with the shown card poster and keeps it if the new poster fails", async () => {
+  mockViewport(390, 900);
+  const movie = { ...film, poster_path: "/cached-detail-poster.jpg" };
+  const note = { ...film, poster_path: "/cached-card-poster.jpg" };
+  const cardPoster = `https://image.tmdb.org/t/p/w342${note.poster_path}`;
+  const detailPoster = `https://image.tmdb.org/t/p/w342${movie.poster_path}`;
+  function Card() {
+    const client = useQueryClient();
+    return (
+      <Link
+        to="/movie/550?from=browse"
+        onClick={(event) => {
+          client.setQueryData(movieDetailQuery(movie.tmdb_id).queryKey, movie);
+          filmOpeningClick(note)(event);
+        }}
+      >
+        <TmdbPicture src={cardPoster} alt={movie.title} />
+      </Link>
+    );
+  }
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, () => HttpResponse.json(movie)),
+  );
+  onTestFinished(() => clearFilmOpening(movie.tmdb_id));
+  renderWithRoutes(
+    [
+      { path: "/browse", element: <Card /> },
+      { path: "/movie/:id", element: <MovieDetail /> },
+    ],
+    { initialRoute: "/browse", reactStrictMode: true },
+  );
+  loadPicture(screen.getByRole("img", { name: movie.title }));
+  await userEvent.click(screen.getByRole("link", { name: movie.title }));
+
+  expect(
+    screen.getByRole("button", { name: "Mark, rate or log" }),
+  ).toBeVisible();
+  const name = `Poster for ${movie.title}`;
+  const shown = screen.getByRole("img", { name });
+  expect(shown).toHaveAttribute("src", cardPoster);
+  expect(shown).toBeVisible();
+  const replacement = screen.getByAltText(
+    (alt, image) => alt === name && image?.getAttribute("src") === detailPoster,
+  );
+  expect(replacement).toHaveStyle({ opacity: "0" });
+  fireEvent.error(replacement);
+  expect(screen.getByRole("img", { name })).toBe(shown);
+  expect(shown).toBeVisible();
+  expect(replacement).not.toBeInTheDocument();
+});

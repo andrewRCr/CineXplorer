@@ -27,6 +27,7 @@ import {
 } from "@/components/layout/usePageFade";
 import { usePageWait } from "@/components/layout/usePageWait";
 import { pageContainerProps } from "@/components/layout/pageContainer";
+import { hasShownPicture } from "@/components/movie/shownPictures";
 import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
@@ -76,6 +77,9 @@ interface FilmDetailProps {
   backLinkRef?: Ref<HTMLAnchorElement>;
 }
 
+const posterAddress = (size: "w342" | "w500", path: string) =>
+  `https://image.tmdb.org/t/p/${size}${path}`;
+
 export function FilmDetail({
   filmId,
   note,
@@ -85,11 +89,21 @@ export function FilmDetail({
 }: FilmDetailProps) {
   const page = useRef<HTMLDivElement>(null);
   useOpensPage();
-  const [opening] = useState(() => ({
-    fade: fadeOnOpen,
-    whole: movie !== undefined,
-    title: movie?.title ?? note?.title,
-  }));
+  const [opening] = useState(() => {
+    const cardPoster =
+      movie?.poster_path &&
+      note?.poster_path &&
+      movie.poster_path !== note.poster_path
+        ? posterAddress("w342", note.poster_path)
+        : undefined;
+    return {
+      fade: fadeOnOpen,
+      whole: movie !== undefined,
+      title: movie?.title ?? note?.title,
+      cardPoster:
+        cardPoster && hasShownPicture(cardPoster) ? cardPoster : undefined,
+    };
+  });
   const { ref: openingRef, fade: fadeOpening } = usePageFadeParts();
   const { ref: posterRef, fade: fadePoster } = usePageFadeParts();
   const { ref: detailsRef, fade: fadeDetails } = usePageFadeParts();
@@ -97,11 +111,11 @@ export function FilmDetail({
   useLayoutEffect(() => {
     if (!opening.fade) return;
     const stopOpening = fadeOpening();
-    const stopPoster = fadePoster();
+    const stopPoster = opening.cardPoster ? undefined : fadePoster();
     const stopDetails = opening.whole ? fadeDetails() : undefined;
     return () => {
       stopOpening();
-      stopPoster();
+      stopPoster?.();
       stopDetails?.();
     };
   }, [fadeDetails, fadeOpening, fadePoster, opening]);
@@ -133,13 +147,11 @@ export function FilmDetail({
   const desktop = arrangement === "desktop";
   // a failure belongs to the path that failed, so a refresh that brings another path tries it
   const [failedStill, setFailedStill] = useState<string | null>(null);
-  const [failedPoster, setFailedPoster] = useState<string | null>(null);
   const title = movie?.title ?? note?.title;
   const rawStill = movie ? movie.backdrop_path : note?.backdrop_path;
   const stillPath = rawStill === failedStill ? null : rawStill;
   const hasStillRoom = movie ? Boolean(stillPath) : rawStill !== null;
-  const rawPoster = movie ? movie.poster_path : note?.poster_path;
-  const posterPath = rawPoster === failedPoster ? null : rawPoster;
+  const posterPath = movie ? movie.poster_path : note?.poster_path;
   const posterName = title === undefined ? "" : `Poster for ${title}`;
   const overlap = hasStillRoom ? posterOverlap : 0;
   const details = movie ? describeFilm(movie) : undefined;
@@ -176,7 +188,9 @@ export function FilmDetail({
                 ? "page"
                 : "immediate"
           }
-          onError={() => setFailedStill(rawStill ?? null)}
+          onError={(keptPrevious) => {
+            if (!keptPrevious) setFailedStill(rawStill ?? null);
+          }}
         />
       )}
       <Container {...pageContainerProps}>
@@ -215,22 +229,20 @@ export function FilmDetail({
           </Box>
           {/* the larger poster from 2x exactly, where a density list would let the browser take it sooner */}
           <TmdbPicture
-            src={
-              posterPath
-                ? `https://image.tmdb.org/t/p/w342${posterPath}`
-                : undefined
-            }
+            src={posterPath ? posterAddress("w342", posterPath) : undefined}
             sources={
               posterPath
                 ? [
                     {
                       media: "(min-resolution: 2dppx)",
-                      srcSet: `https://image.tmdb.org/t/p/w500${posterPath}`,
+                      srcSet: posterAddress("w500", posterPath),
                     },
                   ]
                 : undefined
             }
             alt={posterName}
+            keepPrevious
+            initialPreviousSrc={opening.cardPoster}
             boxRef={posterRef}
             boxProps={{
               gridColumn: 1,
@@ -242,7 +254,6 @@ export function FilmDetail({
               mt: overlap ? `-${overlap}px` : undefined,
               zIndex: overlap ? 1 : undefined,
             }}
-            onError={() => setFailedPoster(rawPoster ?? null)}
             fallback={
               details ? (
                 <PosterPlaceholder w="full" h="full" aria-label={posterName} />

@@ -406,27 +406,24 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
         - The note is read once as the page opens and goes when the details are in. A failed refresh leaves the film on
           screen, and an answer that TMDB has no such film still shows "Film not found"
 
-- [ ] **3.4 The details win over the note — R16, R17, R39**
+- [x] **3.4 The details win over the note — R16, R17, R39**
 
     **Goal:** A stored card that is out of date corrects itself without a flash or a blank.
 
-    - [ ] **3.4.a Write the tests**
-        - Details with another title, poster or still than the note's: the title changes with them, and each picture
-          only once the new one has loaded
-        - The same for a poster when the details are already in the browser as the page opens, with the new one held and
-          then failing: the card's poster is there from the first frame and stays
-        - A film whose card had no still gains the band, and one opened with room for a still that has none settles into
-          that layout
-        - A note's still that fails keeps its room until the details are in, and then the band goes, as ADR-060 says
-        - A film opened by the hero's short title takes its full one
-        - Expect tests to FAIL initially
+    - [x] **3.4.a Write the tests**
+        - `MovieDetail.loading.test.tsx`: a title, poster and still that differ from the note's, the hero's short title
+          among them, and details already in the browser whose new poster is held and then fails
+        - `FilmDetail.images.test.tsx`: the still's room as it is gained, lost or never needed, and a shown still kept
+          through a slow and a failed refresh
+        - `TmdbPicture.test.tsx`: a shown picture through a failed replacement, then a good one
+        - A case in `page-opening.spec.ts` keeps the pressed poster in every frame until its replacement covers it, with
+          motion and without
 
-    - [ ] **3.4.b Build it**
-        - The shared picture, given a new address, keeps the last one until the new one has loaded. The film page is its
-          only user that needs that
-        - A page that opens with the details in hand has no last one, so it starts from the note's `w342` if this tab
-          has shown it
-        - Tests should now PASS
+    - [x] **3.4.b Build it**
+        - `TmdbPicture`'s `keepPrevious` leaves the shown picture in place until the next one has loaded and faded in
+          over it. The film page's poster and still use it, each picture with its own framing
+        - A page that opens with the details in hand starts from the note's `w342` if this tab has shown it.
+          `components/movie/shownPictures.ts` holds what the tab has shown
 
 - [ ] **3.5 A film's larger poster lies over the card's — R19, R39**
 

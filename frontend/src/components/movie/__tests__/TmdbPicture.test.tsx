@@ -188,6 +188,45 @@ describe("TmdbPicture", () => {
     expect(screen.getByRole("status")).toHaveTextContent("2 pictures shown");
   });
 
+  it("keeps a shown picture through a failed replacement, then removes it when another loads", () => {
+    const waiting = address("w342", "retained-waiting");
+    const first = address("w342", "retained-first");
+    const broken = address("w342", "retained-broken");
+    const last = address("w342", "retained-last");
+    const view = render(
+      <TmdbPicture src={waiting} alt="A poster" keepPrevious />,
+    );
+    const unloaded = poster();
+    view.rerender(<TmdbPicture src={first} alt="A poster" keepPrevious />);
+    expect(unloaded).not.toBeInTheDocument();
+    expect(poster()).toHaveStyle({ opacity: "0" });
+    const shown = poster();
+    loadPicture(shown);
+
+    view.rerender(<TmdbPicture src={broken} alt="A poster" keepPrevious />);
+    expect(poster()).toBe(shown);
+    expect(shown).toBeVisible();
+    const replacement = screen
+      .getAllByAltText("A poster")
+      .find((image) => image !== shown);
+    if (!replacement) throw new Error("Expected a replacement picture");
+    fireEvent.error(replacement);
+    expect(poster()).toBe(shown);
+    expect(shown).toBeVisible();
+    expect(replacement).not.toBeInTheDocument();
+
+    view.rerender(<TmdbPicture src={last} alt="A poster" keepPrevious />);
+    expect(poster()).toBe(shown);
+    const loaded = screen
+      .getAllByAltText("A poster")
+      .find((image) => image !== shown);
+    if (!loaded) throw new Error("Expected another replacement picture");
+    loadPicture(loaded);
+    expect(poster()).toBe(loaded);
+    expect(loaded).toBeVisible();
+    expect(shown).not.toBeInTheDocument();
+  });
+
   it.each([true, false])(
     "tells its owner about failure and keeps its box (fallback: %s)",
     (fallback) => {

@@ -37,6 +37,7 @@ export function HeroArtwork({
   mirrored = false,
   sources,
   reveal,
+  keepPrevious,
   onError,
 }: {
   path: string;
@@ -47,7 +48,8 @@ export function HeroArtwork({
   /** the large card's or the film page's rule for the image's sources; left out, Home's hero's */
   sources?: keyof typeof ORIGINAL_MEDIA;
   reveal?: PictureReveal;
-  onError: () => void;
+  keepPrevious?: boolean;
+  onError: (keptPrevious: boolean) => void;
 }) {
   const aimed = !contained && aim;
   // a mirrored film's point is given in the flipped frame, so the unflipped source sits at its mirror
@@ -69,11 +71,12 @@ export function HeroArtwork({
       }
       alt=""
       reveal={reveal}
+      keepPrevious={keepPrevious}
       boxProps={{
         position: "absolute",
         inset: 0,
         bg: sources === "card" ? "layer-01" : "background",
-        css: aimed ? { containerType: "size" } : undefined,
+        css: aimed || keepPrevious ? { containerType: "size" } : undefined,
       }}
       imageProps={{
         objectFit: contained ? "contain" : "cover",

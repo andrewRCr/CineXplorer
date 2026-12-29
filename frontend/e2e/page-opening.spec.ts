@@ -1884,3 +1884,90 @@ test.describe("opening from a film link", () => {
         }
     });
 });
+
+const posterMotionPreferences: ("no-preference" | "reduce")[] = [
+    "no-preference",
+    "reduce",
+];
+for (const reducedMotion of posterMotionPreferences) {
+    test.describe(`correcting a film's poster with motion ${reducedMotion}`, () => {
+        test.use({
+            viewport: { width: 1280, height: 800 },
+            deviceScaleFactor: 1,
+            reducedMotion,
+        });
+
+        test("keeps the pressed poster until its replacement covers it", async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            const releaseDetails = await holdRead(page, "/api/movies/1", {
+                json: {
+                    ...fullMovieDetail(1),
+                    title: "Corrected Movie 1",
+                    poster_path: "/corrected-poster.jpg",
+                },
+            });
+            const image = gate();
+            await page.route("**/w342/corrected-poster.jpg", async (route) => {
+                await image.wait;
+                await route.fulfill({
+                    contentType: "image/svg+xml",
+                    body: '<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="100%" height="100%" fill="#777"/></svg>',
+                });
+            });
+            try {
+                await browseWithMatchingStill(page);
+                await expect(
+                    filmLink(page).getByRole("img", { name: "Movie 1" }),
+                ).toHaveCSS("opacity", "1");
+                await scanPage(page, info);
+                await filmLink(page).click();
+                await expect(filmPoster(page)).toHaveCSS("opacity", "1");
+                const poster = page.getByRole("img", {
+                    name: "Poster for Corrected Movie 1",
+                });
+                releaseDetails();
+                await expect(
+                    page.getByRole("heading", {
+                        level: 1,
+                        name: "Corrected Movie 1",
+                    }),
+                ).toBeVisible();
+                await expect(poster).toHaveAttribute("src", /\/poster-1\.jpg$/);
+                await expect(poster).toHaveCSS("opacity", "1");
+                const old = await poster.elementHandle();
+                const place = await boxOf(poster);
+                await scanPage(page, info);
+                const readFades = await samplePartFades(page, {
+                    replacement: 'main img[src$="/corrected-poster.jpg"]',
+                });
+                image.release();
+                await expect(poster).toHaveAttribute(
+                    "src",
+                    /\/corrected-poster\.jpg$/,
+                );
+                await expect(poster).toHaveCSS("opacity", "1");
+                expect(await old.evaluate((image) => image.isConnected)).toBe(
+                    false,
+                );
+                expect(await boxOf(poster)).toEqual(place);
+                expect(await readFades()).toEqual(
+                    reducedMotion === "reduce"
+                        ? []
+                        : [
+                              {
+                                  part: "replacement",
+                                  duration: 400,
+                                  time: expect.any(Number),
+                              },
+                          ],
+                );
+                await scanPage(page, info);
+            } finally {
+                releaseDetails();
+                image.release();
+            }
+        });
+    });
+}

@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { pageMotion, prefersReducedMotion } from "@/theme/page-motion";
+import { hasShownPicture, rememberShownPicture } from "./shownPictures";
 
 type PictureSource = Pick<
   ComponentProps<"source">,
@@ -37,17 +38,18 @@ interface PictureRequestProps {
   /** a held picture can download but shows only once its owner is ready */
   reveal?: PictureReveal;
   onShow?: () => void;
-  onError?: () => void;
+  onError?: (keptPrevious: boolean) => void;
 }
 
 interface TmdbPictureProps extends Omit<PictureRequestProps, "src"> {
   src?: string;
   boxProps?: HTMLChakraProps<"span">;
   boxRef?: RefCallback<HTMLElement>;
+  /** leaves the shown picture in place until a replacement covers it */
+  keepPrevious?: boolean;
+  /** a previously shown single source to start with when opening on a replacement */
+  initialPreviousSrc?: string;
 }
-
-// the address of each picture this tab has shown
-const shownAddresses = new Set<string>();
 
 /**
  * a picture from TMDB in a box that is there first. it fades in once it has loaded, and one this tab has already shown
@@ -56,15 +58,11 @@ const shownAddresses = new Set<string>();
 export function TmdbPicture({
   boxProps,
   boxRef,
+  src,
+  keepPrevious,
+  initialPreviousSrc,
   ...picture
 }: TmdbPictureProps) {
-  const { src, srcSet, sizes, sources, fallback } = picture;
-  // a change of request gives the browser a fresh image inside the same box
-  const request =
-    srcSet || sources?.length
-      ? JSON.stringify([src, srcSet, sizes, sources])
-      : src;
-
   return (
     <Box
       as="span"
@@ -72,10 +70,82 @@ export function TmdbPicture({
       display="block"
       bg="layer-02"
       overflow="hidden"
+      position={keepPrevious ? "relative" : undefined}
       {...boxProps}
     >
-      {src ? <PictureRequest key={request} {...picture} src={src} /> : fallback}
+      {src ? (
+        <PictureRequests
+          picture={{ ...picture, src }}
+          keepPrevious={keepPrevious}
+          initialPreviousSrc={initialPreviousSrc}
+        />
+      ) : (
+        picture.fallback
+      )}
     </Box>
+  );
+}
+
+function PictureRequests({
+  picture,
+  keepPrevious,
+  initialPreviousSrc,
+}: {
+  picture: PictureRequestProps;
+  keepPrevious?: boolean;
+  initialPreviousSrc?: string;
+}) {
+  const { src, srcSet, sizes, sources, alt } = picture;
+  // a change of request gives the browser a fresh image inside the same box
+  const request =
+    srcSet || sources?.length
+      ? JSON.stringify([src, srcSet, sizes, sources])
+      : src;
+  const [covered, setCovered] = useState<
+    | {
+        request: string;
+        picture: PictureRequestProps;
+      }
+    | undefined
+  >(() =>
+    keepPrevious && initialPreviousSrc && hasShownPicture(initialPreviousSrc)
+      ? {
+          request: initialPreviousSrc,
+          picture: { src: initialPreviousSrc, alt },
+        }
+      : undefined,
+  );
+  // the same address can get a new crop before it becomes the picture underneath
+  if (covered?.request === request && covered.picture !== picture) {
+    setCovered({ request, picture });
+  }
+  const previous =
+    keepPrevious && covered?.request !== request ? covered : undefined;
+  return (
+    <>
+      {previous && (
+        <PictureRequest
+          key={previous.request}
+          {...previous.picture}
+          alt={alt}
+          onShow={undefined}
+          onError={undefined}
+        />
+      )}
+      <PictureRequest
+        key={request}
+        {...picture}
+        overPrevious={Boolean(previous)}
+        fallback={previous ? undefined : picture.fallback}
+        onCover={
+          keepPrevious ? () => setCovered({ request, picture }) : undefined
+        }
+        onError={() => {
+          if (!previous && keepPrevious) setCovered(undefined);
+          picture.onError?.(Boolean(previous));
+        }}
+      />
+    </>
   );
 }
 
@@ -90,16 +160,24 @@ function PictureRequest({
   reveal,
   onShow,
   onError,
-}: PictureRequestProps) {
+  overPrevious,
+  onCover,
+}: Omit<PictureRequestProps, "onError"> & {
+  overPrevious?: boolean;
+  onCover?: () => void;
+  onError?: () => void;
+}) {
   const responsive = Boolean(srcSet || sources?.length);
   const [visibleOnMount] = useState(
-    () => reveal === undefined && !responsive && shownAddresses.has(src),
+    () => reveal === undefined && !responsive && hasShownPicture(src),
   );
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
   const revealLoaded = useRef<() => void>(null);
   const readReveal = useEffectEvent(() => reveal);
+  const isReplacing = useEffectEvent(() => overPrevious);
   const notifyShow = useEffectEvent(() => onShow?.());
+  const notifyCover = useEffectEvent(() => onCover?.());
   const notifyError = useEffectEvent(() => onError?.());
 
   useLayoutEffect(() => {
@@ -118,12 +196,13 @@ function PictureRequest({
       if (!loaded || shown || mode === "held") return;
       shown = true;
       const picked = address();
+      const replacing = isReplacing();
       if (!prefersReducedMotion()) {
-        if (withPage && mode === "page") {
+        if (!replacing && withPage && mode === "page") {
           fade = image.animate?.([{ opacity: 0 }, {}], pageMotion.pageFade);
         } else if (
-          !(withPage && mode === "immediate") &&
-          !shownAddresses.has(picked)
+          (replacing || !(withPage && mode === "immediate")) &&
+          !hasShownPicture(picked)
         ) {
           fade = image.animate?.([{ opacity: 0 }, { opacity: 1 }], {
             ...pageMotion.pictureFade,
@@ -133,13 +212,20 @@ function PictureRequest({
       }
       // React writes only the styles that change, so a later render doesn't hide it again
       image.style.removeProperty("opacity");
-      if (picked) shownAddresses.add(picked);
+      if (picked) rememberShownPicture(picked);
       notifyShow();
+      if (replacing && fade) {
+        fade.addEventListener("finish", () => notifyCover(), {
+          signal,
+          once: true,
+        });
+      } else {
+        notifyCover();
+      }
     };
 
     const isReady = () =>
-      shownAddresses.has(address()) ||
-      (image.complete && image.naturalWidth > 0);
+      hasShownPicture(address()) || (image.complete && image.naturalWidth > 0);
     const revealWithPage = () => {
       loaded ||= isReady();
       show(true);
@@ -185,6 +271,9 @@ function PictureRequest({
       h="full"
       objectFit="cover"
       {...imageProps}
+      position={overPrevious ? "absolute" : imageProps?.position}
+      inset={overPrevious ? 0 : imageProps?.inset}
+      aria-hidden={overPrevious ? true : imageProps?.["aria-hidden"]}
       ref={ref}
       src={src}
       srcSet={srcSet}

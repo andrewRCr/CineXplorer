@@ -1,7 +1,11 @@
-import { expectWaitingPicture, pictureBox } from "@tests/helpers/picture";
+import userEvent from "@testing-library/user-event";
+import {
+  expectWaitingPicture,
+  loadPicture,
+  pictureBox,
+} from "@tests/helpers/picture";
 import { styleSystem } from "@tests/helpers/theme-styles";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
-import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -295,19 +299,34 @@ it.each([1280, 800])(
   },
 );
 
-it.each([null, "/fight-club-still.jpg"])(
-  "uses the note's still room while the details are held (%s)",
-  async (backdropPath) => {
+it.each([
+  { notePath: null, detailPath: null, before: false, after: false },
+  { notePath: undefined, detailPath: null, before: true, after: false },
+  {
+    notePath: null,
+    detailPath: film.backdrop_path,
+    before: false,
+    after: true,
+  },
+  {
+    notePath: film.backdrop_path,
+    detailPath: film.backdrop_path,
+    before: true,
+    after: false,
+  },
+])(
+  "settles the still's room from $notePath to $detailPath",
+  async ({ notePath, detailPath, before, after }) => {
     mockViewport(1280, 900);
     const details = gate();
-    const movie = { ...film, backdrop_path: backdropPath };
+    const movie = { ...film, backdrop_path: detailPath };
     server.use(
       http.get(`${apiBaseUrl}/movies/550`, async () => {
         await details.wait;
         return HttpResponse.json(movie);
       }),
     );
-    recordFilmOpening(movie);
+    recordFilmOpening({ ...movie, backdrop_path: notePath });
     onTestFinished(() => clearFilmOpening(movie.tmdb_id));
     renderWithRoute("/movie/:id", <MovieDetail />, {
       initialRoute: filmPath(movie),
@@ -322,21 +341,78 @@ it.each([null, "/fight-club-still.jpg"])(
       // eslint-disable-next-line testing-library/no-node-access
       const backing = back.parentElement?.parentElement;
       if (!backing) throw new Error("Expected the Back link's backing");
-      if (backdropPath) {
+      if (before) {
         expect(backing).toHaveStyle({ position: "absolute" });
+      } else {
+        expect(backing).not.toHaveStyle({ position: "absolute" });
+      }
+      if (notePath) {
         fireEvent.error(screen.getByAltText(""));
         expect(screen.queryByAltText("")).not.toBeInTheDocument();
         expect(backing).toHaveStyle({ position: "absolute" });
       } else {
         expect(screen.queryByAltText("")).not.toBeInTheDocument();
-        expect(backing).not.toHaveStyle({ position: "absolute" });
       }
       details.release();
       await screen.findByRole("region", { name: "Your film" });
       expect(screen.getByRole("link", { name: "Back to Results" })).toBe(back);
-      expect(backing).not.toHaveStyle({ position: "absolute" });
+      if (after) {
+        expect(backing).toHaveStyle({ position: "absolute" });
+        expect(screen.getByAltText("")).toHaveAttribute("src", stillUrl);
+        expect(screen.getByAltText("")).toHaveStyle({ opacity: "0" });
+        loadPicture(screen.getByAltText(""), stillUrl);
+        expect(backing).toHaveStyle({ position: "absolute" });
+      } else {
+        expect(backing).not.toHaveStyle({ position: "absolute" });
+      }
     } finally {
       details.release();
     }
   },
 );
+
+it("keeps a shown still and its framing through a delayed and failed refresh", async () => {
+  const movie = {
+    ...film,
+    backdrop_path: "/refreshed-still.jpg",
+    backdrop_aim: { x: 0.5, y: 0.5, aspect: 1.5 },
+  };
+  mockViewport(390, 900);
+  serve(film);
+  renderWithRoute(
+    "/movie/:id",
+    <>
+      <Refresh />
+      <MovieDetail />
+    </>,
+    { initialRoute: filmPath(film), system: styleSystem },
+  );
+  await filmHeading(film);
+  const shown = screen.getByAltText("");
+  loadPicture(shown, stillUrl);
+  const box = pictureBox(shown);
+  box.style.width = "390px";
+  box.style.height = "180px";
+  const user = userEvent.setup();
+  const refresh = screen.getByRole("button", { name: "Refresh" });
+  serve({ ...film, backdrop_aim: { x: 0.5, y: 0.4, aspect: 1.5 } });
+  await user.click(refresh);
+  await waitFor(() =>
+    expect(getComputedStyle(shown).objectPosition).toBe("0px -44px"),
+  );
+
+  serve(movie);
+  await user.click(refresh);
+  const replacement = await screen.findByAltText(
+    (alt, image) =>
+      alt === "" &&
+      image?.getAttribute("src") === tmdb("w1280", movie.backdrop_path),
+  );
+  expect(shown).toBeVisible();
+  expect(getComputedStyle(shown).objectPosition).toBe("0px -44px");
+  expect(replacement).toHaveStyle({ opacity: "0" });
+  expect(getComputedStyle(replacement).objectPosition).toBe("0px -70px");
+  fireEvent.error(replacement);
+  expect(screen.getByAltText("")).toBe(shown);
+  expect(shown).toBeVisible();
+});

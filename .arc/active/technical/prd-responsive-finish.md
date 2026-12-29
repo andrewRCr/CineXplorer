@@ -8,8 +8,8 @@
 
 **Related Work** (what each provides, and what waits for it, is in § 6):
 
-- ⏳ Depends on, in part: the bottom bar for phones and tablets (`technical/phone-bottom-bar`, ADR-068)
-- ⏳ Depends on, in small part: the new wordmark and logo (`technical/wordmark-logo`, ADR-076)
+- ✅ Depends on, in part: the bottom bar for phones and tablets (#376, ADR-068), merged 2026-12-23
+- ✅ Depends on, in small part: the new wordmark and logo (#385, ADR-076), merged 2026-12-23
 - ✅ Builds on: "Add to Next Up" on a film's card and the film panel, with lists of 10 films (#371, ADR-075), merged
   2026-12-23
 - ✅ Builds on: an edited log that sends only what changed (#375, ADR-078), merged 2026-12-23

@@ -176,6 +176,8 @@ filter's choices work by themselves in component tests. The controls show those 
         - `FilterChoices.tsx`. Built, some of R10's numbers had to move for a word to fit: genres go to 2 columns at
           15rem and to 3 at 22.375rem, years to 4 at 14rem and languages to 3 at 17.125rem. The room they measure
           includes the .25rem the choices keep inside their own edges for the focus ring
+        - A checkbox's ring follows the browser's own `:focus-visible`. The library's rule took a tap for the keyboard in
+          WebKit, and left the ring on
         - Each press works from the latest filters asked for, and `useMovieCollectionUrl` keeps those while the router
           draws an earlier change. Before, a quick second press on a slow phone could undo the first
 

@@ -95,6 +95,16 @@ const choiceSize = defineStyle({
   ...onTouch({ h: touchHeight }),
 });
 
+// the browser's own word for keyboard focus. the library's `focusVisibleRing` also takes a tap for it in Safari
+const checkboxRing = defineStyle({
+  "&:has(input:focus-visible)": {
+    outlineWidth: "2px",
+    outlineOffset: "2px",
+    outlineStyle: "solid",
+    outlineColor: "ring",
+  },
+});
+
 // the words From and To take the width they need, and their menus share the rest evenly
 const wordsBeside = defineStyle({
   gridAutoFlow: "row",
@@ -129,10 +139,8 @@ function Choice({
       fontWeight="medium"
       cursor="pointer"
       userSelect="none"
-      focusVisibleRing="outside"
-      focusRingColor="ring"
       _hover={{ bg: selected ? markOnFill : markOffHoverFill }}
-      css={[choiceSize, pressArea()]}
+      css={[choiceSize, pressArea(), checkboxRing]}
     >
       {/* let keyboard scrolling bring the card and its outline into view with the input */}
       <CheckboxCard.HiddenInput

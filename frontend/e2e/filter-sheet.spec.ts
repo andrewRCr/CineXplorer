@@ -341,6 +341,29 @@ test.describe("the sheet by keyboard, mouse and touch", () => {
         }
     });
 
+    test("rings a choice for the keyboard, and not after a tap or a click", async ({
+        page,
+    }) => {
+        await load(page);
+        await filters(page).tap();
+        await row(page, "Genre").tap();
+        const genres = sheet(page).getByRole("group", { name: "Genre" });
+        const [drama, family, fantasy] = ["Drama", "Family", "Fantasy"].map(
+            (name) => genres.getByRole("checkbox", { name }),
+        );
+        for (const press of ["tap", "click"] as const) {
+            await ancestor(drama)[press]();
+            await expect(drama).toBeChecked({ checked: press === "tap" });
+            await expect(ancestor(drama)).toHaveCSS("outline-style", "none");
+        }
+        await drama.focus();
+        for (const next of [family, fantasy]) {
+            await page.keyboard.press("Tab");
+            await expect(next).toBeFocused();
+            await expect(ancestor(next)).toHaveCSS("outline-style", "solid");
+        }
+    });
+
     test("tabs through the rows and choices, and leaves the sheet open as a range list closes", async ({
         page,
     }) => {

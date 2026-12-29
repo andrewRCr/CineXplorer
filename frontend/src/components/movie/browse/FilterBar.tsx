@@ -6,6 +6,7 @@ import {
   showWords,
   type ShownFilms,
 } from "@/components/movie/collection/shownFilms";
+import { movePageToTop } from "@/hooks/pageHold";
 import { pressArea, pressRoom } from "@/theme/touch-target";
 import { countActiveParams } from "@/utilities/browseParamUtils";
 import { pageFilters } from "@/utilities/filterValues";
@@ -33,6 +34,10 @@ function PhoneFilterBar({
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const count = countActiveParams(browseParams);
+  const change: FilterBarProps["onBrowseParamsChange"] = (params) => {
+    movePageToTop();
+    onBrowseParamsChange(params);
+  };
 
   return (
     <Box css={{ containerType: "inline-size" }}>
@@ -92,14 +97,14 @@ function PhoneFilterBar({
         <SortDropdown
           compact
           browseParams={browseParams}
-          onSortChange={(sortBy) => onBrowseParamsChange({ sortBy })}
+          onSortChange={(sortBy) => change({ sortBy })}
           pageSource={pageSource}
         />
       </HStack>
       <FilterSheet
         filters={pageFilters(releaseWindow)}
         browseParams={browseParams}
-        onChange={onBrowseParamsChange}
+        onChange={change}
         open={open}
         onClose={() => setOpen(false)}
         openerRef={opener}

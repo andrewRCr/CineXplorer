@@ -307,11 +307,11 @@ pinned, and the sheet has had its first look on an iPhone.
         - Tests should now PASS
         - The report is `reportShown` in the outlet's context, and the words are in `shownFilms.ts`
 
-- [ ] **2.4 The films stay drawn behind the sheet, and a change takes them to the top — R23**
+- [x] **2.4 The films stay drawn behind the sheet, and a change takes them to the top — R23**
 
     **Goal:** On an iPhone, the films behind the sheet are the ones the visitor left, or the first of the new list.
 
-    - [ ] **2.4.a Write the emulated iPhone's cases in `filter-sheet.spec.ts`**
+    - [x] **2.4.a Write the emulated iPhone's cases in `filter-sheet.spec.ts`**
         - An init script reports `navigator.platform` as "iPhone" and `navigator.userAgentData` as undefined, which
           Playwright's own iPhone profile doesn't do in Chromium
         - First, 5,000px down, the open sheet pins the page: the body is fixed, as far up as the page was scrolled, and
@@ -327,7 +327,7 @@ pinned, and the sheet has had its first look on an iPhone.
           stays there as it is let go; and a page let go unmoved goes back to its place
         - Expect tests to FAIL initially
 
-    - [ ] **2.4.c Read and move a pinned page**
+    - [x] **2.4.c Read and move a pinned page**
         - The contract is under "A pinned page" in the Implementation Notes. `CardGrid` reads both its scroll position
           and its own place on the page through it
         - The bar's change handler moves a pinned page to its top as a filter or the sort changes. Nothing in
@@ -336,8 +336,8 @@ pinned, and the sheet has had its first look on an iPhone.
           (`PersonFilms.tsx`). Run `person-page.spec.ts` and `back-steps.spec.ts` for it, with `card-layout.spec.ts` and
           `back-to-results.spec.ts`
         - Tests should now PASS
-        - In so far: `pageScrollY` and `movePageToTop`, with `CardGrid` reading both its places through the first. The
-          four specs above pass. `useFoldOnScroll` needed no change. The bar's handler waits for 2.2
+        - `pageScrollY` and `movePageToTop`, with `CardGrid` reading both its places through the first. The four specs
+          above pass. `useFoldOnScroll` needed no change
 
 - [ ] **2.5 The shell keeps nothing that only a phone's typed fields needed — R17, R24**
 

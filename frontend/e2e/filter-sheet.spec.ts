@@ -4,6 +4,7 @@ import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
 import { ancestor, boxOf, menuOpened } from "./page-geometry";
+import { expectShellOpen, foldedButton, scrollPageBy } from "./phone-shell";
 import { atTextSizes } from "./text-size";
 import { target } from "./target";
 
@@ -530,3 +531,132 @@ test.skip(
     target.name !== "local",
     "The filter sheet is checked in the local stack",
 );
+
+for (const phone of ["an iPhone", "another phone"]) {
+    test.describe(`well down a list on ${phone}`, () => {
+        test.use({
+            viewport: { width: 390, height: 844 },
+            isMobile: true,
+            hasTouch: true,
+        });
+        test.skip(
+            ({ browserName }) => browserName !== "chromium",
+            "Only Chromium can stand in for an iPhone's pinned page",
+        );
+
+        const pageHold = (page: Page) =>
+            page.evaluate(() => ({
+                isPinned: getComputedStyle(document.body).position === "fixed",
+                top: Number.parseFloat(document.body.style.top) || 0,
+                scrollY: Math.round(window.scrollY),
+            }));
+        /** the films a visitor can see in some part, by title */
+        const filmsInView = (page: Page) =>
+            page.locator("article").evaluateAll((films) =>
+                films
+                    .filter((film) => {
+                        const { top, bottom } = film.getBoundingClientRect();
+                        return bottom > 0 && top < window.innerHeight;
+                    })
+                    .map((film) => film.getAttribute("aria-label")),
+            );
+
+        test.beforeEach(async ({ page }) => {
+            if (phone === "an iPhone")
+                await page.addInitScript(() => {
+                    Object.defineProperty(navigator, "platform", {
+                        get: () => "iPhone",
+                    });
+                    Object.defineProperty(navigator, "userAgentData", {
+                        get: () => undefined,
+                    });
+                });
+        });
+
+        async function openDownTheList(page: Page) {
+            let next = () => {};
+            const held = new Promise<void>((resolve) => (next = resolve));
+            await page.route("**/api/movies/browse?*", async (route) => {
+                const { searchParams } = new URL(route.request().url());
+                const from = Number(searchParams.get("tmdb_page_start") ?? 1);
+                // a chosen genre's films are its own, and the third page waits for the test
+                const first = searchParams.has("genres") ? 501 : 1;
+                if (from === 3) await held;
+                await route.fulfill({
+                    json: moviePage(
+                        first + (from - 1) * 20,
+                        20,
+                        from < 8 ? from + 1 : null,
+                        160,
+                    ),
+                });
+            });
+            await load(page);
+            const thirdPage = page.waitForRequest(/tmdb_page_start=3/);
+            await expect(async () => {
+                await page.evaluate(() =>
+                    window.scrollTo({ top: 5000, behavior: "instant" }),
+                );
+                expect((await pageHold(page)).scrollY).toBe(5000);
+            }).toPass();
+            await thirdPage;
+            await expect(foldedButton(page)).toBeVisible();
+            // back up a little, which brings the bar and its Filters back
+            await scrollPageBy(page, -40);
+            await expectShellOpen(page);
+            await expect.poll(() => filmsInView(page)).not.toEqual([]);
+            const seen = await filmsInView(page);
+            await filters(page).tap();
+            await expect(sheet(page)).toBeVisible();
+            expect(await pageHold(page)).toEqual(
+                phone === "an iPhone"
+                    ? { isPinned: true, top: -4960, scrollY: 0 }
+                    : { isPinned: false, top: 0, scrollY: 4960 },
+            );
+            return { seen, next };
+        }
+
+        test("the films stay behind the sheet, and where they were once it closes", async ({
+            page,
+        }) => {
+            const { seen, next } = await openDownTheList(page);
+            expect(await filmsInView(page)).toEqual(seen);
+            const arrived = page.waitForResponse(/tmdb_page_start=3/);
+            next();
+            await arrived;
+            await expect(button(sheet(page), "Show 160 films")).toBeVisible();
+            expect(await filmsInView(page)).toEqual(seen);
+            await button(sheet(page), "Show 160 films").tap();
+            await expect(sheet(page)).toBeHidden();
+            await expect
+                .poll(() => pageHold(page))
+                .toEqual({ isPinned: false, top: 0, scrollY: 4960 });
+            expect(await filmsInView(page)).toEqual(seen);
+        });
+
+        test("a change shows the new list from its top, behind the sheet and once it closes", async ({
+            page,
+        }) => {
+            const { next } = await openDownTheList(page);
+            next();
+            await row(page, "Genre").tap();
+            const drama = sheet(page).getByRole("checkbox", {
+                name: "Drama",
+                exact: true,
+            });
+            await ancestor(drama).tap();
+            await expect(drama).toBeChecked();
+            const firstFilm = page.locator('article[aria-label="Movie 501"]');
+            await expect(firstFilm).toBeInViewport();
+            await button(sheet(page), "Show 160 films").tap();
+            await expect(sheet(page)).toBeHidden();
+            await expect(firstFilm).toBeInViewport();
+            expect(await pageHold(page)).toEqual({
+                isPinned: false,
+                top: 0,
+                scrollY: 0,
+            });
+            await expect(filters(page)).toBeInViewport();
+        });
+    });
+}

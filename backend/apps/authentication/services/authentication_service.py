@@ -59,6 +59,7 @@ from apps.authentication.utils import (
     set_auth_cookie,
 )
 from apps.core.exceptions import (
+    ConflictError,
     InvalidInputError,
     ServiceUnavailableError,
     TooManyRequestsError,
@@ -130,6 +131,10 @@ class UserModelProtocol(Protocol):
     objects: UserManagerProtocol
     DoesNotExist: type[Exception]
 
+    def __call__(self, **kwargs: str) -> AbstractBaseUser:
+        """build a user without saving it"""
+        ...
+
 
 class EmailConfirmationHMACProtocol(Protocol):
     """protocol for EmailConfirmationHMAC dependency injection"""
@@ -143,6 +148,11 @@ class EmailConfirmationHMACProtocol(Protocol):
 RESEND_TOKEN_EXPIRY_SECONDS = 600  # 10 minutes
 RESEND_VERIFICATION_CACHE_PREFIX = "resend_verification_token:"
 RESEND_LINK_EXPIRED_MESSAGE = "This resend link has expired. Sign in again to get a new one."
+
+SIGN_UP_EMAIL_FAILURE_MESSAGE = (
+    "We couldn't send your verification email, so no account was created. "
+    "Try again in a few minutes."
+)
 
 
 def authenticate_counting_failures(
@@ -172,7 +182,7 @@ class AuthenticationService:
         email_confirmation_model: type[EmailConfirmation] | None = None,
         email_confirmation_hmac: type[EmailConfirmationHMAC] | None = None,
         authenticate_fn: Callable[..., AbstractBaseUser | None] | None = None,
-        validate_password_fn: Callable[[str], None] | None = None,
+        validate_password_fn: Callable[[str, AbstractBaseUser], None] | None = None,
         refresh_token_cls: type[SignInToken] | None = None,
         jwt_settings_provider: Callable[[], JWTSettings] | None = None,
         set_cookie: Callable[
@@ -251,8 +261,15 @@ class AuthenticationService:
         self,
         request: HttpRequest,
         payload: RegisterInputSchema,
-    ) -> tuple[int, RegisterResponseSchema | dict[str, object]]:
-        """register a new user and send email verification"""
+    ) -> RegisterResponseSchema:
+        """register a new user and send email verification
+
+        Raises:
+            ConflictError: the username isn't allowed, or it or the address is taken
+            InvalidInputError: the password was refused, with every reason
+            ServiceUnavailableError: the verification email wasn't sent, so no account was
+                created. allauth also holds back an email that soon follows another.
+        """
         correlation_id = get_correlation_id(request) or "unknown"
         log_context = {"correlation_id": correlation_id}
         forbidden_usernames = settings.FORBIDDEN_USERNAMES
@@ -265,7 +282,7 @@ class AuthenticationService:
                 f"username={payload.username} | cid={correlation_id}",
                 extra=log_context,
             )
-            return 409, {"error": f'Username "{payload.username}" is not allowed.'}
+            raise ConflictError(f'Username "{payload.username}" is not allowed.')
 
         if self._user_model.objects.filter(username=payload.username).exists():
             self._logger.warning(
@@ -273,37 +290,35 @@ class AuthenticationService:
                 f"username={payload.username} | cid={correlation_id}",
                 extra=log_context,
             )
-            return 409, {"error": "Username already associated with an existing account."}
+            raise ConflictError("Username already associated with an existing account.")
 
         if self._user_model.objects.filter(email__iexact=email).exists():
             self._logger.warning(
                 f"Registration failed: Email already exists | cid={correlation_id}",
                 extra=log_context,
             )
-            return 409, {"error": "Email address already associated with an existing account."}
+            raise ConflictError("Email address already associated with an existing account.")
 
+        account = {
+            "username": payload.username,
+            "email": email,
+            "first_name": payload.first_name or "",
+            "last_name": payload.last_name or "",
+        }
         try:
-            self._validate_password_fn(payload.password)
+            # the unsaved user lets the check refuse a password close to the account's own details
+            self._validate_password_fn(payload.password, self._user_model(**account))
         except ValidationError as exc:
             self._logger.warning(
                 "Registration failed: Weak password | "
                 f"username={payload.username} | cid={correlation_id}",
                 extra=log_context,
             )
-            return 400, {
-                "error": "Password validation failed.",
-                "details": list(exc.messages),
-            }
+            raise InvalidInputError(" ".join(exc.messages)) from None
 
         try:
             with transaction.atomic():
-                user = self._user_model.objects.create_user(
-                    username=payload.username,
-                    email=email,
-                    password=payload.password,
-                    first_name=payload.first_name or "",
-                    last_name=payload.last_name or "",
-                )
+                user = self._user_model.objects.create_user(**account, password=payload.password)
 
                 # create email address record (without sending - we'll send manually)
                 email_address = self._email_address_model.objects.create(
@@ -313,30 +328,9 @@ class AuthenticationService:
                     primary=True,
                 )
 
-                # send verification email and check if it was actually sent
-                email_sent = send_verification_email_to_address(
-                    request, email_address, signup=True
-                )
-
-                if not email_sent:
-                    # email wasn't sent - raise to trigger rollback
-                    raise RuntimeError("Verification email could not be sent")
-
-            # transaction committed successfully - user and email records created
-            self._logger.info(
-                "Registration successful | "
-                f"user_id={user.id} | username={payload.username} | cid={correlation_id}",
-                extra=log_context,
-            )
-
-            return 201, {
-                "message": (
-                    "Registration successful. Please check your email to verify your account."
-                ),
-                "user_id": user.id,
-                "email": user.email,
-                "email_sent": True,
-            }
+                # an email that isn't sent raises, which rolls the new account back
+                if not send_verification_email_to_address(request, email_address, signup=True):
+                    raise EmailDeliveryError("Verification email held back")
         except IntegrityError as exc:
             # a rival account took the username or address after the checks above, and the
             # database's unique constraints refused this one. the error's text quotes the
@@ -347,23 +341,27 @@ class AuthenticationService:
                 f"error_type={type(exc).__name__}",
                 extra=log_context,
             )
-            return 409, {
-                "error": "Username or email address already associated with an existing account."
-            }
-        except Exception as exc:
-            # transaction automatically rolled back - no manual cleanup needed.
-            # the exception's text can carry the address, so only its type is logged.
+            raise ConflictError(
+                "Username or email address already associated with an existing account."
+            ) from None
+        except EmailDeliveryError as exc:
             self._logger.error(
                 f"Registration failed: Email sending error | error_type={type(exc).__name__}",
                 extra={"error_type": type(exc).__name__},
             )
-            return 500, {
-                "error": (
-                    "Registration failed. Unable to send verification email. "
-                    "Please try again later or contact support."
-                ),
-                "email_sent": False,
-            }
+            raise ServiceUnavailableError(SIGN_UP_EMAIL_FAILURE_MESSAGE) from None
+
+        self._logger.info(
+            "Registration successful | "
+            f"user_id={user.id} | username={payload.username} | cid={correlation_id}",
+            extra=log_context,
+        )
+        return RegisterResponseSchema(
+            message="Registration successful. Please check your email to verify your account.",
+            user_id=user.id,
+            email=user.email,
+            email_sent=True,
+        )
 
     # =========================================================================
     # login / logout / token management

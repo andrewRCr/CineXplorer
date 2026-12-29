@@ -9,7 +9,6 @@ moment. the real checks run and pass, and the insert meets the rival's row.
 
 from __future__ import annotations
 
-from http import HTTPStatus
 from typing import TYPE_CHECKING
 from unittest import TestCase
 
@@ -21,16 +20,18 @@ from apps.authentication.tests.test_helpers import (
     assert_account_log_correlation,
     start_proxied_request,
 )
+from apps.core.exceptions import ConflictError
 from apps.core.tests.test_helpers import create_user
 from apps.users.models import User
 
 if TYPE_CHECKING:
+    from django.contrib.auth.base_user import AbstractBaseUser
     from django.test import RequestFactory
 
 CONFLICT_ERROR = "Username or email address already associated with an existing account."
 
 
-def rival_registers(password: str) -> None:
+def rival_registers(password: str, user: AbstractBaseUser) -> None:
     """stand in for password validation, registering a rival account meanwhile"""
     create_user(username="rival", email="rival@example.com")
 
@@ -49,11 +50,13 @@ def test_registration_that_loses_a_race_answers_conflict(
     service = AuthenticationService(validate_password_fn=rival_registers)
     request, request_id = start_proxied_request(rf, "/api/register/")
     payload = RegisterInputSchema(username=username, email=email, password="TestPass123!")
-    with TestCase().assertLogs("cinexplorer.auth", level="WARNING") as captured:
-        status, body = service.register_user(request, payload)
+    with (
+        TestCase().assertLogs("cinexplorer.auth", level="WARNING") as captured,
+        pytest.raises(ConflictError) as refusal,
+    ):
+        service.register_user(request, payload)
 
-    assert status == HTTPStatus.CONFLICT
-    assert body == {"error": CONFLICT_ERROR}
+    assert refusal.value.detail == CONFLICT_ERROR
     assert list(User.objects.values_list("username", flat=True)) == ["rival"]
     assert_account_log_correlation(
         captured.records, "Registration failed: Username or email taken", request_id

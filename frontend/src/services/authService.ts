@@ -123,6 +123,7 @@ export async function register(
         payload,
         {
             skipAuthRefresh: true,
+            handlesEmailDeliveryFailure: true,
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRFToken": csrfToken || "",
@@ -277,6 +278,9 @@ export async function requestPasswordReset(email: string): Promise<void> {
     );
 }
 
+/** the server refused the new password itself, so the same reset link can be tried again with another */
+export class PasswordRefusedError extends Error {}
+
 /**
  * complete password reset with new password.
  * uses allauth headless API to submit the new password with the reset key.
@@ -288,6 +292,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
  * @param key - password reset key from email link
  * @param password - new password
  * @returns object with success status and whether user was auto-logged in
+ * @throws PasswordRefusedError with every reason, when only the password was refused
  */
 export async function resetPassword(
     key: string,
@@ -321,13 +326,18 @@ export async function resetPassword(
 
     // 400 or other = error (invalid/expired key, password validation failed)
     const errorData: unknown = await response.json().catch(() => null);
+    const errors =
+        isRecord(errorData) && Array.isArray(errorData.errors)
+            ? errorData.errors.filter(isRecord)
+            : [];
+    if (errors.length && errors.every(({ param }) => param === "password"))
+        throw new PasswordRefusedError(
+            errors.map(({ message }) => message).join(" "),
+        );
     let errorMessage =
         "Password reset failed. The link may be expired or invalid.";
     if (isRecord(errorData)) {
-        const firstError: unknown = Array.isArray(errorData.errors)
-            ? errorData.errors[0]
-            : undefined;
-        const message = isRecord(firstError) ? firstError.message : undefined;
+        const message = errors[0]?.message;
         if (typeof message === "string" && message) {
             errorMessage = message;
         } else if (typeof errorData.detail === "string" && errorData.detail) {

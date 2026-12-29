@@ -1317,7 +1317,13 @@ tall, and fails on no blank page.
     - No other branch had changed `toaster.tsx`, `button.ts`, `touch-target.ts` or `BaseLayout.tsx`.
       `node scripts/worktree.mjs overlap` runs on the four once more before the merge
 
-- [ ] **9.2 Prove criterion 15 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **9.2 Prove criterion 15 on staging** (after the merge; load `archive-completed.md` § 9)
+
+    - Checked by hand on the deployed merge (`40a7a3d7`), on an iPhone and in Chrome at 1280px. Each part held. The 106
+      browser cases that run on staging pass there too
+    - At 24px text the 1280px window shows the narrow layout with its bottom bar, as it should: `lg` is 1536px there
+    - After the merge, the check that links are at least 24px tall ran past its 30 seconds on slower CI runners, with
+      every height right. It loads and scans eight pages, and has 90 seconds now (#417)
 
 - [x] **9.3 Fix what the independent pass found — R4, R8, R17 to R23, R25** (before the merge)
 
@@ -1616,6 +1622,7 @@ the Owner before it is built.
 
 ### Proven live
 
-- [ ] 15. **On staging after the merge,** on a phone and at 1280px: a film marked Watched from Next Up shows the short
+- [x] 15. **On staging after the merge,** on a phone and at 1280px: a film marked Watched from Next Up shows the short
   notice, and its Undo puts the film back; the log dialog has room around it on a phone; and with the browser's text
   size at 24px, Home, a film's page and the Library hold.
+  _Met: checked by hand on staging, on an iPhone and in Chrome at 1280px (9.2)._

@@ -8,7 +8,10 @@
 import { useLayoutEffect, useRef } from "react";
 import { IconButton, useBreakpointValue } from "@chakra-ui/react";
 import { LuChevronUp } from "react-icons/lu";
-import { setBackToTopShown } from "@/components/core/noticePlacement";
+import {
+  setBackToTopReach,
+  setBackToTopShown,
+} from "@/components/core/noticePlacement";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import { useShell } from "@/components/layout/shell/useShell";
 import { useScrollState } from "@/hooks/useScrollState";
@@ -25,19 +28,17 @@ const besideFoldedBar =
 const clearOfCorners = "56px";
 
 /**
- * keeps `--back-to-top-reach`, the distance from the window's foot to the button's top edge, for the notices drawn
- * outside the page. it changes as the footer lifts the button, on a scroll or as the page's length changes.
+ * tells the notices, drawn outside the page, how far the button's top edge is from the window's foot. it changes as the
+ * footer lifts the button, on a scroll or as the page's length changes.
  */
 function useReach(shown: boolean) {
   const ref = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     const button = ref.current;
     if (!shown || !button) return;
-    const { style } = document.documentElement;
     const measure = () =>
-      style.setProperty(
-        "--back-to-top-reach",
-        `${window.innerHeight - button.getBoundingClientRect().top}px`,
+      setBackToTopReach(
+        window.innerHeight - button.getBoundingClientRect().top,
       );
     measure();
     const resized = new ResizeObserver(measure);
@@ -48,7 +49,7 @@ function useReach(shown: boolean) {
       resized.disconnect();
       window.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
-      style.removeProperty("--back-to-top-reach");
+      setBackToTopReach(0);
     };
   }, [shown]);
   return ref;

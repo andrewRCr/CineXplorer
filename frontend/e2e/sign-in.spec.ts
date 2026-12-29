@@ -109,6 +109,8 @@ for (const { width, height, status, message } of [
     { width: 390, height: 844, status: 401, message: rejected },
     { width: 768, height: 1024, status: 401, message: rejected },
     { width: 1280, height: 800, status: 401, message: rejected },
+    // a phone on its side, whose window shows only part of the form
+    { width: 844, height: 390, status: 401, message: rejected },
     { width: 390, height: 844, status: 429, message: limited },
 ]) {
     test(`a sign-in refused with ${status} is explained above the form at ${width}px`, async ({
@@ -193,7 +195,9 @@ for (const { size, test } of atTextSizes(20, 24))
                 for (const field of fields)
                     await page
                         .getByLabel(field, { exact: true })
-                        .fill(field.startsWith("Email") ? "a@b.co" : "visitor");
+                        .fill(
+                            field.startsWith("Email") ? "a@b.co" : "visitor12",
+                        );
                 await page
                     .getByRole("button", { name: submit, exact: true })
                     .click();
@@ -231,7 +235,7 @@ test("email-verification guidance and resend action fit above the form on a phon
     const message = page
         .locator("#root")
         .getByText(
-            "We've sent a verification link to v***@example.com. Please check your inbox.",
+            "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below.",
         );
     await expect(message).toBeVisible();
     const resend = page.getByRole("button", {

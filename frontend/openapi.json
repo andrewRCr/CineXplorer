@@ -27,9 +27,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
                 }
               }
             }
@@ -39,27 +37,43 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
                 }
               }
             }
           },
-          "500": {
-            "description": "Internal Server Error",
+          "422": {
+            "description": "Unprocessable Content",
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
                 }
               }
             }
           }
         },
-        "description": "Register a new user and send email verification.\n\nCreates a new user account and triggers email verification via\ndjango-allauth CustomAccountAdapter.\n\nArgs:\n    request: HTTP request object\n    payload: Registration data (username, email, password, first_name, last_name)\n\nReturns:\n    Status: the status code and response data\n        - 201: User created successfully, verification email sent\n        - 400: Password validation failed (too weak, common, or similar to user attributes)\n        - 409: Username/email already exists or forbidden username\n        - 500: Email sending failed (user creation rolled back)\n\nPassword validation:\n    - Enforced at schema level: min_length=8 (Pydantic)\n    - Enforced at registration: Django password validators\n      (common passwords, user similarity, etc.)\n\nEmail verification flow:\n    1. User created with Django's create_user()\n    2. EmailAddress.objects.add_email() creates EmailAddress record and sends confirmation\n    3. User receives email with verification link via CustomAccountAdapter (ZeptoMail)\n    4. Email verification handled by allauth EmailAddress model",
+        "description": "Register a new user and send email verification.\n\nCreates a new user account and triggers email verification via\ndjango-allauth CustomAccountAdapter.\n\nArgs:\n    request: HTTP request object\n    payload: Registration data (username, email, password, first_name, last_name)\n\nReturns:\n    Status: the status code and response data\n        - 201: User created successfully, verification email sent\n        - 400: Password refused, with every reason (too common, close to the username, etc.)\n        - 409: Username/email already exists or forbidden username\n        - 422: A field is missing or malformed, or the password is under 8 characters\n        - 429: Too many tries from this network address\n        - 503: Verification email not sent (user creation rolled back)\n\nPassword validation:\n    - Enforced at schema level: min_length=8 (Pydantic)\n    - Enforced at registration: Django password validators\n      (common passwords, user similarity, etc.)\n\nEmail verification flow:\n    1. User created with Django's create_user()\n    2. EmailAddress.objects.add_email() creates EmailAddress record and sends confirmation\n    3. User receives email with verification link via CustomAccountAdapter (ZeptoMail)\n    4. Email verification handled by allauth EmailAddress model",
         "tags": [
           "Authentication"
         ],
@@ -4502,6 +4516,54 @@
         "title": "RegisterResponseSchema",
         "type": "object"
       },
+      "ErrorCode": {
+        "description": "Standardized error codes for API responses.\n\nThese codes are auto-generated to TypeScript via OpenAPI for type-safe\nerror handling across the frontend/backend boundary.",
+        "enum": [
+          "email_not_verified",
+          "invalid_credentials",
+          "account_disabled",
+          "account_locked",
+          "invalid_authorization",
+          "invalid_refresh_token",
+          "username_exists",
+          "email_exists",
+          "invalid_username",
+          "weak_password",
+          "movie_not_found",
+          "invalid_rating",
+          "duplicate_rating",
+          "validation_error",
+          "permission_denied",
+          "resource_not_found",
+          "rate_limited"
+        ],
+        "title": "ErrorCode",
+        "type": "string"
+      },
+      "ErrorResponseSchema": {
+        "description": "The error response sent by shared handlers.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponseSchema",
+        "type": "object"
+      },
       "RegisterInputSchema": {
         "description": "Schema for user registration input.\n\nManual Schema (not ModelSchema) because registration includes\npassword handling and validation logic not directly on User model.",
         "properties": {
@@ -4602,54 +4664,6 @@
           "email_verified"
         ],
         "title": "TokenResponseSchema",
-        "type": "object"
-      },
-      "ErrorCode": {
-        "description": "Standardized error codes for API responses.\n\nThese codes are auto-generated to TypeScript via OpenAPI for type-safe\nerror handling across the frontend/backend boundary.",
-        "enum": [
-          "email_not_verified",
-          "invalid_credentials",
-          "account_disabled",
-          "account_locked",
-          "invalid_authorization",
-          "invalid_refresh_token",
-          "username_exists",
-          "email_exists",
-          "invalid_username",
-          "weak_password",
-          "movie_not_found",
-          "invalid_rating",
-          "duplicate_rating",
-          "validation_error",
-          "permission_denied",
-          "resource_not_found",
-          "rate_limited"
-        ],
-        "title": "ErrorCode",
-        "type": "string"
-      },
-      "ErrorResponseSchema": {
-        "description": "The error response sent by shared handlers.",
-        "properties": {
-          "detail": {
-            "title": "Detail",
-            "type": "string"
-          },
-          "code": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ErrorCode"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "detail"
-        ],
-        "title": "ErrorResponseSchema",
         "type": "object"
       },
       "TokenObtainInputSchema": {

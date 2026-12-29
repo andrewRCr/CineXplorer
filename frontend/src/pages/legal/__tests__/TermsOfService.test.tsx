@@ -73,3 +73,18 @@ it("puts a biography from Wikipedia under the license named beside it", () => {
     "TMDB's terms govern their content, and posters and other images belong to their owners. Some biographies come from Wikipedia. Those are marked, and the license named beside them applies instead.",
   );
 });
+
+it("covers a demo as a temporary account that is deleted without a request", () => {
+  renderTerms();
+
+  const terms = legalDocument();
+  expect(terms).toHaveTextContent(
+    "You can also try it in a demo: a temporary account that is already filled with sample films. We delete a demo and everything in it one to two days after it starts, without a request",
+  );
+  expect(terms).toHaveTextContent(
+    "You must be at least 13 years old, or older where your country's law requires it, to create an account or start a demo.",
+  );
+  expect(terms).toHaveTextContent(
+    "A demo is an account, and these terms apply to it, except what they say about a password, notice by email and asking us to delete it.",
+  );
+});

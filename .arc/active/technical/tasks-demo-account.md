@@ -581,20 +581,37 @@ back after it has ended.
 _Exit criterion:_ `demo.spec.ts` passes in Chromium, WebKit and Firefox: a demo started from each place, used in two
 tabs, left for an account, signed out and ended, with every page it reaches scanned.
 
-- [ ] **5.1 The privacy policy and terms describe a demo — R29**
+- [x] **5.1 The privacy policy and terms describe a demo — R29**
 
     **Goal:** Each sentence a visitor could hold the site to is true of what this branch does.
 
-    - [ ] **5.1.a Add R29's statements,** each under the heading that covers it, in `PrivacyPolicy.tsx` and
-      `TermsOfService.tsx`, with the effective date of the merge
-        - Run `overlap` on both files first: other work changes the parts on sign-in and email
-        - Extend `PrivacyPolicy.test.tsx` and `TermsOfService.test.tsx` as they check other statements
+    - [x] **5.1.a Add R29's statements,** each under the heading that covers it, in `PrivacyPolicy.tsx` and
+      `TermsOfService.tsx`, with a test for each in their test files
+        - Both carry the day they were written, and take the merge's at 6.1
+        - One other branch changes the policy, in the list of what the browser stores, away from these sentences
 
-    - [ ] **5.1.b Check every statement against the code or setting behind it,** and record each pair here
-        - Read the whole of both texts for a sentence that a demo makes untrue, such as what every account has, and
-          signed-out Home's disclosure (`HomeBand`)
+    - [x] **5.1.b Check every statement against the code or setting behind it**
+        - A random username, the mark, no name or address, no password: `DemoService.start`. When it started and was last
+          saved: `date_joined` and `updated_at` on `User`
+        - The time zone is sent and not kept: `DemoStartSchema`; `write_sample` only dates the rows with it
+        - One to two days, at a nightly cleanup: `demo_ends_at` and the maintenance timer in `bootstrap.sh`. A failed night
+          leaves it for the next: `delete_demos`. A restored one goes at the first run after its time: the same command,
+          at the end of the guide's restore steps
+        - Backups for 30 days and about a day more: the bucket's expiry rule, as the policy already says of every account
+        - Sign-in records until they expire: `OutstandingToken` keeps its row when the user goes, and `flushexpiredtokens`
+          runs nightly
+        - The log line: `DemoService.start` writes the user ID, the request ID and the browser's string
+        - Error reports carry the ID in the stored token, a demo's too: `getCurrentUserId` in `logger.ts`
+        - Starts counted by address for a day: `DemoThrottle("20/d")`. Renewals counted by account: the refresh throttle
+          reads the cookie, which a demo has too
+        - The cookie for 14 days and the token in the browser's lasting storage: a start signs in as remembered
+        - The random ID after a sign-out, for 14 days: `logout`, which a demo's sign-out calls
+        - No way to reset or sign in again: R3's tests
+        - Sentences a demo made untrue, and now corrected: the user ID in error reports, the cookie's and token's
+          lifetimes, the basis given to visitors in the EU and UK, and in the terms who may use the site, and notice by
+          email. `HomeBand` speaks only of accounts and providers and stays true
 
-    - [ ] **5.1.c Checks:** `legal-pages.spec.ts`
+    - [x] **5.1.c Checks:** `legal-pages.spec.ts`
 
 - [x] **5.2 The reference documents describe demos — R11, R31**
 

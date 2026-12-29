@@ -596,16 +596,16 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
 
     - [ ] **5.1.c Checks:** `legal-pages.spec.ts`
 
-- [ ] **5.2 The reference documents describe demos — R11, R31**
+- [x] **5.2 The reference documents describe demos — R11, R31**
 
     **Goal:** Someone new can set the project up, and find how a demo signs in, without reading the code.
 
-    - [ ] **5.2.a Setup and commands:** `store_demo_films` after `sync_blacklist` in the root `README.md`'s Quick Start
+    - [x] **5.2.a Setup and commands:** `store_demo_films` after `sync_blacklist` in the root `README.md`'s Quick Start
       and in the steps that reset the development database in `QUICK-REFERENCE.md`
-        - The README's Details list the demo under "In development, for launch". It moves to "Built", and the movie page
-          that shares its line keeps the status it has by then
+        - The README's Details list the demo under "Built". The movie page that shared its line stays "In development,
+          for launch"
 
-    - [ ] **5.2.b Reference:** the authentication strategy (the mark, the start, an ended demo, the check before each
+    - [x] **5.2.b Reference:** the authentication strategy (the mark, the start, an ended demo, the check before each
       request, a demo's sign-out); `TECHNICAL-OVERVIEW.md` where it lists the apps and what finds a still's aim, and
       `strategy-service-layer.md` where it lists the services; `demo.spec.ts` in the quick reference and the testing
       strategy, with how to clear the limiter's count on a stack that stays up, and what `seed_dev_data` now stores

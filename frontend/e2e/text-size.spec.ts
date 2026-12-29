@@ -1753,8 +1753,10 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
                 const field = page.getByRole("combobox", { name, exact: true });
                 await expect(field).toBeFocused();
                 await scanPage(page, info);
+                let hint = 0;
+                let room = 0;
                 await expect(async () => {
-                    const { hint, room } = await field.evaluate(
+                    ({ hint, room } = await field.evaluate(
                         (input: HTMLInputElement) => {
                             const style = getComputedStyle(input);
                             const words = document.createElement("span");
@@ -1774,7 +1776,7 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
                                     parseFloat(style.paddingRight),
                             };
                         },
-                    );
+                    ));
                     expect(hint).toBeGreaterThan(0);
                     expect(hint).toBeLessThanOrEqual(room);
                 }).toPass({ timeout: 5000 });
@@ -1787,12 +1789,20 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
                     }),
                 );
                 const box = await edgesOf(field);
-                expectInside(box, await windowAcross(page), "the field");
-                if (size === 24 && width < 390)
+                const across = await windowAcross(page);
+                expectInside(box, across, "the field");
+                if (box.left < heading.right) {
                     expect
                         .soft(box.top, "under the heading")
                         .toBeGreaterThanOrEqual(heading.bottom);
-                else
+                    const beside =
+                        across.right - heading.left - heading.right - size / 2;
+                    const needed = hint + box.right - box.left - room;
+                    expect
+                        .soft(beside, "the room left beside the heading")
+                        .toBeLessThan(needed + size / 2);
+                }
+                if (width === 390)
                     expect
                         .soft(box.left, "beside the heading")
                         .toBeGreaterThanOrEqual(heading.right);
@@ -1802,10 +1812,15 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
 
 // a long word where a page repeats what was typed
 
+const wideSpacing =
+    "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }";
+
 for (const { size, test } of atTextSizes(16, 24)) {
     test(`a long search and a long address break inside a phone's window at ${size}px default text`, async ({
         page,
     }, info) => {
+        // it opens nine pages
+        test.setTimeout(90000);
         await page.route("**/api/movies/search?*", (route) =>
             route.fulfill({ json: createMockMoviePage([]) }),
         );
@@ -1840,6 +1855,41 @@ for (const { size, test } of atTextSizes(16, 24)) {
                             "what the page scrolls sideways",
                         )
                         .toBeLessThanOrEqual(0);
+                });
+    });
+
+    test(`the 404 page's message ends with more than one word at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        for (const address of [
+            "/archive/films/the-lord-of-the-rings-th",
+            "/browse/1984/restorations/once-upon-a-time-in-america",
+        ])
+            for (const width of [320, 390])
+                await test.step(`${address}, ${width}px wide`, async () => {
+                    await page.setViewportSize({ width, height: 844 });
+                    await page.goto(address);
+                    const message = page.getByText(`The page ${address}`);
+                    await expect(message).toBeVisible();
+                    await scanPage(page, info);
+                    for (const spacing of ["", wideSpacing]) {
+                        if (spacing)
+                            await page.addStyleTag({ content: spacing });
+                        const last = await message.evaluate((element) => {
+                            const text = element.lastChild as Text;
+                            const topOf = (word: string) => {
+                                const range = document.createRange();
+                                const at = text.data.lastIndexOf(word);
+                                range.setStart(text, at);
+                                range.setEnd(text, at + word.length);
+                                return range.getBoundingClientRect().top;
+                            };
+                            return [topOf("been"), topOf("moved.")];
+                        });
+                        expect
+                            .soft(last[1], spacing && "with wide spacing")
+                            .toBe(last[0]);
+                    }
                 });
     });
 }

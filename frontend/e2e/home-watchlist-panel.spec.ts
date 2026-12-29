@@ -392,6 +392,9 @@ for (const { size, test } of atTextSizes(12, 16, 20, 24)) {
     });
 }
 
+const wideSpacing =
+    "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }";
+
 for (const { size, test } of atTextSizes(16)) {
     test(`the large card cuts a title only at its line limit with wide text spacing at ${size}px default text`, async ({
         page,
@@ -426,8 +429,7 @@ for (const { size, test } of atTextSizes(16)) {
                     await page.goto("/");
                     const card = await expectLeadStill(page, title);
                     await page.addStyleTag({
-                        content:
-                            "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }",
+                        content: wideSpacing,
                     });
                     const heading = card.getByRole("heading", { name: title });
                     await expect(async () => {
@@ -456,5 +458,34 @@ for (const { size, test } of atTextSizes(16)) {
                     }
                     await scanPage(page, info);
                 });
+    });
+}
+
+for (const width of [320, 1280]) {
+    test(`fits the large card's facts again when wide text spacing is turned on at ${width}px`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width, height: 844 });
+        const film = {
+            ...watchlistFilm("Up", true),
+            // the wide panel is only as wide as its text, so there the facts have to widen it
+            genre_ids: width === 320 ? [878, 10752] : [],
+        };
+        await supplyWatchlist(page, () => [film]);
+        await serveStill(page);
+        await signIn(page, info);
+        const card = await expectLeadStill(page, film.title);
+        const facts = card.getByText(/^2024 · 120 min/);
+        await expect(facts).toHaveText(
+            width === 320 ? `${baseFacts} · Science Fiction` : baseFacts,
+        );
+        await page.addStyleTag({ content: wideSpacing });
+        await expect(async () => {
+            const box = await boxOf(ancestor(facts));
+            const [line] = await textFragments(facts);
+            expect(line.right).toBeLessThanOrEqual(box.x + box.width);
+        }).toPass({ timeout: 5000 });
+        await expect(facts).toHaveText(baseFacts);
+        await scanPage(page, info);
     });
 }

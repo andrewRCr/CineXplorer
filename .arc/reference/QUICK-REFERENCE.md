@@ -329,7 +329,9 @@ to Explore as it was. Run it once each in WebKit and Firefox before merge. Both 
 `text-size.spec.ts` starts Chromium with default text sizes from 12px to 24px, locally only. It checks that breakpoints
 and text follow the size, that Arrange's rows, the Library's heading, a card's touch menu, History, the sign-in forms
 and the log dialog hold on a phone, and that links outside running text stay at least 24px tall.
-Setting `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run; `arc-offload` forwards names with that prefix.
+Setting `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run; `arc-offload` forwards names with that prefix. A few cases
+state what happens at their own sizes only, such as a row that wraps or ten films across, and fail at a size where it
+doesn't: read such a failure before taking it for a fault.
 `footer.spec.ts` checks the footer locally in Chromium: its rows on each side of `lg`, its edges against the page's, its
 height in every palette, its fit from 320px to 1920px at 12px to 24px text, and its press areas.
 `page-opening.spec.ts` holds replies and pictures back locally to check how pages open and return: the footer out of view

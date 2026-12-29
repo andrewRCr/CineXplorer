@@ -59,6 +59,7 @@ export function useDetailPageState(
     };
 
     useLayoutEffect(() => {
+        const retried = retryHeldFocusFor.current !== null;
         const previousId = retryHeldFocusFor.current ?? heldFocusFor.current;
         retryHeldFocusFor.current = null;
         heldFocusFor.current = null;
@@ -67,7 +68,8 @@ export function useDetailPageState(
             Object.is(previousId, id) &&
             (!focused || focused === document.body)
         )
-            backLink.current?.focus({ preventScroll: true });
+            // "Try again" stands lower, so the page can be scrolled past the link
+            backLink.current?.focus({ preventScroll: !retried });
     }, [id, isPending, error, data]);
 
     return { backLinkRef, retryRef, onRetry };

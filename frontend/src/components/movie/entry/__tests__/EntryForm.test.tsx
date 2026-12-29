@@ -565,7 +565,8 @@ async function openEdit(opened = entry) {
 async function saveTimes(user: User, received: unknown[], times: number) {
   await user.click(saveButton());
   await waitFor(() => expect(received).toHaveLength(times));
-  await waitFor(() => expect(saveButton()).toBeEnabled());
+  // Save stays off for a second after a refused review
+  await waitFor(() => expect(saveButton()).toBeEnabled(), { timeout: 2000 });
 }
 async function rewrite(user: User, review: string) {
   await user.clear(reviewBox());

@@ -471,6 +471,18 @@ export function hiddenSideways(scope: Locator) {
     );
 }
 
+/** whether a press at a found control's top edge, middle and foot each reaches it, with nothing drawn over them */
+export function takesPresses(control: Locator) {
+    return control.evaluate((target) => {
+        const { left, top, width, height } = target.getBoundingClientRect();
+        return [1, height / 2, height - 1].every((down) =>
+            target.contains(
+                document.elementFromPoint(left + width / 2, top + down),
+            ),
+        );
+    });
+}
+
 /**
  * what a found control's press area lies over, within 24px of its center: text it isn't named by, and other controls
  * where they are drawn. a press there would reach the control instead.

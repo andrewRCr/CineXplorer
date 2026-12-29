@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useCallback, useState, type ReactNode, type RefObject } from "react";
 import {
   defineStyle,
   Drawer,
@@ -13,10 +7,7 @@ import {
   Portal,
 } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
-import {
-  type NoticeObstacle,
-  setNoticeObstacle,
-} from "@/components/core/noticePlacement";
+import { usePlaceForNotices } from "@/components/core/noticePlacement";
 import { useNoticeFocus } from "@/components/core/useNoticeFocus";
 import { pressArea } from "@/theme/touch-target";
 
@@ -38,31 +29,6 @@ function menuPlace(menu: HTMLElement, button: HTMLElement | null) {
     opener: opener ? { top: opener.top, bottom: opener.bottom } : null,
     modal: false,
   };
-}
-
-/** while the pop-up is open, it tells the notices where it sits, so they keep clear of its controls */
-function usePlaceForNotices(
-  popup: HTMLElement | null,
-  place: (popup: HTMLElement) => Omit<NoticeObstacle, "window">,
-) {
-  useEffect(() => {
-    if (!popup) return;
-    const measure = () =>
-      setNoticeObstacle({ ...place(popup), window: window.innerHeight });
-    measure();
-    const resized = new ResizeObserver(measure);
-    resized.observe(popup);
-    // the menu is placed again as the page scrolls and its button moves, and the button with it
-    const placed = new MutationObserver(measure);
-    placed.observe(popup, { attributeFilter: ["style"] });
-    window.addEventListener("resize", measure);
-    return () => {
-      resized.disconnect();
-      placed.disconnect();
-      window.removeEventListener("resize", measure);
-      setNoticeObstacle(null);
-    };
-  }, [popup, place]);
 }
 
 /**

@@ -169,7 +169,8 @@ window too short for it above what it usually clears, it sits lower, over the ba
 beside the film pop-up already does (`noticeBottom`).
 
 **R6.** From `lg` up, notices rest 24px above the window's foot, and 12px above the back-to-top button while that shows.
-Below `lg` they keep the place the bottom bar gives them, but for R5's short window. The few that show at the top of the
+Below `lg` they keep the place the bottom bar gives them, but for R5's short window. Beside the log dialog they keep
+clear of the row that holds Save, as they do of the film pop-up's controls. The few that show at the top of the
 page (`PriorityToaster`) stay there.
 
 **R7.** An open dialog lets the keyboard into the notices. This holds for Arrange at every width and for the film pop-up
@@ -788,3 +789,6 @@ None.
   shortened: a second backend file, and § 6 counts six refusals. The notice that a review was changed elsewhere keeps
   its words and joins R2's failures. "Still saving your review", which the dialog that discards a review can now ask,
   joins R18's row for its buttons and R23's dialogs, and so R44's reading. Wording only, so no independent review.
+- **2026-12-29:** The code review found a failed save's notice over the log dialog's Save, which that notice asks a
+  visitor to press again. R6 keeps the notices clear of it, in the way they already clear the film pop-up. One clause,
+  so no independent review.

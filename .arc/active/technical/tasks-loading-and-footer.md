@@ -674,16 +674,34 @@ once shown, and criterion 18's layout shift holds.
           they would come out of hiding a moment late
         - The search box keeps the 10.5rem the responsive finish gave it
 
-- [ ] **5.6 Check nothing moves on a first load or a return — R1, R2, R11, R13, R15, R33** (`page-opening.spec.ts`,
+- [x] **5.6 Check nothing moves on a first load or a return — R1, R2, R11, R13, R15, R33** (`page-opening.spec.ts`,
   criterion 18's layout shift)
 
     **Goal:** The phase's exit criterion is shown on the finished pages.
 
-    - Run `page-opening.spec.ts` in Chromium, then once each in WebKit and Firefox, since Phases 4 and 5 added to it and
-      to the pages it opens
-    - Measure criterion 18 on a production build with staging's data: every case it names, at both sizes, and record
-      each
-    - Measure criteria 19 and 22 again if a file they rest on has changed since 3.7 and 4.5
+    - `page-opening.spec.ts` passes in Chromium, 113 cases, and in WebKit and Firefox, 110 each. The three they skip set
+      the browser's own text size, which only Chromium can
+    - Criterion 18, on a production build with staging's data, signed in and out. At 1280px every case it names is 0. At
+      390px opening Home is 0, as is Back to the sign-in page a visitor was sent to. Opening each of four films, and
+      Back to every other page, is 0.0073, which is the bottom bar sliding back in
+    - The account's lists are nearly empty, so its Library, Favorites, Next Up, activity and History were stood in for
+      with real films. Its own History, two films long, is shorter than the window. Back to it is 0.0093 at 1280px and
+      0.08 at 390px, of which the footer is 0.0728: it comes up in the same frame as the page's content, as R1 asks.
+      Neither criterion 18 nor § 6 names a page that short
+    - Criteria 19 and 22 again, since the shared picture and the queries had changed. Medians of six films, each the
+      first of its visit:
+
+      | From the press | Fast, 1280px | Fast, 390px | Slow, 1280px | Slow, 390px |
+      | --- | --- | --- | --- | --- |
+      | The poster and title are there | 36 ms | 42 ms | 34 ms | 39 ms |
+      | The title's fade ends | 239 ms | 233 ms | 247 ms | 233 ms |
+
+      | From the press to the text, fast, 1280px | After a 0.3 s rest | With no rest |
+      | --- | --- | --- |
+      | A film TMDB has just answered | 74 ms | 217 ms |
+      | A film nothing had asked for | 548 ms | 900 ms |
+
+    - Each rested film's only request was the early one, which brought its text
 
 ### **Phase 6:** Verification
 

@@ -75,6 +75,10 @@ the API, answer Redis errors the same way, so a password reset asked for during 
 root `handler500` was not taken: it changes only the page, since Django logs the error's traceback whatever it returns,
 and it would have to tell the API's addresses from the admin's pages.
 
+**Amendment (2026-12-29):** Services can raise `ServiceUnavailableError` for temporary application unavailability.
+The same domain error handler maps it to 503. `UpstreamError` carries the mapped status for TMDB failures
+such as rate limits and timeouts.
+
 ## References
 
 - `.arc/reference/constitution/DEVELOPMENT-RULES.md` § Layered Architecture and § Errors and Logging

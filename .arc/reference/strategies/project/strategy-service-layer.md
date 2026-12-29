@@ -118,8 +118,9 @@ class MyService:
 - Private attributes (`_dependency`) for injected dependencies
 - Full type annotations (no `Any` usage)
 - Comprehensive docstrings with usage examples
-- Raises domain exceptions from `apps/core/exceptions.py` (`NotFoundError`, `ConflictError`, `InvalidInputError`,
-  `PermissionDeniedError`, `UpstreamError`); the handlers in `apps/core/api_errors.py` map them to responses
+- Raises domain exceptions from `apps/core/exceptions.py`. The handlers in `apps/core/api_errors.py` map them
+  to responses. For example, `TooManyRequestsError` maps to 429 and `ServiceUnavailableError` maps to 503.
+  `UpstreamError` carries the mapped status for an external service failure.
 
 ### Decision Guide: Class vs Function
 
@@ -166,20 +167,22 @@ Services can depend on other services or repositories for complex operations.
 
 A service can call another service when it needs that service's behavior, sharing the injected external client.
 `UserMovieDataService` and `UserMovieEntryService` share the TMDB card lookup for an unstored film and use the
-model's QuerySets for stored facts and history;
+model's QuerySets for stored facts. `UserMovieHistoryService` pages the unified log and changes with SQL and
+loads the full contents of a change group on request.
 `StillAimService` finds and stores a still's subject for `MovieService`'s film page read, `UserMovieDataService`'s
 saves and the nightly `refresh_movie_cards`, and its failures never reach them;
 `MovieEnrichmentService` reads the same QuerySet when attaching user state to movie responses.
 
 **Current service dependencies:**
 
-| Service                | Depends On                     | Purpose                          |
-| ---------------------- | ------------------------------ | -------------------------------- |
-| MovieService           | TMDBApiClient, StillAimService | Catalogue reads and film details |
-| StillAimService        | TMDBImageClient                | Finds a still's subject once     |
-| UserMovieDataService   | TMDBApiClient, StillAimService | Record saves and Library reads   |
-| UserMovieEntryService  | TMDBApiClient                  | Viewing and review history       |
-| MovieEnrichmentService | UserMovieDataQuerySet          | Enriches movies with user data   |
+| Service                 | Depends On                     | Purpose                          |
+| ----------------------- | ------------------------------ | -------------------------------- |
+| MovieService            | TMDBApiClient, StillAimService | Catalogue reads and film details |
+| StillAimService         | TMDBImageClient                | Finds a still's subject once     |
+| UserMovieDataService    | TMDBApiClient, StillAimService | Record saves and Library reads   |
+| UserMovieEntryService   | TMDBApiClient                  | Viewing entries and reviews      |
+| UserMovieHistoryService | History queries                | Pages the log and list changes   |
+| MovieEnrichmentService  | UserMovieDataQuerySet          | Enriches movies with user data   |
 
 ### Factory Functions
 
@@ -216,18 +219,19 @@ def get_movie_service() -> MovieService:
 
 ### Reference Implementations (Backend)
 
-| Service                | File                                                   | Pattern                              | Purpose                                         |
-| ---------------------- | ------------------------------------------------------ | ------------------------------------ | ----------------------------------------------- |
-| MovieService           | `movie/services/movie_service.py`                      | Class + DI, inherits BaseTMDBService | TMDB integration for discovery, search, details |
-| KeywordService         | `movie/services/keyword_service.py`                    | Class + DI, inherits BaseTMDBService | TMDB keyword operations                         |
-| PeopleService          | `movie/services/people_service.py`                     | Class + DI, inherits BaseTMDBService | TMDB people search, a person with their films   |
-| MovieSuggestionService | `movie/services/movie_suggestion_service.py`           | Class + DI, inherits BaseTMDBService | Cached title suggestions from TMDB              |
-| StillAimService        | `movie/services/still_aim_service.py`                  | Class + DI + ORM                     | Finds and stores where a still's subject is     |
-| UserMovieDataService   | `user_movie_data/services/user_movie_data_service.py`  | Class + DI + ORM                     | CRUD with TMDB integration                      |
-| UserMovieEntryService  | `user_movie_data/services/user_movie_entry_service.py` | Class + DI + ORM                     | Viewing and review history                      |
-| MovieEnrichmentService | `user_movie_data/services/movie_enrichment_service.py` | Class + ORM                          | Enriches movies with user data                  |
-| AuthenticationService  | `authentication/services/authentication_service.py`    | Class + DI (extensive)               | Security-critical auth operations               |
-| BaseTMDBService        | `movie/services/base_service.py`                       | Base class                           | Shared DI pattern for TMDB services             |
+| Service                 | File                                                     | Pattern                              | Purpose                                         |
+| ----------------------- | -------------------------------------------------------- | ------------------------------------ | ----------------------------------------------- |
+| MovieService            | `movie/services/movie_service.py`                        | Class + DI, inherits BaseTMDBService | TMDB integration for discovery, search, details |
+| KeywordService          | `movie/services/keyword_service.py`                      | Class + DI, inherits BaseTMDBService | TMDB keyword operations                         |
+| PeopleService           | `movie/services/people_service.py`                       | Class + DI, inherits BaseTMDBService | TMDB people search, a person with their films   |
+| MovieSuggestionService  | `movie/services/movie_suggestion_service.py`             | Class + DI, inherits BaseTMDBService | Cached title suggestions from TMDB              |
+| StillAimService         | `movie/services/still_aim_service.py`                    | Class + DI + ORM                     | Finds and stores where a still's subject is     |
+| UserMovieDataService    | `user_movie_data/services/user_movie_data_service.py`    | Class + DI + ORM                     | CRUD with TMDB integration                      |
+| UserMovieEntryService   | `user_movie_data/services/user_movie_entry_service.py`   | Class + DI + ORM                     | Viewing entries and reviews                     |
+| UserMovieHistoryService | `user_movie_data/services/user_movie_history_service.py` | Class + paged SQL                    | Unified log and list changes                    |
+| MovieEnrichmentService  | `user_movie_data/services/movie_enrichment_service.py`   | Class + ORM                          | Enriches movies with user data                  |
+| AuthenticationService   | `authentication/services/authentication_service.py`      | Class + DI (extensive)               | Security-critical auth operations               |
+| BaseTMDBService         | `movie/services/base_service.py`                         | Base class                           | Shared DI pattern for TMDB services             |
 
 ---
 

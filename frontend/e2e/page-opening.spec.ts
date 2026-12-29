@@ -19,6 +19,7 @@ import {
     boxOf,
     boxesAtOnce,
     centerInWindow,
+    focused,
     footOf,
     pageSpinner,
     revealGridPoster,
@@ -41,6 +42,7 @@ import {
 } from "./phone-shell";
 import { expect as baseExpect, test } from "./fixtures";
 import { target } from "./target";
+import { atTextSizes } from "./text-size";
 
 test.skip(target.name !== "local", "Page opening uses held local responses");
 
@@ -2693,3 +2695,292 @@ for (const { width, height, signedIn, timeout } of [
         });
     });
 }
+
+const openingHomeFilm = {
+    tmdb_id: 947,
+    title: "Lawrence of Arabia",
+    release_date: "1962-12-11",
+    backdrop_path: "/opening-home-still.jpg",
+    tagline: "An epic of the desert.",
+    focus_point: null,
+    mirrored: false,
+    directors: ["David Lean"],
+} satisfies components["schemas"]["FeaturedMovieSchema"];
+const homeFilmPath = "/api/movies/featured";
+
+function homePitch(page: Page) {
+    const main = page.getByRole("main");
+    return {
+        headline: main.getByRole("heading", {
+            name: "Track what you watch. Find what's next.",
+        }),
+        register: main.getByRole("link", { name: "Create account" }).first(),
+        signIn: main.getByRole("link", { name: "Sign in" }).first(),
+        credit: main.getByRole("link", { name: openingHomeFilm.title }),
+        still: filmStill(page, openingHomeFilm.backdrop_path),
+    };
+}
+
+const homeFadeParts = {
+    still: `main img[alt=""][src$="${openingHomeFilm.backdrop_path}"]`,
+    credit: `main a[aria-label="${openingHomeFilm.title}"]`,
+};
+
+for (const [width, height] of [
+    [390, 844],
+    [1280, 800],
+]) {
+    test.describe(`the opening Home hero at ${width}×${height}`, () => {
+        test.use({
+            viewport: { width, height },
+            hasTouch: width === 390,
+            reducedMotion: "no-preference",
+        });
+
+        for (const last of ["the film", "Home's code", "the session"]) {
+            test(`keeps the pitch still and usable when ${last} answers last`, async ({
+                page,
+            }, info) => {
+                test.slow();
+                const stillAnswer = await serveFilmImages(page, {
+                    still: "hold",
+                });
+                const releaseFilm = await holdRead(page, homeFilmPath, {
+                    json: openingHomeFilm,
+                });
+                const releaseSession = await holdRead(
+                    page,
+                    sessionPath,
+                    anonymous,
+                );
+                const homeCode = /\/src\/pages\/home\/Home\.tsx(?:\?|$)/;
+                const codeRequested = gate();
+                const codeAnswer = gate();
+                await page.route(homeCode, async (route) => {
+                    codeRequested.release();
+                    await codeAnswer.wait;
+                    await route.continue();
+                });
+                const { headline, register, signIn, credit, still } =
+                    homePitch(page);
+                const readFrames = await samplePageFrames(page, {
+                    headline: "main [data-hero-presentation] h1",
+                    register:
+                        'main [data-hero-presentation] a[href="/register"]',
+                    signIn: 'main [data-hero-presentation] a[href^="/login"]',
+                });
+                try {
+                    await page.goto("/", { waitUntil: "commit" });
+                    await page.getByRole("banner").waitFor();
+                    // its fonts are in before a frame is measured, so no word changes width in one
+                    await page.evaluate(async () => {
+                        await Promise.all([
+                            document.fonts.load('16px "Work Sans"'),
+                            document.fonts.load('16px "Space Grotesk"'),
+                        ]);
+                    });
+                    await expect(headline).toHaveCount(0);
+                    if (last === "Home's code") {
+                        await codeRequested.wait;
+                        releaseSession();
+                        await expect(
+                            page
+                                .getByRole("banner")
+                                .getByRole("link", { name: "Sign in" }),
+                        ).toBeVisible();
+                        await expect(headline).toHaveCount(0);
+                        codeAnswer.release();
+                    } else if (last === "the session") {
+                        const code = page.waitForResponse(homeCode);
+                        codeAnswer.release();
+                        await page.evaluate(
+                            async (url) => {
+                                await import(url);
+                            },
+                            (await code).url(),
+                        );
+                        await expect(headline).toHaveCount(0);
+                        releaseSession();
+                    } else {
+                        releaseSession();
+                        codeAnswer.release();
+                    }
+                    await expect(headline).toBeVisible();
+                    await expect(async () => {
+                        await expect(register).toBeVisible();
+                        await expect(signIn).toBeVisible();
+                        expect(
+                            await boxesAtOnce(page, [
+                                headline,
+                                register,
+                                signIn,
+                            ]),
+                        ).toHaveLength(3);
+                    }).toPass();
+                    await expect(still).toHaveCount(0);
+                    releaseFilm();
+                    await stillAnswer.requested;
+                    await expect(still).toHaveCSS("opacity", "0");
+                    await expect(credit).toHaveCount(0);
+                    await expect(
+                        page.getByText(openingHomeFilm.title, { exact: true }),
+                    ).toBeHidden();
+                    await expect(page.getByText(/^David Lean/)).toBeHidden();
+                    const besideCredit = width === 390 ? register : signIn;
+                    await besideCredit.focus();
+                    await page.keyboard.press(
+                        width === 390 ? "Shift+Tab" : "Tab",
+                    );
+                    await expect(
+                        page.getByRole("link", {
+                            name: openingHomeFilm.title,
+                            includeHidden: true,
+                        }),
+                    ).not.toBeFocused();
+                    await focused(page).blur();
+                    await scanPage(page, info);
+
+                    await signIn.click();
+                    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+                    await expect(
+                        page.getByRole("heading", { name: "Sign in" }),
+                    ).toBeVisible();
+                    await scanPage(page, info);
+                    await page.goBack();
+                    await expect(headline).toBeVisible();
+                    await expect(still).toHaveCSS("opacity", "0");
+                    await expect(credit).toHaveCount(0);
+
+                    const readFades = await samplePartFades(
+                        page,
+                        homeFadeParts,
+                    );
+                    stillAnswer.release();
+                    await expect(credit).toBeVisible();
+                    await expect(still).toHaveCSS("opacity", "1");
+                    await scanPage(page, info);
+
+                    const fades = await readFades();
+                    expect(fades.map(({ part }) => part).sort()).toEqual([
+                        "credit",
+                        "still",
+                    ]);
+                    expect(fades.map(({ duration }) => duration)).toEqual([
+                        400, 400,
+                    ]);
+                    expect(new Set(fades.map(({ time }) => time)).size).toBe(1);
+                    const frames = (await readFrames()).filter(
+                        ({ path, parts }) => path === "/" && parts.headline,
+                    );
+                    const places = await boxesAtOnce(page, [
+                        headline,
+                        register,
+                        signIn,
+                    ]);
+                    expect(frames.length).toBeGreaterThan(1);
+                    for (const { parts } of frames) {
+                        expect([
+                            parts.headline,
+                            parts.register,
+                            parts.signIn,
+                        ]).toEqual(places);
+                    }
+                } finally {
+                    releaseSession();
+                    codeAnswer.release();
+                    releaseFilm();
+                    stillAnswer.release();
+                }
+            });
+        }
+    });
+}
+
+for (const { size, test } of atTextSizes(12, 16, 24)) {
+    test(`the opening Home hero holds room for the credit at ${size}px text`, async ({
+        page,
+    }, info) => {
+        const stillAnswer = await serveFilmImages(page, { still: "hold" });
+        await page.route(`**${sessionPath}`, (route) =>
+            route.fulfill(anonymous),
+        );
+        await page.route(`**${homeFilmPath}`, (route) =>
+            route.fulfill({ json: openingHomeFilm }),
+        );
+        const { headline, credit, still } = homePitch(page);
+        await page.setViewportSize({ width: 320, height: 844 });
+        try {
+            await page.goto("/", { waitUntil: "domcontentloaded" });
+            await expect(headline).toBeVisible();
+            await page.evaluate(() =>
+                document.fonts.ready.then(() => undefined),
+            );
+            const [pitchBox, stillBox] = await boxesAtOnce(page, [
+                headline,
+                still,
+            ]);
+            expect(pitchBox.top - stillBox.bottom).toBeCloseTo(7 * size);
+            stillAnswer.release();
+            await expect(credit).toBeVisible();
+            expect(await boxesAtOnce(page, [headline, still])).toEqual([
+                pitchBox,
+                stillBox,
+            ]);
+            await scanPage(page, info);
+
+            await page.setViewportSize({ width: 48 * size, height: 60 * size });
+            const tagline = page.getByText(openingHomeFilm.tagline, {
+                exact: true,
+            });
+            await expect(tagline).toBeVisible();
+            await expect(async () => {
+                const [pitchBox, stillBox, creditBox, taglineBox] =
+                    await boxesAtOnce(page, [headline, still, credit, tagline]);
+                expect(pitchBox.top - stillBox.bottom).toBeCloseTo(8 * size);
+                expect(creditBox.top).toBeGreaterThanOrEqual(stillBox.bottom);
+                expect(taglineBox.bottom).toBeLessThanOrEqual(pitchBox.top);
+            }).toPass();
+            await scanPage(page, info);
+        } finally {
+            stillAnswer.release();
+        }
+    });
+}
+
+test("the opening Home hero shows a loaded still and its credit without fading for reduced motion or on return", async ({
+    page,
+}, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
+    await page.route(`**${homeFilmPath}`, (route) =>
+        route.fulfill({ json: openingHomeFilm }),
+    );
+    const stillAnswer = await serveFilmImages(page, { still: "hold" });
+    const { credit, still, signIn } = homePitch(page);
+    try {
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+        await stillAnswer.requested;
+        await expect(credit).toHaveCount(0);
+        const readFirstFades = await samplePartFades(page, homeFadeParts);
+        stillAnswer.release();
+        await expect(still).toHaveCSS("opacity", "1");
+        await expect(credit).toBeVisible();
+        expect(await readFirstFades()).toEqual([]);
+        await scanPage(page, info);
+
+        await signIn.click();
+        await expect(
+            page.getByRole("heading", { name: "Sign in" }),
+        ).toBeVisible();
+        await scanPage(page, info);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        const readReturnFades = await samplePartFades(page, homeFadeParts);
+        await page.goBack();
+        await expect(still).toHaveCSS("opacity", "1");
+        await expect(credit).toBeVisible();
+        expect(await readReturnFades()).toEqual([]);
+        await scanPage(page, info);
+    } finally {
+        stillAnswer.release();
+    }
+});

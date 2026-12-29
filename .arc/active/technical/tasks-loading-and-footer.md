@@ -595,25 +595,24 @@ once shown, and criterion 18's layout shift holds.
           it
         - `featuredFilmIdFrom` reads the film a development address can name, for the start and the hero alike
 
-- [ ] **5.2 The hero's words wait for nothing, and its still brings its credit — R10, R11, R39, R40**
+- [x] **5.2 The hero's words wait for nothing, and its still brings its credit — R10, R11, R39, R40**
 
     **Goal:** A signed-out visitor can read and press before the picture comes, and nothing moves when it does.
 
-    - [ ] **5.2.a Write the tests**
-        - `FilmHero.test.tsx`: with the film held, the headline, text and buttons; with the still held, no credit to see
-          or reach; then both together. A still that fails leaves the hero as today
-        - `HomeHero.test.tsx` finds the credit, its link or its directors straight after the film's answer in four
-          cases, and jsdom never loads a picture. Each of the four reports the still as loaded first, and checks what it
-          checks today
-        - The credit's room is 7rem on a phone and 8rem on a tablet
-        - `page-opening.spec.ts`: signed out at both sizes, with the film held, then with Home's code answered last and
-          with the sign-in answered last. The headline and buttons never move
-        - The words already wait for no film. Expect the credit's cases to FAIL initially
+    - [x] **5.2.a Write the tests**
+        - `FilmHero.test.tsx`: the words with the film held, no credit to see or reach with the still held, then both
+          together. A still that fails leaves the hero as it was, and the next film's still brings its own credit. A
+          credit once shown stays through every change of the window's shape
+        - `HomeHero.test.tsx` reports the still as loaded first wherever it looks for the credit, and checks what it did
+          before
+        - `page-opening.spec.ts`: at both sizes the headline and buttons never move, with the film, Home's code or the
+          sign-in answered last. The credit has its room at each text size, and neither it nor the still fades with
+          reduced motion on or on a return
 
-    - [ ] **5.2.b Fade the credit with the loaded still**
-        - The shared picture tells `FilmHero` when the still shows, through `HeroArtwork`. Both take R25's 400 ms, and
-          neither fades when this tab has shown the still already
-        - Tests should now PASS
+    - [x] **5.2.b Fade the credit with the loaded still**
+        - `TmdbPicture` tells its owner when a picture shows and whether it fades. `HeroArtwork` passes that on, and
+          `FilmHero` shows the credit in the same frame, over the same 400 ms
+        - The credit's room is 7rem on a phone and 8rem on a tablet
 
 - [ ] **5.3 A phone gets the hero's lighter still — R12, R39**
 

@@ -38,6 +38,7 @@ export function HeroArtwork({
   sources,
   reveal,
   keepPrevious,
+  onShow,
   onError,
 }: {
   path: string;
@@ -49,6 +50,7 @@ export function HeroArtwork({
   sources?: keyof typeof ORIGINAL_MEDIA;
   reveal?: PictureReveal;
   keepPrevious?: boolean;
+  onShow?: (fading: boolean) => void;
   onError: (keptPrevious: boolean) => void;
 }) {
   const aimed = !contained && aim;
@@ -87,6 +89,7 @@ export function HeroArtwork({
             : `${flipped ? 100 - x : x}% ${focusPoint?.y ?? 28}%`,
         transform: flipped ? "scaleX(-1)" : undefined,
       }}
+      onShow={onShow}
       onError={onError}
     />
   );

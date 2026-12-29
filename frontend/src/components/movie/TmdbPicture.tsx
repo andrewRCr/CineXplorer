@@ -37,7 +37,7 @@ interface PictureRequestProps {
   fallback?: ReactNode;
   /** a held picture can download but shows only once its owner is ready */
   reveal?: PictureReveal;
-  onShow?: () => void;
+  onShow?: (fading: boolean) => void;
   onError?: (keptPrevious: boolean) => void;
 }
 
@@ -186,7 +186,7 @@ function PictureRequest({
   const revealLoaded = useRef<() => void>(null);
   const readReveal = useEffectEvent(() => reveal);
   const isReplacing = useEffectEvent(() => overPrevious);
-  const notifyShow = useEffectEvent(() => onShow?.());
+  const notifyShow = useEffectEvent((fading: boolean) => onShow?.(fading));
   const notifyCover = useEffectEvent(() => onCover?.());
   const notifyError = useEffectEvent(() => onError?.());
 
@@ -223,7 +223,7 @@ function PictureRequest({
       // React writes only the styles that change, so a later render doesn't hide it again
       image.style.removeProperty("opacity");
       if (picked) rememberShownPicture(picked);
-      notifyShow();
+      notifyShow(Boolean(fade));
       if (replacing && fade) {
         fade.addEventListener("finish", () => notifyCover(), {
           signal,

@@ -21,6 +21,7 @@ import {
     getSaveSignal,
 } from "@/lib/session";
 import { toaster } from "@/components/core/chakra/toaster";
+import { isWatchedLocked } from "@/components/movie/watchedLock";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import {
@@ -328,6 +329,8 @@ export function useUserMovieState(
         if (write.status === "pending" && write.variables?.kind === "save")
             state = { ...state, ...write.variables.changes };
     }
+    // the server marks a rated film watched, so a rating still being saved does too
+    if (isWatchedLocked(state)) state = { ...state, user_watched: true };
     const write = (changes: UserMovieDataPatchSchema, press?: true) => {
         if (tmdbId !== undefined)
             mutation.mutate(saveVariables(changes, title, press, origin));

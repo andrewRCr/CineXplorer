@@ -259,9 +259,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
             const watched = field === "user_watched";
             const isLocked = watched && locked;
             const pressed = state[field];
-            // a rating still being saved turns Watched on before the film's state says so
-            const isOn = pressed || isLocked;
-            const Icon = isOn ? icons.on : icons.off;
+            const Icon = pressed ? icons.on : icons.off;
             return (
               <Button
                 key={field}
@@ -282,7 +280,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
                   press(field, !pressed);
                 }}
               >
-                <ActionCircle size={circle} isOn={isOn}>
+                <ActionCircle size={circle} isOn={pressed}>
                   <Icon />
                 </ActionCircle>
                 <span>{name}</span>

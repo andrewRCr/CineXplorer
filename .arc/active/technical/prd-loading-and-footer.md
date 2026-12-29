@@ -460,6 +460,9 @@ at every width, with a phone's bars open or folded.
 - Routine notices stand 12px above the button in its open place (ADR-068), in the same corner. They rise with it, so
   neither covers the other. In a window too short for that, the gap shrinks first, and then they stand over the button,
   as high as the window lets them.
+- **On every page,** a routine notice stands at least 12px above the footer once that is in view, or in its usual place
+  where that is higher. A window too short for that gives up the gap first, as above. Beside an open pop-up, the
+  pop-up's own rule still sets the notice's place (ADR-073).
 - The button's size, its place across the page and when it shows stay as the responsive finish leaves them.
 - **The limit:** in a window about 360px wide or narrower, or with large text, it can lie over the end of "No more
   results", the line above the footer.
@@ -497,7 +500,8 @@ press's 60 whole. The API's exported schema and the frontend's types are generat
   during a request that fails, and a refused one that changes nothing.
 - **`footer.spec.ts`:** its rows, which change at `lg` at each text size, its line with the page's edges, its fit from
   320px to 1920px and from 12px to 24px text, and its height, in every palette, with a scan by axe. At the end of
-  Explore, also the back-to-top button and a notice clear of it (R43).
+  Explore, also the back-to-top button and a notice clear of it. At the end of the Library, and of an Explore result too
+  short for the button, a notice clear of its controls (R43).
 
 A scan waits for motion that ends (`scanWhenSettled`), but can run between a film's title and its text, so each test
 waits for the text first.
@@ -708,8 +712,9 @@ with the old footer under them.
   every other merge meanwhile. _ADR:_ `none`, a one-time check.
 - **D12: the back-to-top button rises above the footer** (R43), over room kept under the footer, which would make it
   129px tall on a desktop at the end of Explore, and over hiding the button there, where the way back up is longest.
-  _ADR:_ ADR-082, which this work delivers. ADR-068's status line names it, since that ADR says where the button and the
-  notices stand.
+  Notices rise above the footer on every page, over doing so in Explore alone, which would leave them over its buttons
+  everywhere else. _ADR:_ ADR-082, which this work delivers. ADR-068's status line names it, since that ADR says where
+  the button and the notices stand.
 
 **ADRs this work delivers:**
 
@@ -778,6 +783,8 @@ is in § 6.
 24. **Back to top stays off the footer.** At the end of Explore, at 390px, 820px and 1280px wide, and with a phone's
     bars open and folded, the button lies over no part of the footer and each of the footer's controls can be pressed. A
     notice showing there covers neither the button nor any of the footer's controls. (R43)
+25. **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the back-to-top
+    button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
 
 ### Proven before merge
 
@@ -841,3 +848,8 @@ None.
   window is too short for it above the raised button. As built it stands as high as the window allows, 34px higher in a
   window 275px tall. It lies over the button in either place, so R43 now says what is built (Owner, 2026-12-29). Nothing
   built changes. ADR disposition: covered by ADR-082.
+- **2026-12-29, notices over the footer on every page:** code review found a notice over the footer's palette and mode
+  buttons wherever the back-to-top button doesn't show. That is at the end of a short Explore result, which criterion 24
+  rules out, and at the end of every other page. The old footer had those buttons in the middle, clear of a notice in a
+  wide window. R43 now has routine notices stand above the footer on every page (Owner, 2026-12-29). D12, R40's
+  `footer.spec.ts` and the new criterion 25 follow from it, and criterion 24 stands as it is. ADR disposition: ADR-082.

@@ -17,7 +17,7 @@ footer.
 ### Will Do
 
 - Put the footer on one line, or two short rows below `lg`, with quiet controls and TMDB's logo and notice
-- Keep the back-to-top button and the notices clear of the footer at the end of Explore
+- Keep the back-to-top button clear of the footer at the end of Explore, and notices clear of it on every page
 - Hold a waiting page at the window's height and at its top, empty for a second, offline included
 - Fade a new page in, show a return at once, and draw every TMDB picture through one component
 - Ship the three fonts as smaller files that never leave text invisible
@@ -127,6 +127,22 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
         - ADR-082 gains the decision and ADR-068's status line names it. `strategy-layout-tokens.md` and
           `strategy-component-styling.md` say where the button and the notices stand at the page's end, and the lists of
           browser specs name the new cases
+
+- [ ] **1.5 Notices stand clear of the footer on every page — R43** (added by the PRD amendment of 2026-12-29, from code
+  review)
+
+    **Goal:** A notice never takes the footer's buttons from a visitor, whatever page they are at the end of.
+
+    - [ ] **1.5.a Write the tests**
+        - `footer.spec.ts`: a notice at the end of the Library, of an Explore result with one film and of a page shorter
+          than the window, at 390px and 1280px, with each of the footer's controls pressed
+
+    - [ ] **1.5.b Build it**
+        - The footer reports how far it reaches up the window, as back to top does, and a notice keeps its gap from the
+          higher of the two. What it reports is kept on the notices' own group (1.4.b)
+
+    - [ ] **1.5.c Write it down**
+        - ADR-082, and the two style strategies where they say where notices stand
 
 ### **Phase 2:** What every page shares
 
@@ -921,6 +937,8 @@ is in § 6.
     pressed. A notice showing there covers neither the button nor any of the footer's controls. (R43)
     - _Met:_ `footer.spec.ts`, "back to top and a notice leave the footer clear at the end of Explore", in Chromium,
       WebKit and Firefox. All four cases fail without the change.
+- [ ] 25. **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the
+    back-to-top button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
 
 ### Proven before merge
 

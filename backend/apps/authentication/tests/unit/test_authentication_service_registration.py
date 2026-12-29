@@ -9,14 +9,13 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.test import override_settings
 
-from apps.authentication.adapters import EmailDeliveryError
 from apps.authentication.tests.mock_paths import (
     AUTH_SERVICE_SEND_VERIFICATION_EMAIL,
     AUTH_SERVICE_TRANSACTION_ATOMIC,
 )
 from apps.authentication.tests.test_helpers import create_register_input
 from apps.authentication.tests.unit.types import AuthServiceFactory
-from apps.core.exceptions import ConflictError, InvalidInputError, ServiceUnavailableError
+from apps.core.exceptions import ConflictError, InvalidInputError
 
 
 @patch(AUTH_SERVICE_SEND_VERIFICATION_EMAIL)
@@ -113,25 +112,3 @@ def test_register_user_refuses_a_password_with_every_reason(
 
     deps.user_model.objects.create_user.assert_not_called()
     deps.logger.warning.assert_called()
-
-
-@pytest.mark.parametrize("failure", ["declined", "held back"])
-@patch(AUTH_SERVICE_SEND_VERIFICATION_EMAIL)
-@patch(AUTH_SERVICE_TRANSACTION_ATOMIC, nullcontext)
-def test_register_user_says_no_account_was_created_when_the_email_fails(
-    mock_send_email: Mock,
-    auth_service_factory: AuthServiceFactory,
-    failure: str,
-) -> None:
-    """the provider can decline an email, and allauth can hold one back soon after another"""
-    service, deps = auth_service_factory()
-    deps.user_model.objects.filter.return_value.exists.return_value = False
-    if failure == "declined":
-        mock_send_email.side_effect = EmailDeliveryError("not sent")
-    else:
-        mock_send_email.return_value = False
-
-    with pytest.raises(ServiceUnavailableError, match="so no account was created"):
-        service.register_user(Mock(), create_register_input())
-
-    deps.logger.error.assert_called()

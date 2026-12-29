@@ -24,6 +24,7 @@ import {
     revealGridPoster,
     samplePageFades,
     samplePageFrames,
+    samplePartAnimations,
     samplePartFades,
     tapAfterFilmTitle,
     textLines,
@@ -1503,6 +1504,7 @@ for (const width of [390, 1280]) {
                     "currentSrc",
                     `https://image.tmdb.org/t/p/${pictureSize}/still-1.jpg`,
                 );
+                await waitForPosterToSettle(page);
                 await scanPage(page, info);
                 const originals = await Promise.all(
                     opening.map((part) => part.elementHandle()),
@@ -1536,22 +1538,19 @@ for (const width of [390, 1280]) {
                     ({ path, parts }) =>
                         path === "/movie/1" && (parts.back || parts.poster),
                 );
-                const expected = {
-                    poster: places[1],
-                    title: places[2],
-                };
-                expect(frames.length).toBeGreaterThan(0);
+                const posterAtRest = JSON.stringify(places[1]);
+                let settled = false;
                 for (const { parts } of frames) {
-                    expect({
-                        poster: parts.poster,
-                        title: parts.title,
-                    }).toEqual(expected);
+                    expect(parts.title).toEqual(places[2]);
+                    settled ||= JSON.stringify(parts.poster) === posterAtRest;
+                    if (settled) expect(parts.poster).toEqual(places[1]);
                     // a font that comes late can change the width of the Back label
                     expect({ ...parts.back, right: 0 }).toEqual({
                         ...places[0],
                         right: 0,
                     });
                 }
+                expect(settled).toBe(true);
                 expect(await boxesAtOnce(page, opening)).toEqual(places);
                 for (const [index, part] of opening.entries()) {
                     expect(
@@ -1940,6 +1939,7 @@ for (const reducedMotion of posterMotionPreferences) {
                 ).toBeVisible();
                 await expect(poster).toHaveAttribute("src", /\/poster-1\.jpg$/);
                 await expect(poster).toHaveCSS("opacity", "1");
+                await waitForPosterToSettle(page);
                 const old = await poster.elementHandle();
                 const place = await boxOf(poster);
                 await scanPage(page, info);
@@ -2072,6 +2072,7 @@ test.describe("opening a film on a dense screen", () => {
                     )
                     .toBe(true);
                 const poster = filmPoster(page);
+                await waitForPosterToSettle(page);
                 const place = await boxOf(poster);
                 releaseDetails();
                 await waitForFilmReady(page);
@@ -2106,3 +2107,379 @@ test.describe("opening a film on a dense screen", () => {
         }
     });
 });
+
+const travelPosterBox =
+    'main span:has(> picture > img[alt^="Poster for "]), main span:has(> img[alt^="Poster for "])';
+
+async function waitForPosterToSettle(page: Page) {
+    await page
+        .locator(travelPosterBox)
+        .evaluate((poster) =>
+            Promise.allSettled(
+                poster.getAnimations().map(({ finished }) => finished),
+            ),
+        );
+}
+
+/**
+ * stops the poster's travel, and each named bar's slide, as they begin, then moves them all on by the same time. so what
+ * they look like on the way doesn't depend on how many frames the browser draws. `began` is the frame each started in
+ */
+async function holdTravel(page: Page, bars: Record<string, string>) {
+    const travel = await page.evaluateHandle((bars) => {
+        const held: { part: string; began: number; animation: Animation }[] =
+            [];
+        let drawn = 0;
+        requestAnimationFrame(function count() {
+            drawn++;
+            requestAnimationFrame(count);
+        });
+        const hold = (part: string, animation: Animation) => {
+            animation.pause();
+            animation.currentTime = 0;
+            held.push({ part, began: drawn, animation });
+        };
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (keyframes, options) {
+            const animation = animate.call(this, keyframes, options);
+            if (JSON.stringify(keyframes).includes("transform"))
+                hold("poster", animation);
+            return animation;
+        };
+        document.addEventListener("transitionrun", ({ target }) => {
+            for (const [part, selector] of Object.entries(bars))
+                if (target instanceof Element && target.matches(selector))
+                    for (const animation of target.getAnimations())
+                        if (animation.playState !== "paused")
+                            hold(part, animation);
+        });
+        // an effect that React runs twice in development leaves a canceled travel behind
+        const current = () =>
+            held.filter(({ animation }) => animation.playState === "paused");
+        return {
+            current,
+            moveTo: async (time: number) => {
+                for (const { animation } of current())
+                    animation.currentTime = time;
+                for (const _ of [1, 2])
+                    await new Promise(requestAnimationFrame);
+            },
+            release: () => {
+                Element.prototype.animate = animate;
+                for (const { animation } of current()) animation.play();
+            },
+        };
+    }, bars);
+    const began = () =>
+        travel.evaluate(({ current }) =>
+            Object.fromEntries(
+                current().map(({ part, began }) => [part, began]),
+            ),
+        );
+    return {
+        began,
+        moveTo: (time: number) =>
+            travel.evaluate(({ moveTo }, time) => moveTo(time), time),
+        release: async () => {
+            await travel.evaluate(({ release }) => release());
+            await travel.dispose();
+        },
+    };
+}
+
+for (const press of ["mouse", "touch", "Enter"]) {
+    test.describe(`poster travel by ${press}`, () => {
+        test.use({
+            viewport: { width: press === "touch" ? 390 : 1280, height: 844 },
+            hasTouch: press === "touch",
+            deviceScaleFactor: 2,
+            reducedMotion: "no-preference",
+        });
+
+        test("moves the film's poster box while the page opens", async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            const answer = await holdRead(page, "/api/movies/1", {
+                json: {
+                    ...fullMovieDetail(1),
+                    poster_path: "/corrected-poster.jpg",
+                },
+            });
+            const opener = filmLink(page);
+            const cardImage = opener.getByRole("img", { name: "Movie 1" });
+            try {
+                await browseWithMatchingStill(page);
+                await expect(cardImage).toHaveCSS("opacity", "1");
+                if (press === "touch") {
+                    const card = await boxOf(opener);
+                    await foldShell(page, card.y + card.height - 64);
+                } else if (press === "mouse") {
+                    await opener.hover();
+                    await expect
+                        .poll(async () => {
+                            const card = await boxOf(opener);
+                            return (await boxOf(cardImage)).width - card.width;
+                        })
+                        .toBeGreaterThan(2);
+                } else {
+                    await opener.focus();
+                }
+
+                const card = await boxOf(opener);
+                if (press === "touch") expect(card.y).toBeLessThan(0);
+                const readFrames = await samplePageFrames(
+                    page,
+                    {
+                        card: 'main a[data-card-title]:has(img[alt="Movie 1"])',
+                        poster: travelPosterBox,
+                        top: "header",
+                        bottom: '#bottom-bar[aria-label="Main"]',
+                        details:
+                            'main section[aria-label="Your film"], main button[aria-haspopup="dialog"]',
+                    },
+                    press === "touch"
+                        ? { front: "top", behind: "poster" }
+                        : undefined,
+                );
+                const readFades = await samplePartFades(page, {
+                    title: "main h1",
+                    poster: travelPosterBox,
+                });
+                const readTravels = await samplePartAnimations(
+                    page,
+                    {
+                        box: travelPosterBox,
+                    },
+                    "transform",
+                );
+                const travel = await holdTravel(
+                    page,
+                    press === "touch"
+                        ? { top: "header", bottom: "#bottom-bar" }
+                        : {},
+                );
+                if (press === "Enter") {
+                    await page.keyboard.press("Enter");
+                } else {
+                    const x = card.x + card.width / 2;
+                    const y = (Math.max(0, card.y) + card.y + card.height) / 2;
+                    if (press === "touch") await page.touchscreen.tap(x, y);
+                    else await page.mouse.click(x, y);
+                }
+                const parts =
+                    press === "touch"
+                        ? ["bottom", "poster", "top"]
+                        : ["poster"];
+                await expect
+                    .poll(async () => Object.keys(await travel.began()).sort())
+                    .toEqual(parts);
+                const began = Object.values(await travel.began());
+                expect(Math.max(...began) - Math.min(...began)).toBeLessThan(2);
+                await travel.moveTo(40);
+                if (press === "mouse") {
+                    // the details neither restart the travel nor stop it
+                    answer();
+                    await waitForFilmReady(page);
+                    expect(Object.keys(await travel.began())).toEqual(parts);
+                }
+                await travel.release();
+                await waitForPosterToSettle(page);
+                answer();
+                await waitForFilmReady(page);
+                await scanPage(page, info);
+                const frames = await readFrames();
+                const source = frames.filter(({ parts }) => parts.card).at(-1)
+                    ?.parts.card;
+                const arrived = frames.filter(
+                    ({ path, parts }) => path === "/movie/1" && parts.poster,
+                );
+                const first = arrived[0]?.parts.poster;
+                const last = arrived.at(-1)?.parts.poster;
+                expect(source).toBeTruthy();
+                expect(first).toBeTruthy();
+                expect(last).toBeTruthy();
+                if (!source || !first || !last)
+                    throw new Error("Missing poster boxes");
+                const edges: (keyof typeof first)[] = [
+                    "left",
+                    "top",
+                    "right",
+                    "bottom",
+                ];
+                for (const edge of edges)
+                    expect(Math.abs(first[edge] - source[edge])).toBeLessThan(
+                        2,
+                    );
+                expect(last).not.toEqual(source);
+                const between = arrived.filter(
+                    ({ parts }) =>
+                        parts.poster &&
+                        parts.poster.top !== first.top &&
+                        parts.poster.top !== last.top,
+                );
+                expect(between.length).toBeGreaterThan(1);
+                if (press === "mouse")
+                    expect(between.some(({ parts }) => parts.details)).toBe(
+                        true,
+                    );
+                expect(await readTravels()).toEqual([
+                    { part: "box", duration: 240, time: expect.any(Number) },
+                ]);
+                expect(await readFades()).toEqual([
+                    { part: "title", duration: 200, time: expect.any(Number) },
+                ]);
+                if (press === "touch") {
+                    const overlap = arrived.flatMap(({ frontAtOverlap }) =>
+                        frontAtOverlap === undefined ? [] : [frontAtOverlap],
+                    );
+                    expect(overlap.length).toBeGreaterThan(0);
+                    expect(overlap).not.toContain(false);
+                    expect(arrived.at(-1)?.parts.top?.top).toBe(0);
+                    // held at the same moment, each has come the same share of its way. the bottom bar grows from its left end
+                    const held = between[0];
+                    const share = (part: string, edge: "top" | "right") => {
+                        const [from, now, to] = [
+                            arrived[0],
+                            held,
+                            arrived.at(-1),
+                        ].map((frame) => frame?.parts[part]?.[edge] ?? NaN);
+                        return (
+                            ((now ?? NaN) - (from ?? NaN)) /
+                            ((to ?? NaN) - (from ?? NaN))
+                        );
+                    };
+                    const way = share("poster", "top");
+                    expect(way).toBeGreaterThan(0.1);
+                    expect(way).toBeLessThan(0.9);
+                    expect(share("top", "top")).toBeCloseTo(way, 1);
+                    expect(share("bottom", "right")).toBeCloseTo(way, 1);
+                }
+            } finally {
+                answer();
+            }
+        });
+    });
+}
+
+async function expectStationaryPoster(
+    page: Page,
+    readFrames: Awaited<ReturnType<typeof samplePageFrames>>,
+) {
+    const frames = (await readFrames())
+        .filter(({ path }) => path === new URL(page.url()).pathname)
+        .flatMap(({ parts }) => (parts.poster ? [parts.poster] : []));
+    expect(frames.length).toBeGreaterThan(0);
+    expect(
+        frames.every(
+            (box) => JSON.stringify(box) === JSON.stringify(frames[0]),
+        ),
+    ).toBe(true);
+}
+
+for (const source of noteSources) {
+    test(`poster travel is absent from ${source.kind}`, async ({
+        page,
+    }, info) => {
+        await serveFilmImages(page);
+        await page.route(`**${sessionPath}`, (route) =>
+            route.fulfill(source.signedIn ? signedIn : anonymous),
+        );
+        const answer = await holdRead(page, `/api/movies/${source.id}`, {
+            json: { ...fullMovieDetail(source.id), title: source.title },
+        });
+        try {
+            // frame sampling follows openers that begin with a document navigation
+            const readFrames = await samplePageFrames(page, {
+                poster: travelPosterBox,
+            });
+            await source.open(page);
+            await expect(
+                page.getByRole("heading", {
+                    level: 1,
+                    name: source.title,
+                    exact: true,
+                }),
+            ).toBeVisible();
+            if (source.poster) {
+                await waitForPosterToSettle(page);
+                await expectStationaryPoster(page, readFrames);
+            } else {
+                const frames = await readFrames();
+                expect(
+                    frames.some(
+                        ({ path, parts }) =>
+                            path === `/movie/${source.id}` && parts.poster,
+                    ),
+                ).toBe(false);
+            }
+            const readTravels = await samplePartAnimations(
+                page,
+                {
+                    box: travelPosterBox,
+                },
+                "transform",
+            );
+            answer();
+            await waitForFilmReady(page);
+            await scanPage(page, info);
+            expect(await readTravels()).toEqual([]);
+        } finally {
+            answer();
+        }
+    });
+}
+
+for (const reason of ["a loading card", "reduced motion", "a return"]) {
+    test.describe(`poster travel from ${reason}`, () => {
+        test.use({
+            reducedMotion:
+                reason === "reduced motion" ? "reduce" : "no-preference",
+        });
+
+        test("the poster appears in its film page box", async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            const picture = gate();
+            if (reason === "a loading card") {
+                await page.route("**/w342/poster-1.jpg", async (route) => {
+                    await picture.wait;
+                    await route.fallback();
+                });
+            }
+            const answer = await holdPage(page, "a film");
+            const opener = filmLink(page);
+            try {
+                await browseWithMatchingStill(page);
+                await expect(
+                    opener.getByRole("img", { name: "Movie 1" }),
+                ).toHaveCSS("opacity", reason === "a loading card" ? "0" : "1");
+                let readFrames = await samplePageFrames(page, {
+                    poster: travelPosterBox,
+                });
+                await opener.click();
+                await expect(filmTitle(page)).toBeVisible();
+                if (reason === "a return") {
+                    await readFrames();
+                    await page.goBack();
+                    await expect(opener).toBeVisible();
+                    readFrames = await samplePageFrames(page, {
+                        poster: travelPosterBox,
+                    });
+                    await page.goForward();
+                    await expect(filmTitle(page)).toBeVisible();
+                }
+                await waitForPosterToSettle(page);
+                await expectStationaryPoster(page, readFrames);
+                answer();
+                picture.release();
+                await waitForFilmReady(page);
+                await scanPage(page, info);
+            } finally {
+                answer();
+                picture.release();
+            }
+        });
+    });
+}

@@ -56,6 +56,7 @@ function keepExitFade(node: HTMLDivElement | null) {
 
 interface MovieCardTitleProps {
   film: FilmOpeningNote;
+  readPosterPlace: () => DOMRectReadOnly | undefined;
   /** the film's page */
   to: string;
   draggable?: boolean;
@@ -72,6 +73,7 @@ interface MovieCardTitleProps {
  */
 export function MovieCardTitle({
   film,
+  readPosterPlace,
   to,
   draggable,
   posterOnly,
@@ -79,7 +81,7 @@ export function MovieCardTitle({
 }: MovieCardTitleProps) {
   const { title, tmdb_id } = film;
   const stepLink = useBackStepLink(to, tmdb_id);
-  const noteOpening = filmOpeningClick(film);
+  const noteOpening = filmOpeningClick(film, readPosterPlace);
   const [wanted, setWanted] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const linkId = useId();

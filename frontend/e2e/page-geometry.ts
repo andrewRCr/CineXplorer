@@ -542,6 +542,7 @@ interface PageFrame {
     scrollY: number;
     footerGap: number | null;
     parts: Record<string, Rect | null>;
+    frontAtOverlap?: boolean;
 }
 
 declare global {
@@ -554,8 +555,15 @@ declare global {
 export async function samplePageFrames(
     page: Page,
     selectors: Record<string, string>,
+    overlap?: { front: string; behind: string },
 ) {
-    function sample(selectors: Record<string, string>) {
+    function sample({
+        selectors,
+        overlap,
+    }: {
+        selectors: Record<string, string>;
+        overlap?: { front: string; behind: string };
+    }) {
         const frames: PageFrame[] = [];
         const parts = Object.entries(selectors);
         const box = (element: Element | null) => {
@@ -566,16 +574,44 @@ export async function samplePageFrames(
         };
         const look = () => {
             const footer = box(document.querySelector("footer"));
+            const elements = Object.fromEntries(
+                parts.map(([name, selector]) => [
+                    name,
+                    document.querySelector(selector),
+                ]),
+            );
+            const boxes = Object.fromEntries(
+                Object.entries(elements).map(([name, element]) => [
+                    name,
+                    box(element),
+                ]),
+            );
+            let frontAtOverlap: boolean | undefined;
+            const front = overlap && boxes[overlap.front];
+            const behind = overlap && boxes[overlap.behind];
+            if (overlap && front && behind) {
+                const left = Math.max(0, front.left, behind.left);
+                const right = Math.min(innerWidth, front.right, behind.right);
+                const top = Math.max(0, front.top, behind.top);
+                const bottom = Math.min(
+                    innerHeight,
+                    front.bottom,
+                    behind.bottom,
+                );
+                if (right > left && bottom > top) {
+                    const hit = document.elementFromPoint(
+                        (left + right) / 2,
+                        (top + bottom) / 2,
+                    );
+                    frontAtOverlap = elements[overlap.front]?.contains(hit);
+                }
+            }
             frames.push({
                 path: location.pathname,
                 scrollY: window.scrollY,
                 footerGap: footer ? footer.top - innerHeight : null,
-                parts: Object.fromEntries(
-                    parts.map(([name, selector]) => [
-                        name,
-                        box(document.querySelector(selector)),
-                    ]),
-                ),
+                parts: boxes,
+                frontAtOverlap,
             });
             frame = requestAnimationFrame(look);
         };
@@ -588,8 +624,8 @@ export async function samplePageFrames(
         };
     }
 
-    await page.addInitScript(sample, selectors);
-    await page.evaluate(sample, selectors);
+    await page.addInitScript(sample, { selectors, overlap });
+    await page.evaluate(sample, { selectors, overlap });
     return () =>
         page.evaluate(async () => {
             await new Promise(requestAnimationFrame);
@@ -666,54 +702,67 @@ export function pageSpinner(page: Page) {
 }
 
 /** records the first frame and duration of the opacity animation reaching each part */
-export async function samplePartFades(
+export function samplePartFades(page: Page, selectors: Record<string, string>) {
+    return samplePartAnimations(page, selectors, "opacity");
+}
+
+/** records distinct animations reaching each named part, even if they start and finish between Playwright calls */
+export async function samplePartAnimations(
     page: Page,
     selectors: Record<string, string>,
+    property: "opacity" | "transform",
 ) {
-    const sample = await page.evaluateHandle((selectors) => {
-        const fades: {
-            part: string;
-            time: number;
-            duration: number;
-        }[] = [];
-        const seen = new Map<string, Set<Animation>>();
-        const look = (time: number) => {
-            const running = document.getAnimations();
-            for (const [part, selector] of Object.entries(selectors)) {
-                const element = document.querySelector(selector);
-                if (!element) continue;
-                const observed = seen.get(part) ?? new Set<Animation>();
-                seen.set(part, observed);
-                for (const animation of running) {
-                    const effect = animation.effect;
-                    if (
-                        observed.has(animation) ||
-                        !(effect instanceof KeyframeEffect) ||
-                        !effect.target?.contains(element) ||
-                        !effect
-                            .getKeyframes()
-                            .some(({ opacity }) => opacity === "0")
-                    )
-                        continue;
-                    observed.add(animation);
-                    fades.push({
-                        part,
-                        time,
-                        duration: Number(effect.getTiming().duration),
-                    });
+    const sample = await page.evaluateHandle(
+        ({ selectors, property }) => {
+            const animations: {
+                part: string;
+                time: number;
+                duration: number;
+            }[] = [];
+            const seen = new Map<string, Set<Animation>>();
+            const look = (time: number) => {
+                const running = document.getAnimations();
+                for (const [part, selector] of Object.entries(selectors)) {
+                    const element = document.querySelector(selector);
+                    if (!element) continue;
+                    const observed = seen.get(part) ?? new Set<Animation>();
+                    seen.set(part, observed);
+                    for (const animation of running) {
+                        const effect = animation.effect;
+                        if (
+                            observed.has(animation) ||
+                            !(effect instanceof KeyframeEffect) ||
+                            !effect.target?.contains(element) ||
+                            !effect
+                                .getKeyframes()
+                                .some((keyframe) =>
+                                    property === "opacity"
+                                        ? keyframe.opacity === "0"
+                                        : keyframe.transform !== undefined,
+                                )
+                        )
+                            continue;
+                        observed.add(animation);
+                        animations.push({
+                            part,
+                            time,
+                            duration: Number(effect.getTiming().duration),
+                        });
+                    }
                 }
-            }
-            frame = requestAnimationFrame(look);
-        };
-        let frame = requestAnimationFrame(look);
-        return {
-            async stop() {
-                await new Promise(requestAnimationFrame);
-                cancelAnimationFrame(frame);
-                return fades;
-            },
-        };
-    }, selectors);
+                frame = requestAnimationFrame(look);
+            };
+            let frame = requestAnimationFrame(look);
+            return {
+                async stop() {
+                    await new Promise(requestAnimationFrame);
+                    cancelAnimationFrame(frame);
+                    return animations;
+                },
+            };
+        },
+        { selectors, property },
+    );
     return async () => {
         try {
             return await sample.evaluate((observer) => observer.stop());

@@ -443,26 +443,25 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
         - A poster this tab has shown doesn't fade with the page
         - A case in `page-opening.spec.ts` at `deviceScaleFactor: 2` finds the poster in every frame from the press
 
-- [ ] **3.6 The pressed poster travels to its place — R27, R29, R40**
+- [x] **3.6 The pressed poster travels to its place — R27, R29, R40**
 
     **Goal:** The eye can follow the poster from the card to the page.
 
-    - [ ] **3.6.a Add the cases to `page-opening.spec.ts`**
+    - [x] **3.6.a Add the cases to `page-opening.spec.ts`**
         - From a poster card by mouse, touch and Enter: the page's own poster starts at the card's place and size and
-          ends at its own, unfaded, while the rest fades. Details released during the travel don't restart or stop it
-        - From each other kind of link, from a card whose poster hasn't loaded, on a return and with reduced motion:
+          ends at its own, unfaded, while the title fades in. Details that arrive on the way neither restart nor stop it
+        - From each other kind of link, from a card whose poster hasn't loaded, on a return and with reduced motion,
           nothing travels
-        - It passes under the bars, and at 390×844, with the bars folded, moves as they slide back in
-        - Expect tests to FAIL initially
+        - At 390×844 with the bars folded, the poster passes under the top bar, and both bars start within a frame of it
+          and have come the same share of their way at the same moment
+        - The cases stop the poster and the bars partway and measure them there, so they don't depend on how many frames
+          a browser draws
 
-    - [ ] **3.6.b Move the page's poster with `Element.animate`**
-        - `MovieCard` keeps its poster's place at the press, with the note, if the picture has loaded. The film page
-          takes it once. The place is the poster's box, not its picture, which a pointer on the card enlarges
-        - Measure the end place with `window.scrollY` added: the poster's effect runs before the page has gone to its
-          top
-        - Development runs each effect twice, and `stack-check`'s specs run on that build, so taking the place must
-          survive a second run
-        - Tests should now PASS
+    - [x] **3.6.b Move the page's poster with `Element.animate`**
+        - A press on a card notes the place of its poster's box, if the picture has loaded. The film page takes the
+          place once, in a way that survives development's second run of each effect, and moves its own poster from
+          there in 240 ms (`pageMotion.posterTravel`)
+        - The page opens the folded bars in the same step, so they slide back in with the poster
 
 - [ ] **3.7 Check a film opens on what was pressed — R15, R20, R26, R27** (`page-opening.spec.ts` in three browsers,
   criterion 19's times)

@@ -29,6 +29,7 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { touchSize } from "@/theme/touch-target";
+import { hasShownPicture } from "./shownPictures";
 import { TmdbPicture } from "./TmdbPicture";
 
 // ============================================================================
@@ -82,6 +83,7 @@ const MovieCard = ({
 
   const [searchParams] = useSearchParams();
   const [failedPosterPath, setFailedPosterPath] = useState<string | null>(null);
+  const posterBox = useRef<HTMLDivElement>(null);
   // the pointer on any card keeps the titles' shared timing warm. the card listens on the page itself: React counts
   // the card's portaled title as inside it, and a title taken from under the pointer never tells it the pointer left.
   const cardRef = useRef<HTMLElement>(null);
@@ -112,6 +114,14 @@ const MovieCard = ({
     posterPath && posterPath !== failedPosterPath
       ? `https://image.tmdb.org/t/p/w342${posterPath}`
       : null;
+  const readPosterPlace = () => {
+    const box = posterBox.current;
+    if (!box || !posterUrl || !hasShownPicture(posterUrl)) return undefined;
+    const image = box.querySelector("img");
+    return image?.complete && image.naturalWidth > 0
+      ? box.getBoundingClientRect()
+      : undefined;
+  };
 
   // ==========================================================================
   // render
@@ -144,11 +154,13 @@ const MovieCard = ({
       >
         <MovieCardTitle
           film={movie}
+          readPosterPlace={readPosterPlace}
           to={`/movie/${movie.tmdb_id}${queryString}`}
           draggable={draggable}
           posterOnly={posterOnly}
         >
           <Box
+            ref={posterBox}
             position="relative"
             paddingBottom={CARD_POSTER_PADDING}
             borderRadius="lg"

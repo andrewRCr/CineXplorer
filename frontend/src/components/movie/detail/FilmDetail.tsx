@@ -27,13 +27,18 @@ import {
 } from "@/components/layout/usePageFade";
 import { usePageWait } from "@/components/layout/usePageWait";
 import { pageContainerProps } from "@/components/layout/pageContainer";
+import { useShell } from "@/components/layout/shell/useShell";
 import { hasShownPicture } from "@/components/movie/shownPictures";
 import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
-import type { FilmOpeningNote } from "@/components/navigation/filmOpeningNote";
+import {
+  clearFilmPosterPlace,
+  type FilmOpeningNote,
+} from "@/components/navigation/filmOpeningNote";
 import { BackStepPlace } from "@/components/navigation/useBackStepLink";
+import { pageMotion, prefersReducedMotion } from "@/theme/page-motion";
 import { touchTarget } from "@/theme/touch-target";
 import type { MovieDetail } from "@/types/movie";
 import { directorsAndWritersMatch, filmCredits } from "./filmCredits";
@@ -81,6 +86,24 @@ const posterAddress = (size: "w342" | "w500", path: string) =>
   `https://image.tmdb.org/t/p/${size}${path}`;
 const largePosterMedia = "(min-resolution: 2dppx)";
 
+function travelPoster(poster: HTMLElement, from: DOMRectReadOnly) {
+  if (prefersReducedMotion()) return;
+  const to = poster.getBoundingClientRect();
+  // add the scroll offset because this layout effect can run before the film scrolls to its top
+  const y = from.top - (to.top + window.scrollY);
+  const x = from.left - to.left;
+  return poster.animate?.(
+    [
+      {
+        transformOrigin: "top left",
+        transform: `translate(${x}px, ${y}px) scale(${from.width / to.width}, ${from.height / to.height})`,
+      },
+      { transformOrigin: "top left", transform: "none" },
+    ],
+    { ...pageMotion.posterTravel, fill: "backwards" },
+  );
+}
+
 export function FilmDetail({
   filmId,
   note,
@@ -89,6 +112,7 @@ export function FilmDetail({
   backLinkRef,
 }: FilmDetailProps) {
   const page = useRef<HTMLDivElement>(null);
+  const { open: openShell } = useShell();
   useOpensPage();
   const [opening] = useState(() => {
     const cardPoster = note?.poster_path
@@ -100,6 +124,7 @@ export function FilmDetail({
       fade: fadeOnOpen,
       whole: movie !== undefined,
       title: movie?.title ?? note?.title,
+      posterPlace: note?.posterPlace,
       posterShown: Boolean(cardPoster && hasShownPicture(cardPoster)),
       cardPoster:
         cardPoster &&
@@ -109,20 +134,35 @@ export function FilmDetail({
     };
   });
   const { ref: openingRef, fade: fadeOpening } = usePageFadeParts();
-  const { ref: posterRef, fade: fadePoster } = usePageFadeParts();
+  const poster = useRef<HTMLElement>(null);
+  const posterRef = useCallback((box: HTMLElement | null) => {
+    poster.current = box;
+  }, []);
   const { ref: detailsRef, fade: fadeDetails } = usePageFadeParts();
+
+  useLayoutEffect(() => {
+    clearFilmPosterPlace(note);
+  }, [note]);
 
   useLayoutEffect(() => {
     if (!opening.fade) return;
     const stopOpening = fadeOpening();
-    const stopPoster = opening.posterShown ? undefined : fadePoster();
+    const box = poster.current;
+    const travel =
+      box && opening.posterPlace
+        ? travelPoster(box, opening.posterPlace)
+        : undefined;
+    if (travel) openShell();
+    const posterFade =
+      box && !opening.posterShown && !travel ? fadePagePart(box) : undefined;
     const stopDetails = opening.whole ? fadeDetails() : undefined;
     return () => {
       stopOpening();
-      stopPoster?.();
+      travel?.cancel();
+      posterFade?.cancel();
       stopDetails?.();
     };
-  }, [fadeDetails, fadeOpening, fadePoster, opening]);
+  }, [fadeDetails, fadeOpening, openShell, opening]);
   const controlsRef = useRef<HTMLButtonElement>(null);
   // a dialog that hands focus back to the controls finds them wherever the page has carried them meanwhile
   const controlsPlace = () => {

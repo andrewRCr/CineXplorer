@@ -38,7 +38,7 @@ it("uses the raised strong border for an action in dark mode", () => {
   );
 });
 
-it("comes into view as it arrives, and brings back the field being typed in as it goes", () => {
+it("brings back the field being typed in as it goes, and moves nothing as its words change", () => {
   const reveal = vi.spyOn(Element.prototype, "scrollIntoView");
   const form = (message?: string) => (
     <>
@@ -47,16 +47,12 @@ it("comes into view as it arrives, and brings back the field being typed in as i
     </>
   );
   const { rerender } = render(form("Too common."));
-  const alert = screen.getByRole("alert");
   const field = screen.getByLabelText("Password");
-  expect(reveal.mock.contexts).toEqual([alert]);
-  expect(reveal).toHaveBeenLastCalledWith({ block: "nearest" });
-
   field.focus();
   rerender(form("Only digits."));
-  expect(reveal.mock.contexts).toEqual([alert]);
+  expect(reveal).not.toHaveBeenCalled();
   rerender(form());
-  expect(reveal.mock.contexts).toEqual([alert, field]);
+  expect(reveal.mock.contexts).toEqual([field]);
   expect(reveal).toHaveBeenLastCalledWith({ block: "nearest" });
   reveal.mockRestore();
 });

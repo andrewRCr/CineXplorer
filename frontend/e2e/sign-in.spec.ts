@@ -195,7 +195,9 @@ for (const { size, test } of atTextSizes(20, 24))
                 for (const field of fields)
                     await page
                         .getByLabel(field, { exact: true })
-                        .fill(field.startsWith("Email") ? "a@b.co" : "visitor");
+                        .fill(
+                            field.startsWith("Email") ? "a@b.co" : "visitor12",
+                        );
                 await page
                     .getByRole("button", { name: submit, exact: true })
                     .click();

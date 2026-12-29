@@ -1,6 +1,6 @@
 import { Alert, Box, Button, IconButton } from "@chakra-ui/react";
 import { FiX } from "react-icons/fi";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { pressArea } from "@/theme/touch-target";
 
 /**
@@ -19,11 +19,11 @@ import { pressArea } from "@/theme/touch-target";
  *
  * **pattern:**
  * - dismissible via close button (optional) or auto-clears on user action
- * - comes into view as it arrives: a short window, or large text, can show only the foot of the form it is above.
- *   clear the old alert as a form is sent again, so that the same refusal arrives, and is announced, afresh
  * - WCAG compliant: `role="alert"`, `aria-live="assertive"` for errors. other statuses carry no live role: pass the
  *   notice's text to `announce` (`@/lib/announcer`), which screen readers hear through the app's `LiveAnnouncer`
  * - uses Alert recipe (no inline style overrides)
+ * - comes into view as it shows, since the button that brought it can be a scroll below. clear the old alert as a form
+ *   is sent again, so that the same refusal shows, and is announced, afresh
  *
  * **do NOT use for:**
  * - ephemeral success feedback (use toasts - auto-dismiss)
@@ -47,6 +47,14 @@ import { pressArea } from "@/theme/touch-target";
 // room: beside the dismiss button, and above the action
 const besideDismiss = "max({spacing.8}, calc(24px + {spacing.2.5}))";
 const underMessage = "max({spacing.2}, calc(24px - {sizes.4.5}))";
+
+/** in a small window or at large text, the form's button can be a scroll below the alert it brings */
+const bringIntoView = (alert: HTMLDivElement | null) => {
+  if (!alert) return;
+  const barFoot = parseFloat(getComputedStyle(alert).scrollMarginTop) || 0;
+  if (alert.getBoundingClientRect().top < barFoot)
+    alert.scrollIntoView({ block: "start" });
+};
 
 type AlertStatus = "error" | "success" | "warning" | "info";
 
@@ -76,19 +84,19 @@ export const FloatingAlert = ({
 }: FloatingAlertProps) => {
   // error alerts get assertive ARIA for screen readers; other alerts are announced through the app's live region
   const isError = status === "error";
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    root.current?.scrollIntoView({ block: "nearest" });
-    // typing clears an error, and the field being typed in may have scrolled out of view as the alert came in
-    return () => {
+
+  // typing clears an error, and the field being typed in may have scrolled out of view as the alert came in
+  useEffect(
+    () => () => {
       if (document.activeElement instanceof HTMLInputElement)
         document.activeElement.scrollIntoView({ block: "nearest" });
-    };
-  }, []);
+    },
+    [],
+  );
 
   return (
     <Alert.Root
-      ref={root}
+      ref={bringIntoView}
       status={status}
       boxShadow="lg"
       position="relative"

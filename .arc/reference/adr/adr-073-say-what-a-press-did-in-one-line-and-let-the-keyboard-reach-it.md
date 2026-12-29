@@ -55,7 +55,8 @@ and under it otherwise. A longer button always stands under it.
 
 **The notices in one place take at most half the window's height.** As another arrives, the oldest of those on a timer
 leave to make room. The newest always shows whole, even where that takes more than half. In a window too short for it
-above the bottom bar, it sits lower, over the bar or the back-to-top button.
+above the bottom bar, it sits lower, over the bar or the back-to-top button. Beside the log dialog it keeps clear of
+Save, which a failed save's notice asks the visitor to press again.
 
 **Arrange, and the film pop-up on a phone, let the keyboard into the notices at the window's foot.** Tab goes from the
 dialog's last control to the notices, newest first, and from the last of them to the dialog's first control; Shift+Tab
@@ -88,4 +89,4 @@ were: the first closes once its save succeeds, and the second doesn't hold focus
 - The two dialogs replace the library's focus trap with one that spans the dialog and the notices, and take over where
   the notice library sends focus. The app declares `@zag-js/focus-trap`, which Chakra already brings, and has to keep
   it at the version Chakra resolves.
-- A notice at the top of the page that is raised while one of these dialogs is open waits until it closes.
+- The keyboard reaches a notice at the top of the page only once one of these dialogs closes, if it still shows.

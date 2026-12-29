@@ -15,6 +15,8 @@ import {
     createCatalogueResponse,
     fullMovieDetail,
     movieDetail,
+    serveTopFilm,
+    topFilm,
 } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import {
@@ -22,6 +24,7 @@ import {
     openFilmControls,
     openLoggedFilm,
     openRatedFilm,
+    serveSession,
     signInAt,
 } from "./film-log-fixture";
 import { expect, test } from "./fixtures";
@@ -166,27 +169,6 @@ async function expectTallChoices(choices: Locator) {
             .toBeGreaterThanOrEqual(47.9);
         await expectPressArea(choice, name, finger);
     }
-}
-
-/** keeps a visitor signed in from page to page, with these answers for the visitor's own films */
-async function serveSession(page: Page) {
-    const viewer = {
-        id: 123,
-        username: "browser-viewer",
-        email_verified: true,
-    };
-    await page.route("**/_allauth/browser/v1/auth/session", (route) =>
-        route.fulfill({
-            json: {
-                status: 200,
-                data: { user: viewer },
-                meta: { is_authenticated: true },
-            },
-        }),
-    );
-    await page.route("**/api/profile/", (route) =>
-        route.fulfill({ json: viewer }),
-    );
 }
 
 /** answers a read with a refusal, which isn't tried again */
@@ -340,6 +322,7 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
                 left: { x: x - 24 + inside, y },
                 right: { x: x + 24 - inside, y },
                 above: { x, y: y - Math.min(24, above) + inside },
+                below: { x, y: y + 24 - inside },
             }))
                 expect
                     .soft(
@@ -1637,5 +1620,28 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
             Log: button(banner, "Log"),
             account: button(banner, "browser-viewer"),
         });
+    });
+}
+
+for (const { size, test: sized } of atTextSizes(12, 16)) {
+    const test = sized.extend({ hasTouch: true });
+
+    test(`the title of signed-out Home's top film takes a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveTopFilm(page);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("/");
+        const title = page.getByRole("link", { name: topFilm, exact: true });
+        await expect(title).toBeVisible();
+        await scanPage(page, info);
+        // the press covers the lines beside the title, which take none of their own
+        for (const width of [390, 320])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await settled(page, [title]);
+                await centerInWindow(title);
+                await expectPressArea(title, topFilm, finger);
+            });
     });
 }

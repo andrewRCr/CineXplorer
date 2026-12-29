@@ -117,17 +117,6 @@ export const mockPaginatedResponse = {
     total_results: 2000,
 };
 
-// mock genre data
-export const mockGenres = [
-    { id: 28, name: "Action" },
-    { id: 12, name: "Adventure" },
-    { id: 16, name: "Animation" },
-    { id: 35, name: "Comedy" },
-    { id: 80, name: "Crime" },
-    { id: 99, name: "Documentary" },
-    { id: 18, name: "Drama" },
-];
-
 /** complete user state embedded on a film or returned by a read */
 export const createMockUserMovieData = (
     overrides: Partial<components["schemas"]["UserMovieDataSchema"]> = {},

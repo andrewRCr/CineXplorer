@@ -13,12 +13,18 @@ import {
     createMockUserMovieData,
 } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
-import { fullMovieDetail, useHomeCatalogue } from "./catalogue";
+import {
+    fullMovieDetail,
+    serveTopFilm,
+    topFilm,
+    useHomeCatalogue,
+} from "./catalogue";
 import {
     film,
     openFilmControls,
     openLoggedFilm,
     openRatedFilm,
+    serveSession,
     signInAt,
 } from "./film-log-fixture";
 import { expect } from "./fixtures";
@@ -580,33 +586,8 @@ for (const { size, test } of atTextSizes(12)) {
 
 // text that was set in pixels, and the forms' errors
 
-const topFilm = "Lawrence of Arabia";
 const nextUpFilm = "Next Up film";
 const watchedFilm = "Heat";
-
-/** serves Home's top film with its still, whose credit shows only over one */
-async function serveTopFilm(page: Page) {
-    await page.route("https://image.tmdb.org/t/p/*/top-film.svg", (route) =>
-        route.fulfill({
-            contentType: "image/svg+xml",
-            body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="gray"/></svg>',
-        }),
-    );
-    await page.route("**/api/movies/featured*", (route) =>
-        route.fulfill({
-            json: {
-                tmdb_id: 947,
-                title: topFilm,
-                release_date: "1962-12-11",
-                backdrop_path: "/top-film.svg",
-                tagline: "A mighty motion picture.",
-                focus_point: null,
-                mirrored: false,
-                directors: ["David Lean"],
-            } satisfies components["schemas"]["FeaturedMovieSchema"],
-        }),
-    );
-}
 
 /** serves the visitor's lists: Next Up in its order, and the same films wherever else a list is read */
 async function serveLists(page: Page, films: () => MovieListItem[]) {
@@ -1740,6 +1721,42 @@ for (const { size, test } of atTextSizes(16)) {
 
 // the hint in the field that adds a film to a ranked list
 
+/** how wide a field's hint is, and the room the field has for it */
+function hintIn(field: Locator) {
+    return field.evaluate((input: HTMLInputElement) => {
+        const style = getComputedStyle(input);
+        const words = document.createElement("span");
+        words.textContent = input.placeholder;
+        words.style.position = "absolute";
+        words.style.whiteSpace = "nowrap";
+        for (const property of [
+            "fontFamily",
+            "fontSize",
+            "fontWeight",
+            "letterSpacing",
+            "wordSpacing",
+        ] as const)
+            words.style.setProperty(
+                property.replace(
+                    /[A-Z]/g,
+                    (letter) => `-${letter.toLowerCase()}`,
+                ),
+                style[property],
+                "important",
+            );
+        document.body.append(words);
+        const hint = words.getBoundingClientRect().width;
+        words.remove();
+        return {
+            hint,
+            room:
+                input.clientWidth -
+                parseFloat(style.paddingLeft) -
+                parseFloat(style.paddingRight),
+        };
+    });
+}
+
 for (const { size, test } of atTextSizes(16, 20, 24)) {
     test(`the hint in the field beside Favorites shows whole on a phone at ${size}px default text`, async ({
         page,
@@ -1755,28 +1772,10 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
                 const field = page.getByRole("combobox", { name, exact: true });
                 await expect(field).toBeFocused();
                 await scanPage(page, info);
+                let hint = 0;
+                let room = 0;
                 await expect(async () => {
-                    const { hint, room } = await field.evaluate(
-                        (input: HTMLInputElement) => {
-                            const style = getComputedStyle(input);
-                            const words = document.createElement("span");
-                            words.textContent = input.placeholder;
-                            words.style.position = "absolute";
-                            words.style.whiteSpace = "nowrap";
-                            words.style.font = style.font;
-                            words.style.letterSpacing = style.letterSpacing;
-                            document.body.append(words);
-                            const hint = words.getBoundingClientRect().width;
-                            words.remove();
-                            return {
-                                hint,
-                                room:
-                                    input.clientWidth -
-                                    parseFloat(style.paddingLeft) -
-                                    parseFloat(style.paddingRight),
-                            };
-                        },
-                    );
+                    ({ hint, room } = await hintIn(field));
                     expect(hint).toBeGreaterThan(0);
                     expect(hint).toBeLessThanOrEqual(room);
                 }).toPass({ timeout: 5000 });
@@ -1789,12 +1788,20 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
                     }),
                 );
                 const box = await edgesOf(field);
-                expectInside(box, await windowAcross(page), "the field");
-                if (size === 24 && width < 390)
+                const across = await windowAcross(page);
+                expectInside(box, across, "the field");
+                if (box.left < heading.right) {
                     expect
                         .soft(box.top, "under the heading")
                         .toBeGreaterThanOrEqual(heading.bottom);
-                else
+                    const beside =
+                        across.right - heading.left - heading.right - size / 2;
+                    const needed = hint + box.right - box.left - room;
+                    expect
+                        .soft(beside, "the room left beside the heading")
+                        .toBeLessThan(needed + size / 2);
+                }
+                if (width === 390)
                     expect
                         .soft(box.left, "beside the heading")
                         .toBeGreaterThanOrEqual(heading.right);
@@ -1804,10 +1811,15 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
 
 // a long word where a page repeats what was typed
 
+const wideSpacing =
+    "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }";
+
 for (const { size, test } of atTextSizes(16, 24)) {
     test(`a long search and a long address break inside a phone's window at ${size}px default text`, async ({
         page,
     }, info) => {
+        // it opens nine pages
+        test.setTimeout(90000);
         await page.route("**/api/movies/search?*", (route) =>
             route.fulfill({ json: createMockMoviePage([]) }),
         );
@@ -1842,6 +1854,41 @@ for (const { size, test } of atTextSizes(16, 24)) {
                             "what the page scrolls sideways",
                         )
                         .toBeLessThanOrEqual(0);
+                });
+    });
+
+    test(`the 404 page's message ends with more than one word at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        for (const address of [
+            "/archive/films/the-lord-of-the-rings-th",
+            "/browse/1984/restorations/once-upon-a-time-in-america",
+        ])
+            for (const width of [320, 390])
+                await test.step(`${address}, ${width}px wide`, async () => {
+                    await page.setViewportSize({ width, height: 844 });
+                    await page.goto(address);
+                    const message = page.getByText(`The page ${address}`);
+                    await expect(message).toBeVisible();
+                    await scanPage(page, info);
+                    for (const spacing of ["", wideSpacing]) {
+                        if (spacing)
+                            await page.addStyleTag({ content: spacing });
+                        const last = await message.evaluate((element) => {
+                            const text = element.lastChild as Text;
+                            const topOf = (word: string) => {
+                                const range = document.createRange();
+                                const at = text.data.lastIndexOf(word);
+                                range.setStart(text, at);
+                                range.setEnd(text, at + word.length);
+                                return range.getBoundingClientRect().top;
+                            };
+                            return [topOf("been"), topOf("moved.")];
+                        });
+                        expect
+                            .soft(last[1], spacing && "with wide spacing")
+                            .toBe(last[0]);
+                    }
                 });
     });
 }
@@ -1881,5 +1928,143 @@ for (const { size, test } of atTextSizes(12, 14, 16, 20, 24)) {
         expect
             .soft(box.right, "inside the panel")
             .toBeLessThanOrEqual(edges.right);
+    });
+}
+
+// a long name beside the wide bar's search
+
+for (const { size, test: sized } of atTextSizes(12, 16, 20))
+    for (const hasTouch of [false, true]) {
+        const test = sized.extend({ hasTouch, isMobile: hasTouch });
+
+        test(`search keeps room for its hint and for words beside a long name ${hasTouch ? "on a touch screen " : ""}at ${size}px default text`, async ({
+            page,
+        }, info) => {
+            await serveSession(page, "independentcinematographyreviews");
+            // the narrowest window with the wide bar
+            await page.setViewportSize({ width: 64 * size, height: 800 });
+            await page.goto("/privacy");
+            const banner = page.getByRole("banner");
+            const account = banner.getByRole("button", {
+                name: "independentcinematographyreviews",
+                exact: true,
+            });
+            await expect(account).toBeVisible();
+            await scanPage(page, info);
+            expect(
+                await page.evaluate(() => matchMedia("(hover: none)").matches),
+            ).toBe(hasTouch);
+            const field = banner.getByRole("combobox", {
+                name: "Search films",
+            });
+            for (const spacing of size === 16 ? ["", wideSpacing] : [""])
+                await test.step(
+                    spacing ? "with wide spacing" : "as it is",
+                    async () => {
+                        if (spacing)
+                            await page.addStyleTag({ content: spacing });
+                        await expect(async () => {
+                            const { hint, room } = await hintIn(field);
+                            expect(hint).toBeGreaterThan(0);
+                            expect(hint).toBeLessThanOrEqual(room);
+                        }).toPass({ timeout: 5000 });
+                        expectInside(
+                            await edgesOf(account),
+                            await windowAcross(page),
+                            "the account button",
+                        );
+                        // the first letter stays beside the name, however short the name is cut
+                        expect
+                            .soft(
+                                (await boxOf(account)).width,
+                                "the account button",
+                            )
+                            .toBeGreaterThanOrEqual(40);
+                    },
+                );
+        });
+    }
+
+for (const { size, test: sized } of atTextSizes(16, 20))
+    for (const hasTouch of [false, true]) {
+        const test = sized.extend({ hasTouch, isMobile: hasTouch });
+
+        test(`a name of ordinary length shows whole beside search ${hasTouch ? "on a touch screen " : ""}at ${size}px default text`, async ({
+            page,
+        }) => {
+            await serveSession(page, "browser-viewer");
+            await page.setViewportSize({ width: 64 * size, height: 800 });
+            await page.goto("/privacy");
+            const name = page
+                .getByRole("banner")
+                .getByRole("button", { name: "browser-viewer", exact: true })
+                .locator("p");
+            await expect(name).toBeVisible();
+            await expect(async () => {
+                const cut = await name.evaluate(
+                    (text) => text.scrollWidth - text.clientWidth,
+                );
+                expect(cut).toBeLessThanOrEqual(0);
+            }).toPass({ timeout: 5000 });
+        });
+    }
+
+// the log dialog's date
+
+/** how wide a date field's text is, and the room for it, which only the browser's own tools can read */
+async function dateTextIn(date: Locator) {
+    const session = await date.page().context().newCDPSession(date.page());
+    const { root } = await session.send("DOM.getDocument");
+    const { nodeId } = await session.send("DOM.querySelector", {
+        nodeId: root.nodeId,
+        selector: "input[type=date]",
+    });
+    const { node } = await session.send("DOM.describeNode", {
+        nodeId,
+        depth: -1,
+        pierce: true,
+    });
+    const parts = [...(node.shadowRoots ?? [])];
+    let measured = { text: 0, room: 0 };
+    for (const part of parts) {
+        parts.push(...(part.children ?? []));
+        if (!part.attributes?.includes("-webkit-datetime-edit")) continue;
+        const { object } = await session.send("DOM.resolveNode", {
+            backendNodeId: part.backendNodeId,
+        });
+        const { result } = await session.send("Runtime.callFunctionOn", {
+            objectId: object.objectId,
+            functionDeclaration:
+                "function () { return { text: this.scrollWidth, room: this.clientWidth }; }",
+            returnByValue: true,
+        });
+        measured = result.value as typeof measured;
+    }
+    await session.detach();
+    return measured;
+}
+
+for (const { size, test: sized } of atTextSizes(16)) {
+    const test = sized.extend({ hasTouch: true, locale: "en-US" });
+
+    test(`the date watched shows its whole year with wide spacing at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await openLoggedFilm(page);
+        await page
+            .getByRole("button", { name: "Edit entry 1, May 4, 2024" })
+            .tap();
+        const date = page.getByLabel("Date watched", { exact: true });
+        await expect(date).toBeVisible();
+        await scanPage(page, info);
+        await page.addStyleTag({ content: wideSpacing });
+        for (const width of [320, 326, 330, 335, 340, 390])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 640 });
+                const { text, room } = await dateTextIn(date);
+                expect(text).toBeGreaterThan(0);
+                expect.soft(text).toBeLessThanOrEqual(room);
+            });
     });
 }

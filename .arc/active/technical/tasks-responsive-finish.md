@@ -4,7 +4,8 @@
 **Created:** 2026-12-22
 **Branch:** `technical/responsive-finish`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
+**Completed:** 2026-12-29
 
 ## Overview
 
@@ -432,8 +433,7 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
           a fresh browser context
         - The loading cards add nothing. Measured as they were built, in one run, the build with them gave 1,048ms and
           1,033ms, and the one without 1,086ms and 1,038ms. The last count, 997ms, was taken on an earlier build
-        - The script is written again and stays out of the repository (R44). 8.7 runs it again, and its place is in the
-          session notes' pointer fields
+        - The script is written again and stays out of the repository (R44). 8.7 runs it again
 
 - [x] **3.5 The Library's Liked and Rated take the filter's two colors — R14**
 
@@ -560,8 +560,7 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
     - `FloatingAlert.tsx`: a word too long for its line breaks, the column keeps to its width, and the action button's
       words wrap. From 21px text in a window under 375px wide the button can still pass the alert's edge, by up to 49px,
       which is left (R18)
-    - `FloatingAlertContainer` had no other user and is gone. `strategy-component-styling.md` still describes it until
-      8.5
+    - `FloatingAlertContainer` had no other user and is gone, and `strategy-component-styling.md` follows in 8.5
     - `sign-up.spec.ts` passes, with its scan
 
 - [x] **3.12 Check the fixes of Phases 2 and 3 hold — R18, R23** (`text-size.spec.ts`, `press-areas.spec.ts`,
@@ -948,9 +947,8 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
 
 ### **Phase 7:** What waits for the pages for people, and for the wordmark and logo
 
-**Note:** 7.1 to 7.5 build on the pages for people, which merged with #369 and come in with the next merge of `main`.
-They need Phases 1 to 3 done and nothing from Phases 4 to 6, so they can be built while Phase 4 waits for the bar. 7.6
-to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implementation Notes).
+**Note:** 7.1 to 7.5 build on the pages for people (#369), and need Phases 1 to 3 and nothing from Phases 4 to 6. 7.6 to
+7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implementation Notes).
 
 - [x] **7.1 Read what the pages for people leave, at each text size — R20, R47**
 
@@ -1005,8 +1003,7 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
         - Those states and what they open are the whole of the reading (R44). Each is taken with its reads answered
           and no form sent, but where its name above says otherwise. A state outside them that is found broken while
           building is brought to the Owner, never met with a new rule
-        - It stays out of the repository (R44). Its place goes in the session notes' pointer fields at this task's
-          stop, and each handoff carries it on; 8.2, 8.6 and 8.7 run that copy
+        - It stays out of the repository (R44); 8.2, 8.6 and 8.7 run the same copy
         - A person's page at 12, 16, 20 and 24px text, at 320px, 390px, 1280px and 1920px wide
         - The person's page was read twice at every size and width, with text spacing and zoom: 586 readings each, none
           failed, with the same findings, numbers included. Every other state was read at 16px and 24px text at a
@@ -1334,13 +1331,13 @@ tall, and fails on no blank page.
         - The label and facts on Home's large card are plain boxes, since WCAG's text spacing adds room under a
           paragraph, which the title gave up. A title of six full lines was still cut through one, so the card's height
           is now its least height and it grows (`LargeFilmCard.tsx`)
-        - The field that adds a film takes a line under the heading where its hint doesn't fit beside it: at 24px text,
-          in windows narrower than 390px (`OrderedListPicker.tsx`)
+        - The field that adds a film takes a line under the heading where its hint doesn't fit beside it: at 24px text
+          beside "Favorites", in windows under about 370px (`OrderedListPicker.tsx`)
         - Their cases are in `text-size.spec.ts` and `home-watchlist-panel.spec.ts`
     - [x] **9.3.b The log dialog**
         - A dialog's top edge never moves back down while it is open. A row that comes can push it up, and it stays there
-          when the row goes. A window made shorter for a time, as by turning the phone, still gives the room back
-          (`DialogFrame.tsx`)
+          when the row goes. A window made shorter for a time, as by turning the phone, gives the room back, unless a
+          row came and went meanwhile, which leaves the dialog high until it closes (`DialogFrame.tsx`)
         - "Clear" takes a press 24px above its middle, and none over the stars under it. With no date at small text it
           stops where the press of "Watched on" begins (`EntryFormFields.tsx`)
         - `phone-dialogs.spec.ts` turns a date on and off in one opening and reads a 390×664 window too, what a phone's
@@ -1370,16 +1367,90 @@ tall, and fails on no blank page.
         - The six specs of 9.1 pass in WebKit (96, 8 skipped) and in Firefox (92, 12 skipped)
         - The film pickers' message inside their list of choices is left for separate work, since `main` has it too. The
           scan of that state is left out of `press-areas.spec.ts`, which says why, so criterion 11 doesn't cover it
+    - [x] **9.3.f Fix what a check of these repairs found**
+        - "been moved." stays together on the 404 page, so "moved." is never alone on the last line (`NotFound.tsx`)
+        - Home's large card fits its facts again when a reader's text spacing is turned on after it has drawn
+          (`LargeFilmCard.tsx`)
+        - The hint's case in `text-size.spec.ts` asks whether the field and the heading fit side by side, so it holds at
+          any text size. The long words' case has the time its nine pages take
+        - Left as they are: a dialog that stays high after its date is turned on and off in a window made shorter for a
+          time, and Enter followed by a click on the same button in Arrange, after which Undo is more than one Tab away
+
+- [x] **9.4 Fix what the second independent pass found — R1, R2, R10 to R13, R17, R21, R45** (before the merge)
+
+    **Goal:** Criteria 1, 4, 5, 6, 7 and 14 are met on the final code, and each fix has a case that failed without it.
+
+    - [x] **9.4.a A save, and a film's marks**
+        - A new log that a server or gateway error answers says "Couldn't confirm the save.", as one with no answer does,
+          since it may have been saved. It had said to try again, and a second log from a new form was saved beside the
+          first (`useMovieEntries.ts`, `EntryForm.tsx`)
+        - A rating still being saved turns Watched on in the film's own state, so the mark, what it tells a screen reader
+          and the button that opens the pop-up agree (`useUserMovieState.ts`)
+        - A mark that is off deepens under a signed-out visitor's pointer too (`MarkFeedback.tsx`)
+    - [x] **9.4.b Room for text and for a finger**
+        - The wide bar's search keeps room for its hint, and a long name beside it is cut sooner (`WideNavBar.tsx`,
+          `AccountControl.tsx`)
+        - In the log dialog Rewatch drops under the date where the date's own text needs the room, so the year shows
+          whole with WCAG's text spacing. Where touch sizes apply, Clear stands 24px from the stars, so a press just
+          under it is its own. That makes the dialog 8px taller at 16px text (`EntryFormFields.tsx`)
+        - The title of signed-out Home's top film takes a press over 48px (`HeroCredit.tsx`)
+    - [x] **9.4.c Documents:** the styling strategy gives eight seconds to a notice with any button, and ADR-073 says a
+      notice at the top of the page can leave before a dialog closes
+    - [x] **9.4.d Checked on the final code**
+        - The frontend's component tests, the types, the contrast check and the production build pass. In Chromium 733
+          browser cases pass, one is skipped and one fails, the case in `phone-fold.spec.ts` that 9.3.e names; its file
+          passes alone. `press-areas.spec.ts` passes at 20px and 24px text too, `text-size.spec.ts` at 20px and
+          `phone-dialogs.spec.ts` at 24px
+        - Left as they are: an entry's new date that changes the film's rating with no word of it; a failed Undo of
+          Watched that names the watchlist; Undo a Tab ahead of Remove after a move to a place number while a row
+          leaves; "100" cut in Arrange at 12px text, on a list from before the limit of ten; the top film's title cut in
+          a small window wider than tall at 20px text and up; "Save again" on a conflict's notice after Discard; a late
+          sign-in notice all in bold; focus that leaves Undo when a turned phone changes Arrange's layout; and a card's
+          menu 2px off its poster at 12px text
+    - [x] **9.4.e Fix what a check of these repairs found**
+        - On a touch screen the room kept for search counts its larger text and button (`WideNavBar.tsx`)
+        - The date takes at least the width of its text, where a set width had cut it again from 326px to 339px
+          (`EntryFormFields.tsx`)
+        - A new log that may have been saved raises one notice. The server failure's own had said to try again later
+          (`useMovieEntries.ts`)
+        - Left as they are: a log saved from a new form before the first one's second read arrives, which a dropped
+          connection allows on `main` too; the top film's press over the top 6px of its director's line; and that press
+          passing the window's edge beside a title as short as "8½"
+    - [x] **9.4.f Checked again with `main` as it stands**
+        - `main` came in once more, without a conflict. On the merged code the backend's 2,658 tests, the frontend's
+          5,678, the types, lint, the contrast check and the production build pass. In Chromium 742 browser cases pass,
+          one is skipped and one fails, the case 9.3.e names, whose file passes alone. The six specs of 9.1 and
+          `retried-log.spec.ts` pass in WebKit (101, 8 skipped) and in Firefox (97, 12 skipped)
+        - All 71 states were read again, 4,869 readings with none failed. It lists 31 things. 28 were accepted before,
+          and two are the log dialog's buttons, whose press its foot cuts by a few pixels at 320px until it is
+          scrolled
+        - The last was a name of 14 letters in the wide bar, cut in the narrowest wide window by the room 9.4.e gave
+          search. With a mouse search needs less, and the name shows whole again, with a case in `text-size.spec.ts`
+
+    - [x] **9.4.g Fixed what the code review found**
+        - A failed save's notice lay over the log dialog's Save at some phone sizes, and took the press it asked for.
+          The form tells the notices where its buttons are, as the film pop-up does (`usePlaceForNotices`), with cases at
+          seven window sizes in `notice-fit.spec.ts`
+        - A refused sign-up or sign-in could show above the window at 20px text and up. The alert comes into view as it
+          shows (`FloatingAlert.tsx`), with cases in `sign-in.spec.ts`
+        - "Try again" on a film's or a person's page passed focus to a link above a short, scrolled window. The page now
+          scrolls to it (`useDetailPageState.ts`)
+        - The cases of `movie-detail.spec.ts` that need the local film catalogue skip staging, where they would have
+          failed after the merge. The check of a row of people now needs its portraits, and a character's long name has
+          a case of its own
+        - Six cases of `EntryForm.test.tsx` failed now and then, on the code before these fixes too: they waited one second
+          for a Save that the form keeps off for one second. They wait two, and passed 1,008 times in a row
+        - Left as they are: notices over half a phone's height once it is turned, until they leave; focus under a notice
+          after a removal by keyboard in a phone-width window, as on `main`; Shift+Tab from a notice passing over the
+          last film's removal while it is out of view; a row of people keeping an arrow it no longer needs after a
+          resize; and two details of the notice library the code relies on, which the browser cases would catch
 
 ## Implementation Notes
 
 **What waits for what.** § 6 of the PRD gives the order. Phases 1 to 6 are built in order, then 7.6 to 7.8, then
 Phase 8. Each needs its merge on `main`: Phase 1, with 2.3, 3.6 and 3.12, "Add to Next Up" and the lists of 10 films;
-Phases 4 to 6 the bottom bar; 7.6 to 7.8 the wordmark and logo, which follow the bar; Phase 8 all four. The pages for
-people (#369) and "Add to Next Up" (#371) have merged, so Phase 1 waits for no merge: 1.1.a brings `main` in. Two
-things can go ahead of that order, and nothing else does. While Phase 1 waits, the
-tasks of Phases 2 and 3 that wait for nothing are built. Once Phases 1 to 3 are done, 7.1 to 7.5 can be built while
-Phase 4 waits for the bar, since they build on nothing from Phases 4 to 6. Where no task is free, stop and say so.
+Phases 4 to 6 the bottom bar; 7.6 to 7.8 the wordmark and logo, which follow the bar; Phase 8 all four. Two things can
+go ahead of that order: the tasks of Phases 2 and 3 that wait for nothing, and 7.1 to 7.5 once Phases 1 to 3 are done.
 Each merge is read (1.1, 4.1, 7.1, 7.6) before any task that builds on it, and a task the merge has made wrong goes to
 the Owner before it is built.
 
@@ -1408,9 +1479,8 @@ the Owner before it is built.
   the Tab order between the dialog and the notices at the window's foot, the control a notice's focus came from, and
   where focus goes as a notice leaves. `useMovieListVisibility` and the bar's `FilmPanel` read the second from it, and
   the first names a film's successor to it (4.2)
-- **The reading** (7.1) is one script outside the repository, its place in the session notes' pointer fields and in
-  each handoff. 8.2, 8.6 and 8.7 run that copy. It reads the states 7.1.b names and what each says can be opened,
-  and nothing more by rule
+- **The reading** (7.1) is one script outside the repository. 8.2, 8.6 and 8.7 run that copy. It reads the states 7.1.b
+  names and what each says can be opened, and nothing more by rule
 
 **Pitfalls**
 
@@ -1469,7 +1539,8 @@ the Owner before it is built.
   else changed. At 16px text from 360px wide, a notice's text takes at most two lines for a press with one further
   effect or none, and three for anything longer, or for one that ends in advice or the server's reason. (R1 to R3)
   _Met: `useUserMovieState.feedback.test.tsx`, `useUserMovieState.press.test.tsx` and `saveFeedback.test.ts` hold the
-  words, each kind of failure and each further effect; `notice-fit.spec.ts` counts the lines at 360px._
+  words, each kind of failure and each further effect; `EntryDialogHost.feedback.test.tsx` and `retried-log.spec.ts` a
+  log whose outcome is unknown; `notice-fit.spec.ts` counts the lines at 360px._
 - [x] 2. **Notices fit.** At 12, 16, 20 and 24px text, the newest notice shows whole in windows of 320×640, 390×844,
   844×390, 1280×800 and 1920×1080, however many arrive, and none runs past the window's side from 320px to 1920px wide.
   One with a button and an error each stay 8 seconds and any other 4, counted as R4 says, and a film's failed Undo stays
@@ -1488,25 +1559,27 @@ the Owner before it is built.
   left on a film's marks, the film pop-up's button shows its marks in gold, and a signed-out visitor's stars are at full
   strength. (R10 to R16)
   _Met: the contrast check, all 1,909 pairs, with the fills read from `mark-fills.ts`; `movie-detail.spec.ts` and
-  `card-layout.spec.ts` for the marks, `library.spec.ts` for the filters, and `MovieDetail.controls.test.tsx` for a
-  signed-out visitor's stars._
+  `card-layout.spec.ts` for the marks, a signed-out visitor's included, `FilmPanel.test.tsx` for a rating still being
+  saved, `library.spec.ts` for the filters, and `MovieDetail.controls.test.tsx` for a signed-out visitor's stars._
 - [x] 5. **Every text size.** At 12, 16, 20 and 24px text, at 320px, 390px, 1280px and 1920px wide, each row of R18's
   table holds, every link and button outside running text is at least 24px tall, all text but R17's exceptions is larger
   at 24px than at 16px, and the pages R20 names pass the same readings, on a `main` that has the changes in § 6. (R17 to
   R20, R44, R47)
-  _Met: `text-size.spec.ts` holds R18's rows, the long words and "Clear rating"; 9.3.e's reading of all 71 states
-  lists no control under 24px and nothing that R17 doesn't allow or 8.6 didn't read and accept._
+  _Met: `text-size.spec.ts` holds R18's rows, the long words, "Clear rating" and a long name beside search; 9.4.f's
+  reading of all 71 states lists no control under 24px and nothing that R17 doesn't allow or 8.6 didn't read and
+  accept._
 - [x] 6. **Text spacing and zoom.** With WCAG's text spacing at 16px, and at 200% zoom of a 1280px window, nothing R17
   covers runs off or is cut. (R17)
-  _Met: 9.3.e's reading, which takes every state at both, and `home-watchlist-panel.spec.ts` for a long title on Home's
-  large card. At 200% zoom only the empty edge of the film pop-up's "Close" passes the pop-up (8.6.b)._
+  _Met: 9.4.f's reading, which takes every state at both, `home-watchlist-panel.spec.ts` for a long title on Home's
+  large card, and `text-size.spec.ts` for the log dialog's date and the wide bar's search. At 200% zoom only
+  the empty edge of the film pop-up's "Close" passes the pop-up (8.6.b)._
 - [x] 7. **A finger's press.** At each of those text sizes at 390px and 320px, with touch, a press 23px from the center
   of each kind of control R21 covers, up, down, left and right, reaches that control, or its nearer neighbor past the
   halfway line. Each control in R22 takes a press over the size given there. The film panel's stars, both halves of
   each, are pressed at 1600px, a row's arrows at 1180px, and "Clear rating" on a rated film with a mouse at 320px, where
   nothing in the pop-up passes its edge. (R21, R22)
-  _Met: `press-areas.spec.ts` at 12, 16, 20 and 24px text, the log dialog's "Clear" included, with the stars at
-  1600px, the arrows at 1180px and "Clear rating" with a mouse at 320px._
+  _Met: `press-areas.spec.ts` at 12, 16, 20 and 24px text, the log dialog's "Clear" and the top film's title
+  included, with the stars at 1600px, the arrows at 1180px and "Clear rating" with a mouse at 320px._
 - [x] 8. **Dialogs.** At each of those text sizes at 320×640 and 390×844, each dialog R23 names, in each of its states,
   keeps 16px from the window's sides, top and foot, nothing passes its edge, every control in it can be reached by
   scrolling, one that fits is no taller than what it holds, and none moves its top edge as what it holds changes, as
@@ -1530,8 +1603,9 @@ the Owner before it is built.
 - [x] 12. **The small flaws.** At the widths each was seen at, and for R31 at 1600px with touch as well, none of the
   flaws R30 to R43 describe shows, each shown by a browser or component test or by a before and after picture. (R30 to
   R43)
-  _Met: a browser or component test for each: R30 in 7.3, R31 in 6.7, R32 in 3.6, R33 in 2.5, R34 in 3.3, R35 and R41
-  in 3.7, R36 and R37 in 3.8, R38 in 6.8, R39 in 7.7, R40 and R42 in 3.9 and 7.4, R43 in 3.10 and 7.4._
+  _Met: a browser or component test for each but R38, which has before and after pictures: R30 in 7.3, R31 in 6.7, R32
+  in 3.6, R33 in 2.5, R34 in 3.3, R35 and R41 in 3.7, R36 and R37 in 3.8, R38 in 6.8, R39 in 7.7, R40 and R42 in 3.9 and
+  7.4, R43 in 3.10 and 7.4._
 - [x] 13. **By hand.** R46's list is done on an iPhone and each result recorded. (R24, R41, R46)
   _Met: 8.3.b's table: every check passed._
 - [x] 14. **Documents.** ADR-071 to ADR-073 are accepted, the status lines of ADR-012, 042, 048, 054, 056, 060, 061, 062

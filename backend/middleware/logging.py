@@ -44,16 +44,6 @@ class RequestLoggingMiddleware(MiddlewareMixin):
     6. provides utility to access correlation ID from request.
     """
 
-    # sensitive header names to exclude from logs
-    SENSITIVE_HEADERS = {
-        "authorization",
-        "cookie",
-        "x-api-key",
-        "x-auth-token",
-        "x-csrf-token",
-        "x-forwarded-authorization",
-    }
-
     # sensitive parameter names to exclude from logs
     SENSITIVE_PARAMS = {
         "password",
@@ -94,24 +84,6 @@ class RequestLoggingMiddleware(MiddlewareMixin):
             bool: True if this is a health check request
         """
         return request.path in self.HEALTH_CHECK_PATHS
-
-    def _sanitize_headers(self, request: HttpRequest) -> dict[str, str]:
-        """sanitize request headers by redacting sensitive values
-
-        Args:
-            request: the HTTP request
-
-        Returns:
-            dict[str, str]: sanitized headers safe for logging
-        """
-        sanitized = {}
-        for key, value in request.headers.items():
-            # case-insensitive check for sensitive headers
-            if key.lower() in self.SENSITIVE_HEADERS:
-                sanitized[key] = "[REDACTED]"
-            else:
-                sanitized[key] = str(value)[:200]  # truncate long headers
-        return sanitized
 
     def _sanitize_query_string(self, request: HttpRequest) -> str:
         """sanitize query string by redacting sensitive parameter values

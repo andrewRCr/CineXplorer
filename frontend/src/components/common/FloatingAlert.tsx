@@ -19,8 +19,8 @@ import { pressArea } from "@/theme/touch-target";
  *
  * **pattern:**
  * - dismissible via close button (optional) or auto-clears on user action
- * - comes into view as it arrives: a short window can show only the foot of the form it is above. clear the old alert as
- *   a form is sent again, so that the same refusal arrives, and is announced, afresh
+ * - comes into view as it arrives: a short window, or large text, can show only the foot of the form it is above.
+ *   clear the old alert as a form is sent again, so that the same refusal arrives, and is announced, afresh
  * - WCAG compliant: `role="alert"`, `aria-live="assertive"` for errors. other statuses carry no live role: pass the
  *   notice's text to `announce` (`@/lib/announcer`), which screen readers hear through the app's `LiveAnnouncer`
  * - uses Alert recipe (no inline style overrides)

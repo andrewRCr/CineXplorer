@@ -3,6 +3,7 @@ import { test, expect } from "./fixtures";
 import { pressSignOut, submitLogin } from "./login";
 import { pageRoom } from "./phone-shell";
 import { target } from "./target";
+import { atTextSizes } from "./text-size";
 import type { Locator, Page } from "@playwright/test";
 
 for (const [link, path, prompt, back] of [
@@ -155,6 +156,58 @@ for (const { width, height, status, message } of [
         );
     });
 }
+
+for (const { size, test } of atTextSizes(20, 24))
+    for (const [width, height] of [
+        [320, 640],
+        [390, 844],
+        [1280, 720],
+    ])
+        test(`a refusal comes into view from the form's foot in ${width}×${height} at ${size}px default text`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height });
+            for (const { path, api, status, fields, submit } of [
+                {
+                    path: "/login",
+                    api: "**/api/token/",
+                    status: 401,
+                    fields: ["Username or email address", "Password"],
+                    submit: "Sign in",
+                },
+                {
+                    path: "/register",
+                    api: "**/api/register/",
+                    status: 409,
+                    fields: [
+                        "Email address",
+                        "CineXplorer username",
+                        "Password",
+                    ],
+                    submit: "Create account",
+                },
+            ]) {
+                const reason = "That can't be used. Check it and try again.";
+                await page.route(api, (route) =>
+                    route.fulfill({ status, json: { error: reason } }),
+                );
+                await page.goto(path);
+                for (const field of fields)
+                    await page
+                        .getByLabel(field, { exact: true })
+                        .fill(field.startsWith("Email") ? "a@b.co" : "visitor");
+                await page
+                    .getByRole("button", { name: submit, exact: true })
+                    .click();
+                const alert = page
+                    .getByRole("alert")
+                    .filter({ hasText: reason });
+                await expect(alert).toBeInViewport({ ratio: 1 });
+                await expect
+                    .poll(async () => (await alert.boundingBox())?.y)
+                    .toBeGreaterThanOrEqual((await pageRoom(page)).top);
+            }
+        });
 
 test("email-verification guidance and resend action fit above the form on a phone", async ({
     page,

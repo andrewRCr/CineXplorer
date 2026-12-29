@@ -114,7 +114,7 @@ export function ActionCircle({
         // under a mouse, a button's circle deepens while its mark is off
         ...(!isOn && {
           "@media (hover: hover)": {
-            "button:hover:not([aria-disabled=true]) > &": {
+            "button:hover > &": {
               bg: markOffHoverFill,
             },
           },

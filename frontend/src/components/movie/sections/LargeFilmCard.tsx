@@ -117,6 +117,8 @@ export function LargeFilmCard({
     // the wide layout changes the card's height and the panel's rules even where the card keeps its width
     const observer = new ResizeObserver(measure);
     observer.observe(card);
+    // a reader's own text spacing can leave the card as it is, but makes the title's lines taller
+    observer.observe(heading);
     document.fonts?.addEventListener("loadingdone", measure);
     return () => {
       observer.disconnect();

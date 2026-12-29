@@ -585,14 +585,21 @@ const failedSave = () =>
     name: /^(Couldn't confirm the save|Couldn't save your changes)\.$/,
   });
 
-it.each(["open", "closed"] as const)(
-  "describes the lost response for a form that is %s",
-  async (form) => {
+it.each([
+  ["open", "a lost response"],
+  ["closed", "a lost response"],
+  ["open", "a gateway error"],
+  ["closed", "a gateway error"],
+] as const)(
+  "says a save can't be confirmed in a form that is %s after %s",
+  async (form, failure) => {
     const response = gate();
     server.use(
       http.post(logPath, async () => {
         await response.wait;
-        return HttpResponse.error();
+        return failure === "a lost response"
+          ? HttpResponse.error()
+          : HttpResponse.json({ detail: "Bad gateway" }, { status: 502 });
       }),
     );
     const user = userEvent.setup();
@@ -612,6 +619,10 @@ it.each(["open", "closed"] as const)(
     expect(failed).toHaveAccessibleDescription(
       form === "open" ? openMessage : closedMessage,
     );
+    // no other notice says to try again
+    expect(
+      screen.queryByRole("status", { name: "Something went wrong." }),
+    ).not.toBeInTheDocument();
   },
 );
 

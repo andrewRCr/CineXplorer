@@ -4,7 +4,7 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useShell } from "@/components/layout/shell/useShell";
 import { logFocusIds, useLogDialog } from "./useLogDialog";
 import { Box, Button, HStack } from "@chakra-ui/react";
-import { pressArea } from "@/theme/touch-target";
+import { onTouch, pressArea } from "@/theme/touch-target";
 import Wordmark from "./Wordmark";
 import MainNavLinks from "./MainNavLinks";
 import SearchField from "./SearchField";
@@ -25,7 +25,15 @@ export default function WideNavBar() {
     <HStack w="100%" h="100%" gap="4">
       <Wordmark />
       <MainNavLinks />
-      <Box flex="1" minW="0" maxW="300px" ms="auto">
+      {/* room for the field's hint at the widest letter spacing, more of it with a touch screen's larger text and
+          button: a long name beside it gives way first */}
+      <Box
+        flex="1"
+        minW="10.5rem"
+        maxW="300px"
+        ms="auto"
+        css={onTouch({ minW: "max(12.25rem, 164px)" })}
+      >
         {/* a new field each time words are handed to it, over what was typed in the last */}
         <SearchField
           key={asked.times}

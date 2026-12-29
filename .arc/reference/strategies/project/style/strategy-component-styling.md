@@ -534,17 +534,18 @@ priorityToaster.error({
 });
 ```
 
-`toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens and clears
-Back to top while it shows. In a short window the notice can overlap those controls so the newest notice fits.
-An open film pop-up can affect placement. `priorityToaster` puts important feedback at the top right, below the
-top bar, including confirmation when a password reset signs the visitor in.
+`toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens and clears Back to
+top while it shows. In a short window the notice can overlap those controls so the newest notice fits. Beside an open
+film pop-up or the log dialog, it keeps clear of the controls the pop-up or dialog reports with `usePlaceForNotices`:
+the pop-up's own, and the row that holds the dialog's Save. `priorityToaster` puts important feedback at the top right,
+below the top bar, including confirmation when a password reset signs the visitor in.
 
 Notices use a solid `layer-03` surface with a status accent. They fit the window with side margins, up to 24rem
 wide. Undo shares the row when the text keeps enough room. Longer actions and Undo in tighter widths sit below the
 text. Each stack sheds its oldest timed notices when it exceeds half the window's height, keeping the newest and
 any notices that wait to be closed.
 
-Film-save confirmations stay for four seconds, or eight with Undo. Errors default to eight seconds, info to five,
+Film-save confirmations stay for four seconds, or eight with a button. Errors default to eight seconds, info to five,
 and warnings to six. A film's failed Undo stays until closed, unless the server refuses to turn Watched off. That
 and a log that can't be deleted take an error's eight seconds. Loading notices stay until dismissed by the caller.
 Timers pause while the visitor hovers over or focuses the notices, or while the page is hidden.

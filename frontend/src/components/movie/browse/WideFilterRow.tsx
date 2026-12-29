@@ -1,4 +1,10 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { Button, Flex, Text } from "@chakra-ui/react";
 import { clearedFilters } from "@/constants/browseDefaults";
 import { onTouch, pressArea, pressRoom } from "@/theme/touch-target";
@@ -24,6 +30,7 @@ const widths: Record<FilterName, number> = {
 };
 
 interface WideFilterRowProps {
+  sortMenu: Pick<ComponentProps<typeof SortDropdown>, "open" | "onOpenChange">;
   browseParams: BrowseParams;
   onBrowseParamsChange: (change: BrowseParamsChange) => void;
   releaseWindow: CatalogWindow | null;
@@ -31,6 +38,7 @@ interface WideFilterRowProps {
 }
 
 export default function WideFilterRow({
+  sortMenu,
   browseParams,
   onBrowseParamsChange,
   releaseWindow,
@@ -160,6 +168,7 @@ export default function WideFilterRow({
           Sort by
         </Text>
         <SortDropdown
+          {...sortMenu}
           rowLabel={labelId}
           browseParams={browseParams}
           onSortChange={(sortBy) => onBrowseParamsChange({ sortBy })}

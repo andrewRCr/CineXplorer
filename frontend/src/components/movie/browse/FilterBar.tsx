@@ -1,4 +1,10 @@
-import { useRef, useState, type ComponentProps } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type RefObject,
+} from "react";
 import {
   Badge,
   Box,
@@ -40,7 +46,7 @@ const filterButtonCss = {
   [iconOnly]: { px: "1" },
 };
 
-type FilterBarProps = ComponentProps<typeof WideFilterRow> & {
+type FilterBarProps = Omit<ComponentProps<typeof WideFilterRow>, "sortMenu"> & {
   shown?: ShownFilms;
 };
 
@@ -51,7 +57,13 @@ function NarrowFilterBar({
   releaseWindow,
   shown,
   isPhone,
-}: FilterBarProps & { isPhone: boolean }) {
+  sheetRef,
+  sortMenu,
+}: FilterBarProps &
+  Pick<ComponentProps<typeof WideFilterRow>, "sortMenu"> & {
+    isPhone: boolean;
+    sheetRef: RefObject<HTMLDivElement | null>;
+  }) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const controls = useRef<HTMLDivElement>(null);
@@ -167,6 +179,7 @@ function NarrowFilterBar({
           </FilterPopover>
         )}
         <SortDropdown
+          {...sortMenu}
           compact
           browseParams={browseParams}
           onSortChange={(sortBy) => change({ sortBy })}
@@ -175,6 +188,7 @@ function NarrowFilterBar({
       </HStack>
       {isPhone && (
         <FilterSheet
+          ref={sheetRef}
           filters={filters}
           browseParams={browseParams}
           onChange={change}
@@ -188,8 +202,47 @@ function NarrowFilterBar({
   );
 }
 
-export default function FilterBar(props: FilterBarProps) {
+export default function FilterBar({
+  rowRef,
+  ...props
+}: FilterBarProps & { rowRef: RefObject<HTMLDivElement | null> }) {
   const { isPhone, isWide } = useShell();
-  if (isWide) return <WideFilterRow {...props} />;
-  return <NarrowFilterBar {...props} isPhone={isPhone} />;
+  const nextForm = isWide ? "wide" : isPhone ? "phone" : "tablet";
+  const [form, setForm] = useState(nextForm);
+  const [sortOpen, setSortOpen] = useState(false);
+  const sheet = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (form !== nextForm) {
+      const focused = document.activeElement;
+      restoreFocus.current =
+        !!rowRef.current?.contains(focused) ||
+        !!sheet.current?.contains(focused);
+      // replace the old controls and release the sheet's scroll lock before the new form paints
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSortOpen(false);
+      setForm(nextForm);
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      rowRef.current
+        ?.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')
+        ?.focus({ preventScroll: true });
+    }
+  }, [form, nextForm, rowRef]);
+
+  const sortMenu: ComponentProps<typeof WideFilterRow>["sortMenu"] = {
+    open: sortOpen,
+    onOpenChange: ({ open }) => setSortOpen(open),
+  };
+  if (form === "wide") return <WideFilterRow {...props} sortMenu={sortMenu} />;
+  return (
+    <NarrowFilterBar
+      key={form}
+      {...props}
+      isPhone={form === "phone"}
+      sheetRef={sheet}
+      sortMenu={sortMenu}
+    />
+  );
 }

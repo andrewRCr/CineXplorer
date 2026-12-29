@@ -1,4 +1,4 @@
-import { useId, useMemo } from "react";
+import { useId, useMemo, type ComponentProps } from "react";
 import { Box, Text, Select, createListCollection } from "@chakra-ui/react";
 import { getAvailableSortOptions } from "@/utilities/sortAvailabilityUtils";
 import type { BrowseParams } from "@/types/browseTypes";
@@ -11,7 +11,10 @@ import {
 
 const SORT_WIDTH = "170px";
 
-interface SortDropdownProps {
+interface SortDropdownProps extends Pick<
+  ComponentProps<typeof Select.Root>,
+  "open" | "onOpenChange"
+> {
   browseParams: BrowseParams;
   onSortChange: (sortBy: BrowseParams["sortBy"]) => void;
   pageSource?: string;
@@ -25,6 +28,8 @@ const SortDropdown = ({
   pageSource,
   compact = false,
   rowLabel,
+  open,
+  onOpenChange,
 }: SortDropdownProps) => {
   const labelId = useId();
   const wide = rowLabel !== undefined;
@@ -83,6 +88,8 @@ const SortDropdown = ({
         {...(compact && { bg: "layer-01", borderRadius: "4px" })}
       >
         <Select.Root
+          open={open}
+          onOpenChange={onOpenChange}
           ids={{ label: rowLabel ?? labelId }}
           collection={sortCollection}
           value={[currentSortValue]}

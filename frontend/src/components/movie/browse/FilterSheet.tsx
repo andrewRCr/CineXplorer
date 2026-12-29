@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type Ref, type RefObject } from "react";
 import { Button, Drawer, IconButton, Portal } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
 import { clearedFilters } from "@/constants/browseDefaults";
@@ -9,6 +9,7 @@ const shortWindow = "@media (height < 37.5rem)";
 const sheetButton = [touchSize, { [shortWindow]: { h: "auto" } }];
 
 interface FilterSheetProps extends FilterRowsProps {
+  ref?: Ref<HTMLDivElement>;
   open: boolean;
   onClose: () => void;
   openerRef: RefObject<HTMLButtonElement | null>;
@@ -16,6 +17,7 @@ interface FilterSheetProps extends FilterRowsProps {
 }
 
 export default function FilterSheet({
+  ref,
   filters,
   browseParams,
   onChange,
@@ -52,6 +54,7 @@ export default function FilterSheet({
           }}
         >
           <Drawer.Content
+            ref={ref}
             bg="layer-02"
             color="foreground"
             borderTopRadius="2xl"

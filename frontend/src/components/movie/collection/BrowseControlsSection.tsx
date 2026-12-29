@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Box } from "@chakra-ui/react";
 import FilterBar from "@/components/movie/browse/FilterBar";
 import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
+import { hasOpenList, isFilterList } from "@/components/layout/shell/holds";
 import { useShell } from "@/components/layout/shell/useShell";
 import { BackToTopButton } from "@/components/navigation/BackToTopButton";
 import { FOLD_THRESHOLD, useFoldOnScroll } from "@/hooks/useFoldOnScroll";
@@ -10,12 +11,12 @@ import type { BrowseParams } from "@/types/browseTypes";
 import type { ShownFilms } from "./shownFilms";
 
 /**
- * whether the row stays showing: one of its lists is open, wherever focus is, or the control focused in it matches
+ * whether the row stays showing: one of its lists or pop-ups is open, or the control focused in it matches
  * `:focus-visible`
  */
 const isRowHeld = (row: HTMLElement | null) => {
   if (!row) return false;
-  if (row.querySelector('[role="combobox"][aria-expanded="true"]')) return true;
+  if (hasOpenList(row)) return true;
   const focused = document.activeElement;
   return (
     !!focused && row.contains(focused) && focused.matches(":focus-visible")
@@ -55,16 +56,18 @@ const BrowseControlsSection = ({
   const isSubNavCollapsed = isPhone ? shell.isFolded : row.folded;
   const bringBack = isPhone ? shell.open : row.open;
 
-  // a list opening, or keyboard focus arriving, in the row brings it back at once, so a list opened just as the row
-  // slides away never stays open in a row out of reach. a list closing keeps the row a little longer, so the button that
-  // focus returns to still shows. on a phone the shell sees to its lists.
+  // opening a list or pop-up, or bringing keyboard focus to the row, brings it back at once. closing gives its button
+  // a little longer in view. on a phone the shell sees to its own holds.
   useEffect(() => {
     const row = rowRef.current;
     if (!row || isPhone) return;
     const observer = new MutationObserver((changes) => {
-      const isList = ({ target }: MutationRecord) =>
-        target instanceof Element && target.matches('[role="combobox"]');
-      if (changes.some(isList)) bringBack();
+      if (
+        changes.some(
+          ({ target }) => target instanceof Element && isFilterList(target),
+        )
+      )
+        bringBack();
     });
     observer.observe(row, {
       subtree: true,
@@ -93,6 +96,7 @@ const BrowseControlsSection = ({
       >
         <Box ref={rowRef} display="contents">
           <FilterBar
+            rowRef={rowRef}
             browseParams={browseParams}
             onBrowseParamsChange={onBrowseParamsChange}
             pageSource={source}

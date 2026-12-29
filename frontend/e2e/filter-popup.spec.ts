@@ -5,7 +5,14 @@ import { moviePage } from "./catalogue";
 import { choiceBoxes, fits, liesOnTop, pitch } from "./filter-geometry";
 import { expect, test } from "./fixtures";
 import { ancestor, boxOf, footOf, menuOpened, topOf } from "./page-geometry";
-import { bottomBar, filterBar, pageLink, scrollPageBy } from "./phone-shell";
+import {
+    bottomBar,
+    filterBar,
+    foldedButton,
+    pageLink,
+    readScroll,
+    scrollPageBy,
+} from "./phone-shell";
 import { target } from "./target";
 import { atTextSizes } from "./text-size";
 
@@ -442,4 +449,167 @@ test.describe("for all three browsers", () => {
         await expect.poll(() => requests.length).toBe(3);
         await expect(panel).toBeVisible();
     });
+});
+
+const forms = [
+    {
+        name: "phone",
+        width: 800,
+        height: 390,
+        button: "Filters, 1 on",
+        dialog: "Filters",
+        first: "Genre Action",
+    },
+    {
+        name: "tablet",
+        width: 800,
+        height: 844,
+        button: "Filters, 1 on",
+        dialog: "Filters",
+        first: "Genre Action",
+    },
+    {
+        name: "wide",
+        width: 1280,
+        height: 844,
+        button: "Genre: Action",
+        dialog: "Genre",
+        first: "Any",
+    },
+];
+
+test.describe("the bar as the page scrolls", () => {
+    for (const { name, width, height, dialog, first } of forms.slice(1)) {
+        test.describe(name, () => {
+            test.use({ viewport: { width, height } });
+            const control = (page: Page) =>
+                filterBar(page).getByRole("button", {
+                    name: dialog,
+                    exact: true,
+                });
+            const panel = (page: Page) =>
+                page.getByRole("dialog", { name: dialog, exact: true });
+
+            test("an open pop-up keeps its bar in view", async ({ page }) => {
+                await load(page);
+                await control(page).click();
+                const choice = panel(page).getByRole("button", {
+                    name: name === "wide" ? first : "Genre Any",
+                    exact: true,
+                });
+                await expect(choice).toBeFocused();
+                await choice.evaluate((el: HTMLElement) => el.blur());
+                await scrollPageBy(page, 600);
+                expect(await readScroll(page)).toBeGreaterThan(200);
+                await expect(control(page)).toBeInViewport();
+                await expect(panel(page)).toBeInViewport();
+                await expect(foldedButton(page)).toHaveCount(0);
+            });
+
+            test("a press delivered as the bar folds brings it back", async ({
+                page,
+            }) => {
+                await load(page);
+                await scrollPageBy(page, 190);
+                await control(page).evaluate((button: HTMLElement) => {
+                    window.addEventListener(
+                        "scroll",
+                        () => requestAnimationFrame(() => button.click()),
+                        { once: true },
+                    );
+                });
+                await scrollPageBy(page, 40);
+                expect(await readScroll(page)).toBeGreaterThan(200);
+                await expect(control(page)).toBeInViewport();
+                await expect(panel(page)).toBeInViewport();
+            });
+        });
+    }
+
+    test("keyboard focus keeps the tablet bar in view", async ({ page }) => {
+        await load(page);
+        await opener(page).focus();
+        await page.keyboard.press("Tab");
+        await expect(sort(page)).toBeFocused();
+        await scrollPageBy(page, 600);
+        expect(await readScroll(page)).toBeGreaterThan(200);
+        await expect(sort(page)).toBeInViewport();
+    });
+});
+
+test.describe("changing form for all three browsers", () => {
+    for (const from of forms) {
+        for (const to of forms.filter((form) => form !== from)) {
+            for (const at of ["filters", "sort", "outside"]) {
+                test(`from ${from.name} to ${to.name} with focus ${at === "outside" ? "outside" : `in ${at}`}`, async ({
+                    page,
+                }) => {
+                    await page.setViewportSize({
+                        width: from.width,
+                        height: from.height,
+                    });
+                    const query = "?genres=28&sortBy=release_date.desc";
+                    await load(page, query);
+                    const outside = page
+                        .getByRole("article")
+                        .first()
+                        .getByRole("link")
+                        .first();
+                    const list = page.getByRole("listbox", { name: "Sort by" });
+                    const body = page.locator("body");
+                    if (at === "filters") {
+                        await filterBar(page)
+                            .getByRole("button", {
+                                name: from.button,
+                                exact: true,
+                            })
+                            .click();
+                        await expect(
+                            page
+                                .getByRole("dialog", { name: from.dialog })
+                                .getByRole("button", {
+                                    name: from.first,
+                                    exact: true,
+                                }),
+                        ).toBeFocused();
+                        if (from.name === "phone")
+                            await expect(body).toHaveAttribute(
+                                "data-scroll-lock",
+                                "",
+                            );
+                    } else if (at === "sort") {
+                        await sort(page).click();
+                        await expect(list).toBeFocused();
+                    } else {
+                        await outside.focus();
+                        await expect(outside).toBeFocused();
+                    }
+
+                    await page.setViewportSize({
+                        width: to.width,
+                        height: to.height,
+                    });
+                    const arrival = filterBar(page).getByRole("button", {
+                        name: to.button,
+                        exact: true,
+                    });
+                    await expect(arrival).toHaveAttribute(
+                        "aria-expanded",
+                        "false",
+                    );
+                    await expect(page.getByRole("dialog")).toHaveCount(0);
+                    await expect(list).toBeHidden();
+                    await expect(body).not.toHaveAttribute(
+                        "data-scroll-lock",
+                        "",
+                    );
+                    await expect(sort(page)).toHaveText("Newest");
+                    await expect(
+                        at === "outside" ? outside : arrival,
+                    ).toBeFocused();
+                    await expect(page).toHaveURL(`/browse${query}`);
+                });
+            }
+        }
+    }
 });

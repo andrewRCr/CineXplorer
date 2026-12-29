@@ -482,11 +482,11 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
         - The pop-up leaves .5rem above the bottom bar at its tallest
         - Tests should now PASS
 
-- [ ] **3.4 An open pop-up keeps its bar, and a window that changes form closes it — R1, R15, R26**
+- [x] **3.4 An open pop-up keeps its bar, and a window that changes form closes it — R1, R15, R26**
 
     **Goal:** A pop-up never hangs from a bar that has slid away, and a turned tablet leaves nothing open or lost.
 
-    - [ ] **3.4.a Write the tests**
+    - [x] **3.4.a Write the tests**
         - `BrowseControlsSection.test.tsx` and `filter-popup.spec.ts`: an open pop-up keeps its bar through a scroll,
           wide and on a tablet; one that opens as the bar slides away brings it back; and keyboard focus in the row
           still keeps it
@@ -495,11 +495,13 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           Focus elsewhere stays
         - Expect tests to FAIL initially
 
-    - [ ] **3.4.b Hold the bar for a pop-up, and close what a new form leaves behind**
+    - [x] **3.4.b Hold the bar for a pop-up, and close what a new form leaves behind**
         - `isRowHeld` and its observer count an open pop-up's control as they count an open list's
         - `FilmPanel` does the same as its form changes, and is the pattern: close before the new form paints, then move
           focus. `SortDropdown` leaves it to `Select` whether it is open, so that has to come to the bar
         - Run `phone-fold.spec.ts`, whose window that becomes a phone's under a dialog is close to this
+        - `FilterBar` keeps the old form until its controls have closed and focus is known, then draws the new one before
+          the page paints. Whether the sort menu is open is the bar's to say now
         - Tests should now PASS
 
 ### **Phase 4:** Only the new filters are left

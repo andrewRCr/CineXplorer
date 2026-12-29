@@ -2,6 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw/http";
+import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
@@ -11,6 +12,7 @@ import {
   startAt,
 } from "@tests/helpers/app-test";
 import { profile, token } from "@tests/helpers/auth";
+import { render } from "@tests/helpers/test-renderer";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
@@ -134,6 +136,7 @@ describe("Login email links", () => {
         },
       ),
     );
+    render(<LiveAnnouncer />);
     startSignedInAt("/login?reset=fixture-email-key");
     const user = userEvent.setup();
     const dialog = await submitReset(user, "12345678");
@@ -146,6 +149,13 @@ describe("Login email links", () => {
     );
     expect(field).toHaveFocus();
     expect(field).toHaveValue("12345678");
+    // the description arrives after focus does, so the app's live region reads the reasons out
+    expect(
+      await screen.findByText(
+        "This password is too common. This password is entirely numeric.",
+        { selector: "[role=status]" },
+      ),
+    ).toHaveAttribute("aria-live", "polite");
     expect(dialog.getByLabelText("Confirm password")).toHaveValue("12345678");
     expect(
       screen.getByRole("dialog", { name: "Set new password" }),

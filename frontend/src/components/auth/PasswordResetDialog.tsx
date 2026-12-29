@@ -10,6 +10,7 @@ import {
 } from "@chakra-ui/react";
 import { DialogFrame } from "@/components/core/DialogFrame";
 import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
+import { announce } from "@/lib/announcer";
 import { PasswordRefusedError } from "@/services/authService";
 import { pressArea } from "@/theme/touch-target";
 import { FormField } from "./FormField";
@@ -101,6 +102,8 @@ export const PasswordResetDialog = ({
       if (error instanceof PasswordRefusedError) {
         setPasswordError(error.message);
         setResetState("form");
+        // the field takes focus before its description is attached, so a screen reader could miss the reasons
+        announce(error.message);
         return;
       }
       setResetState("error");

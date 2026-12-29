@@ -551,6 +551,43 @@ for (const { size, test } of atTextSizes(12, 16, 20, 24)) {
     }
 }
 
+for (const { size, test: sized } of atTextSizes(16, 24)) {
+    // headless Chromium hides scrollbars, and one takes its room from the row
+    const test = sized.extend<object, object>({
+        launchOptions: [
+            async ({ launchOptions }, use) =>
+                use({
+                    ...launchOptions,
+                    ignoreDefaultArgs: ["--hide-scrollbars"],
+                }),
+            { scope: "worker" },
+        ],
+    });
+    test(`the longest values fit on one line beside a scrollbar where the row begins at ${size}px text`, async ({
+        page,
+    }) => {
+        const width = 64 * size;
+        await page.setViewportSize({ width, height: size * 45 });
+        await page.goto(`/browse?${long}`);
+        await expect(clearAll(page)).toBeVisible();
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await expect(page.locator("html")).toHaveCSS("font-size", `${size}px`);
+        expect(
+            await page.evaluate(() => document.documentElement.clientWidth),
+        ).toBeLessThan(width);
+        await expect
+            .poll(async () => {
+                const [first, last] = await Promise.all([
+                    boxOf(trigger(page, "Genre")),
+                    boxOf(sort(page)),
+                ]);
+                return Math.abs(last.y - first.y);
+            })
+            .toBeLessThan(1);
+        await fit(rowControls(page), filterRow(page));
+    });
+}
+
 test("uses up the gap, then the Sort by words, then wraps whole controls with text spacing", async ({
     page,
 }) => {

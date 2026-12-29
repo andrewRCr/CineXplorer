@@ -1094,9 +1094,13 @@ describe("the wide filter row", () => {
       await user.click(
         rowFilters().getByRole("button", { name: "Genre: Science Fiction" }),
       );
-      expect(
-        await screen.findByRole("dialog", { name: "Genre" }),
-      ).toBeVisible();
+      const genre = await screen.findByRole("dialog", { name: "Genre" });
+      // an open pop-up takes focus a frame later
+      await waitFor(() =>
+        expect(
+          within(genre).getByRole("button", { name: "Any" }),
+        ).toHaveFocus(),
+      );
       await user.click(rowFilters().getByRole("button", { name: "Clear all" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       for (const name of [

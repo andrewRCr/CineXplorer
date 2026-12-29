@@ -1,11 +1,22 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw/http";
+import type { ReactElement } from "react";
+import { Link, useLocation } from "react-router";
 import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
-import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
+import {
+  authHandlers,
+  clearBrowserAuth,
+  demoToken,
+  profile,
+  token,
+} from "@tests/helpers/auth";
+import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { server } from "@tests/mocks/server";
 import { gate } from "@tests/helpers/web-locks";
 import { apiBaseUrl } from "@/config/baseUrls";
+import useAuthContext from "@/hooks/auth/useAuthContext";
+import { setAuthTokens } from "@/utilities/tokenUtils";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import {
   PriorityToaster,
@@ -255,4 +266,132 @@ it("shows the account creation notice after the registration button", () => {
   expect(
     button.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).not.toBe(0);
+});
+
+describe("with someone signed in", () => {
+  const demo = { ...profile, demo_ends_at: "2030-01-02T10:30:00Z" };
+  const message =
+    "Account created! Check your email to verify your account before signing in.";
+
+  function PageAt({ pages }: { pages: Record<string, ReactElement> }) {
+    return pages[useLocation().pathname];
+  }
+
+  function WhoIsHere() {
+    return <p>Signed in as {useAuthContext()?.user?.username}</p>;
+  }
+
+  /** open the form as this account, and count the sign-outs it sends */
+  async function openForm(account: typeof profile, accessToken: string) {
+    const sent = { signOuts: 0 };
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, () => HttpResponse.json(account)),
+      http.post(`${apiBaseUrl}/logout/`, () => {
+        sent.signOuts++;
+        return HttpResponse.json({ message: "Logged out" });
+      }),
+    );
+    setAuthTokens(accessToken);
+    const page = (name: string) => <h1>{name}</h1>;
+    renderWithRoutes(
+      [
+        {
+          path: "*",
+          element: (
+            <AuthContextProvider>
+              <WhoIsHere />
+              <Link to="/browse">Explore</Link>
+              <PageAt
+                pages={{
+                  "/register": <Register />,
+                  "/": page("Home"),
+                  "/login": page("Sign in page"),
+                  "/browse": page("Explore page"),
+                }}
+              />
+              <PriorityToaster />
+            </AuthContextProvider>
+          ),
+        },
+      ],
+      { initialRoute: "/register?next=%2Flibrary" },
+    );
+    expect(
+      await screen.findByText(`Signed in as ${account.username}`),
+    ).toBeVisible();
+    return sent;
+  }
+
+  const created = () =>
+    HttpResponse.json(
+      { message: "Registered", user_id: 23, email: "viewer@example.com" },
+      { status: 201 },
+    );
+  const signInLink = () => screen.getByRole("link", { name: "Sign in" });
+
+  it("opens Home, still in the demo, once an account is made there", async () => {
+    server.use(http.post(`${apiBaseUrl}/register/`, created));
+    const sent = await openForm(demo, demoToken());
+    await submitRegistration();
+
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeVisible();
+    await waitFor(() => expect(screen.getByText(message)).toBeVisible());
+    expect(screen.getByText(`Signed in as ${demo.username}`)).toBeVisible();
+    expect(localStorage.getItem("access_token")).not.toBeNull();
+    expect(sent.signOuts).toBe(0);
+  });
+
+  it("tells a demo's visitor who has moved on where they are", async () => {
+    const held = gate();
+    server.use(
+      http.post(`${apiBaseUrl}/register/`, async () => {
+        await held.wait;
+        return created();
+      }),
+    );
+    await openForm(demo, demoToken());
+    await submitRegistration();
+    await userEvent.click(screen.getByRole("link", { name: "Explore" }));
+    held.release();
+
+    await waitFor(() => expect(screen.getByText(message)).toBeVisible());
+    expect(screen.getByRole("heading", { name: "Explore page" })).toBeVisible();
+  });
+
+  it("ends the demo from the form's Sign in link", async () => {
+    const sent = await openForm(demo, demoToken());
+    await userEvent.click(signInLink());
+
+    await waitFor(() =>
+      expect(window.location.href).toBe("/login?signed_out=true"),
+    );
+    expect(sent.signOuts).toBe(1);
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+
+  it("leaves someone who has signed in from another tab since", async () => {
+    const sent = await openForm(demo, demoToken());
+    const newcomer = token(undefined, profile.id + 1);
+    setAuthTokens(newcomer);
+    await userEvent.click(signInLink());
+
+    await waitFor(() => expect(window.location.reload).toHaveBeenCalledOnce());
+    expect(sent.signOuts).toBe(0);
+    expect(localStorage.getItem("access_token")).toBe(newcomer);
+    expect(signInLink()).toBeVisible();
+  });
+
+  it("signs nobody out from any other account's form", async () => {
+    server.use(http.post(`${apiBaseUrl}/register/`, created));
+    const sent = await openForm(profile, token());
+    expect(signInLink()).toHaveAttribute("href", "/login?next=%2Flibrary");
+    await submitRegistration();
+
+    expect(
+      await screen.findByRole("heading", { name: "Sign in page" }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("link", { name: "Explore" }));
+    expect(sent.signOuts).toBe(0);
+    expect(localStorage.getItem("access_token")).not.toBeNull();
+  });
 });

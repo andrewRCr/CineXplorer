@@ -83,6 +83,7 @@ const Login = () => {
 
   const authContext = useAuthContext();
   const isAuthenticated = authContext?.isAuthenticated;
+  const isInDemo = Boolean(authContext?.user?.demo_ends_at);
   const login = authContext?.login;
   const navigate = useNavigate();
   const location = useLocation();
@@ -232,10 +233,17 @@ const Login = () => {
     emailLink,
     emailDialogOpen,
     isAuthenticated,
+    isInDemo,
   });
   useLayoutEffect(() => {
-    latest.current = { location, emailLink, emailDialogOpen, isAuthenticated };
-  }, [location, emailLink, emailDialogOpen, isAuthenticated]);
+    latest.current = {
+      location,
+      emailLink,
+      emailDialogOpen,
+      isAuthenticated,
+      isInDemo,
+    };
+  }, [location, emailLink, emailDialogOpen, isAuthenticated, isInDemo]);
 
   const visitMounted = useRef(false);
   useLayoutEffect(() => {
@@ -301,7 +309,9 @@ const Login = () => {
 
     try {
       const response = await authService.verifyEmail(emailLink.token);
-      const notice = "Email verified. You can now sign in.";
+      const notice = latest.current.isInDemo
+        ? "Email verified. Sign out of the demo to sign in."
+        : "Email verified. You can now sign in.";
       if (isLegalDocumentPath(window.location.pathname)) {
         priorityToaster.success({ title: notice });
         return;
@@ -319,7 +329,9 @@ const Login = () => {
 
       clearEmailLink();
       if (latest.current.isAuthenticated) {
-        priorityToaster.success({ title: "Email verified." });
+        priorityToaster.success({
+          title: latest.current.isInDemo ? notice : "Email verified.",
+        });
       } else {
         setEmailDialogOpen(true);
         showNotice(notice);

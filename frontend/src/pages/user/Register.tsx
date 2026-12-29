@@ -4,9 +4,10 @@ import { TextLink, FloatingAlert } from "@/components/common";
 import { AuthFormCard, FormField } from "@/components/auth";
 import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type MouseEvent, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
+import { ROUTES } from "@/constants/routes";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { pressArea } from "@/theme/touch-target";
 import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
@@ -14,6 +15,7 @@ import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
 const Register = () => {
   const authContext = useAuthContext();
   const register = authContext?.register;
+  const isInDemo = Boolean(authContext?.user?.demo_ends_at);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -64,12 +66,14 @@ const Register = () => {
           const message =
             "Account created! Check your email to verify your account before signing in.";
           // the browser address can change before the router commits the new visit
-          if (
+          const hasLeft =
             currentVisit.current !== location ||
             window.location.href !== submittedAddress ||
-            isLegalDocumentPath(window.location.pathname)
-          ) {
+            isLegalDocumentPath(window.location.pathname);
+          if (hasLeft || isInDemo) {
             priorityToaster.success({ title: message });
+            // the demo goes on. the sign-in page would send its visitor away with the next step unread
+            if (!hasLeft) void navigate(ROUTES.HOME);
             return;
           }
 
@@ -171,7 +175,17 @@ const Register = () => {
             <SignUpNotice />
             <Text mt="16px" textAlign="center" w="100%" fontSize="md">
               Already have an account?{" "}
-              <TextLink to={loginPath}>Sign in</TextLink>
+              <TextLink
+                to={loginPath}
+                onClick={(event: MouseEvent) => {
+                  if (!isInDemo) return;
+                  // signing in ends the demo, and signing out of it opens the sign-in page
+                  event.preventDefault();
+                  void authContext?.logout();
+                }}
+              >
+                Sign in
+              </TextLink>
             </Text>
           </VStack>
         </form>

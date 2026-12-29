@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { movieDetail } from "./catalogue";
 import { filmControls } from "./film-ready";
 import { expect, test } from "./fixtures";
-import { boxOf } from "./page-geometry";
+import { boxOf, menuOpened } from "./page-geometry";
 import { pageLink } from "./phone-shell";
 import { target } from "./target";
 import { controls, tabTo } from "./tracking-input";
@@ -309,5 +310,87 @@ test("a start refused on the sign-in page is told above the form, and focus stay
     await expect(alert).toBeVisible();
     await expect(alert).toBeInViewport({ ratio: 1 });
     await expect(tryTheDemo(page)).toBeFocused();
+    await scanPage(page, info);
+});
+
+const account = (page: Page) =>
+    page.getByRole("banner").getByRole("button", { name: "Demo account" });
+async function startOnHome(page: Page) {
+    await page.goto("/");
+    await tryTheDemo(page).click();
+    await expectLoaded(greeting(page)).toBeVisible();
+}
+
+/** open the account menu, wait until it has opened, and return it */
+async function openMenu(page: Page) {
+    await account(page).click();
+    const menu = page.getByRole("menu");
+    await menuOpened(menu);
+    return menu;
+}
+
+/** note this load of the page, so a later one can be told from it */
+const markLoad = (page: Page) =>
+    page.evaluate(() => {
+        document.documentElement.dataset.load = "first";
+    });
+const isSameLoad = (page: Page) =>
+    page.evaluate(() => document.documentElement.dataset.load === "first");
+
+test("a visitor makes an account beside the demo, then leaves the demo to sign in", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await startOnHome(page);
+    const menu = await openMenu(page);
+    await expect(menu).toHaveAccessibleDescription(
+        /^Your demo lasts until (\w+day|later today)\. Signing out ends it now\.$/,
+    );
+    await scanPage(page, info);
+    await markLoad(page);
+    await menu.getByRole("menuitem", { name: "Create account" }).click();
+
+    const email = page.getByLabel("Email address", { exact: true });
+    await expect(email).toBeFocused();
+    expect(await isSameLoad(page)).toBe(true);
+    await scanPage(page, info);
+    const username = `smoke_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+    await email.fill(`${username}@example.com`);
+    await page
+        .getByLabel("CineXplorer username", { exact: true })
+        .fill(username);
+    await page
+        .getByLabel("Password", { exact: true })
+        .fill(`Smoke-${randomUUID()}!`);
+    await page
+        .getByRole("button", { name: "Create account", exact: true })
+        .click();
+    await expect(
+        page
+            .getByRole("region", { name: /^Notifications/ })
+            .getByText(
+                "Account created! Check your email to verify your account before signing in.",
+            ),
+    ).toBeVisible();
+    await expect(page).toHaveURL(new URL("/", target.baseURL).href);
+    // Home draws the bar anew, which would close a menu opened in the old one
+    await expect(
+        page.getByRole("heading", { name: "Your watchlist", exact: true }),
+    ).toBeVisible();
+
+    await (
+        await openMenu(page)
+    )
+        .getByRole("menuitem", { name: "Create account" })
+        .click();
+    await page
+        .getByRole("main")
+        .getByRole("link", { name: "Sign in", exact: true })
+        .click();
+    await expect(page).toHaveURL(/\/login\?signed_out=true$/);
+    await expect(
+        page.getByLabel("Username or email address", { exact: true }),
+    ).toBeVisible();
+    await expect(account(page)).toHaveCount(0);
     await scanPage(page, info);
 });

@@ -535,23 +535,24 @@ back after it has ended.
           reloads
         - Checks: `phone-top-bar` and `phone-fold-holds`, which open the menu
 
-- [ ] **4.6 Making an account keeps the demo, and signing in ends it — R13, R28**
+- [x] **4.6 Making an account keeps the demo, and signing in ends it — R13, R28**
 
     **Goal:** A visitor who likes the demo gets to a real account without losing the demo on the way.
 
-    - [ ] **4.6.a Write tests**
+    - [x] **4.6.a Write tests**
         - `Register.test.tsx`, in a demo: a new account opens Home, still in the demo, with the form's message as a
           notice; a visitor who has moved on gets it where they are; the "Sign in" link signs the demo out and opens
           Sign in; with someone else signed in since, it loads the page afresh and leaves them signed in. Signed out,
-          all of it is as today
+          all of it is as before
         - `LoginEmailLinkDialogs.integration.test.tsx`: a verification link in a demo ends with "Email verified. Sign
-          out of the demo to sign in."
+          out of the demo to sign in.", and so it does for a visitor who opened a legal page meanwhile
         - `demo.spec.ts`: from the menu to a new account, Home still in the demo, and out by the form's link
-        - Expect tests to FAIL initially
 
-    - [ ] **4.6.b Build it - tests should now PASS**
+    - [x] **4.6.b Build it**
         - The link and the menu's "Sign out" both go through 3.4's step
-        - Run `sign-up.spec.ts`
+        - `main` was merged first, with its clearer sign-up, sign-in and reset messages. A failed sign-up says the same
+          in a demo as anywhere
+        - Checks: `sign-up.spec.ts`, `sign-in.spec.ts`
 
 - [ ] **4.7 A demo's end and its other tabs hold in a browser — R6, R13, R19, R20, R32**
 

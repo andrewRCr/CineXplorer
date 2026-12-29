@@ -1,13 +1,5 @@
 import { createContext, createRef, useContext, type RefObject } from "react";
 
-/** a page's filter bar, as the shell needs it */
-export interface FilterBar {
-    element: HTMLElement;
-    /** drops every edit in the advanced filters' fields that hasn't been applied */
-    discardEdits: () => void;
-    closeFilters: () => void;
-}
-
 /** opens a bar's search if it isn't open, with focus in its field and these words there */
 export type SearchFor = (words: string) => void;
 
@@ -44,7 +36,7 @@ interface Shell {
      */
     setNarrowRow: (row: HTMLElement | null) => void;
     /** a page's filter bar hands itself over, and null as it goes: its lists keep the bars open */
-    setFilterBar: (bar: FilterBar | null) => void;
+    setFilterBar: (bar: HTMLElement | null) => void;
     setFiltersOpen: (open: boolean) => void;
     foldedButton: RefObject<HTMLButtonElement | null>;
     /** the link focus goes to as the folded button goes: the current page's, or Home's */

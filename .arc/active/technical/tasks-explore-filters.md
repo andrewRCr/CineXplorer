@@ -339,7 +339,7 @@ pinned, and the sheet has had its first look on an iPhone.
         - `pageScrollY` and `movePageToTop`, with `CardGrid` reading both its places through the first. The four specs
           above pass. `useFoldOnScroll` needed no change
 
-- [ ] **2.5 The shell keeps nothing that only a phone's typed fields needed — R17, R24**
+- [x] **2.5 The shell keeps nothing that only a phone's typed fields needed — R17, R24**
 
     **Goal:** A phone's bars fold as before, with less that can hold them open.
 

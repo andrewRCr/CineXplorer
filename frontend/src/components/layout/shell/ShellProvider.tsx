@@ -14,15 +14,13 @@ import { useBackToTopShown } from "@/components/core/noticePlacement";
 import { useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 import { tokenPixels } from "@/utilities/tokenPixels";
 import {
-  hasFocusedField,
   hasOpenList,
   hasOpenMenu,
   isAccountButton,
-  isField,
   isFilterList,
 } from "./holds";
 import { bottomBarTop } from "./bottomBarPlace";
-import { ShellContext, type FilterBar, type SearchFor } from "./useShell";
+import { ShellContext, type SearchFor } from "./useShell";
 
 /**
  * how far from its top a phone's page has to be before a scroll down folds the bars (px). sooner than the filter bar
@@ -63,19 +61,13 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const isBackToTopShown = useBackToTopShown();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [narrowRow, setNarrowRow] = useState<HTMLElement | null>(null);
-  const [filterBar, setFilterBar] = useState<FilterBar | null>(null);
+  const [filterBar, setFilterBar] = useState<HTMLElement | null>(null);
   const [areFiltersOpen, setFiltersOpen] = useState(false);
-  const filterBarElement = filterBar?.element ?? null;
   const { folded, open } = useFoldOnScroll({
     enabled: isPhone,
     threshold: PHONE_FOLD_THRESHOLD,
     isHeld: () =>
-      isSearchOpen ||
-      hasOpenMenu(narrowRow) ||
-      hasOpenList(filterBarElement) ||
-      hasFocusedField(filterBarElement),
-    // before focus moves: a year or rating field that focus leaves with an edit in it applies that edit
-    onFold: () => filterBar?.discardEdits(),
+      isSearchOpen || hasOpenMenu(narrowRow) || hasOpenList(filterBar),
   });
 
   // one of these that opens as the bars fold brings them back at once, so it never stays open out of reach. one that
@@ -109,14 +101,14 @@ export function ShellProvider({ children }: { children: ReactNode }) {
         changes.some(
           ({ target }) =>
             target instanceof Element &&
-            (filterBarElement?.contains(target)
+            (filterBar?.contains(target)
               ? isFilterList(target)
               : isAccountButton(target)),
         )
       )
         open();
     });
-    for (const bar of [narrowRow, filterBarElement])
+    for (const bar of [narrowRow, filterBar])
       if (bar)
         observer.observe(bar, {
           subtree: true,
@@ -124,17 +116,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
           attributeFilter: ["aria-expanded"],
         });
     return () => observer.disconnect();
-  }, [isPhone, narrowRow, filterBarElement, open]);
-
-  // a field that focus leaves keeps the bars a little longer too, so putting the keyboard away doesn't fold them
-  useEffect(() => {
-    if (!isPhone || !filterBarElement) return;
-    const onFocusOut = ({ target }: FocusEvent) => {
-      if (isField(target)) open();
-    };
-    filterBarElement.addEventListener("focusout", onFocusOut);
-    return () => filterBarElement.removeEventListener("focusout", onFocusOut);
-  }, [isPhone, filterBarElement, open]);
+  }, [isPhone, narrowRow, filterBar, open]);
 
   // a fold and an opening each take two renders before the browser paints: in the first, the folded button and the
   // parts a fold hides can all take focus, which moves to where it belongs; the second hides the one or the others
@@ -149,7 +131,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     if (folded) {
       if (frame.current?.contains(focused) && focused?.closest("[data-folds]"))
         foldedButton.current?.focus({ preventScroll: true });
-      filterBar?.closeFilters();
     } else {
       // a press doesn't focus a button in every browser
       if (pressed.current || focused === foldedButton.current)
@@ -159,18 +140,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     // the second render has to follow the focus move and still come before the paint
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSettled(folded);
-  }, [folded, settled, filterBar]);
-
-  // a page reached while the bars are folded, as Explore is on the way back from a film, can bring its filters open.
-  // they close unless the page starts near its top, which opens the bars. the frame comes before the page is painted,
-  // and after it has gone to its place
-  useLayoutEffect(() => {
-    if (!folded || !settled || !areFiltersOpen) return;
-    const beforePaint = requestAnimationFrame(() => {
-      if (window.scrollY >= PHONE_FOLD_THRESHOLD) filterBar?.closeFilters();
-    });
-    return () => cancelAnimationFrame(beforePaint);
-  }, [folded, settled, areFiltersOpen, filterBar]);
+  }, [folded, settled]);
 
   const openFromButton = useCallback(() => {
     pressed.current = true;

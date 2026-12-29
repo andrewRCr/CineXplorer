@@ -73,14 +73,7 @@ const BrowseControlsSection = ({
     }
   };
 
-  // what a fold of the whole shell needs of the filters, kept current without handing the bar over again
   const { setFiltersOpen } = shell;
-  const closeFilters = useRef(() => {});
-  useLayoutEffect(() => {
-    closeFilters.current = () => {
-      if (drawerOpen) onSetAdvancedPanelOpen?.(false);
-    };
-  }, [drawerOpen, onSetAdvancedPanelOpen]);
   useLayoutEffect(() => {
     setFiltersOpen(showControls && drawerOpen);
     return () => setFiltersOpen(false);
@@ -143,15 +136,7 @@ const BrowseControlsSection = ({
         }
         isDrawerOpen={drawerOpen}
         onHeightChange={shell.setFilterBarHeight}
-        onElement={(element) =>
-          shell.setFilterBar(
-            element && {
-              element,
-              discardEdits: () => panelRef.current?.discardUnappliedEdits(),
-              closeFilters: () => closeFilters.current(),
-            },
-          )
-        }
+        onElement={shell.setFilterBar}
       >
         <Box ref={rowRef} display="contents">
           <FilterBar

@@ -63,15 +63,13 @@ describe("folding", () => {
         expect(fold.current.folded).toBe(false);
     });
 
-    it("tells its owner once as it folds, and of each frame down past 200px", () => {
-        const onFold = vi.fn();
+    it("tells its owner of each frame down past 200px", () => {
         const onScrollDown = vi.fn();
-        renderFold({ onFold, onScrollDown });
+        renderFold({ onScrollDown });
         scrollTo(150);
         expect(onScrollDown).not.toHaveBeenCalled();
         scrollTo(300);
         scrollTo(400);
-        expect(onFold).toHaveBeenCalledOnce();
         expect(onScrollDown).toHaveBeenCalledTimes(2);
     });
 
@@ -157,12 +155,10 @@ describe("opening", () => {
 
 describe("holding", () => {
     it("stays open while held, still telling its owner of each frame down", () => {
-        const onFold = vi.fn();
         const onScrollDown = vi.fn();
-        const fold = renderFold({ isHeld: () => true, onFold, onScrollDown });
+        const fold = renderFold({ isHeld: () => true, onScrollDown });
         scrollTo(600);
         expect(fold.current.folded).toBe(false);
-        expect(onFold).not.toHaveBeenCalled();
         expect(onScrollDown).toHaveBeenCalledOnce();
     });
 

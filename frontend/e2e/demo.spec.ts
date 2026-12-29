@@ -71,7 +71,11 @@ async function rateFourStars(
     if (mode === "touch") {
         const star = stars.getByRole("radio").nth(3);
         const { width, height } = await boxOf(star);
-        await star.tap({ position: { x: width * 0.75, y: height / 2 } });
+        const position = { x: width * 0.75, y: height / 2 };
+        // Playwright's WebKit fires no click after a tap whose pointerdown was cancelled, as a star's is
+        if (page.context().browser()?.browserType().name() === "webkit")
+            await star.click({ position });
+        else await star.tap({ position });
     } else {
         await tabTo(page, stars.getByRole("radio").first());
         for (let half = 0; half < 8; half++)

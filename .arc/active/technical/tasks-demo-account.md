@@ -627,14 +627,16 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
       `strategy-service-layer.md` where it lists the services; `demo.spec.ts` in the quick reference and the testing
       strategy, with how to clear the limiter's count on a stack that stays up, and what `seed_dev_data` now stores
 
-- [ ] **5.3 Follow a whole demo in three browsers — R32**
+- [x] **5.3 Follow a whole demo in three browsers — R32**
 
     **Goal:** The visitor's whole path has been walked in every engine the site supports, on the code that will merge.
 
-    - This is the check that proves the segment
-    - `arc-offload node scripts/stack-check.mjs e2e e2e/demo.spec.ts`, then the same with `--browser=webkit` and with
-      `--browser=firefox`, one at a time
-    - Record what ran and the results here
+    - `demo.spec.ts`, each run on a stack of its own: Chromium 14 of 14, Firefox 14 of 14, WebKit 14 of 14
+    - WebKit's first run failed the two cases that rate by touch. Playwright's WebKit fires no click after a tap whose
+      `pointerdown` was cancelled, as a star's is, and a bare page with one such button did the same. The spec clicks the
+      star there, as three others do. Rating by touch on an iPhone is seen at 6.2
+    - The code can still change before it merges: fixes from the review of page loading and the footer come in through
+      its branch. Run the three again if one touches sign-in, Home, a film page or the account menu
 
 ### **Phase 6:** Verification
 
@@ -684,7 +686,7 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
 - `demo.spec.ts` makes real starts, and one address has 20 a day. `stack-check` begins each run with an empty count, so
   one run of the spec has to stay under 20. The cases planned here make about 12, with refusals answered by the test. On
   a stack that stays up, clear the limiter's keys as the testing strategy does for sign-up
-- Sign-up allows 3 an hour from one address (`RegistrationThrottle`). `sign-up.spec.ts` uses one in CI's stack, so 4.6's
+- Sign-up allows 10 an hour from one address (`RegistrationThrottle`). `sign-up.spec.ts` uses one in CI's stack, so 4.6's
   case makes one account
 - A test that fails because its module or export doesn't exist hasn't failed on behavior. Add an empty stub first, so
   that each test is seen failing on what it asserts: the end's function, the demo app, both commands and `startDemo`

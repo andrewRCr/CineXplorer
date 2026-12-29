@@ -2,11 +2,12 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Box } from "@chakra-ui/react";
 import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel";
 import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
-import QuickBrowseBar from "@/components/movie/browse/QuickBrowseBar";
+import FilterBar from "@/components/movie/browse/FilterBar";
 import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
 import { useShell } from "@/components/layout/shell/useShell";
 import { BackToTopButton } from "@/components/navigation/BackToTopButton";
 import { FOLD_THRESHOLD, useFoldOnScroll } from "@/hooks/useFoldOnScroll";
+import type { CatalogWindow } from "@/utilities/catalogWindow";
 import type { BrowseParams } from "@/types/browseTypes";
 
 /**
@@ -36,6 +37,7 @@ interface BrowseControlsSectionProps {
   /** direct setter for advanced panel state (for auto-close without override logic) */
   onSetAdvancedPanelOpen?: (open: boolean) => void;
   source?: string;
+  releaseWindow?: CatalogWindow | null;
 }
 
 const BrowseControlsSection = ({
@@ -48,9 +50,11 @@ const BrowseControlsSection = ({
   onToggleAdvancedPanel,
   onSetAdvancedPanelOpen,
   source,
+  releaseWindow = null,
 }: BrowseControlsSectionProps) => {
   const shell = useShell();
   const { isPhone } = shell;
+  const drawerOpen = !isPhone && isAdvancedPanelOpen;
   const rowRef = useRef<HTMLDivElement | null>(null);
   const localPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const panelRef = filterPanelRef ?? localPanelRef;
@@ -59,7 +63,7 @@ const BrowseControlsSection = ({
   // not filtering). this treats the advanced panel as a transient "configuration mode" rather than a persistent UI
   // state; a panel opened after the scroll stays open until the page next moves down.
   const closeAdvancedPanel = () => {
-    if (isAdvancedPanelOpen && onSetAdvancedPanelOpen) {
+    if (drawerOpen && onSetAdvancedPanelOpen) {
       panelRef.current?.discardUnappliedEdits();
       onSetAdvancedPanelOpen(false);
     }
@@ -70,13 +74,13 @@ const BrowseControlsSection = ({
   const closeFilters = useRef(() => {});
   useLayoutEffect(() => {
     closeFilters.current = () => {
-      if (isAdvancedPanelOpen) onSetAdvancedPanelOpen?.(false);
+      if (drawerOpen) onSetAdvancedPanelOpen?.(false);
     };
-  }, [isAdvancedPanelOpen, onSetAdvancedPanelOpen]);
+  }, [drawerOpen, onSetAdvancedPanelOpen]);
   useLayoutEffect(() => {
-    setFiltersOpen(showControls && isAdvancedPanelOpen);
+    setFiltersOpen(showControls && drawerOpen);
     return () => setFiltersOpen(false);
-  }, [setFiltersOpen, showControls, isAdvancedPanelOpen]);
+  }, [setFiltersOpen, showControls, drawerOpen]);
 
   // no timer or focus change slides the row away by itself: only a scroll down does
   const row = useFoldOnScroll({
@@ -118,21 +122,22 @@ const BrowseControlsSection = ({
 
   return (
     <>
-      {/* collapsible sub-nav with QuickBrowseBar */}
       <CollapsibleSubNav
         isCollapsed={isSubNavCollapsed}
         isOutOfReach={isPhone ? shell.isOutOfReach : isSubNavCollapsed}
         drawerContent={
-          <AdvancedFiltersPanel
-            ref={panelRef}
-            browseParams={browseParams}
-            onBrowseParamsChange={onBrowseParamsChange}
-            onToggleCollapse={onToggleAdvancedPanel}
-            pageSource={source}
-            isDrawerOpen={isAdvancedPanelOpen && !isSubNavCollapsed}
-          />
+          !isPhone && (
+            <AdvancedFiltersPanel
+              ref={panelRef}
+              browseParams={browseParams}
+              onBrowseParamsChange={onBrowseParamsChange}
+              onToggleCollapse={onToggleAdvancedPanel}
+              pageSource={source}
+              isDrawerOpen={drawerOpen && !isSubNavCollapsed}
+            />
+          )
         }
-        isDrawerOpen={isAdvancedPanelOpen}
+        isDrawerOpen={drawerOpen}
         onHeightChange={shell.setFilterBarHeight}
         onElement={(element) =>
           shell.setFilterBar(
@@ -145,13 +150,14 @@ const BrowseControlsSection = ({
         }
       >
         <Box ref={rowRef} display="contents">
-          <QuickBrowseBar
+          <FilterBar
             browseParams={browseParams}
             onBrowseParamsChange={onBrowseParamsChange}
-            isAdvancedOpen={isAdvancedPanelOpen}
+            isAdvancedOpen={drawerOpen}
             hasActiveAdvancedFilters={hasActiveAdvancedFilters}
             onToggleAdvanced={onToggleAdvancedPanel}
             pageSource={source}
+            releaseWindow={releaseWindow}
           />
         </Box>
       </CollapsibleSubNav>
@@ -160,7 +166,7 @@ const BrowseControlsSection = ({
       <BackToTopButton
         threshold={FOLD_THRESHOLD}
         onScrollToTop={bringBack}
-        filtersOpen={isAdvancedPanelOpen}
+        filtersOpen={drawerOpen}
       />
 
       {/* note: top padding for sub-nav space is handled by MovieCollectionLayout */}

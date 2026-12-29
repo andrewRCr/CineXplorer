@@ -213,11 +213,11 @@ pinned, and the sheet has had its first look on an iPhone.
         - `FilterRows.tsx` and `FilterSheet.tsx`, with `clearedFilters` in `browseDefaults.ts`. From's and To's lists
           are drawn in the dialog, outside the rows that scroll, so neither those nor the sheet's edge cuts them
 
-- [ ] **2.2 A phone's bar opens the sheet — R1, R2, R7, R8, R9, R17, R26**
+- [x] **2.2 A phone's bar opens the sheet — R1, R2, R7, R8, R9, R17, R26**
 
     **Goal:** Nothing in a phone's bar or its sheet is cut, and Filters says how many are on.
 
-    - [ ] **2.2.a Write `filter-sheet.spec.ts`, local only**
+    - [x] **2.2.a Write `filter-sheet.spec.ts`, local only**
         - Its windows are the sheet's in the table under "Which form a window has" in the Implementation Notes
         - The bar: both controls whole and inside the window, 48px to a finger, and Filters without its word where the
           two don't fit
@@ -234,8 +234,10 @@ pinned, and the sheet has had its first look on an iPhone.
           put it; Tab through the rows and an open row's choices; and criterion 3 in Year's row, its closed list's keys
           and Escape in an open one among them
         - Expect tests to FAIL initially
+        - Every choice's fit and press area are measured in every window with each set of filters. Each is also tapped,
+          and From and To used, once at each text size at 320px wide, which keeps the spec to a few minutes
 
-    - [ ] **2.2.b Write the tests of what each choice does**
+    - [x] **2.2.b Write the tests of what each choice does**
         - Drawn as 1.1.c draws the page, on a phone, with the sheet still open after each. Each goes to a list that
           hasn't been read, and ends in the filters, the address and the one request criterion 12 asks for
         - Genre: one added and taken away, and "Any". Year: a decade and a year picked and pressed again. Rating: a
@@ -250,7 +252,7 @@ pinned, and the sheet has had its first look on an iPhone.
         - "Filters" with none on, "Filters, 2 on" with two; and a sort chosen on the page
         - Expect tests to FAIL initially
 
-    - [ ] **2.2.c Bring the phone's own tests to the new controls**
+    - [x] **2.2.c Bring the phone's own tests to the new controls**
         - `phone-fold.spec.ts`: "a fold at the end of a list" keeps its check that every row is drawn. The panel it
           loses gave its second scroll room to move, so that scroll starts more than 15px above the end. Its way back to
           a list from a film left folded expects Filters closed; its cases on focus take Filters in place of Genre; and
@@ -270,7 +272,7 @@ pinned, and the sheet has had its first look on an iPhone.
         - `phone-shell.ts`: `filterDrawer` goes once nothing uses it, and `filterBarTransitions` follows the bar alone
         - Expect these tests to FAIL initially
 
-    - [ ] **2.2.d Build the bar**
+    - [x] **2.2.d Build the bar**
         - One component picks the form in place of `QuickBrowseBar`. Until 3.2 and 3.3, wider windows keep the old row
           inside it
         - **The old panel goes with the old row:** where the bar has new controls, the layout draws no drawer and the
@@ -281,6 +283,7 @@ pinned, and the sheet has had its first look on an iPhone.
           the word fits is a container query in `rem`
         - The count's badge is gold with its number in the bar's surface color
         - Tests should now PASS, those of 2.2.c among them
+        - `FilterBar.tsx`. Filters loses its word where the bar is under 14.75rem wide
 
 - [ ] **2.3 The sheet's button says what the page shows — R11**
 

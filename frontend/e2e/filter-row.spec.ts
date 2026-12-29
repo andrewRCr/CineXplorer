@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { reuseFilmLists } from "./browse-films";
 import { expect, test } from "./fixtures";
-import { filterBarTransitions, filterDrawer } from "./phone-shell";
+import { filterBarTransitions } from "./phone-shell";
 import { target } from "./target";
 
 const filterRow = (page: Page) =>
@@ -349,7 +349,7 @@ test("at 390px wide a hidden filter row is wholly above the window", async ({
     await page.setViewportSize({ width: 390, height: 800 });
     // loaded at this width, since a window that becomes a phone's brings the row back wherever the page is by then
     await page.reload();
-    await expect(control(page, "button", "Advanced filters")).toBeVisible();
+    await expect(control(page, "button", "Filters")).toBeVisible();
     await jumpTo(page, 600);
     await expect(filterRow(page)).toHaveAttribute("inert");
     await expect(filterRow(page)).toHaveCSS("transition-duration", "0.24s");
@@ -369,7 +369,8 @@ test("with reduced motion the filter row and its open filters go at once", async
     const advanced = control(page, "button", "Advanced filters");
     await advanced.click();
     await expect(advanced).toHaveAttribute("aria-expanded", "true");
-    await expect(filterDrawer(page)).toHaveCSS("opacity", "1");
+    const drawer = page.getByTestId("collapsible-sub-nav-drawer");
+    await expect(drawer).toHaveCSS("opacity", "1");
     const moved = await filterBarTransitions(page);
 
     await jumpTo(page, 600);
@@ -377,4 +378,5 @@ test("with reduced motion the filter row and its open filters go at once", async
     await expect(advanced).toHaveAttribute("aria-expanded", "false");
     await framesPassed(page);
     expect(await moved.jsonValue()).toEqual([]);
+    await expect(drawer).toHaveCSS("transition-duration", "0s");
 });

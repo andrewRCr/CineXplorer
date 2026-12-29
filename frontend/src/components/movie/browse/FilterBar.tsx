@@ -1,0 +1,113 @@
+import { useRef, useState, type ComponentProps } from "react";
+import { Badge, Box, Button, HStack } from "@chakra-ui/react";
+import { LuSettings2 } from "react-icons/lu";
+import { useShell } from "@/components/layout/shell/useShell";
+import { pressArea, pressRoom } from "@/theme/touch-target";
+import { countActiveParams } from "@/utilities/browseParamUtils";
+import { pageFilters } from "@/utilities/filterValues";
+import type { CatalogWindow } from "@/utilities/catalogWindow";
+import FilterSheet from "./FilterSheet";
+import QuickBrowseBar from "./QuickBrowseBar";
+import SortDropdown from "./SortDropdown";
+
+// where the longest sort fits beside Filters with room to spare, and where the word has to go for it to fit
+const roomy = "@container (width >= 17.5rem)";
+const iconOnly = "@container (width < 14.75rem)";
+
+type FilterBarProps = ComponentProps<typeof QuickBrowseBar> & {
+  releaseWindow: CatalogWindow | null;
+};
+
+function PhoneFilterBar({
+  browseParams,
+  onBrowseParamsChange,
+  pageSource,
+  releaseWindow,
+}: FilterBarProps) {
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const count = countActiveParams(browseParams);
+
+  return (
+    <Box css={{ containerType: "inline-size" }}>
+      <HStack
+        justify="space-between"
+        gap="1"
+        py={`max(0.5rem, ${pressRoom("2.5rem")})`}
+      >
+        <Button
+          ref={opener}
+          type="button"
+          aria-label={count ? `Filters, ${count} on` : "Filters"}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          variant={count ? "subtle" : "outline"}
+          selected={count > 0}
+          bg={count ? undefined : "field-02"}
+          color="foreground"
+          borderWidth="1px"
+          minW="12"
+          h="10"
+          fontSize="sm"
+          px="2"
+          gap="1"
+          flexShrink="0"
+          css={[
+            pressArea(),
+            {
+              "& svg": { w: "1rem", h: "1rem" },
+              [roomy]: {
+                px: "3",
+                gap: "2",
+                "& svg": { w: "1.125rem", h: "1.125rem" },
+              },
+              [iconOnly]: { px: "1" },
+            },
+          ]}
+          onClick={() => setOpen(true)}
+        >
+          <LuSettings2 aria-hidden="true" />
+          <Box as="span" css={{ [iconOnly]: { display: "none" } }}>
+            Filters
+          </Box>
+          {count > 0 && (
+            <Badge
+              rounded="full"
+              bg="imdb-gold"
+              color="layer-01"
+              px="1"
+              fontSize="xs"
+              fontWeight="bold"
+            >
+              {count}
+            </Badge>
+          )}
+        </Button>
+        <SortDropdown
+          compact
+          browseParams={browseParams}
+          onSortChange={(sortBy) => onBrowseParamsChange({ sortBy })}
+          pageSource={pageSource}
+        />
+      </HStack>
+      <FilterSheet
+        filters={pageFilters(releaseWindow)}
+        browseParams={browseParams}
+        onChange={onBrowseParamsChange}
+        open={open}
+        onClose={() => setOpen(false)}
+        openerRef={opener}
+        buttonWords="Show films"
+      />
+    </Box>
+  );
+}
+
+export default function FilterBar(props: FilterBarProps) {
+  const { isPhone } = useShell();
+  return isPhone ? (
+    <PhoneFilterBar {...props} />
+  ) : (
+    <QuickBrowseBar {...props} />
+  );
+}

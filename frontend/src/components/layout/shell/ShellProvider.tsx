@@ -30,13 +30,13 @@ import { ShellContext, type FilterBar, type SearchFor } from "./useShell";
  */
 const PHONE_FOLD_THRESHOLD = 64;
 
-/** narrower than `md`, or narrower than `lg` and too short for a tablet, as a phone on its side is */
-function useIsPhone() {
+/** a phone is narrower than `md`, or narrower than `lg` and too short for a tablet, as one on its side is */
+function useWindowForm() {
   const [wide = false, tablet = false, tall = false] = useMediaQuery(
     ["(min-width: 64rem)", "(min-width: 48rem)", "(min-height: 30rem)"],
     { ssr: false },
   );
-  return !wide && !(tablet && tall);
+  return { isWide: wide, isPhone: !wide && !(tablet && tall) };
 }
 
 /** the room between the top bar and the floating bar's top edge (px), read again as the window changes */
@@ -59,7 +59,7 @@ function subscribeToWindow(changed: () => void) {
  */
 export function ShellProvider({ children }: { children: ReactNode }) {
   const [filterBarHeight, setFilterBarHeight] = useState(0);
-  const isPhone = useIsPhone();
+  const { isPhone, isWide } = useWindowForm();
   const isBackToTopShown = useBackToTopShown();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [narrowRow, setNarrowRow] = useState<HTMLElement | null>(null);
@@ -187,6 +187,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       filterBarHeight,
       setFilterBarHeight,
       isPhone,
+      isWide,
       isFolded: folded,
       isOutOfReach: folded && settled,
       areLinksOutOfReach: (folded && settled) || areLinksCovered,
@@ -206,6 +207,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     [
       filterBarHeight,
       isPhone,
+      isWide,
       folded,
       settled,
       open,

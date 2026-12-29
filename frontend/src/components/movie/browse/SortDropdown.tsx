@@ -2,7 +2,7 @@ import { useId, useMemo } from "react";
 import { Box, Text, Select, createListCollection } from "@chakra-ui/react";
 import { getAvailableSortOptions } from "@/utilities/sortAvailabilityUtils";
 import type { BrowseParams } from "@/types/browseTypes";
-import { touchTarget } from "@/theme/touch-target";
+import { pressArea, touchTarget } from "@/theme/touch-target";
 import {
   browseSelectTriggerProps,
   BROWSE_SELECT_MAX_HEIGHT,
@@ -13,14 +13,16 @@ const SORT_WIDTH = "170px";
 
 interface SortDropdownProps {
   browseParams: BrowseParams;
-  onSortChange: (sortBy: string) => void;
+  onSortChange: (sortBy: BrowseParams["sortBy"]) => void;
   pageSource?: string;
+  compact?: boolean;
 }
 
 const SortDropdown = ({
   browseParams,
   onSortChange,
   pageSource,
+  compact = false,
 }: SortDropdownProps) => {
   const labelId = useId();
   const currentSortValue = browseParams.sortBy;
@@ -48,22 +50,27 @@ const SortDropdown = ({
 
   return (
     <>
-      {/* spacer to separate filters from sort */}
-      <Box width="20px" flexShrink={0} />
-
-      {/* sort by label */}
-      <Text
-        id={labelId}
-        fontSize="sm"
-        fontWeight="400"
-        fontFamily="body"
-        color="on-muted"
-        alignSelf="center"
-        flexShrink={0}
-        mr={2}
-      >
-        Sort by
-      </Text>
+      {compact ? (
+        <Text id={labelId} srOnly>
+          Sort by
+        </Text>
+      ) : (
+        <>
+          <Box width="20px" flexShrink={0} />
+          <Text
+            id={labelId}
+            fontSize="sm"
+            fontWeight="400"
+            fontFamily="body"
+            color="on-muted"
+            alignSelf="center"
+            flexShrink={0}
+            mr={2}
+          >
+            Sort by
+          </Text>
+        </>
+      )}
 
       {/* sort dropdown */}
       <Box position="relative">
@@ -72,24 +79,55 @@ const SortDropdown = ({
           collection={sortCollection}
           value={[currentSortValue]}
           onValueChange={(details) => {
-            if (details.value[0]) {
-              onSortChange(details.value[0]);
-            }
+            const selected = sortCollection.find(details.value[0] ?? "");
+            if (selected) onSortChange(selected.value);
           }}
-          positioning={{ placement: "bottom-start", gutter: 2 }}
+          positioning={{
+            placement: compact ? "bottom-end" : "bottom-start",
+            gutter: 2,
+          }}
         >
           <Select.Trigger
-            w={SORT_WIDTH}
+            w={compact ? "max-content" : SORT_WIDTH}
             {...browseSelectTriggerProps()}
             borderRadius="4px"
-            // DESIGN: uses button-outline (not input) for visual consistency with adjacent filter dropdowns
-            css={BROWSE_SELECT_TRIGGER_CSS}
+            {...(compact && {
+              h: "10",
+              minH: "10",
+              minW: "7.5rem",
+              fontSize: "sm",
+            })}
+            css={[
+              BROWSE_SELECT_TRIGGER_CSS,
+              compact && pressArea(),
+              compact && {
+                paddingInline: "0.375rem",
+                "@container (width >= 17.5rem)": { paddingInline: "0.75rem" },
+                gap: "1",
+                "& [data-part='indicator']": {
+                  w: "1rem",
+                  h: "1rem",
+                  flexShrink: "0",
+                },
+              },
+            ]}
           >
-            <Select.ValueText placeholder="Sort by" />
+            <Select.ValueText
+              placeholder="Sort by"
+              {...(compact && {
+                lineClamp: "none",
+                maxW: "full",
+                whiteSpace: "nowrap",
+              })}
+            />
             <Select.Indicator />
           </Select.Trigger>
           <Select.Positioner>
-            <Select.Content w={SORT_WIDTH} maxH={BROWSE_SELECT_MAX_HEIGHT}>
+            <Select.Content
+              w={compact ? "max-content" : SORT_WIDTH}
+              minW={compact ? "8rem" : undefined}
+              maxH={BROWSE_SELECT_MAX_HEIGHT}
+            >
               {sortCollection.items.map((item) => {
                 const isDisabled = item.disabled === true;
                 return (
@@ -97,6 +135,7 @@ const SortDropdown = ({
                     key={item.value}
                     item={item}
                     css={touchTarget}
+                    fontSize={compact ? "sm" : undefined}
                     fontStyle={isDisabled ? "italic" : "normal"}
                   >
                     {item.label}

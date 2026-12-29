@@ -93,7 +93,6 @@ test("filters stay closed on the way back to a list from a film left folded", as
     page,
 }) => {
     test.skip(target.name !== "local", "the film is served locally");
-    // short enough for the open filters to cover the bottom bar
     await page.setViewportSize({ width: 375, height: 553 });
     await serveFilmImages(page);
     await page.goto("/browse?minYear=1980");
@@ -124,11 +123,9 @@ test("filters stay closed on the way back to a list from a film left folded", as
     await expectShellOpen(page);
     await expect(pageLink(page, "Explore")).toBeFocused();
     await expect(
-        filterBar(page).getByRole("button", {
-            name: "Advanced filters",
-            exact: true,
-        }),
-    ).toHaveAttribute("aria-expanded", "false");
+        filterBar(page).getByRole("button", { name: "Filters, 1 on" }),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Filters" })).toBeHidden();
 });
 
 test("the folded button leads to Home's link on a film's page", async ({
@@ -186,7 +183,7 @@ test("focus in a bar moves to the folded button as it folds, and the page stays 
     await openExplore(page);
     await page.keyboard.press("Tab");
     for (const control of [
-        filterBar(page).getByRole("combobox", { name: "Genre", exact: true }),
+        filterBar(page).getByRole("button", { name: "Filters", exact: true }),
         page.getByRole("banner").getByRole("link", { name: "CineXplorer" }),
         pageLink(page, "Library"),
     ]) {
@@ -253,22 +250,22 @@ test("a window that becomes a phone's, or stops being one, has its bars open", a
     await expect(pageLink(page, "Explore")).toBeFocused();
 });
 
-test("a fold at the end of a list closes the advanced filters and stays folded, with every row drawn", async ({
+test("a fold at the end of a list stays folded, with every row drawn", async ({
     page,
 }, info) => {
     test.skip(target.name !== "local", "the films are served locally");
     await openExplore(page);
-    const advanced = filterBar(page).getByRole("button", {
-        name: "Advanced filters",
-        exact: true,
-        includeHidden: true,
-    });
-    const toEnd = () =>
-        page.evaluate(() =>
-            window.scrollTo({
-                top: document.documentElement.scrollHeight,
-                behavior: "instant",
-            }),
+    const toEnd = (shortBy = 0) =>
+        page.evaluate(
+            (shortBy) =>
+                window.scrollTo({
+                    top:
+                        document.documentElement.scrollHeight -
+                        innerHeight -
+                        shortBy,
+                    behavior: "instant",
+                }),
+            shortBy,
         );
     // the whole list, so that its end stays where it is
     const listHeight = () =>
@@ -281,23 +278,25 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
     }).toPass({ timeout: 15000 });
     for (const reducedMotion of ["no-preference", "reduce"] as const) {
         await page.emulateMedia({ reducedMotion });
-        await toEnd();
+        await page.evaluate(() =>
+            window.scrollTo({ top: 0, behavior: "instant" }),
+        );
+        await expectShellOpen(page);
+        await toEnd(40);
         await expect(foldedButton(page)).toBeVisible();
         await foldedButton(page).click();
         await expectShellOpen(page);
-        await advanced.click();
-        await expect(advanced).toHaveAttribute("aria-expanded", "true");
-        await settledShell(page);
+        await expect(
+            filterBar(page).getByRole("button", { name: "Filters" }),
+        ).toBeVisible();
         await toEnd();
         await expect(foldedButton(page)).toBeVisible();
-        await expect(advanced).toHaveAttribute("aria-expanded", "false");
         if (reducedMotion === "reduce") {
             // nothing is still on its way
             const at = await barAndFilmTops(page);
             await scrollPageBy(page, 0);
             expect(await barAndFilmTops(page)).toEqual(at);
         }
-        // the page's pull up as it shortens is no scroll of the visitor's
         await settledShell(page);
         await page.waitForTimeout(400);
         await expect(foldedButton(page)).toBeVisible();
@@ -310,12 +309,6 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
 });
 
 for (const { kind, covered, text, clear } of [
-    {
-        kind: "phone",
-        covered: { width: 375, height: 553 },
-        text: 16,
-        clear: { width: 390, height: 664 },
-    },
     {
         kind: "tablet, with large text",
         covered: { width: 800, height: 480 },

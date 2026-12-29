@@ -132,44 +132,6 @@ test.describe("on a phone", () => {
     });
 });
 
-test("at 390px wide the first film starts below the open advanced filters", async ({
-    page,
-}, info) => {
-    test.skip(target.name !== "local", "layout is checked before a merge");
-    await page.setViewportSize({ width: 390, height: 800 });
-    await page.goto("/browse");
-    const film = page.getByRole("article").first();
-    await expect(film).toBeVisible();
-    const advanced = page.getByRole("button", {
-        name: "Advanced filters",
-        exact: true,
-    });
-    const filterBar = page.getByRole("navigation", { name: "Film filters" });
-    const room = async () => {
-        const filters = await filterBar.boundingBox();
-        const first = await film.boundingBox();
-        if (!filters || !first) throw new Error("Missing bounds");
-        return first.y - (filters.y + filters.height);
-    };
-    const closedHeight = (await filterBar.boundingBox())?.height ?? 0;
-    await advanced.click();
-    await expect(advanced).toHaveAttribute("aria-expanded", "true");
-    // the filters take a moment to open to their full height
-    await settledShell(page);
-    await expect
-        .poll(async () => (await filterBar.boundingBox())?.height)
-        .toBeGreaterThan(closedHeight + 200);
-    await expect.poll(room).toBeGreaterThanOrEqual(0);
-    await scanPage(page, info);
-
-    await advanced.click();
-    await expect(advanced).toHaveAttribute("aria-expanded", "false");
-    await expect
-        .poll(async () => (await filterBar.boundingBox())?.height)
-        .toBe(closedHeight);
-    await expect.poll(room).toBeGreaterThanOrEqual(0);
-});
-
 for (const { width, height } of [
     { width: 360, height: 800 },
     { width: 390, height: 680 },
@@ -354,7 +316,7 @@ test("focus entering the top bar or the filter bar leaves the page where it is",
         page
             .getByRole("banner")
             .getByRole("link", { name: "CineXplorer", exact: true }),
-        filters.getByRole("combobox", { name: "Genre", exact: true }),
+        filters.getByRole("button", { name: "Filters", exact: true }),
         filters.getByRole("combobox", { name: "Sort by", exact: true }),
     ]) {
         // no room to keep clear of the bars, being part of them

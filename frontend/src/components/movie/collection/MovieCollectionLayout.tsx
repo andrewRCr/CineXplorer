@@ -13,6 +13,7 @@ import { parseSearchParamsFromUrl } from "@/utilities/searchUrlSync";
 import PageHeader from "@/components/movie/collection/PageHeader";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
 import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
+import { useShell } from "@/components/layout/shell/useShell";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
 import type { ShownFilms } from "./shownFilms";
 
@@ -49,6 +50,7 @@ const MovieCollectionLayout = ({
   headerProps,
 }: MovieCollectionLayoutProps) => {
   const location = useLocation();
+  const { isPhone } = useShell();
   const filterPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const [, reportShown] = useState<ShownFilms>();
 
@@ -89,6 +91,7 @@ const MovieCollectionLayout = ({
   } = useMovieCollectionState({
     defaultBrowseParams,
     releaseWindow: currentWindow,
+    enableAdvancedFilters: !isPhone,
     discardFilterDrafts: () => filterPanelRef.current?.discardUnappliedEdits(),
   });
 
@@ -166,6 +169,7 @@ const MovieCollectionLayout = ({
           onToggleAdvancedPanel={toggleAdvancedPanel}
           onSetAdvancedPanelOpen={setIsAdvancedPanelOpen}
           source={actualSource}
+          releaseWindow={currentWindow}
         />
       )}
 

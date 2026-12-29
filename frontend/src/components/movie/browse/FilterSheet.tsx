@@ -5,6 +5,9 @@ import { clearedFilters } from "@/constants/browseDefaults";
 import { touchSize } from "@/theme/touch-target";
 import FilterRows, { type FilterRowsProps } from "./FilterRows";
 
+const shortWindow = "@media (height < 37.5rem)";
+const sheetButton = [touchSize, { [shortWindow]: { h: "auto" } }];
+
 interface FilterSheetProps extends FilterRowsProps {
   open: boolean;
   onClose: () => void;
@@ -40,7 +43,14 @@ export default function FilterSheet({
     >
       <Portal>
         <Drawer.Backdrop _motionReduce={{ animation: "none" }} />
-        <Drawer.Positioner>
+        <Drawer.Positioner
+          w="full"
+          pointerEvents={open ? "auto" : "none"}
+          // Safari sends no click for a tap where nothing listens for one, and the drawer waits for it to close
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onClose();
+          }}
+        >
           <Drawer.Content
             bg="layer-02"
             color="foreground"
@@ -50,7 +60,7 @@ export default function FilterSheet({
             paddingInlineStart="env(safe-area-inset-left, 0px)"
             paddingInlineEnd="env(safe-area-inset-right, 0px)"
             css={{
-              "@media (height < 37.5rem)": {
+              [shortWindow]: {
                 maxH: "calc(100dvh - env(safe-area-inset-top, 0px))",
               },
             }}
@@ -63,13 +73,14 @@ export default function FilterSheet({
               pe="0"
               py="0"
               gap="0"
+              css={{ [shortWindow]: { minH: "48px" } }}
             >
               <Drawer.Title>Filters</Drawer.Title>
               <Button
                 variant="ghost"
                 color="destructive"
                 _hover={{ color: "destructive", bg: "tertiary/8" }}
-                css={touchSize}
+                css={sheetButton}
                 onClick={() => onChange(clearedFilters())}
               >
                 Clear all
@@ -79,7 +90,7 @@ export default function FilterSheet({
                   aria-label="Close"
                   variant="ghost"
                   position="static"
-                  css={touchSize}
+                  css={sheetButton}
                 >
                   <LuX />
                 </IconButton>
@@ -90,7 +101,9 @@ export default function FilterSheet({
               ref={rows}
               px="4"
               // room for the first and last rows' focus rings
-              py="1"
+              py="max(4px, 0.25rem)"
+              scrollPaddingBlock="4px"
+              css={{ [shortWindow]: { py: "4px" } }}
               minH="0"
               overscrollBehaviorY="contain"
               scrollbarWidth="none"
@@ -108,9 +121,15 @@ export default function FilterSheet({
               pb="calc(0.75rem + env(safe-area-inset-bottom, 0px))"
               borderTopWidth="1px"
               borderColor="border-strong-01"
+              css={{
+                [shortWindow]: {
+                  pt: "4px",
+                  pb: "calc(4px + env(safe-area-inset-bottom, 0px))",
+                },
+              }}
             >
               <Drawer.ActionTrigger asChild>
-                <Button w="full" css={touchSize}>
+                <Button w="full" css={sheetButton}>
                   {buttonWords}
                 </Button>
               </Drawer.ActionTrigger>

@@ -185,7 +185,7 @@ test("a priority notice sits below the top bar, and stays there as the bar goes"
     expect(await topOf(notice)).toBe(65 + 16);
 });
 
-test("back to top goes while the advanced filters are open, and returns as they close", async ({
+test("back to top is out of reach while the filter sheet is open, and returns as it closes", async ({
     page,
 }, info) => {
     await page.setViewportSize({ width: 390, height: 664 });
@@ -199,15 +199,13 @@ test("back to top goes while the advanced filters are open, and returns as they 
         exact: true,
     });
     await expect(backToTop).toBeVisible();
-    const advanced = page.getByRole("button", {
-        name: "Advanced filters",
-        exact: true,
-    });
-    await advanced.click();
-    await expect(backToTop).toBeHidden();
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Filters" });
+    await expect(sheet).toBeVisible();
+    await expect(backToTop).toHaveCount(0);
     await scanPage(page, info);
-    await page.getByRole("button", { name: /^Collapse/ }).click();
-    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
     await expect(backToTop).toBeVisible();
 });
 

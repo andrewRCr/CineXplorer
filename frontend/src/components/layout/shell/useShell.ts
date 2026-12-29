@@ -17,6 +17,8 @@ interface Shell {
     setFilterBarHeight: (height: number) => void;
     /** whether the window is a phone's, where the bars fold to one button as the page scrolls down */
     isPhone: boolean;
+    /** whether the window has the wide layout's room. one that is neither this nor a phone's is a tablet's */
+    isWide: boolean;
     /** whether the bars are folded, or on their way to it */
     isFolded: boolean;
     /** whether what a fold hides is out of reach: from just after focus has left it until it starts to show again */
@@ -54,6 +56,7 @@ export const ShellContext = createContext<Shell>({
     filterBarHeight: 0,
     setFilterBarHeight: () => {},
     isPhone: false,
+    isWide: true,
     isFolded: false,
     isOutOfReach: false,
     areLinksOutOfReach: false,

@@ -1100,8 +1100,12 @@ test.describe("returning to a saved place after a held read", () => {
                 .getByRole("link", { name: scenario.link, exact: true });
             await expect(link).toBeVisible();
             await centerInWindow(link);
-            const top = await topOf(link);
-            await link.click();
+            // a click can scroll a link that is still settling, so its place is read as it is pressed
+            const top = await link.evaluate((control: HTMLElement) => {
+                const place = control.getBoundingClientRect().top;
+                control.click();
+                return Math.round(place);
+            });
             const source = page.getByRole("heading", {
                 name: scenario.link,
                 level: 1,

@@ -220,7 +220,8 @@ fade.
         - The browser's Back to each page of 2.2.d and 2.3.c at both sizes, each held: the footer out of view, the page
           at its top and still, then its place where it keeps one
         - The site's own Back link to a held film, person, Explore and Watchlist, which land on the link or the scroll
-          they left
+          they left. The film and person cases read the link's place as they press it, since Playwright can scroll a
+          link that is still settling before it presses
 
 - [x] **2.5 A new page fades in, a return shows at once, and the bars never change — R26, R28, R29, R32, R39, R40**
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import {
   VStack,
   Text,
@@ -86,7 +86,8 @@ export const PasswordResetDialog = ({
     return valid;
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event: SubmitEvent) => {
+    event.preventDefault();
     if (!resetKey || !validateForm()) return;
 
     setResetState("submitting");
@@ -145,58 +146,60 @@ export const PasswordResetDialog = ({
         </Dialog.Header>
         <Dialog.Body pb={6}>
           {resetState === "form" && (
-            <VStack gap={4} align="stretch">
-              <Text color="on-muted">Enter your new password below.</Text>
-              <FormField
-                name="password"
-                label="New password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                error={passwordError}
-                touched={!!passwordError}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setPasswordError("");
-                  setSubmitError("");
-                }}
-                autoFocus
-              />
-              <FormField
-                name="confirmPassword"
-                label="Confirm password"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                error={confirmError}
-                touched={!!confirmError}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  setConfirmError("");
-                  setSubmitError("");
-                }}
-              />
-              {submitError && (
-                <Text color="destructive" fontSize="sm">
-                  {submitError}
-                </Text>
-              )}
-              <Button
-                variant="solid"
-                bg="primary"
-                color="on-primary"
-                _hover={{ bg: "primary-hover" }}
-                _active={{ bg: "primary-active" }}
-                onClick={() => void handleSubmit()}
-                w="full"
-                size="lg"
-                // at small text its press reaches further up, and keeps clear of the message under the field
-                mt="max(0px, calc(24px - {spacing.6}))"
-                css={pressArea()}
-              >
-                Reset password
-              </Button>
-            </VStack>
+            <form onSubmit={(event) => void handleSubmit(event)} noValidate>
+              <VStack gap={4} align="stretch">
+                <Text color="on-muted">Enter your new password below.</Text>
+                <FormField
+                  name="password"
+                  label="New password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  error={passwordError}
+                  touched={!!passwordError}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setPasswordError("");
+                    setSubmitError("");
+                  }}
+                  autoFocus
+                />
+                <FormField
+                  name="confirmPassword"
+                  label="Confirm password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  error={confirmError}
+                  touched={!!confirmError}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    setConfirmError("");
+                    setSubmitError("");
+                  }}
+                />
+                {submitError && (
+                  <Text color="destructive" fontSize="sm">
+                    {submitError}
+                  </Text>
+                )}
+                <Button
+                  variant="solid"
+                  bg="primary"
+                  color="on-primary"
+                  _hover={{ bg: "primary-hover" }}
+                  _active={{ bg: "primary-active" }}
+                  type="submit"
+                  w="full"
+                  size="lg"
+                  // at small text its press reaches further up, and keeps clear of the message under the field
+                  mt="max(0px, calc(24px - {spacing.6}))"
+                  css={pressArea()}
+                >
+                  Reset password
+                </Button>
+              </VStack>
+            </form>
           )}
           {resetState === "submitting" && (
             <HStack justify="center" gap={3} py={4}>

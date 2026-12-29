@@ -69,6 +69,7 @@ services:
     environment:
       - HOST=0.0.0.0
       - NODE_ENV=development
+      - DEV_PROXY_IN_COMPOSE=true
 
     depends_on:
       - backend

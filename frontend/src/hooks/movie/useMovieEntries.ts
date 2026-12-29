@@ -84,7 +84,9 @@ export const entryMutationOptions = (
         mutationFn: (variables: EntryVariables) => {
             const config = {
                 signal: getSaveSignal(variables.change),
+                // the form says what to do about a new log, which may have been saved
                 shouldReportServerError: () =>
+                    variables.operation !== "create" &&
                     variables.change === getChangeCount(),
             };
             if (variables.operation === "delete")

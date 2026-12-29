@@ -67,7 +67,7 @@ export function EntryFormFields({
       />
       {values.dateOn && (
         <HStack align="end" wrap="wrap" rowGap="0">
-          <Field.Root invalid={!dateValid} flex="1 1 9.5rem" minW="0">
+          <Field.Root invalid={!dateValid} flex="1 1 9rem" minW="max-content">
             <Field.Label>Date watched</Field.Label>
             <Input
               type="date"

@@ -6,11 +6,19 @@ import json
 import logging
 from collections.abc import Callable
 
-from django.http import HttpRequest, HttpResponseForbidden, HttpResponseNotFound, JsonResponse
+from django.http import (
+    HttpRequest,
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseNotFound,
+    JsonResponse,
+)
 from django.middleware.csrf import CsrfViewMiddleware
 from django.utils.deprecation import MiddlewareMixin
+from redis.exceptions import RedisError
 
 from apps.authentication.adapters import EMAIL_DELIVERY_FAILURE_MESSAGE, EmailDeliveryError
+from config.api import api
 
 logger = logging.getLogger("cinexplorer.auth")
 
@@ -59,11 +67,20 @@ class AllauthEndpointMiddleware(MiddlewareMixin):
         return None
 
 
-class AllauthEmailDeliveryMiddleware(MiddlewareMixin):
-    """give allauth's mail failures the same retryable response as the API"""
+class ApiErrorMiddleware(MiddlewareMixin):
+    """answer errors raised outside the API's own handlers the way they would.
 
-    def process_exception(self, request: HttpRequest, exception: Exception) -> JsonResponse | None:
-        if request.path.startswith("/_allauth/") and isinstance(exception, EmailDeliveryError):
-            logger.error("%s | endpoint=%s", EMAIL_DELIVERY_FAILURE_MESSAGE, request.path)
-            return JsonResponse({"detail": EMAIL_DELIVERY_FAILURE_MESSAGE}, status=503)
+    Ninja checks an operation's request limits before its handlers can catch an error, and
+    allauth's views have no such handlers.
+    """
+
+    def process_exception(self, request: HttpRequest, exception: Exception) -> HttpResponse | None:
+        if request.path.startswith("/api/"):
+            return api.on_exception(request, exception)
+        if request.path.startswith("/_allauth/"):
+            if isinstance(exception, EmailDeliveryError):
+                logger.error("%s | endpoint=%s", EMAIL_DELIVERY_FAILURE_MESSAGE, request.path)
+                return JsonResponse({"detail": EMAIL_DELIVERY_FAILURE_MESSAGE}, status=503)
+            if isinstance(exception, RedisError):
+                return api.on_exception(request, exception)
         return None

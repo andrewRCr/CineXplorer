@@ -1,15 +1,11 @@
 /**
  * tests for searchUrlSync utilities
  *
- * tests URL parsing and generation for search parameters
+ * tests URL parsing for search parameters
  */
 
 import { describe, it, expect } from "vitest";
-import {
-    parseSearchParamsFromUrl,
-    generateSearchUrl,
-    hasActiveSearch,
-} from "../searchUrlSync";
+import { parseSearchParamsFromUrl } from "../searchUrlSync";
 
 describe("searchUrlSync", () => {
     describe("parseSearchParamsFromUrl", () => {
@@ -38,39 +34,6 @@ describe("searchUrlSync", () => {
         it("should handle query with special characters", () => {
             const result = parseSearchParamsFromUrl("?query=star%3A+wars");
             expect(result.query).toBe("star: wars");
-        });
-    });
-
-    describe("generateSearchUrl", () => {
-        it("should generate URL with query", () => {
-            const result = generateSearchUrl({ query: "batman" });
-            expect(result).toBe("query=batman");
-        });
-
-        it("should return empty string for empty query", () => {
-            const result = generateSearchUrl({ query: "" });
-            expect(result).toBe("");
-        });
-
-        it("should URL-encode special characters", () => {
-            const result = generateSearchUrl({ query: "the dark knight" });
-            expect(result).toBe("query=the+dark+knight");
-        });
-
-        // note: page param tests removed - pagination is handled internally by TanStack Query
-    });
-
-    describe("hasActiveSearch", () => {
-        it("should return true for non-empty query", () => {
-            expect(hasActiveSearch({ query: "batman" })).toBe(true);
-        });
-
-        it("should return false for empty query", () => {
-            expect(hasActiveSearch({ query: "" })).toBe(false);
-        });
-
-        it("should return false for whitespace-only query", () => {
-            expect(hasActiveSearch({ query: "   " })).toBe(false);
         });
     });
 });

@@ -688,10 +688,13 @@ browsers, and R27's list is recorded.
 
     **Goal:** What was built in Chromium is known to work where visitors are, Safari on a phone above all.
 
-    - [ ] **5.4.a WebKit and Firefox, one after the other**
+    - [x] **5.4.a WebKit and Firefox**
         - The cases of `filter-sheet`, `filter-popup` and `filter-row` on keys, focus and presses outside, through
           `stack-check`'s `--browser`. 2.2, 3.2, 3.3 and 3.4 wrote them at the browser's own text size, since those at a
           set size skip themselves outside Chromium
+        - WebKit passes all 58, and Firefox 57 of 58. In Firefox the row slides away as the page scrolls once keys have
+          followed a mouse choice in it (`filter-row.spec.ts`, "a keyboard change after a mouse choice keeps the filter
+          row in view"). The row did that before this work, so it is fixed on its own afterwards
 
     - [ ] **5.4.b R27's list, as a table to fill in**
         - Done once, when the fixes from loading and the footer's code review are in

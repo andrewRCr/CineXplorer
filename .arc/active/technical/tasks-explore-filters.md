@@ -607,12 +607,17 @@ test names the old panel, its fields or its stored key.
           specs follow 2.2
         - The layout strategy has the layers as they are now, with Back to top's own
 
-- [ ] **4.5 Check every form at every width — R1, R12, R16, R26** (`filter-row.spec.ts`, `filter-popup.spec.ts`)
+- [x] **4.5 Check every form at every width — R1, R12, R16, R26** (`filter-row.spec.ts`, `filter-popup.spec.ts`)
 
     **Goal:** The segment's exit criterion is shown in a browser, on the code as it stands.
 
     - Run the two with `filter-sheet.spec.ts` and `browse.spec.ts`, and record the result for every window and text size
       in the table under "Which form a window has"
+    - Every window in that table passes at its text size, with nothing on, with all genres and certifications, and with
+      the longest values. The responsive finish is merged in as far as `84f90c93`
+    - In each of those windows every choice is opened, scrolled to and measured. Each is also pressed: in the sheet at
+      320px and in the tablet's pop-up once at each of the four text sizes, and in the wide row at 768px and 1180px with
+      12px text, at 1180px with 16px and at 1536px with 24px
 
 ### **Phase 5:** It holds together on `main`
 

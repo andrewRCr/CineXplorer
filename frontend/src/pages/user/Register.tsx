@@ -59,16 +59,16 @@ const Register = () => {
         const submittedAddress = window.location.href;
         // the submit button shows registration's progress (formik.isSubmitting)
         const response = await register(username, email, password);
-        // the browser address can change before the router commits the new visit
-        const hasLeft =
-          currentVisit.current !== location ||
-          window.location.href !== submittedAddress ||
-          isLegalDocumentPath(window.location.pathname);
 
         if (response.success) {
           const message =
             "Account created! Check your email to verify your account before signing in.";
-          if (hasLeft) {
+          // the browser address can change before the router commits the new visit
+          if (
+            currentVisit.current !== location ||
+            window.location.href !== submittedAddress ||
+            isLegalDocumentPath(window.location.pathname)
+          ) {
             priorityToaster.success({ title: message });
             return;
           }
@@ -81,7 +81,7 @@ const Register = () => {
               message,
             },
           });
-        } else if (hasLeft) {
+        } else if (isLegalDocumentPath(window.location.pathname)) {
           priorityToaster.error({ title: response.error.message });
         } else {
           setRegistrationError(response.error.message);

@@ -1983,6 +1983,30 @@ for (const { size, test: sized } of atTextSizes(12, 16, 20))
         });
     }
 
+for (const { size, test: sized } of atTextSizes(16, 20))
+    for (const hasTouch of [false, true]) {
+        const test = sized.extend({ hasTouch, isMobile: hasTouch });
+
+        test(`a name of ordinary length shows whole beside search ${hasTouch ? "on a touch screen " : ""}at ${size}px default text`, async ({
+            page,
+        }) => {
+            await serveSession(page, "browser-viewer");
+            await page.setViewportSize({ width: 64 * size, height: 800 });
+            await page.goto("/privacy");
+            const name = page
+                .getByRole("banner")
+                .getByRole("button", { name: "browser-viewer", exact: true })
+                .locator("p");
+            await expect(name).toBeVisible();
+            await expect(async () => {
+                const cut = await name.evaluate(
+                    (text) => text.scrollWidth - text.clientWidth,
+                );
+                expect(cut).toBeLessThanOrEqual(0);
+            }).toPass({ timeout: 5000 });
+        });
+    }
+
 // the log dialog's date
 
 /** how wide a date field's text is, and the room for it, which only the browser's own tools can read */

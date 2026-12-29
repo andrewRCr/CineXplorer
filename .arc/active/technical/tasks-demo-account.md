@@ -497,22 +497,24 @@ back after it has ended.
     - [x] **4.3.c Checks:** the note's case in `text-size.spec.ts`; `movie-detail`, `rating-selection`; the whole frontend
       suite
 
-- [ ] **4.4 Sign in offers the demo and goes on to the page asked for — R23 to R25**
+- [x] **4.4 Sign in offers the demo and goes on to the page asked for — R23 to R25**
 
     **Goal:** A visitor sent to Sign in by the Library ends up in a Library with films in it.
 
-    - [ ] **4.4.a Write tests**
+    - [x] **4.4.a Write tests**
         - `Login.test.tsx`: the line under "Create account"; the demo's button waits while a sign-out is sent again, and
           the form, Google and GitHub wait while a start runs; a refusal shows in the alert above the form, is announced
-          once and leaves focus on the button; a start goes on to `next`, or Home; a visitor who left for another page
-          stays there
-        - `demo.spec.ts`: from the Library's link, through Sign in, to the demo's Library
-        - Expect tests to FAIL initially
+          once each time and leaves focus on the button; a start goes on to `next`, or Home; a visitor who left for another
+          page stays there
+        - `demo.spec.ts`: from the Library's link, through Sign in, to the demo's Library, with Back passing Sign in by;
+          and a refusal seen above the form in a short window
 
-    - [ ] **4.4.b Build it - tests should now PASS**
-        - The page's own effect sends on anyone signed in, so a running start holds it, as `isLoggingIn` does for a
-          password
-        - The page's case in `text-size.spec.ts`. Then run `sign-in`, `sign-in-log-redirect` and `sign-up`
+    - [x] **4.4.b Build it**
+        - The page's own effect sends the visitor on once the start ends, so it needs no code of its own, and it replaces
+          Sign in in the history
+        - The demo's button also waits while a password sign-in is under way, which a start would replace. R23 doesn't say
+          so
+        - Checks: the page's case in `text-size.spec.ts`; `sign-in`, `sign-in-log-redirect` and `sign-up`
 
 - [ ] **4.5 The account menu says how long the demo lasts — R27**
 

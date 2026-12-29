@@ -1,4 +1,5 @@
 import { settleToastSubscriptions } from "@tests/helpers/toast";
+import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw/http";
@@ -14,6 +15,7 @@ import {
 import {
   authHandlers,
   clearBrowserAuth,
+  demoToken,
   profile,
   token,
 } from "@tests/helpers/auth";
@@ -22,6 +24,8 @@ import { server } from "@tests/mocks/server";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import useAuthContext from "@/hooks/auth/useAuthContext";
+import { signOutChannel } from "@/hooks/auth/useSharedSignOut";
 import {
   PriorityToaster,
   Toaster,
@@ -38,6 +42,7 @@ const failureMessage =
   "We couldn't send the email. Please try again in a few minutes.";
 const sent = "Verification email sent. Check your inbox for the link.";
 const signedOut = "You've been signed out.";
+const demoBusy = "The demo is busy. Try again later.";
 beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
@@ -748,6 +753,39 @@ describe("signed-out notice", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
+    it("holds the demo until the repeat is answered", async () => {
+      document.cookie = "csrftoken=django-csrf; path=/";
+      const held = gate();
+      let starts = 0;
+      server.use(
+        http.get(sessionUrl, () => HttpResponse.json({}, { status: 401 })),
+        http.post(`${apiBaseUrl}/logout/`, async () => {
+          await held.wait;
+          return HttpResponse.json({}, { status: 503 });
+        }),
+        http.post(`${apiBaseUrl}/demo/`, () => {
+          starts++;
+          return HttpResponse.json({}, { status: 429 });
+        }),
+      );
+      const user = userEvent.setup();
+      await renderSignedOut("/login?signed_out=false");
+      await user.click(
+        await screen.findByRole("button", { name: "Try again" }),
+      );
+      const demo = screen.getByRole("button", { name: "Try the demo" });
+      expect(demo).toHaveAttribute("aria-disabled", "true");
+      await user.click(demo);
+      held.release();
+      await waitFor(() => expect(demo).not.toHaveAttribute("aria-disabled"));
+      expectErrorInCard(failed);
+      expect(starts).toBe(0);
+
+      await user.click(demo);
+      await waitFor(() => expectErrorInCard(demoBusy));
+      expect(starts).toBe(1);
+    });
+
     it("tells a visitor who is still signed in, as they leave this page", async () => {
       server.use(
         http.get(sessionUrl, () =>
@@ -768,6 +806,220 @@ describe("signed-out notice", () => {
       expect(screen.getByText("You're still signed in.")).toBeInTheDocument();
     });
   });
+});
+
+describe("trying the demo", () => {
+  const demo = {
+    ...profile,
+    username: "demo-user",
+    demo_ends_at: "2030-01-02T10:30:00Z",
+  };
+  /** long enough for the page to send the visitor on, if it is going to */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+  /** each page the visitor has been on */
+  let trail: string[];
+  /** how many starts the server was asked for */
+  let starts: number;
+
+  beforeEach(() => {
+    trail = [];
+    starts = 0;
+  });
+
+  /** has the server answer a start once it is let go: with a demo, or with a refusal's status */
+  function holdStart(refusal?: number) {
+    const held = gate();
+    server.use(
+      http.post(`${apiBaseUrl}/demo/`, async () => {
+        starts++;
+        await held.wait;
+        return refusal
+          ? HttpResponse.json({}, { status: refusal })
+          : HttpResponse.json({ access_token: demoToken(), user_id: demo.id });
+      }),
+      http.get(`${apiBaseUrl}/profile/`, () => HttpResponse.json(demo)),
+    );
+    return held;
+  }
+
+  function Visitor() {
+    const auth = useAuthContext();
+    const location = useLocation();
+    // written as the page shows, so a test that has found the page finds it here too
+    useLayoutEffect(() => {
+      trail.push(`${location.pathname}${location.search}`);
+    }, [location]);
+    return <p>Shows {auth?.user?.username ?? auth?.status}</p>;
+  }
+
+  async function openSignIn(entry = "/login") {
+    renderWithoutRouter(
+      <TestProviders>
+        <MemoryRouter initialEntries={[entry]}>
+          <AuthContextProvider>
+            <Visitor />
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="*" element={<h1>Another page</h1>} />
+            </Routes>
+          </AuthContextProvider>
+        </MemoryRouter>
+        <Toaster />
+        <PriorityToaster />
+        <LiveAnnouncer />
+      </TestProviders>,
+    );
+    await screen.findByText("Shows anonymous");
+    return screen.getByRole("button", { name: "Try the demo" });
+  }
+
+  it("is offered in a line under the way to create an account", async () => {
+    const button = await openSignIn();
+    const line = screen.getByText(/^Just looking\?/);
+    expect(line).toHaveTextContent(/^Just looking\? Try the demo$/);
+    expect(line).toContainElement(button);
+    const account = screen.getByText(/^Don't have an account\?/);
+    expect(account.compareDocumentPosition(line)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("holds the other ways to sign in while the demo is made", async () => {
+    const held = holdStart(429);
+    const user = userEvent.setup();
+    const button = await openSignIn();
+    const others = ["Sign in", "Google", "GitHub"].map((name) =>
+      screen.getByRole("button", { name }),
+    );
+    for (const other of others) expect(other).toBeEnabled();
+
+    await user.click(button);
+    expect(button).toHaveAccessibleName("Making your demo…");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveFocus();
+    for (const other of others) expect(other).toBeDisabled();
+    await user.click(button);
+
+    held.release();
+    await waitFor(() => expect(button).toHaveAccessibleName("Try the demo"));
+    for (const other of others) expect(other).toBeEnabled();
+    expect(starts).toBe(1);
+  });
+
+  it("waits while a password sign-in is under way, which it would replace", async () => {
+    holdStart(429).release();
+    const signingIn = gate();
+    server.use(
+      http.post(`${apiBaseUrl}/token/`, async () => {
+        await signingIn.wait;
+        return HttpResponse.json({}, { status: 401 });
+      }),
+    );
+    const user = userEvent.setup();
+    const button = await openSignIn();
+    await user.type(
+      screen.getByLabelText("Username or email address"),
+      "viewer",
+    );
+    await user.type(screen.getByLabelText("Password"), "Wrong-pass-42");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() =>
+      expect(button).toHaveAttribute("aria-disabled", "true"),
+    );
+    await user.click(button);
+    signingIn.release();
+    await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"));
+    expect(starts).toBe(0);
+  });
+
+  it("says once, above the form, each time the demo can't start", async () => {
+    const first = holdStart(429);
+    const user = userEvent.setup();
+    const button = await openSignIn();
+    await user.click(button);
+    first.release();
+    await waitFor(() => expectErrorInCard(demoBusy));
+    const heading = screen.getByRole("heading", { name: "Sign in" });
+    expect(screen.getByRole("alert").compareDocumentPosition(heading)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(button).toHaveFocus();
+
+    // a repeat that ends the same way is heard only if the earlier alert has gone
+    const second = holdStart(429);
+    await user.click(button);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    second.release();
+    await waitFor(() => expectErrorInCard(demoBusy));
+    expect(button).toHaveFocus();
+
+    // the alert speaks for itself, so the live region, which waits before it speaks, stays empty
+    await expect(
+      waitFor(
+        () => expect(screen.getByRole("status")).not.toBeEmptyDOMElement(),
+        { timeout: 500 },
+      ),
+    ).rejects.toThrow();
+    expect(screen.getAllByText(demoBusy)).toHaveLength(1);
+    expect(toaster.getVisibleToasts()).toHaveLength(0);
+    expect(screen.getByText("Shows anonymous")).toBeInTheDocument();
+    expect(trail).toEqual(["/login"]);
+  });
+
+  it.each([
+    {
+      where: "the page asked for",
+      entry: "/login?next=%2Fwatchlist%3Fsort%3Dadded",
+      page: "/watchlist?sort=added",
+    },
+    { where: "Home when no page was asked for", entry: "/login", page: "/" },
+  ])("goes on to $where", async ({ entry, page }) => {
+    holdStart().release();
+    const user = userEvent.setup();
+    await user.click(await openSignIn(entry));
+    await screen.findByRole("heading", { name: "Another page" });
+    expect(screen.getByText("Shows demo-user")).toBeInTheDocument();
+    expect(trail).toEqual([entry, page]);
+  });
+
+  it("sends nobody on until the start is answered", async () => {
+    const held = holdStart(429);
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, () => HttpResponse.json(profile)),
+    );
+    const user = userEvent.setup();
+    await user.click(await openSignIn("/login?next=%2Fwatchlist"));
+    // someone signs in for every tab from another one, which has this page read its session again
+    setAuthTokens(token());
+    const otherTab = new BroadcastChannel(signOutChannel);
+    otherTab.postMessage({ type: "settled" });
+    await screen.findByText("Shows viewer");
+    otherTab.close();
+    await act(settle);
+    expect(trail).toEqual(["/login?next=%2Fwatchlist"]);
+
+    held.release();
+    await screen.findByRole("heading", { name: "Another page" });
+    expect(trail).toEqual(["/login?next=%2Fwatchlist", "/watchlist"]);
+  });
+
+  it.each([
+    { link: "Create account", page: "/register?next=%2Fwatchlist" },
+    { link: "Privacy Policy", page: "/privacy" },
+  ])(
+    "leaves a visitor who has gone on by $link where they are, in the demo",
+    async ({ link, page }) => {
+      const held = holdStart();
+      const user = userEvent.setup();
+      await user.click(await openSignIn("/login?next=%2Fwatchlist"));
+      await user.click(screen.getByRole("link", { name: link }));
+      await screen.findByRole("heading", { name: "Another page" });
+      held.release();
+      await screen.findByText("Shows demo-user");
+      await act(settle);
+      expect(trail).toEqual(["/login?next=%2Fwatchlist", page]);
+    },
+  );
 });
 
 describe("the sign-in page heading", () => {

@@ -7,6 +7,7 @@ import {
     type HistoryPage,
     historyPage,
 } from "../tests/helpers/history";
+import { gate } from "../tests/helpers/web-locks";
 import {
     createMockMovieListItem,
     createMockMoviePage,
@@ -27,6 +28,7 @@ import {
     serveSession,
     signInAt,
 } from "./film-log-fixture";
+import { filmControls, waitForFilmReady } from "./film-ready";
 import { expect } from "./fixtures";
 import { submitLogin } from "./login";
 import {
@@ -2068,6 +2070,59 @@ for (const { size, test: sized } of atTextSizes(16)) {
                 expect(text).toBeGreaterThan(0);
                 expect.soft(text).toBeLessThanOrEqual(room);
             });
+    });
+}
+
+// the demo offered as words in a sentence
+
+for (const { size, test } of atTextSizes(12, 24)) {
+    test(`the demo's words fit a film's controls and the sign-in page at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 844 });
+        const answered = gate();
+        await page.route("**/api/demo/", async (route) => {
+            await answered.wait;
+            await route.abort();
+        });
+        const across = {
+            left: 0,
+            top: -Infinity,
+            right: 320,
+            bottom: Infinity,
+        };
+        const expectFits = async (sentence: Locator) => {
+            await expect(sentence).toBeVisible();
+            for (const line of await textLines(sentence))
+                expectInside(line, across, "the sentence");
+        };
+
+        await page.goto("/movie/1");
+        await waitForFilmReady(page);
+        await filmControls(page).click();
+        const watched = page.getByRole("button", {
+            name: "Watched",
+            exact: true,
+        });
+        await expect(watched).toBeFocused();
+        await expect(watched).toBeInViewport({ ratio: 1 });
+        await watched.click({ force: true });
+        const note = page.getByText(/^Sign in to mark films watched/);
+        await expectFits(note);
+        await scanPage(page, info);
+        await note.getByRole("button", { name: "try the demo" }).click();
+        await expect(note).toHaveText(/Sign in or making your demo…$/);
+        await expectFits(note);
+        await scanPage(page, info);
+
+        await page.goto("/login");
+        const line = page.getByText(/^Just looking\?/);
+        await expectFits(line);
+        await line.getByRole("button", { name: "Try the demo" }).click();
+        await expect(line).toHaveText("Just looking? Making your demo…");
+        await expectFits(line);
+        await scanPage(page, info);
+        answered.release();
     });
 }
 

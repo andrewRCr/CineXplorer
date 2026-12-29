@@ -269,3 +269,45 @@ for (const { mode, width } of [
         });
     });
 }
+
+test("a visitor asked to sign in for the Library starts a demo and is in its Library", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expectLoaded(tryTheDemo(page)).toBeVisible();
+    await pageLink(page, "Library").click();
+    await expect(page).toHaveURL(/\/login\?next=%2Flibrary$/);
+    await expectLoaded(tryTheDemo(page)).toBeVisible();
+    await scanPage(page, info);
+    await tryTheDemo(page).click();
+    await expectLoaded(
+        page.getByRole("heading", { name: "Library", level: 1 }),
+    ).toBeVisible();
+    await expect(
+        page
+            .getByRole("article", { name: "Paddington 2", exact: true })
+            .first(),
+    ).toBeVisible();
+    // the sign-in page has nothing more to offer, so Back passes it by
+    await page.goBack();
+    await expect(page).toHaveURL(new URL("/", target.baseURL).href);
+});
+
+test("a start refused on the sign-in page is told above the form, and focus stays on its button", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.route("**/api/demo/", (route) =>
+        route.fulfill({ status: 503, json: { detail: "" } }),
+    );
+    await page.goto("/login");
+    await tryTheDemo(page).click();
+    const alert = page
+        .getByRole("alert")
+        .filter({ hasText: "The demo couldn't start. Try again later." });
+    await expect(alert).toBeVisible();
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(tryTheDemo(page)).toBeFocused();
+    await scanPage(page, info);
+});

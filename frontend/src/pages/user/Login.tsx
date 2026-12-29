@@ -1,4 +1,5 @@
 import { SignUpNotice } from "@/components/auth/SignUpNotice";
+import { DemoTextButton } from "@/components/auth/DemoTextButton";
 import { isRecord } from "@/utilities/typeGuards";
 import { ROUTES } from "@/constants/routes";
 import { Box, VStack, Text, HStack, Checkbox, Button } from "@chakra-ui/react";
@@ -18,6 +19,7 @@ import {
   useSearchParams,
 } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { useDemoStart } from "@/hooks/auth/useDemoStart";
 import { useOAuthFlow } from "@/hooks/auth/useOAuthFlow";
 import { SIGNED_OUT, useLoginAlerts } from "@/hooks/auth/useLoginAlerts";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
@@ -115,6 +117,7 @@ const Login = () => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   // signing in waits for a repeated sign-out, whose answer would delete the new sign-in's refresh cookie
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const { startDemo, isStarting } = useDemoStart(showGeneralError);
 
   const formik = useFormik({
     initialValues: {
@@ -489,6 +492,12 @@ const Login = () => {
     settleSignOut(confirmed === true);
   };
 
+  const tryDemo = () => {
+    // a second refusal reads like the first, so screen readers hear it only in a new alert
+    clearErrorAlert();
+    void startDemo();
+  };
+
   // ==========================================================================
   // auth redirect (already authenticated users)
   // ==========================================================================
@@ -497,6 +506,7 @@ const Login = () => {
     if (
       isAuthenticated &&
       !isLoggingIn &&
+      !isStarting &&
       oauthCanNavigate &&
       !isLegalDocumentPath(window.location.pathname) &&
       (!emailLink || isLiveLogin(location)) &&
@@ -511,6 +521,7 @@ const Login = () => {
     isAuthenticated,
     navigate,
     isLoggingIn,
+    isStarting,
     oauthCanNavigate,
     location,
     hasUrlLink,
@@ -688,7 +699,7 @@ const Login = () => {
               width="full"
               fontSize="md"
               loading={formik.isSubmitting}
-              disabled={isSigningOut}
+              disabled={isSigningOut || isStarting}
               loadingText="Signing in..."
             >
               Sign in
@@ -728,7 +739,7 @@ const Login = () => {
                 variant="outline"
                 fontSize="md"
                 css={pressArea()}
-                disabled={isSigningOut}
+                disabled={isSigningOut || isStarting}
                 onClick={() => void handleGoogleLogin()}
               >
                 <FaGoogle size={18} style={{ marginRight: "8px" }} />
@@ -741,7 +752,7 @@ const Login = () => {
                 variant="outline"
                 fontSize="md"
                 css={pressArea()}
-                disabled={isSigningOut}
+                disabled={isSigningOut || isStarting}
                 onClick={() => void handleGithubLogin()}
               >
                 <FaGithub size={18} style={{ marginRight: "8px" }} />
@@ -762,6 +773,23 @@ const Login = () => {
               <TextLink to={authPathFor("REGISTER", returnTo)}>
                 Create account
               </TextLink>
+            </Text>
+            <Text
+              mt="4px"
+              textAlign="center"
+              w="100%"
+              fontSize="md"
+              color="foreground"
+            >
+              Just looking?{" "}
+              <DemoTextButton
+                isStarting={isStarting}
+                isWaiting={isSigningOut || isLoggingIn}
+                onPress={tryDemo}
+                startingWords="Making your demo…"
+              >
+                Try the demo
+              </DemoTextButton>
             </Text>
           </VStack>
         </form>

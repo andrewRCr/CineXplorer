@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw/http";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -19,7 +19,7 @@ import {
 
 beforeEach(() => mockViewport(390, 844));
 
-async function openSheet(
+async function openFilters(
   path: "/browse" | "/browse/sequential" = "/browse",
   grid = <VirtualizedMovieGrid />,
 ) {
@@ -72,7 +72,7 @@ describe("the button at the foot of a phone's filters", () => {
     ["no films", () => serveBrowse(() => browsePage(1, 0)), "No films match"],
   ])("with %s says so, and closes the sheet", async (_, serve, words) => {
     serve();
-    const user = await openSheet();
+    const user = await openFilters();
     await user.click(await screen.findByRole("button", { name: words }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByRole("button", { name: "Filters" })).toHaveFocus();
@@ -83,7 +83,7 @@ describe("the button at the foot of a phone's filters", () => {
     serveBrowse((_, params) =>
       params.has("genres") ? drama.response : browsePage(1, 20, 1970),
     );
-    const user = await openSheet();
+    const user = await openFilters();
     expect(
       await screen.findByRole("button", { name: "Show 1,970 films" }),
     ).toBeVisible();
@@ -100,11 +100,45 @@ describe("the button at the foot of a phone's filters", () => {
 
   it("gives no number on a page that reports none", async () => {
     serveBrowse(() => browsePage(1, 20, 1970));
-    await openSheet("/browse/sequential", <SequentialMovieGrid />);
+    await openFilters("/browse/sequential", <SequentialMovieGrid />);
     // the page has its films, so the words aren't those of a list that loads
     expect(
       await screen.findByRole("article", { name: "Movie 1", hidden: true }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show films" })).toBeVisible();
+  });
+});
+
+describe("the foot of a tablet's filters", () => {
+  beforeEach(() => mockViewport(768, 720));
+
+  it.each<[string, () => void, string]>([
+    ["films", () => serveBrowse(() => browsePage(1, 20, 1970)), "1,970 films"],
+    ["one film", () => serveBrowse(() => browsePage(1, 1)), "1 film"],
+    [
+      "many films",
+      () => serveBrowse(() => browsePage(1, 20, 12_000)),
+      "10,000+ films",
+    ],
+    ["an error", failBrowse, "Films didn't load"],
+    ["no films", () => serveBrowse(() => browsePage(1, 0)), "No films match"],
+  ])("shows %s as plain text", async (_, serve, words) => {
+    serve();
+    await openFilters();
+    const popup = within(screen.getByRole("dialog", { name: "Filters" }));
+    expect(await popup.findByText(words, { exact: true })).toBeVisible();
+    expect(popup.queryByRole("button", { name: words })).toBeNull();
+  });
+
+  it("leaves the count empty until the first films load", async () => {
+    const films = holdBrowsePage(browsePage(1, 1));
+    serveBrowse(() => films.response);
+    await openFilters();
+    const dialog = screen.getByRole("dialog", { name: "Filters" });
+    expect(dialog).toHaveTextContent(
+      /^Genre\s*AnyYear\s*AnyRating\s*AnyCertification\s*AnyLanguage\s*AnyClear all$/,
+    );
+    films.release();
+    expect(await within(dialog).findByText("1 film")).toBeVisible();
   });
 });

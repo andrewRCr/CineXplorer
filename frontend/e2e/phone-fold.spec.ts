@@ -9,9 +9,7 @@ import {
     focused,
     focusPageStart,
     footOf,
-    hasFocus,
     iconOf,
-    setTextSize,
     topOf,
 } from "./page-geometry";
 import {
@@ -307,69 +305,6 @@ test("a fold at the end of a list stays folded, with every row drawn", async ({
     }
     await scanPage(page, info);
 });
-
-for (const { kind, covered, text, clear } of [
-    {
-        kind: "tablet, with large text",
-        covered: { width: 800, height: 480 },
-        text: 24,
-        clear: { width: 800, height: 1024 },
-    },
-])
-    test(`open filters that cover the bottom bar put its links out of reach until they close on a ${kind}`, async ({
-        page,
-        browserName,
-    }) => {
-        await page.setViewportSize(covered);
-        await page.goto("/browse?minYear=1980");
-        await setTextSize(page, text);
-        await expect(page.getByRole("article").first()).toBeVisible();
-        const advanced = filterBar(page).getByRole("button", {
-            name: "Advanced filters",
-            exact: true,
-        });
-        await expect(advanced).toHaveAttribute("aria-expanded", "true");
-        const focusLink = async () => {
-            const link = bottomBar(page)
-                .getByRole("link", { includeHidden: true })
-                .last();
-            await link.evaluate((element: HTMLElement) =>
-                element.focus({ preventScroll: true }),
-            );
-            return hasFocus(link);
-        };
-        await expect.poll(focusLink).toBe(false);
-        // back from the page's start, past the links. in Firefox it stays among the browser's own controls
-        if (browserName !== "firefox") {
-            await focusPageStart(page);
-            // it can leave the page before it comes round to the page's end
-            const footer = page.getByRole("contentinfo");
-            const atPagesEnd = footer
-                .or(bottomBar(page))
-                .filter({ has: focused(page) });
-            await expect(async () => {
-                await page.keyboard.press("Shift+Tab");
-                await expect(atPagesEnd).toHaveCount(1, { timeout: 200 });
-            }).toPass({ timeout: 5000 });
-            await expect(footer.filter({ has: focused(page) })).toHaveCount(1);
-        }
-
-        await page.evaluate(() =>
-            window.scrollTo({ top: 0, behavior: "instant" }),
-        );
-        if ((await advanced.getAttribute("aria-expanded")) === "true")
-            await advanced.click();
-        await expect(advanced).toHaveAttribute("aria-expanded", "false");
-        await expect(pageLink(page, "History")).toBeVisible();
-        expect(await focusLink()).toBe(true);
-
-        // a window with room for both leaves them alone
-        await page.setViewportSize(clear);
-        await advanced.click();
-        await expect(advanced).toHaveAttribute("aria-expanded", "true");
-        await settledShell(page);
-        expect(await focusLink()).toBe(true);
-    });
 
 test("a phone turned under a dialog onto a page too short to scroll has its bars open and solid", async ({
     page,

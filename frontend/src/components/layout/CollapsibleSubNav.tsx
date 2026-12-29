@@ -30,7 +30,7 @@ import { shellPart } from "@/theme/scroll-margin";
 import { shellMotion } from "@/theme/shell-motion";
 import { filterDrawer } from "./shell/holds";
 import { useNarrowBarSurface } from "./shell/useNarrowBarSurface";
-import { foldingPart, useShell } from "./shell/useShell";
+import { foldingPart } from "./shell/useShell";
 
 export interface CollapsibleSubNavProps {
   /** content to render inside the sub-nav (typically QuickBrowseBar) */
@@ -79,7 +79,6 @@ export function CollapsibleSubNav({
   onElement,
 }: CollapsibleSubNavProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const { isPhone } = useShell();
   const surface = useNarrowBarSurface();
 
   // measured before the first paint, so a list that restores its place finds the room above it right
@@ -136,7 +135,11 @@ export function CollapsibleSubNav({
           : "translateY(0%)"
       }
       css={{
-        ...(isPhone ? surface : {}),
+        ...surface,
+        // a list in an open pop-up can open upwards, across the top bar
+        "&:has([role='dialog'] [role='combobox'][aria-expanded='true'])": {
+          zIndex: "calc({zIndex.navbar} + 1)",
+        },
         transitionProperty: "transform",
         ...shellMotion,
       }}

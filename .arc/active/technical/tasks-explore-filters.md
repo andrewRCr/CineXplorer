@@ -457,11 +457,11 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           on the window's width
         - Tests should now PASS
 
-- [ ] **3.3 A tablet's Filters opens the five rows — R1, R16, R17, R18**
+- [x] **3.3 A tablet's Filters opens the five rows — R1, R16, R17, R18**
 
     **Goal:** A tablet has the phone's rows beside its films, with the page still in reach.
 
-    - [ ] **3.3.a Write the tests**
+    - [x] **3.3.a Write the tests**
         - Component: the same rows as the sheet; the count at the foot for each state, and nothing while loading; Clear
           all leaving it open with focus on itself; and no close button
         - One choice, and Clear all, each end in the filters, the address and one request, as in 2.2.b
@@ -474,9 +474,12 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           pop-up adds nothing to the bar's height
         - Expect tests to FAIL initially
 
-    - [ ] **3.3.b Build it from 2.1's rows and 3.1's pop-up**
+    - [x] **3.3.b Build it from 2.1's rows and 3.1's pop-up**
         - No window uses the old row or the panel after this
         - A tablet's bar takes the top bar's surface too, as a phone's does, now that no field or bare word is on it
+        - In a short window From's and To's lists open upwards, over both bars. The bar comes in front of the top bar while
+          one is open, in the wide row too, where part of the list was hidden
+        - The pop-up leaves .5rem above the bottom bar at its tallest
         - Tests should now PASS
 
 - [ ] **3.4 An open pop-up keeps its bar, and a window that changes form closes it — R1, R15, R26**

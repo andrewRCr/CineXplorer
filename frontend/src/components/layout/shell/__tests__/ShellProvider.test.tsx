@@ -49,15 +49,12 @@ const drawn = [new DOMRect()] as unknown as DOMRectList;
 
 /** Explore's filters, kept in the address as its page keeps them */
 function Filters() {
-  const state = useMovieCollectionState();
+  const state = useMovieCollectionState({ enableAdvancedFilters: false });
   return (
     <BrowseControlsSection
       showControls
-      isAdvancedPanelOpen={state.isAdvancedPanelOpen}
       browseParams={state.browseParams}
       onBrowseParamsChange={state.onBrowseParamsChange}
-      onToggleAdvancedPanel={state.toggleAdvancedPanel}
-      onSetAdvancedPanelOpen={state.setIsAdvancedPanelOpen}
     />
   );
 }
@@ -501,46 +498,6 @@ describe("what keeps the shell open", () => {
       expectOpen();
     },
   );
-});
-
-describe("the bottom bar's links under open filters", () => {
-  const advanced = () =>
-    screen.getByRole("button", { name: "Advanced filters", hidden: true });
-  const links = () => screen.getByTestId("bottom-bar-links");
-
-  /** jsdom lays nothing out, so the open filters' height and the bottom bar's place are given */
-  function layOut(windowHeight: number) {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      function (this: HTMLElement) {
-        if (this.id === "bottom-bar")
-          return new DOMRect(12, windowHeight - 72, 366, 60);
-        if (this.dataset.testid === "collapsible-sub-nav")
-          return new DOMRect(0, 65, 390, 500);
-        return new DOMRect();
-      },
-    );
-    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue(drawn);
-    document.documentElement.style.setProperty(
-      "--chakra-sizes-layout-navbar",
-      "65px",
-    );
-  }
-
-  it.each([
-    ["a tablet", 768, 553, true],
-    ["a tablet tall enough for both", 768, 664, false],
-  ])("on %s", async (_, width, height, covered) => {
-    layOut(height);
-    const user = userEvent.setup();
-    renderShell([width, height]);
-    expect(links()).not.toHaveAttribute("inert");
-    await user.click(advanced());
-    if (covered) expect(links()).toHaveAttribute("inert");
-    else expect(links()).not.toHaveAttribute("inert");
-    // the filters' height takes a moment to follow, and the links don't wait for it
-    await user.click(advanced());
-    expect(links()).not.toHaveAttribute("inert");
-  });
 });
 
 describe("around a folded shell", () => {

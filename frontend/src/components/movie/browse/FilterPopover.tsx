@@ -1,5 +1,12 @@
 import { useId, useRef, type ReactNode, type RefObject } from "react";
-import { Box, Button, Popover, VisuallyHidden } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  Popover,
+  VisuallyHidden,
+  type ButtonProps,
+  type SystemStyleObject,
+} from "@chakra-ui/react";
 import { FiChevronDown } from "react-icons/fi";
 import { useCloseOnTapOutside } from "@/hooks/useCloseOnTapOutside";
 import { markOnFill } from "@/theme/color/mark-fills";
@@ -16,11 +23,15 @@ interface FilterPopoverProps {
   active: boolean;
   controlLabel?: string;
   description?: string;
+  triggerProps?: Omit<ButtonProps, "css"> & { css?: SystemStyleObject };
+  maxHeight?: string;
+  footer?: ReactNode;
   children: ReactNode;
 }
 
 const join = "0.5rem + 1px";
 const viewportWidth = "var(--available-width, calc(100dvw - 2rem))";
+const rangeOpen = "&:has([role='combobox'][aria-expanded='true'])";
 
 export default function FilterPopover({
   name,
@@ -32,6 +43,9 @@ export default function FilterPopover({
   active,
   controlLabel,
   description,
+  triggerProps,
+  maxHeight,
+  footer,
   children,
 }: FilterPopoverProps) {
   const descriptionId = useId();
@@ -64,6 +78,7 @@ export default function FilterPopover({
       onOpenChange={({ open }) => onOpenChange(open)}
       portalled={false}
       lazyMount
+      unmountOnExit
       initialFocusEl={() =>
         content.current?.querySelector<HTMLElement>(
           "button:not(:disabled), input[type='checkbox']:not(:disabled)",
@@ -93,6 +108,7 @@ export default function FilterPopover({
           if (!panel || !button || !floatingElement?.contains(panel)) return;
           const { left, right } = panel.getBoundingClientRect();
           const control = button.getBoundingClientRect();
+          panel.style.setProperty("--control-x", `${control.left - left}px`);
           panel.toggleAttribute(
             "data-joined-left",
             Math.abs(left - control.left) < 1,
@@ -108,6 +124,10 @@ export default function FilterPopover({
         position="relative"
         flexShrink="0"
         h={{ base: "10", lg: "8" }}
+        // a solid base, so what is behind a see-through bar never shows through a control's words
+        bg="layer-01"
+        borderRadius="md"
+        css={{ [`${rangeOpen} > button`]: { zIndex: "auto" } }}
         // also handle keyboard focus leaving on devices where Zag only watches presses
         onBlur={(event) => {
           if (
@@ -125,8 +145,6 @@ export default function FilterPopover({
             aria-label={controlLabel ?? name}
             aria-describedby={description ? descriptionId : undefined}
             variant="outline"
-            h={open ? `calc(100% + ${join})` : "full"}
-            pb={open ? `calc(${join} + 1px)` : undefined}
             px="3"
             gap="1.5"
             fontSize="sm"
@@ -134,18 +152,26 @@ export default function FilterPopover({
             bg={closedFill}
             borderColor={closedBorder}
             color="foreground"
+            {...triggerProps}
+            h={open ? `calc(100% + ${join})` : "full"}
+            pb={open ? `calc(${join} + 1px)` : undefined}
             css={[
-              pressArea(open ? { bottom: "0px" } : undefined),
               { "& svg": { w: "1rem", h: "1rem" } },
+              triggerProps?.css,
+              pressArea(open ? { bottom: "0px" } : undefined),
             ]}
             onClick={() => {
               if (open) returnFocus();
             }}
             transitionProperty="none"
-            _hover={{
-              bg: active ? closedFill : "tertiary/8",
-              borderColor: closedBorder,
-            }}
+            _hover={
+              triggerProps
+                ? undefined
+                : {
+                    bg: active ? closedFill : "tertiary/8",
+                    borderColor: closedBorder,
+                  }
+            }
             _expanded={{
               ...openSurface,
               _hover: openSurface,
@@ -156,14 +182,16 @@ export default function FilterPopover({
             }}
           >
             {words}
-            <Box
-              as="span"
-              aria-hidden="true"
-              display="grid"
-              transform={open ? "rotate(180deg)" : undefined}
-            >
-              <FiChevronDown />
-            </Box>
+            {!triggerProps && (
+              <Box
+                as="span"
+                aria-hidden="true"
+                display="grid"
+                transform={open ? "rotate(180deg)" : undefined}
+              >
+                <FiChevronDown />
+              </Box>
+            )}
           </Button>
         </Popover.Trigger>
         {description && (
@@ -178,13 +206,32 @@ export default function FilterPopover({
             color="foreground"
             borderWidth="1px"
             // the choices bring their own room for a focus ring
-            p={`calc(0.75rem - ${filterChoiceInset})`}
-            w="min-content"
+            p={footer ? 0 : `calc(0.75rem - ${filterChoiceInset})`}
+            maxH={
+              maxHeight
+                ? `min(var(--available-height, 100dvh), ${maxHeight})`
+                : undefined
+            }
+            w={footer ? `${width}rem` : "min-content"}
             minW={`min(${width}rem, ${viewportWidth})`}
             maxW={viewportWidth}
             css={{
               "&[data-joined-left]": { borderTopLeftRadius: "0" },
               "&[data-joined-right]": { borderTopRightRadius: "0" },
+              // From's or To's list can open upwards across the control, which then lies under the pop-up. this strip
+              // keeps the two joined
+              [rangeOpen]: {
+                _before: {
+                  content: '""',
+                  position: "absolute",
+                  top: "-1px",
+                  left: "var(--control-x, 0px)",
+                  w: "calc(var(--reference-width) - 2px)",
+                  h: "1px",
+                  bg: "layer-02",
+                  pointerEvents: "none",
+                },
+              },
             }}
             _open={{ animationName: "fade-in" }}
             _closed={{ animationName: "fade-out" }}
@@ -195,12 +242,15 @@ export default function FilterPopover({
           >
             <Box
               overflowY="auto"
+              px={footer ? "4" : undefined}
+              py={footer ? filterChoiceInset : undefined}
               overscrollBehaviorY="contain"
               scrollPadding="4px"
               scrollbarWidth="none"
             >
               {children}
             </Box>
+            {footer && <Box flexShrink="0">{footer}</Box>}
           </Popover.Content>
         </Popover.Positioner>
       </Popover.Anchor>

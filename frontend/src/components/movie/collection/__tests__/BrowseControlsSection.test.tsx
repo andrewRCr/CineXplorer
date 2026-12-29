@@ -12,10 +12,8 @@ describe("once the page is past the filter row's threshold", () => {
       <>
         <BrowseControlsSection
           showControls
-          isAdvancedPanelOpen={false}
           browseParams={DEFAULT_BROWSE_PARAMS}
           onBrowseParamsChange={vi.fn()}
-          onToggleAdvancedPanel={vi.fn()}
         />
         <button>Outside filters</button>
       </>,

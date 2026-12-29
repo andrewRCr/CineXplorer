@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useLocation, Outlet } from "react-router";
 import { Box } from "@chakra-ui/react";
 import type { BrowseParams } from "@/types/browseTypes";
@@ -12,8 +12,6 @@ import { catalogWindow } from "@/utilities/catalogWindow";
 import { parseSearchParamsFromUrl } from "@/utilities/searchUrlSync";
 import PageHeader from "@/components/movie/collection/PageHeader";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
-import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
-import { useShell } from "@/components/layout/shell/useShell";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
 import type { ShownFilms } from "./shownFilms";
 
@@ -50,8 +48,6 @@ const MovieCollectionLayout = ({
   headerProps,
 }: MovieCollectionLayoutProps) => {
   const location = useLocation();
-  const { isPhone, isWide } = useShell();
-  const filterPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const [shown, reportShown] = useState<ShownFilms>();
 
   // get fetcher and source based on current route
@@ -79,20 +75,11 @@ const MovieCollectionLayout = ({
     return undefined;
   }, [location.pathname, location.search]);
 
-  // use custom hook for state management with auto-expand
   // note: pagination is handled internally by TanStack Query (infinite scroll)
-  const {
-    browseParams,
-    onBrowseParamsChange,
-    isAdvancedPanelOpen,
-    setIsAdvancedPanelOpen,
-    toggleAdvancedPanel,
-    hasActiveAdvancedFilters,
-  } = useMovieCollectionState({
+  const { browseParams, onBrowseParamsChange } = useMovieCollectionState({
     defaultBrowseParams,
     releaseWindow: currentWindow,
-    enableAdvancedFilters: !isPhone && !isWide,
-    discardFilterDrafts: () => filterPanelRef.current?.discardUnappliedEdits(),
+    enableAdvancedFilters: false,
   });
 
   const actualTitle =
@@ -160,14 +147,9 @@ const MovieCollectionLayout = ({
       {/* conditionally rendered Browse Controls Section */}
       {showBrowseControls && (
         <BrowseControlsSection
-          filterPanelRef={filterPanelRef}
           showControls={showBrowseControls}
-          isAdvancedPanelOpen={isAdvancedPanelOpen}
-          hasActiveAdvancedFilters={hasActiveAdvancedFilters}
           browseParams={browseParams}
           onBrowseParamsChange={onBrowseParamsChange}
-          onToggleAdvancedPanel={toggleAdvancedPanel}
-          onSetAdvancedPanelOpen={setIsAdvancedPanelOpen}
           source={actualSource}
           releaseWindow={currentWindow}
           shown={shown}

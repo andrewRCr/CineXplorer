@@ -32,7 +32,7 @@ const endpoints = {
 function visit(
   path: keyof typeof endpoints,
   search: string,
-  { phone = false, fresh = false } = {},
+  { phone = false, tablet = false, fresh = false } = {},
 ) {
   if (phone) {
     mockViewport(390, 844);
@@ -51,7 +51,8 @@ function visit(
       },
     );
   }
-  const Frame = phone ? ShellProvider : Fragment;
+  if (tablet) mockViewport(768, 720);
+  const Frame = phone || tablet ? ShellProvider : Fragment;
   const requests: Record<string, string>[] = [];
   const arrivals: { search: string; action: string; state: unknown }[] = [];
   server.use(
@@ -1120,6 +1121,124 @@ describe("the wide filter row", () => {
       expect(requests[1]).toEqual({ page: "1", sort_by: requestSort });
       expect(arrivals.at(-1)?.search).toBe(address);
       // a sort that goes with its language is corrected in place, so Back still takes one step
+      expect(arrivals.slice(2).map(({ action }) => action)).not.toContain(
+        "PUSH",
+      );
+    },
+  );
+});
+
+async function openTabletFilters(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(rowFilters().getByRole("button", { name: /^Filters/ }));
+  return screen.findByRole("dialog", { name: "Filters" });
+}
+
+describe("filters in the tablet bar", () => {
+  const names = ["Genre", "Year", "Rating", "Certification", "Language"];
+
+  it("opens the five rows in order, with the first focused", async () => {
+    visit("/browse", "", { tablet: true });
+    expect(rowFilters().getAllByRole("button")).toEqual([
+      rowFilters().getByRole("button", { name: "Filters" }),
+    ]);
+    expect(
+      rowFilters().getByRole("combobox", { name: "Sort by" }),
+    ).toBeVisible();
+    const user = userEvent.setup();
+    const dialog = await openTabletFilters(user);
+    const popup = within(dialog);
+    expect(popup.getAllByRole("button")).toEqual([
+      ...names.map((name) =>
+        popup.getByRole("button", { name: `${name} Any`, expanded: false }),
+      ),
+      popup.getByRole("button", { name: "Clear all" }),
+    ]);
+    expect(popup.queryByRole("button", { name: "Close" })).toBeNull();
+    await waitFor(() =>
+      expect(popup.getByRole("button", { name: "Genre Any" })).toHaveFocus(),
+    );
+    await user.keyboard("{Enter}");
+    expect(popup.getByRole("group", { name: "Genre" })).toBeVisible();
+    await user.click(popup.getByRole("button", { name: "Year Any" }));
+    expect(popup.queryByRole("group", { name: "Genre" })).toBeNull();
+    expect(popup.getByRole("group", { name: "Year" })).toBeVisible();
+  });
+
+  it("applies a choice to the rows, address and films with one request", async () => {
+    const { arrivals, requests } = visit("/browse", "", { tablet: true });
+    expect(
+      await screen.findByRole("article", { name: "Movie 1" }),
+    ).toBeVisible();
+    const user = userEvent.setup();
+    const dialog = await openTabletFilters(user);
+    const popup = within(dialog);
+    await user.click(popup.getByRole("button", { name: "Genre Any" }));
+    const scienceFiction = popup.getByRole("checkbox", {
+      name: "Science Fiction",
+    });
+    await user.click(scienceFiction);
+    expect(scienceFiction).toBeChecked();
+    expect(
+      await popup.findByRole("button", {
+        name: "Genre Science Fiction",
+        expanded: true,
+      }),
+    ).toBeVisible();
+    expect(
+      rowFilters().getByRole("button", { name: "Filters, 1 on" }),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole("article", { name: "Movie 2" }),
+    ).toBeVisible();
+    expect(requests).toEqual([
+      { page: "1", sort_by: "popularity.desc" },
+      { page: "1", sort_by: "popularity.desc", genres: "878" },
+    ]);
+    expect(arrivals.map(({ search }) => search)).toEqual(["", "?genres=878"]);
+  });
+
+  it.each([
+    [
+      "release_date.desc",
+      "?sortBy=release_date.desc",
+      "Newest",
+      "release_date.desc",
+    ],
+    ["original_title.asc", "", "Most Popular", "popularity.desc"],
+  ])(
+    "clears every filter from %s in one request and keeps focus on Clear all",
+    async (sortBy, address, sortWords, requestSort) => {
+      const { arrivals, requests } = visit(
+        "/browse",
+        `?genres=878&minYear=1990&maxYear=1999&minRating=7&certifications=R&language=fr&sortBy=${sortBy}`,
+        { tablet: true },
+      );
+      expect(
+        await screen.findByRole("article", { name: "Movie 1" }),
+      ).toBeVisible();
+      expect(requests).toHaveLength(1);
+      const user = userEvent.setup();
+      const dialog = await openTabletFilters(user);
+      const popup = within(dialog);
+      const clear = popup.getByRole("button", { name: "Clear all" });
+      await user.click(clear);
+      for (const name of names)
+        expect(
+          popup.getByRole("button", { name: `${name} Any` }),
+        ).toBeVisible();
+      expect(clear).toHaveFocus();
+      expect(
+        rowFilters().getByRole("button", { name: "Filters" }),
+      ).toBeVisible();
+      expect(
+        rowFilters().getByRole("combobox", { name: "Sort by" }),
+      ).toHaveTextContent(sortWords);
+      expect(
+        await screen.findByRole("article", { name: "Movie 2" }),
+      ).toBeVisible();
+      expect(requests).toHaveLength(2);
+      expect(requests[1]).toEqual({ page: "1", sort_by: requestSort });
+      expect(arrivals.at(-1)?.search).toBe(address);
       expect(arrivals.slice(2).map(({ action }) => action)).not.toContain(
         "PUSH",
       );

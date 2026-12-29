@@ -51,8 +51,8 @@ function subscribeToWindow(changed: () => void) {
 
 /**
  * the frame every page sits in, holding what the bars and the page need to know of each other. on a phone it folds the
- * bars to one button as the page scrolls down, keeping focus on something that shows. two sizes are also on the frame
- * for the page's scroll margins: the filter bar's height as `--filter-bar-height`, and as `--back-to-top-room` what a
+ * bars to one button as the page scrolls down, keeping focus on something that shows. the frame shares the space
+ * above the bottom bar, the filter bar's height as `--filter-bar-height`, and as `--back-to-top-room` what a
  * narrow window's back to top takes above the bottom bar while it shows, the 12px between them included.
  */
 export function ShellProvider({ children }: { children: ReactNode }) {
@@ -200,6 +200,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
         style={
           {
             "--filter-bar-height": `${filterBarHeight}px`,
+            "--room-above-bottom-bar": room === null ? undefined : `${room}px`,
             "--back-to-top-room": isBackToTopShown
               ? "calc(3rem + 12px)"
               : "0px",

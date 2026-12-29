@@ -4,7 +4,15 @@ import { expect, test } from "./fixtures";
 import { filterBarTransitions } from "./phone-shell";
 import { certificationOptions, genreOptions } from "@/constants/browseOptions";
 import { scanPage } from "./axe";
-import { ancestor, boxOf, menuOpened, pageWidth } from "./page-geometry";
+import { liesOnTop } from "./filter-geometry";
+import {
+    ancestor,
+    boxOf,
+    footOf,
+    menuOpened,
+    pageWidth,
+    topOf,
+} from "./page-geometry";
 import { atTextSizes } from "./text-size";
 
 const filterRow = (page: Page) =>
@@ -864,6 +872,25 @@ test.describe("a short touch window", () => {
         });
         expect((await boxOf(last)).y).toBeLessThan(below.y);
         expect(await page.evaluate(() => scrollY)).toBe(0);
+    });
+
+    test("a list with no room under it opens upwards, over both bars", async ({
+        page,
+    }) => {
+        await page.goto("/browse");
+        await trigger(page, "Rating").tap();
+        const from = dialog(page, "Rating").getByRole("combobox", {
+            name: "From rating",
+            exact: true,
+        });
+        await from.tap();
+        const list = page.getByRole("listbox", { name: "From rating" });
+        await expect(list).toBeVisible();
+        expect(await footOf(list)).toBeLessThanOrEqual(await topOf(from));
+        expect(await topOf(list)).toBeLessThan(
+            await footOf(page.getByRole("banner")),
+        );
+        await liesOnTop(list);
     });
 });
 

@@ -1427,6 +1427,24 @@ tall, and fails on no blank page.
         - The last was a name of 14 letters in the wide bar, cut in the narrowest wide window by the room 9.4.e gave
           search. With a mouse search needs less, and the name shows whole again, with a case in `text-size.spec.ts`
 
+    - [x] **9.4.g Fixed what the code review found**
+        - A failed save's notice lay over the log dialog's Save at some phone sizes, and took the press it asked for.
+          The form tells the notices where its buttons are, as the film pop-up does (`usePlaceForNotices`), with cases at
+          seven window sizes in `notice-fit.spec.ts`
+        - A refused sign-up or sign-in could show above the window at 20px text and up. The alert comes into view as it
+          shows (`FloatingAlert.tsx`), with cases in `sign-in.spec.ts`
+        - "Try again" on a film's or a person's page passed focus to a link above a short, scrolled window. The page now
+          scrolls to it (`useDetailPageState.ts`)
+        - The cases of `movie-detail.spec.ts` that need the local film catalogue skip staging, where they would have
+          failed after the merge. The check of a row of people now needs its portraits, and a character's long name has
+          a case of its own
+        - Six cases of `EntryForm.test.tsx` failed now and then, on the code before these fixes too: they waited one second
+          for a Save that the form keeps off for one second. They wait two, and passed 1,008 times in a row
+        - Left as they are: notices over half a phone's height once it is turned, until they leave; focus under a notice
+          after a removal by keyboard in a phone-width window, as on `main`; Shift+Tab from a notice passing over the
+          last film's removal while it is out of view; a row of people keeping an arrow it no longer needs after a
+          resize; and two details of the notice library the code relies on, which the browser cases would catch
+
 ## Implementation Notes
 
 **What waits for what.** § 6 of the PRD gives the order. Phases 1 to 6 are built in order, then 7.6 to 7.8, then
@@ -1585,8 +1603,9 @@ the Owner before it is built.
 - [x] 12. **The small flaws.** At the widths each was seen at, and for R31 at 1600px with touch as well, none of the
   flaws R30 to R43 describe shows, each shown by a browser or component test or by a before and after picture. (R30 to
   R43)
-  _Met: a browser or component test for each: R30 in 7.3, R31 in 6.7, R32 in 3.6, R33 in 2.5, R34 in 3.3, R35 and R41
-  in 3.7, R36 and R37 in 3.8, R38 in 6.8, R39 in 7.7, R40 and R42 in 3.9 and 7.4, R43 in 3.10 and 7.4._
+  _Met: a browser or component test for each but R38, which has before and after pictures: R30 in 7.3, R31 in 6.7, R32
+  in 3.6, R33 in 2.5, R34 in 3.3, R35 and R41 in 3.7, R36 and R37 in 3.8, R38 in 6.8, R39 in 7.7, R40 and R42 in 3.9 and
+  7.4, R43 in 3.10 and 7.4._
 - [x] 13. **By hand.** R46's list is done on an iPhone and each result recorded. (R24, R41, R46)
   _Met: 8.3.b's table: every check passed._
 - [x] 14. **Documents.** ADR-071 to ADR-073 are accepted, the status lines of ADR-012, 042, 048, 054, 056, 060, 061, 062

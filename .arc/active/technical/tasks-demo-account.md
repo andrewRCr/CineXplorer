@@ -634,7 +634,9 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
     - `demo.spec.ts`, each run on a stack of its own: Chromium 14 of 14, Firefox 14 of 14, WebKit 14 of 14
     - WebKit's first run failed the two cases that rate by touch. Playwright's WebKit fires no click after a tap whose
       `pointerdown` was cancelled, as a star's is, and a bare page with one such button did the same. The spec clicks the
-      star there, as three others do. Rating by touch on an iPhone is seen at 6.2
+      star there, as other specs do for such buttons, so no run here taps a star in WebKit
+    - Also run on the merged code, as CI will: the sign-in renewal check in a real browser, formatting, contrast, the
+      production build, and the whole backend and frontend suites
     - The code can still change before it merges: fixes from the review of page loading and the footer come in through
       its branch. Run the three again if one touches sign-in, Home, a film page or the account menu
 

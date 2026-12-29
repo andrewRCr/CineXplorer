@@ -5,7 +5,12 @@ import { signIn } from "./tracking-input";
 
 test.use({ viewport: { width: 1280, height: 900 }, actionTimeout: 10000 });
 
-async function dropFirstSave(page: Page, film: number) {
+/** keeps the first save from being confirmed, once the server has made it: its answer is lost, or a gateway fails */
+async function dropFirstSave(
+    page: Page,
+    film: number,
+    answer: "lost" | "failed" = "lost",
+) {
     const path = `/api/user-movie-data/${film}/entries`;
     let authorization: string | undefined;
     await page.route(`**${path}`, async (route) => {
@@ -17,7 +22,12 @@ async function dropFirstSave(page: Page, film: number) {
         expect(authorization).toBeTruthy();
         const saved = await route.fetch();
         expect(saved.status()).toBe(201);
-        await route.abort();
+        if (answer === "lost") await route.abort();
+        else
+            await route.fulfill({
+                status: 502,
+                json: { detail: "Bad gateway" },
+            });
     });
     return async () => {
         const response = await page.request.get(path, {
@@ -30,8 +40,13 @@ async function dropFirstSave(page: Page, film: number) {
     };
 }
 
-for (const action of ["retry", "close"] as const) {
-    test(`${action} after a lost save response shows one viewing`, async ({
+for (const [action, answer] of [
+    ["retry", "lost"],
+    ["close", "lost"],
+    ["retry", "failed"],
+    ["close", "failed"],
+] as const) {
+    test(`${action} after a save whose response is ${answer} shows one viewing`, async ({
         page,
         tracking,
     }, info) => {
@@ -50,7 +65,7 @@ for (const action of ["retry", "close"] as const) {
         await expect(dated).toBeEnabled();
         await dated.press("Space");
         await expect(dated).toBeChecked();
-        const readEntries = await dropFirstSave(page, tracking.id);
+        const readEntries = await dropFirstSave(page, tracking.id, answer);
         await save.click();
         const failure = page.getByRole("status", {
             name: /^(Couldn't save your changes|Couldn't confirm the save)\.$/,

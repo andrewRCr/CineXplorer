@@ -88,7 +88,7 @@ async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
         {
             ...logDialog,
             name: "The log dialog without a date",
-            wide: [130, 318, 560, 544],
+            wide: [130, 314, 560, 552],
             reach: async () => {
                 await press("Cancel");
                 await press("Edit entry 2, undated");
@@ -98,14 +98,14 @@ async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
         {
             ...logDialog,
             name: "The log dialog given a date",
-            wide: [130, 277, 560, 626],
+            wide: [130, 273, 560, 634],
             changes: true,
             reach: () => turnDate(true),
         },
         {
             ...logDialog,
             name: "The log dialog with a date",
-            wide: [130, 277, 560, 626],
+            wide: [130, 273, 560, 634],
             reach: async () => {
                 await press("Cancel");
                 await press("Edit entry 1, May 4, 2024");
@@ -120,14 +120,14 @@ async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
         {
             ...logDialog,
             name: "The log dialog with its date turned off",
-            wide: [130, 318, 560, 544],
+            wide: [130, 314, 560, 552],
             changes: true,
             reach: () => turnDate(false),
         },
         {
             ...logDialog,
             name: "The log dialog without a date, opened again",
-            wide: [130, 318, 560, 544],
+            wide: [130, 314, 560, 552],
             reach: async () => {
                 await press("Cancel");
                 await press("Edit entry 2, undated");
@@ -137,14 +137,14 @@ async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
         {
             ...logDialog,
             name: "The log dialog with a date turned on",
-            wide: [130, 277, 560, 626],
+            wide: [130, 273, 560, 634],
             changes: true,
             reach: () => turnDate(true),
         },
         {
             ...logDialog,
             name: "The log dialog with that date turned off again",
-            wide: [130, 318, 560, 544],
+            wide: [130, 314, 560, 552],
             changes: true,
             reach: () => turnDate(false),
         },

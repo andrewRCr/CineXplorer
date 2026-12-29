@@ -305,8 +305,7 @@ export function MovieCardActions({
               <HStack role="group" gap="0" flexWrap="wrap">
                 {actions.map(({ name, field, icons }) => {
                   const isLocked = field === "user_watched" && locked;
-                  // a rating still being saved turns Watched on before the film's state says so
-                  const isOn = state[field] || isLocked;
+                  const isOn = state[field];
                   const Icon = icons[isOn ? "on" : "off"];
                   return (
                     <Menu.CheckboxItem
@@ -450,8 +449,7 @@ export function MovieCardActions({
       >
         {actions.map(({ name, field, icons }) => {
           const isLocked = field === "user_watched" && locked;
-          // a rating still being saved turns Watched on before the film's state says so
-          const isOn = state[field] || isLocked;
+          const isOn = state[field];
           const Icon = icons[isOn ? "on" : "off"];
           return (
             <Tooltip

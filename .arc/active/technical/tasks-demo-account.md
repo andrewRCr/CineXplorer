@@ -403,20 +403,19 @@ back after it has ended.
 
     - [x] **3.3.d Checks:** the whole frontend suite, `page-opening`, `sign-in`, `legal-pages` and `background`
 
-- [ ] **3.4 Signing a demo out ends only the demo — R13**
+- [x] **3.4 Signing a demo out ends only the demo — R13**
 
     **Goal:** A tab left over from a demo can't sign its visitor out of the account they have just signed in to.
 
-    - [ ] **3.4.a Write tests in `useAuth.test.tsx` and `useAuth.other-tabs.test.tsx`**
-        - A demo still signed in signs out as today, and its other tabs with it
-        - When its token is gone or is someone else's, the page loads afresh, no sign-out is sent, and the other sign-in
-          stays
-        - Any other account's sign-out is as today, whatever the browser holds
-        - Expect tests to FAIL initially
+    - [x] **3.4.a Write tests in `useAuth.test.tsx` and `useAuth.other-tabs.test.tsx`**
+        - A demo still signed in signs out as before, and tells the other tabs
+        - When its token is gone or is someone else's, the page loads afresh, no sign-out is sent, no tab is told, and the
+          other sign-in stays
+        - Any other account's sign-out is sent whatever the browser holds
 
-    - [ ] **3.4.b Put the check in `useAuth`'s `logout`, for a demo alone - tests should now PASS**
+    - [x] **3.4.b Put the check in `useAuth`'s `logout`, for a demo alone,** told by the profile's `demo_ends_at`
 
-    - [ ] **3.4.c Amend ADR-040** with one dated amendment for D16, D17 and D25: where an ended demo goes, that each tab
+    - [x] **3.4.c Amend ADR-040** with one dated amendment for D16, D17 and D25: where an ended demo goes, that each tab
       finds out at its next request, and that a demo's sign-out ends only the demo
 
 ### **Phase 4:** A visitor starts a demo, uses it and moves on from it

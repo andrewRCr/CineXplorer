@@ -673,6 +673,28 @@ describe("a sign-out in this tab", () => {
     },
   );
 
+  it.each([
+    { which: "still signed in", replaced: false, told: [signedOut, settled] },
+    { which: "someone else's sign-in has replaced", replaced: true, told: [] },
+  ])(
+    "tells the other tabs only about a demo it signs out ($which)",
+    async ({ replaced, told }) => {
+      const demo = { ...profile, demo_ends_at: "2030-01-02T10:30:00Z" };
+      server.use(http.get(profileUrl, () => HttpResponse.json(demo)));
+      document.cookie = "csrftoken=django-csrf; path=/";
+      setAuthTokens(token());
+      const tab = await openTab(byToken);
+      await waitFor(() => expect(tab.result.current.auth.user).toEqual(demo));
+      if (replaced) setAuthTokens(token(undefined, someoneElse.id));
+
+      act(() => void tab.result.current.auth.logout());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+      expect(received).toEqual(told);
+      expect(tab.signOutRequests).toBe(replaced ? 0 : 1);
+    },
+  );
+
   it("signs out in a browser without channels between tabs", async () => {
     vi.stubGlobal("BroadcastChannel", undefined);
     setAuthTokens(token());

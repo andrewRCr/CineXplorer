@@ -124,6 +124,25 @@ provider's session could come back when the demo ends. It ends last, once the de
 a start that is refused or fails signs nobody out. If only that last step fails, it is logged and the demo goes on,
 since its cookie has replaced the earlier one.
 
+**Amendment (2026-12-29):** A page whose sign-in is gone now finds out before its next request. It compares the
+browser's access token with the person it shows, and when the token is gone or someone else's it sends nothing and loads
+afresh. This holds for every password sign-in. It matters most to a demo, whose tabs all share one token: once the demo
+had ended, or its visitor had signed in to an account, the other tabs would have gone on showing it, with saves that
+failed and searches answered as for someone signed out. The server's comparison of 2026-12-23 stays, since a page can't
+tell whose provider session the browser holds, and since the sign-in can change up to the moment a request leaves. Telling
+the other tabs with a sign-out's messages was not taken: those name the account, so a refusal in one tab would also end
+another tab's own sign-in that still works, and a tab that missed the message would stay wrong.
+
+A demo whose sign-in the server refuses opens Home, which says once that it has ended. Any other account goes to Sign
+in, which would ask a demo's visitor for a password they never had. The mark in the access token tells the two apart, so
+nothing new is stored. A visitor on a sign-in form or a legal page stays there, signed out and without the message, since
+sending them away from what they came for could cost the site an account.
+
+Signing out of a demo ends only the demo. A sign-out ends whatever sign-in the browser holds, so from a tab left over
+from a demo it would end the account its visitor has signed in to since. That tab now makes the same check first, and
+when the demo is no longer the browser's sign-in it loads afresh and signs nobody out. Every other account's sign-out
+stays as it was, so that someone who signs out on a shared computer leaves nobody signed in.
+
 ## References
 
 - `.arc/reference/strategies/project/strategy-authentication.md`

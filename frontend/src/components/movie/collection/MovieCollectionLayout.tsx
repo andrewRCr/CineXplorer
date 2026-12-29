@@ -50,7 +50,7 @@ const MovieCollectionLayout = ({
   headerProps,
 }: MovieCollectionLayoutProps) => {
   const location = useLocation();
-  const { isPhone } = useShell();
+  const { isPhone, isWide } = useShell();
   const filterPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const [shown, reportShown] = useState<ShownFilms>();
 
@@ -91,7 +91,7 @@ const MovieCollectionLayout = ({
   } = useMovieCollectionState({
     defaultBrowseParams,
     releaseWindow: currentWindow,
-    enableAdvancedFilters: !isPhone,
+    enableAdvancedFilters: !isPhone && !isWide,
     discardFilterDrafts: () => filterPanelRef.current?.discardUnappliedEdits(),
   });
 

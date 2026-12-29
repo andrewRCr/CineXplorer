@@ -16,6 +16,7 @@ interface SortDropdownProps {
   onSortChange: (sortBy: BrowseParams["sortBy"]) => void;
   pageSource?: string;
   compact?: boolean;
+  rowLabel?: string;
 }
 
 const SortDropdown = ({
@@ -23,8 +24,11 @@ const SortDropdown = ({
   onSortChange,
   pageSource,
   compact = false,
+  rowLabel,
 }: SortDropdownProps) => {
   const labelId = useId();
+  const wide = rowLabel !== undefined;
+  const fitWords = compact || wide;
   const currentSortValue = browseParams.sortBy;
 
   // get available sort options based on language (hides title sorts for non-Latin)
@@ -50,27 +54,28 @@ const SortDropdown = ({
 
   return (
     <>
-      {compact ? (
-        <Text id={labelId} srOnly>
-          Sort by
-        </Text>
-      ) : (
-        <>
-          <Box width="20px" flexShrink={0} />
-          <Text
-            id={labelId}
-            fontSize="sm"
-            fontWeight="400"
-            fontFamily="body"
-            color="on-muted"
-            alignSelf="center"
-            flexShrink={0}
-            mr={2}
-          >
+      {!wide &&
+        (compact ? (
+          <Text id={labelId} srOnly>
             Sort by
           </Text>
-        </>
-      )}
+        ) : (
+          <>
+            <Box width="20px" flexShrink={0} />
+            <Text
+              id={labelId}
+              fontSize="sm"
+              fontWeight="400"
+              fontFamily="body"
+              color="on-muted"
+              alignSelf="center"
+              flexShrink={0}
+              mr={2}
+            >
+              Sort by
+            </Text>
+          </>
+        ))}
 
       {/* sort dropdown */}
       <Box
@@ -78,7 +83,7 @@ const SortDropdown = ({
         {...(compact && { bg: "layer-01", borderRadius: "4px" })}
       >
         <Select.Root
-          ids={{ label: labelId }}
+          ids={{ label: rowLabel ?? labelId }}
           collection={sortCollection}
           value={[currentSortValue]}
           onValueChange={(details) => {
@@ -91,7 +96,7 @@ const SortDropdown = ({
           }}
         >
           <Select.Trigger
-            w={compact ? "max-content" : SORT_WIDTH}
+            w={fitWords ? "max-content" : SORT_WIDTH}
             {...browseSelectTriggerProps()}
             borderRadius="4px"
             {...(compact && {
@@ -100,9 +105,19 @@ const SortDropdown = ({
               minW: "7.5rem",
               fontSize: "sm",
             })}
+            {...(wide && { h: "8", minH: "8", fontSize: "sm" })}
             css={[
               BROWSE_SELECT_TRIGGER_CSS,
-              compact && pressArea(),
+              fitWords && pressArea(),
+              wide && {
+                padding: "0.375rem 0.75rem",
+                gap: "1.5",
+                "& [data-part=indicator]": {
+                  w: "1rem",
+                  h: "1rem",
+                  flexShrink: "0",
+                },
+              },
               compact && {
                 paddingInline: "0.375rem",
                 "@container (width >= 17.5rem)": { paddingInline: "0.75rem" },
@@ -117,7 +132,7 @@ const SortDropdown = ({
           >
             <Select.ValueText
               placeholder="Sort by"
-              {...(compact && {
+              {...(fitWords && {
                 lineClamp: "none",
                 maxW: "full",
                 whiteSpace: "nowrap",
@@ -127,8 +142,8 @@ const SortDropdown = ({
           </Select.Trigger>
           <Select.Positioner>
             <Select.Content
-              w={compact ? "max-content" : SORT_WIDTH}
-              minW={compact ? "8rem" : undefined}
+              w={fitWords ? "max-content" : SORT_WIDTH}
+              minW={fitWords ? "8rem" : undefined}
               maxH={BROWSE_SELECT_MAX_HEIGHT}
             >
               {sortCollection.items.map((item) => {
@@ -138,7 +153,8 @@ const SortDropdown = ({
                     key={item.value}
                     item={item}
                     css={touchTarget}
-                    fontSize={compact ? "sm" : undefined}
+                    fontSize={fitWords ? "sm" : undefined}
+                    minH={wide ? "8" : undefined}
                     fontStyle={isDisabled ? "italic" : "normal"}
                   >
                     {item.label}

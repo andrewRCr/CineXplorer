@@ -267,7 +267,11 @@ export default function FilterChoices({
       >
         <Grid
           gap={gap}
-          templateColumns={columns(count)}
+          templateColumns={
+            layout === "grid"
+              ? `repeat(${count}, minmax(min-content, 1fr))`
+              : columns(count)
+          }
           css={[
             layout === "room" ? widerRoom[filter] : undefined,
             onTouch({ columnGap: touchGap, rowGap: touchRowGap }),

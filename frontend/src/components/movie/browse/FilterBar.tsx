@@ -14,6 +14,7 @@ import type { CatalogWindow } from "@/utilities/catalogWindow";
 import FilterSheet from "./FilterSheet";
 import QuickBrowseBar from "./QuickBrowseBar";
 import SortDropdown from "./SortDropdown";
+import WideFilterRow from "./WideFilterRow";
 
 // where the longest sort fits beside Filters with room to spare, and where the word has to go for it to fit
 const roomy = "@container (width >= 17.5rem)";
@@ -120,7 +121,8 @@ function PhoneFilterBar({
 }
 
 export default function FilterBar(props: FilterBarProps) {
-  const { isPhone } = useShell();
+  const { isPhone, isWide } = useShell();
+  if (isWide) return <WideFilterRow {...props} />;
   return isPhone ? (
     <PhoneFilterBar {...props} />
   ) : (

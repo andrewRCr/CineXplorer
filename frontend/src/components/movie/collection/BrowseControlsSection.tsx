@@ -57,8 +57,9 @@ const BrowseControlsSection = ({
   shown,
 }: BrowseControlsSectionProps) => {
   const shell = useShell();
-  const { isPhone } = shell;
-  const drawerOpen = !isPhone && isAdvancedPanelOpen;
+  const { isPhone, isWide } = shell;
+  const hasDrawer = !isPhone && !isWide;
+  const drawerOpen = hasDrawer && isAdvancedPanelOpen;
   const rowRef = useRef<HTMLDivElement | null>(null);
   const localPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const panelRef = filterPanelRef ?? localPanelRef;
@@ -123,7 +124,7 @@ const BrowseControlsSection = ({
         isCollapsed={isSubNavCollapsed}
         isOutOfReach={isPhone ? shell.isOutOfReach : isSubNavCollapsed}
         drawerContent={
-          !isPhone && (
+          hasDrawer && (
             <AdvancedFiltersPanel
               ref={panelRef}
               browseParams={browseParams}

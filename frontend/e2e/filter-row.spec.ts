@@ -1,8 +1,11 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { reuseFilmLists } from "./browse-films";
 import { expect, test } from "./fixtures";
 import { filterBarTransitions } from "./phone-shell";
-import { target } from "./target";
+import { certificationOptions, genreOptions } from "@/constants/browseOptions";
+import { scanPage } from "./axe";
+import { ancestor, boxOf, menuOpened, pageWidth } from "./page-geometry";
+import { atTextSizes } from "./text-size";
 
 const filterRow = (page: Page) =>
     page.getByRole("navigation", { name: "Film filters", includeHidden: true });
@@ -45,12 +48,12 @@ async function framesPassed(page: Page) {
     );
 }
 
-async function tabToAdvancedFilters(page: Page) {
-    const advanced = control(page, "button", "Advanced filters");
-    await control(page, "combobox", "Year").focus();
+async function tabToRating(page: Page) {
+    const rating = trigger(page, "Rating");
+    await trigger(page, "Year").focus();
     await page.keyboard.press("Tab");
-    await expect(advanced).toBeFocused();
-    return advanced;
+    await expect(rating).toBeFocused();
+    return rating;
 }
 
 // a choice lands with the address it writes, which also returns the page to the top
@@ -64,319 +67,901 @@ async function chooseWithMouse(page: Page, name: string) {
     await expect(select).toContainText(label);
 }
 
-test.beforeEach(async ({ page }) => {
-    await reuseFilmLists(page);
-    await page.goto("/browse");
-    await expect(control(page, "button", "Advanced filters")).toBeVisible();
-});
+test.describe("folding and reach", () => {
+    test.beforeEach(async ({ page }) => {
+        await reuseFilmLists(page);
+        await page.goto("/browse");
+        await expect(trigger(page, "Genre")).toBeVisible();
+    });
 
-test("keyboard focus keeps the filter row in view while the page scrolls", async ({
-    page,
-}) => {
-    const advanced = await tabToAdvancedFilters(page);
-
-    await page.keyboard.press("PageDown");
-    await scrolledPastThreshold(page);
-    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
-    await expect(advanced).toBeFocused();
-    await expect(advanced).toBeInViewport();
-});
-
-test("a mouse choice leaves the filter row free to slide away, out of reach", async ({
-    page,
-}) => {
-    await chooseWithMouse(page, "Sort by");
-
-    await wheelDown(page);
-    await expect(filterRow(page)).toHaveAttribute("aria-hidden", "true");
-    await expect(filterRow(page)).toHaveAttribute("inert");
-    await expect(control(page, "combobox", "Sort by")).not.toBeFocused();
-});
-
-test("a scroll up of 15 px brings the slid-away row back, however far the page went down first", async ({
-    page,
-}) => {
-    // instant steps, so each is one scroll of exactly that distance
-    const scrollBy = (top: number) =>
-        page.evaluate(
-            (top) => window.scrollBy({ top, behavior: "instant" }),
-            top,
-        );
-    await scrollBy(300);
-    await scrolledPastThreshold(page);
-    await expect(filterRow(page)).toHaveAttribute("aria-hidden", "true");
-    await scrollBy(14);
-    await framesPassed(page);
-    await scrollBy(-15);
-    await framesPassed(page);
-    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
-});
-
-test("an open list keeps the filter row in view while the page scrolls", async ({
-    page,
-}) => {
-    await control(page, "combobox", "Genre").click();
-    const list = page.getByRole("listbox");
-    await expect(list).toBeVisible();
-
-    await wheelDown(page);
-    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
-    await expect(list).toBeInViewport();
-});
-
-test("a list left open by a cancelled press keeps the filter row in view, and its choices work", async ({
-    page,
-}) => {
-    const year = control(page, "combobox", "Year");
-    await year.click();
-    const list = page.getByRole("listbox");
-    await expect(list).toBeFocused();
-    // pressing the trigger again and releasing away from it leaves the list open with focus on the trigger
-    await year.hover();
-    await page.mouse.down();
-    await page.mouse.move(640, 700, { steps: 6 });
-    await page.mouse.up();
-    await expect(year).toBeFocused();
-    await expect(year).toHaveAttribute("aria-expanded", "true");
-
-    await wheelDown(page);
-    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
-    const option = list.getByRole("option").nth(1);
-    const label = await option.innerText();
-    await option.click();
-    await expect(year).toContainText(label);
-});
-
-test("a list opened as a scroll down crosses the threshold stays in reach, and its choices work", async ({
-    page,
-}) => {
-    const year = control(page, "combobox", "Year");
-    await page.evaluate(() =>
-        window.scrollTo({ top: 190, behavior: "instant" }),
-    );
-    await scrollSettled(page);
-    // the list opens just after the scroll is reported, before the page has handled it
-    await year.evaluate((trigger: HTMLElement) =>
-        window.addEventListener("scroll", () => trigger.click(), {
-            once: true,
-        }),
-    );
-    await page.evaluate(() =>
-        window.scrollBy({ top: 40, behavior: "instant" }),
-    );
-    await scrolledPastThreshold(page);
-    await expect(year).toHaveAttribute("aria-expanded", "true");
-    await framesPassed(page);
-    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
-    const option = page.getByRole("listbox").getByRole("option").nth(1);
-    const label = await option.innerText();
-    await option.click();
-    await expect(year).toContainText(label);
-});
-
-test("a keyboard change after a mouse choice keeps the filter row in view", async ({
-    page,
-}) => {
-    await chooseWithMouse(page, "Sort by");
-    const sort = control(page, "combobox", "Sort by");
-    const chosen = await sort.innerText();
-    await page.keyboard.press("ArrowRight");
-    await expect(sort).not.toHaveText(chosen);
-
-    await page.keyboard.press("PageDown");
-    await scrolledPastThreshold(page);
-    await scrollSettled(page);
-    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
-    await expect(sort).toBeFocused();
-});
-
-test("a scroll closes the advanced filters while keyboard focus keeps the filter row in view", async ({
-    page,
-}) => {
-    const advanced = await tabToAdvancedFilters(page);
-    await page.keyboard.press("Enter");
-    await expect(advanced).toHaveAttribute("aria-expanded", "true");
-
-    await page.keyboard.press("PageDown");
-    await scrolledPastThreshold(page);
-    await expect(advanced).toHaveAttribute("aria-expanded", "false");
-    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
-    await expect(advanced).toBeFocused();
-});
-
-test("advanced filters opened after a scroll stay open while focus moves into them", async ({
-    page,
-}) => {
-    const advanced = await tabToAdvancedFilters(page);
-    await page.keyboard.press("PageDown");
-    await scrolledPastThreshold(page);
-    await scrollSettled(page);
-    await page.keyboard.press("Enter");
-    await expect(advanced).toHaveAttribute("aria-expanded", "true");
-
-    const collapse = control(page, "button", "Collapse advanced filters");
-    await collapse.focus();
-    await expect(collapse).toBeFocused();
-    await expect(advanced).toHaveAttribute("aria-expanded", "true");
-});
-
-const nudgesUp = {
-    "a 5 px wheel up": async (page: Page) => {
-        await page.mouse.move(640, 700);
-        await page.mouse.wheel(0, -5);
-    },
-    "Arrow Up": (page: Page) => page.keyboard.press("ArrowUp"),
-};
-
-for (const [nudge, scrollUp] of Object.entries(nudgesUp)) {
-    test(`${nudge} inside advanced filters opened after a scroll keeps them open, with focus`, async ({
+    test("keyboard focus keeps the filter row in view while the page scrolls", async ({
         page,
     }) => {
-        const advanced = await tabToAdvancedFilters(page);
+        const rating = await tabToRating(page);
+
         await page.keyboard.press("PageDown");
         await scrolledPastThreshold(page);
-        await scrollSettled(page);
-        await page.keyboard.press("Enter");
-        await expect(advanced).toHaveAttribute("aria-expanded", "true");
-        const collapse = control(page, "button", "Collapse advanced filters");
-        await collapse.focus();
-
-        const before = await page.evaluate(() => window.scrollY);
-        await scrollUp(page);
-        await expect
-            .poll(() => page.evaluate(() => window.scrollY))
-            .toBeLessThan(before);
-        await scrollSettled(page);
-        await framesPassed(page);
-        await expect(advanced).toHaveAttribute("aria-expanded", "true");
         await expect(filterRow(page)).not.toHaveAttribute(
             "aria-hidden",
             "true",
         );
-        await expect(collapse).toBeFocused();
+        await expect(rating).toBeFocused();
+        await expect(rating).toBeInViewport();
     });
-}
 
-test("a scroll down straight after Back to top closes the advanced filters", async ({
-    page,
-}) => {
-    const advanced = await tabToAdvancedFilters(page);
-    await wheelDown(page, 300);
-    await page.keyboard.press("Enter");
-    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    test("a mouse choice leaves the filter row free to slide away, out of reach", async ({
+        page,
+    }) => {
+        await chooseWithMouse(page, "Sort by");
 
-    await control(page, "button", "Scroll to top").click();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-    await wheelDown(page, 300);
-    await framesPassed(page);
-    await expect(advanced).toHaveAttribute("aria-expanded", "false");
-});
+        await wheelDown(page);
+        await expect(filterRow(page)).toHaveAttribute("aria-hidden", "true");
+        await expect(filterRow(page)).toHaveAttribute("inert");
+        await expect(control(page, "combobox", "Sort by")).not.toBeFocused();
+    });
 
-test("a click in the filter row after a scroll opens its list without the row sliding away", async ({
-    page,
-}) => {
-    await tabToAdvancedFilters(page);
-    await wheelDown(page);
+    test("a scroll up of 15 px brings the slid-away row back, however far the page went down first", async ({
+        page,
+    }) => {
+        // instant steps, so each is one scroll of exactly that distance
+        const scrollBy = (top: number) =>
+            page.evaluate(
+                (top) => window.scrollBy({ top, behavior: "instant" }),
+                top,
+            );
+        await scrollBy(300);
+        await scrolledPastThreshold(page);
+        await expect(filterRow(page)).toHaveAttribute("aria-hidden", "true");
+        await scrollBy(14);
+        await framesPassed(page);
+        await scrollBy(-15);
+        await framesPassed(page);
+        await expect(filterRow(page)).not.toHaveAttribute(
+            "aria-hidden",
+            "true",
+        );
+    });
 
-    const year = control(page, "combobox", "Year");
-    await year.click();
-    await expect(year).toHaveAttribute("aria-expanded", "true");
-    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
-    await expect(page.getByRole("listbox")).toBeInViewport();
-});
+    test("an open list keeps the filter row in view while the page scrolls", async ({
+        page,
+    }) => {
+        await sort(page).click();
+        const list = page.getByRole("listbox");
+        await expect(list).toBeVisible();
 
-test("the filter row slides away again once Clear filters is gone", async ({
-    page,
-}) => {
-    await chooseWithMouse(page, "Genre");
-    const clear = control(page, "button", "Clear filters");
-    await control(page, "button", "Advanced filters").focus();
-    await page.keyboard.press("Tab");
-    await expect(clear).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(clear).toHaveCount(0);
+        await wheelDown(page);
+        await expect(filterRow(page)).not.toHaveAttribute(
+            "aria-hidden",
+            "true",
+        );
+        await expect(list).toBeInViewport();
+    });
 
-    await wheelDown(page);
-    await expect(filterRow(page)).toHaveAttribute("aria-hidden", "true");
+    test("a list left open by a cancelled press keeps the filter row in view, and its choices work", async ({
+        page,
+    }) => {
+        const menu = sort(page);
+        await menu.click();
+        const list = page.getByRole("listbox");
+        await expect(list).toBeFocused();
+        // pressing the trigger again and releasing away from it leaves the list open with focus on the trigger
+        await menu.hover();
+        await page.mouse.down();
+        await page.mouse.move(640, 700, { steps: 6 });
+        await page.mouse.up();
+        await expect(menu).toBeFocused();
+        await expect(menu).toHaveAttribute("aria-expanded", "true");
+
+        await wheelDown(page);
+        await expect(filterRow(page)).not.toHaveAttribute(
+            "aria-hidden",
+            "true",
+        );
+        const option = list.getByRole("option").nth(1);
+        const label = await option.innerText();
+        await option.click();
+        await expect(menu).toContainText(label);
+    });
+
+    test("a list opened as a scroll down crosses the threshold stays in reach, and its choices work", async ({
+        page,
+    }) => {
+        const menu = sort(page);
+        await page.evaluate(() =>
+            window.scrollTo({ top: 190, behavior: "instant" }),
+        );
+        await scrollSettled(page);
+        // the list opens just after the scroll is reported, before the page has handled it
+        await menu.evaluate((trigger: HTMLElement) =>
+            window.addEventListener("scroll", () => trigger.click(), {
+                once: true,
+            }),
+        );
+        await page.evaluate(() =>
+            window.scrollBy({ top: 40, behavior: "instant" }),
+        );
+        await scrolledPastThreshold(page);
+        await expect(menu).toHaveAttribute("aria-expanded", "true");
+        await framesPassed(page);
+        await expect(filterRow(page)).not.toHaveAttribute(
+            "aria-hidden",
+            "true",
+        );
+        const option = page.getByRole("listbox").getByRole("option").nth(1);
+        const label = await option.innerText();
+        await option.click();
+        await expect(menu).toContainText(label);
+    });
+
+    test("a keyboard change after a mouse choice keeps the filter row in view", async ({
+        page,
+    }) => {
+        await chooseWithMouse(page, "Sort by");
+        const sort = control(page, "combobox", "Sort by");
+        const chosen = await sort.innerText();
+        await page.keyboard.press("ArrowRight");
+        await expect(sort).not.toHaveText(chosen);
+
+        await page.keyboard.press("PageDown");
+        await scrolledPastThreshold(page);
+        await scrollSettled(page);
+        await expect(filterRow(page)).not.toHaveAttribute(
+            "aria-hidden",
+            "true",
+        );
+        await expect(sort).toBeFocused();
+    });
+
+    test("a click in the filter row after a scroll opens its list without the row sliding away", async ({
+        page,
+    }) => {
+        await tabToRating(page);
+        await wheelDown(page);
+
+        const menu = sort(page);
+        await menu.click();
+        await expect(menu).toHaveAttribute("aria-expanded", "true");
+        await expect(filterRow(page)).not.toHaveAttribute(
+            "aria-hidden",
+            "true",
+        );
+        await expect(page.getByRole("listbox")).toBeInViewport();
+    });
+
+    test("Clear all keeps its room while it is out of reach", async ({
+        page,
+    }) => {
+        const gap = async () => {
+            const [language, label] = await Promise.all([
+                boxOf(trigger(page, "Language")),
+                boxOf(filterRow(page).getByText("Sort by", { exact: true })),
+            ]);
+            return label.x - language.x - language.width;
+        };
+        const cleared = await gap();
+        await expect(clearAll(page)).toHaveCount(0);
+        await trigger(page, "Language").focus();
+        await page.keyboard.press("Tab");
+        await expect(sort(page)).toBeFocused();
+        await open(page, "Genre");
+        await ancestor(
+            dialog(page, "Genre").getByRole("checkbox", {
+                name: "Drama",
+                exact: true,
+            }),
+        ).click();
+        await page.keyboard.press("Escape");
+        await expect(clearAll(page)).toBeVisible();
+        expect(await gap()).toBeCloseTo(cleared, 0);
+    });
+
+    test("Clear all gives focus to Genre and the row slides away after focus leaves", async ({
+        page,
+    }) => {
+        await open(page, "Genre");
+        await ancestor(
+            dialog(page, "Genre").getByRole("checkbox", {
+                name: "Action",
+                exact: true,
+            }),
+        ).click();
+        const clear = control(page, "button", "Clear all");
+        await expect(clear).toBeVisible();
+        await clear.focus();
+        await expect(clear).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(clear).toBeHidden();
+        const genre = trigger(page, "Genre");
+        await expect(genre).toBeFocused();
+        await wheelDown(page);
+        await expect(genre).toBeInViewport();
+        await page.keyboard.press("Tab");
+        await sort(page).focus();
+        await page.keyboard.press("Tab");
+        await wheelDown(page, 100);
+        await expect(filterRow(page)).toHaveAttribute("inert");
+    });
+
+    test("at 390px wide a hidden filter row is wholly above the window", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        // loaded at this width, since a window that becomes a phone's brings the row back wherever the page is by then
+        await page.reload();
+        await expect(control(page, "button", "Filters")).toBeVisible();
+        await expect(page.getByRole("article").first()).toBeVisible();
+        await jumpTo(page, 600);
+        await expect(filterRow(page)).toHaveAttribute("inert");
+        await expect(filterRow(page)).toHaveCSS("transition-duration", "0.24s");
+        await expect
+            .poll(() =>
+                filterRow(page).evaluate(
+                    (row) => row.getBoundingClientRect().bottom,
+                ),
+            )
+            .toBeLessThanOrEqual(0);
+    });
+
+    test("with reduced motion a pop-up appears and goes at once, and the row folds without a transition", async ({
+        page,
+    }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await open(page, "Genre");
+        const popup = dialog(page, "Genre");
+        await expect(popup).toHaveCSS("animation-name", "none");
+        await page.keyboard.press("Escape");
+        await expect(popup).toBeHidden();
+        const moved = await filterBarTransitions(page);
+        await page.getByRole("heading", { level: 1 }).click();
+        await jumpTo(page, 600);
+        await expect(filterRow(page)).toHaveAttribute("inert");
+        await framesPassed(page);
+        expect(await moved.jsonValue()).toEqual([]);
+    });
+    test("Tab moves from the filter row to the catalogue", async ({ page }) => {
+        await sort(page).focus();
+        await page.keyboard.press("Tab");
+        const windows = page.getByRole("navigation", {
+            name: "Release windows",
+        });
+        await expect(
+            windows.getByRole("link", { name: "All films" }),
+        ).toBeFocused();
+    });
 });
 
 const jumpTo = (page: Page, top: number) =>
     page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), top);
 
-const pageEnd = (page: Page) =>
-    page.evaluate(
-        () => document.documentElement.scrollHeight - window.innerHeight,
-    );
+const names = ["Genre", "Year", "Rating", "Certification", "Language"];
+const trigger = (page: Page, name: string) =>
+    filterRow(page).getByRole("button", {
+        name: new RegExp(`^${name}(?::|$)`),
+    });
+const sort = (page: Page) =>
+    filterRow(page).getByRole("combobox", { name: "Sort by", exact: true });
+const dialog = (page: Page, name: string) =>
+    page.getByRole("dialog", { name, exact: true });
+const clearAll = (page: Page) =>
+    filterRow(page).getByRole("button", { name: "Clear all" });
 
-test("closing the advanced filters at the end of a list leaves the filter row away", async ({
-    page,
-}) => {
-    test.skip(target.name !== "local", "the list's end is served locally");
-    // reach the end of the whole list, its second page included
-    await expect(async () => {
-        await jumpTo(page, await pageEnd(page));
-        await expect(
-            page.getByRole("link", { name: "Movie 78", exact: true }).first(),
-        ).toBeInViewport({ timeout: 250 });
-    }).toPass();
-    await jumpTo(page, (await pageEnd(page)) - 100);
-    await expect(filterRow(page)).not.toHaveAttribute("inert");
-    const advanced = control(page, "button", "Advanced filters");
-    await advanced.click();
-    await expect(advanced).toHaveAttribute("aria-expanded", "true");
-    let openEnd = 0;
+async function open(page: Page, name: string) {
+    await trigger(page, name).click();
+    await expect(dialog(page, name)).toBeVisible();
+}
+
+function choices(popup: Locator, name: string, drawn = false) {
+    const group = popup.getByRole("group", { name, exact: true });
+    const boxes = group.getByRole("checkbox");
+    return group.getByRole("button").or(drawn ? ancestor(boxes) : boxes);
+}
+
+const all = new URLSearchParams({
+    genres: genreOptions
+        .map(({ value }) => value)
+        .filter(Boolean)
+        .join(","),
+    certifications: certificationOptions.map(({ value }) => value).join(","),
+});
+const long = new URLSearchParams({
+    genres: "878,10770,53,10752,37",
+    maxYear: "2000",
+    maxRating: "8.9",
+    language: "pt",
+    sortBy: "vote_average.desc",
+});
+
+async function fit(controls: Locator, holder: Locator, touch = false) {
+    const area = await holder.elementHandle();
+    try {
+        const problems = await controls.evaluateAll(
+            (elements, { area, touch }) => {
+                if (!area)
+                    throw new Error("Expected a visible area for controls");
+                const range = document.createRange();
+                const within = (a: DOMRect, b: DOMRect) =>
+                    a.left >= b.left - 1 &&
+                    a.right <= b.right + 1 &&
+                    a.top >= b.top - 1 &&
+                    a.bottom <= b.bottom + 1;
+                return elements.flatMap((element) => {
+                    if (
+                        area.getBoundingClientRect().height >
+                        element.getBoundingClientRect().height
+                    )
+                        element.scrollIntoView({
+                            block: "nearest",
+                            behavior: "instant",
+                        });
+                    const rect = element.getBoundingClientRect();
+                    const bounds = area.getBoundingClientRect();
+                    const words = document.createTreeWalker(
+                        element,
+                        NodeFilter.SHOW_TEXT,
+                    );
+                    const name =
+                        element.getAttribute("aria-label") ??
+                        element.textContent;
+                    const errors = [];
+                    if (
+                        !within(rect, bounds) ||
+                        rect.left < 0 ||
+                        rect.right > document.documentElement.clientWidth + 1
+                    )
+                        errors.push(`${name} is outside its bounds`);
+                    while (words.nextNode()) {
+                        if (!words.currentNode.textContent?.trim()) continue;
+                        range.selectNodeContents(words.currentNode);
+                        if (
+                            [...range.getClientRects()].some(
+                                (word) => !within(word, rect),
+                            )
+                        )
+                            errors.push(`${name} has cut text`);
+                    }
+                    if (touch)
+                        for (const [x, y] of [
+                            [-23, 0],
+                            [23, 0],
+                            [0, -23],
+                            [0, 23],
+                        ]) {
+                            const hit = document.elementFromPoint(
+                                rect.x + rect.width / 2 + x,
+                                rect.y + rect.height / 2 + y,
+                            );
+                            if (!element.contains(hit))
+                                errors.push(`${name} misses ${x},${y}`);
+                        }
+                    return errors;
+                });
+            },
+            { area, touch },
+        );
+        expect.soft(problems).toEqual([]);
+    } finally {
+        await area?.dispose();
+    }
+}
+
+const rowControls = (page: Page) =>
+    names
+        .map((name) => trigger(page, name))
+        .reduce((row, button) => row.or(button), sort(page))
+        .or(clearAll(page));
+
+async function checkJoin(page: Page, name: string, size: number) {
+    const button = trigger(page, name);
+    const popup = dialog(page, name);
+    const edge = await pageWidth(page);
     await expect
         .poll(async () => {
-            const before = openEnd;
-            openEnd = await pageEnd(page);
-            return openEnd === before;
+            const [p, b] = await Promise.all([boxOf(popup), boxOf(button)]);
+            return Math.abs(p.x - Math.min(b.x, edge - size - p.width));
         })
-        .toBe(true);
-
-    await jumpTo(page, openEnd);
-    await expect(advanced).toHaveAttribute("aria-expanded", "false");
-    // the shorter page pulls its foot, and the window with it, up
-    await expect.poll(() => pageEnd(page)).toBeLessThan(openEnd - 15);
-    await scrollSettled(page);
-    await framesPassed(page);
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-    await expect(filterRow(page)).toHaveAttribute("inert");
-});
-
-test("at 390px wide a hidden filter row is wholly above the window", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 390, height: 800 });
-    // loaded at this width, since a window that becomes a phone's brings the row back wherever the page is by then
-    await page.reload();
-    await expect(control(page, "button", "Filters")).toBeVisible();
-    await jumpTo(page, 600);
-    await expect(filterRow(page)).toHaveAttribute("inert");
-    await expect(filterRow(page)).toHaveCSS("transition-duration", "0.24s");
-    await expect
-        .poll(() =>
-            filterRow(page).evaluate(
-                (row) => row.getBoundingClientRect().bottom,
+        .toBeLessThan(1.25);
+    const [p, b] = await Promise.all([boxOf(popup), boxOf(button)]);
+    expect(b.y + b.height - p.y).toBeCloseTo(1, 0);
+    await expect(button).toHaveCSS("border-bottom-width", "0px");
+    // the control's fill covers the panel's top edge directly under it
+    const joined = await button.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return element.contains(
+            document.elementFromPoint(
+                rect.x + rect.width / 2,
+                rect.bottom - 0.5,
             ),
-        )
-        .toBeLessThanOrEqual(0);
-});
+        );
+    });
+    expect(joined).toBe(true);
+}
 
-test("with reduced motion the filter row and its open filters go at once", async ({
+const windows: Record<number, number[]> = {
+    12: [768, 1024, 1180, 1280, 1920, 1100],
+    16: [1024, 1180, 1280, 1920, 1100],
+    20: [1280, 1920],
+    24: [1536, 1920],
+};
+
+for (const { size, test } of atTextSizes(12, 16, 20, 24)) {
+    for (const { label, query } of [
+        { label: "no filters", query: "" },
+        { label: "all genres and certifications", query: `?${all}` },
+        { label: "the longest values", query: `?${long}` },
+    ]) {
+        test(`fits the row and pop-ups with ${label} at ${size}px text`, async ({
+            page,
+        }) => {
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            for (const [i, width] of (
+                windows[size] ?? [64 * size, 1920]
+            ).entries()) {
+                await page.setViewportSize({
+                    width,
+                    height: width === 1100 ? 320 : size * 45,
+                });
+                if (i === 0) {
+                    await page.goto(`/browse${query}`);
+                    await expect(page.locator("html")).toHaveCSS(
+                        "font-size",
+                        `${size}px`,
+                    );
+                    await expect(
+                        page.getByRole("article").first(),
+                    ).toBeVisible();
+                    await page.evaluate(() =>
+                        document.fonts.ready.then(() => undefined),
+                    );
+                }
+                await expect(trigger(page, "Genre")).toBeVisible();
+                await expect(
+                    page.getByTestId("collapsible-sub-nav-drawer"),
+                ).toHaveCount(0);
+                const boxes = await rowControls(page).evaluateAll((parts) =>
+                    parts.map((part) => part.getBoundingClientRect().y),
+                );
+                expect(Math.max(...boxes) - Math.min(...boxes)).toBeLessThan(1);
+                await fit(rowControls(page), filterRow(page));
+                for (const name of names) {
+                    await open(page, name);
+                    const popup = dialog(page, name);
+                    await checkJoin(page, name, size);
+                    const group = popup.getByRole("group", { name });
+                    const items = choices(popup, name, true);
+                    await fit(items.or(group.getByRole("combobox")), popup);
+                    await page.keyboard.press("Escape");
+                    await expect(popup).toBeHidden();
+                }
+            }
+        });
+    }
+}
+
+test("uses up the gap, then the Sort by words, then wraps whole controls with text spacing", async ({
     page,
 }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    const advanced = control(page, "button", "Advanced filters");
-    await advanced.click();
-    await expect(advanced).toHaveAttribute("aria-expanded", "true");
-    const drawer = page.getByTestId("collapsible-sub-nav-drawer");
-    await expect(drawer).toHaveCSS("opacity", "1");
-    const moved = await filterBarTransitions(page);
-
-    await jumpTo(page, 600);
-    await expect(filterRow(page)).toHaveAttribute("inert");
-    await expect(advanced).toHaveAttribute("aria-expanded", "false");
-    await framesPassed(page);
-    expect(await moved.jsonValue()).toEqual([]);
-    await expect(drawer).toHaveCSS("transition-duration", "0s");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/browse?${long}`);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const words = filterRow(page).getByText("Sort by", { exact: true });
+    const gap = async () => {
+        const [clear, label] = await Promise.all([
+            boxOf(clearAll(page)),
+            boxOf(words),
+        ]);
+        return label.x - clear.x - clear.width;
+    };
+    const roomyGap = await gap();
+    expect(roomyGap).toBeGreaterThan(8);
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await expect(words).toBeVisible();
+    expect(await gap()).toBeLessThan(roomyGap);
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(words).toBeHidden();
+    await expect(sort(page)).toBeVisible();
+    await page.addStyleTag({
+        content:
+            'nav[aria-label="Film filters"], nav[aria-label="Film filters"] * { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important; }',
+    });
+    await expect(words).toBeHidden();
+    await expect(sort(page)).toBeVisible();
+    const [first, last] = await Promise.all([
+        boxOf(trigger(page, "Genre")),
+        boxOf(sort(page)),
+    ]);
+    expect(last.y).toBeGreaterThan(first.y);
+    await fit(rowControls(page), filterRow(page));
+    for (const name of names) {
+        await open(page, name);
+        const popup = dialog(page, name);
+        await checkJoin(page, name, 16);
+        await fit(choices(popup, name, true), popup);
+        await page.keyboard.press("Escape");
+    }
 });
+
+test.describe("for all three browsers", () => {
+    test.use({ hasTouch: true, reducedMotion: "reduce" });
+
+    test("each dialog takes keyboard, mouse and tap, and Tab reaches every choice", async ({
+        page,
+    }) => {
+        await page.goto("/browse");
+        for (const [i, name] of names.entries()) {
+            const button = trigger(page, name);
+            const popup = dialog(page, name);
+            await button.focus();
+            await page.keyboard.press("Enter");
+            const stops = choices(popup, name).or(popup.getByRole("combobox"));
+            await expect(stops.first()).toBeFocused();
+            for (const [stop, control] of (await stops.all()).entries()) {
+                if (stop) await page.keyboard.press("Tab");
+                await expect(control).toBeFocused();
+            }
+            await page.keyboard.press("Tab");
+            const next = names[i + 1];
+            await expect(next ? trigger(page, next) : sort(page)).toBeFocused();
+            await expect(popup).toBeHidden();
+
+            await open(page, name);
+            await expect(stops.first()).toBeFocused();
+            await page.keyboard.press("Escape");
+            await expect(popup).toBeHidden();
+            await expect(button).toBeFocused();
+
+            await button.tap();
+            await expect(popup).toBeVisible();
+            await expect(stops.first()).toBeFocused();
+            if (next) {
+                await trigger(page, next).tap();
+                await expect(dialog(page, next)).toBeVisible();
+                await expect(popup).toBeHidden();
+                await page.keyboard.press("Escape");
+                await expect(trigger(page, next)).toBeFocused();
+            } else {
+                await button.tap();
+                await expect(popup).toBeHidden();
+                await expect(button).toBeFocused();
+            }
+        }
+    });
+
+    test("an outside tap only closes, a scroll leaves it open and a click follows its link", async ({
+        page,
+    }) => {
+        await page.goto("/browse");
+        await open(page, "Rating");
+        const popup = dialog(page, "Rating");
+        const link = page.getByRole("link", { name: "Coming soon" });
+        const heading = page.getByRole("heading", { level: 1 });
+        await heading.click({ position: { x: 5, y: 5 } });
+        await expect(popup).toBeHidden();
+        await expect(trigger(page, "Rating")).toBeFocused();
+
+        await open(page, "Rating");
+        await link.tap();
+        await expect(page).toHaveURL("/browse");
+        await expect(popup).toBeHidden();
+        await expect(trigger(page, "Rating")).toBeFocused();
+
+        await open(page, "Rating");
+        // a moved finger must not dismiss even when it started outside the pop-up
+        await heading.dispatchEvent("pointerdown", {
+            pointerType: "touch",
+            clientX: 800,
+            clientY: 600,
+        });
+        await jumpTo(page, 30);
+        await expect.poll(() => page.evaluate(() => scrollY)).toBe(30);
+        await heading.dispatchEvent("pointerup", {
+            pointerType: "touch",
+            clientX: 800,
+            clientY: 550,
+        });
+        await expect(popup).toBeVisible();
+        await jumpTo(page, 0);
+
+        await link.hover();
+        await page.mouse.down();
+        // check where the outside press puts focus before the click changes pages
+        await expect(popup).toBeHidden();
+        await expect(link).toBeFocused();
+        await page.mouse.up();
+        await expect(page).toHaveURL("/browse/upcoming");
+    });
+
+    test("typing finds a Year without applying it, and its list keys stay in the dialog", async ({
+        page,
+    }) => {
+        const requests: string[] = [];
+        await page.route("**/api/movies/browse?*", (route) => {
+            requests.push(route.request().url());
+            return route.fallback();
+        });
+        await page.goto("/browse?minYear=1990&maxYear=2010");
+        await expect(page.getByRole("article").first()).toBeVisible();
+        await open(page, "Year");
+        const popup = dialog(page, "Year");
+        const from = popup.getByRole("combobox", { name: "From year" });
+        const to = popup.getByRole("combobox", { name: "To year" });
+        await from.focus();
+        for (const key of ["Home", "End", "ArrowLeft", "ArrowRight"])
+            await page.keyboard.press(key);
+        await expect(from).toHaveAttribute("aria-expanded", "false");
+        await expect(from).toHaveText("1990");
+        await page.keyboard.type("2005");
+        const fromList = popup.getByRole("listbox", { name: "From year" });
+        await expect(fromList).toBeFocused();
+        await expect(
+            fromList.getByRole("option", { name: "2011", exact: true }),
+        ).toHaveCount(0);
+        const option = fromList.getByRole("option", {
+            name: "2005",
+            exact: true,
+        });
+        const id = await option.getAttribute("id");
+        if (!id) throw new Error("Expected an addressable year option");
+        await expect(fromList).toHaveAttribute("aria-activedescendant", id);
+        expect(requests).toHaveLength(1);
+        await expect(page).toHaveURL("/browse?minYear=1990&maxYear=2010");
+        await page.keyboard.press("Enter");
+        await expect(from).toHaveText("2005");
+        await expect(page).toHaveURL("/browse?minYear=2005&maxYear=2010");
+        await expect.poll(() => requests.length).toBe(2);
+
+        await to.click();
+        const toList = popup.getByRole("listbox", { name: "To year" });
+        await expect(
+            toList.getByRole("option", { name: "2004", exact: true }),
+        ).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(toList).toBeHidden();
+        await expect(to).toBeFocused();
+        expect(requests).toHaveLength(2);
+        await to.click();
+        await toList.getByRole("option", { name: "Any", exact: true }).click();
+        await expect(from).toHaveText("2005");
+        await expect(to).toHaveText("Any");
+        await expect(page).toHaveURL("/browse?minYear=2005");
+        await expect.poll(() => requests.length).toBe(3);
+        await expect(popup).toBeVisible();
+    });
+});
+
+for (const { size, test } of atTextSizes(12, 16, 24)) {
+    const widths = size === 12 ? [768, 1180] : [Math.max(1180, size * 64)];
+    for (const width of widths) {
+        test.describe(`finger presses at ${size}px text and ${width}px wide`, () => {
+            test.use({ hasTouch: true, reducedMotion: "reduce" });
+            for (const filters of [names.slice(0, 3), names.slice(3)])
+                test(`can reach ${filters.join(", ")} and the bar's controls`, async ({
+                    page,
+                }) => {
+                    await page.setViewportSize({ width, height: size * 45 });
+                    await page.goto("/browse");
+                    await expect(page.locator("html")).toHaveCSS(
+                        "font-size",
+                        `${size}px`,
+                    );
+                    await expect(
+                        page.getByRole("article").first(),
+                    ).toBeVisible();
+                    await fit(rowControls(page), filterRow(page), true);
+                    for (const name of filters) {
+                        await trigger(page, name).tap();
+                        const popup = dialog(page, name);
+                        await expect(popup).toBeVisible();
+                        await checkJoin(page, name, size);
+                        const checkboxes = popup.getByRole("checkbox");
+                        const buttons = popup
+                            .getByRole("group", { name })
+                            .getByRole("button");
+                        const items = buttons.or(ancestor(checkboxes));
+                        const centers = await items.evaluateAll((parts) =>
+                            parts.map((part) => {
+                                const { x, y, width, height } =
+                                    part.getBoundingClientRect();
+                                return [x + width / 2, y + height / 2];
+                            }),
+                        );
+                        for (const [i, a] of centers.entries())
+                            for (const b of centers.slice(i + 1)) {
+                                const x = Math.abs((a[0] ?? 0) - (b[0] ?? 0));
+                                const y = Math.abs((a[1] ?? 0) - (b[1] ?? 0));
+                                expect
+                                    .soft(Math.max(x, y))
+                                    .toBeGreaterThanOrEqual(47.99);
+                            }
+                        await fit(
+                            items.or(popup.getByRole("combobox")),
+                            popup,
+                            true,
+                        );
+                        for (const button of await buttons.all()) {
+                            await button.tap();
+                            await expect(button).toHaveAttribute(
+                                "aria-pressed",
+                                "true",
+                            );
+                        }
+                        for (const checkbox of await checkboxes.all()) {
+                            await ancestor(checkbox).tap();
+                            await expect(checkbox).toBeChecked();
+                        }
+                        for (const menu of await popup
+                            .getByRole("combobox")
+                            .all()) {
+                            await menu.tap();
+                            const list = popup.getByRole("listbox");
+                            await menuOpened(list);
+                            await fit(list.getByRole("option"), list, true);
+                            const option = list
+                                .getByRole("option", { selected: false })
+                                .last();
+                            const words = await option.innerText();
+                            await option.tap();
+                            await expect(menu).toHaveText(words);
+                            await expect(list).toBeHidden();
+                            await expect(popup).toBeVisible();
+                        }
+                        await trigger(page, name).tap();
+                        await expect(popup).toBeHidden();
+                    }
+                    await sort(page).tap();
+                    const list = page.getByRole("listbox", { name: "Sort by" });
+                    await menuOpened(list);
+                    await fit(list.getByRole("option"), list, true);
+                    await page.keyboard.press("Escape");
+                    await fit(clearAll(page), filterRow(page), true);
+                    await clearAll(page).tap();
+                    await expect(clearAll(page)).toBeHidden();
+                });
+        });
+    }
+}
+
+test.describe("a short touch window", () => {
+    test.use({
+        hasTouch: true,
+        reducedMotion: "reduce",
+        viewport: { width: 1100, height: 320 },
+    });
+
+    test("the pop-up scrolls in its own outline over the films", async ({
+        page,
+    }) => {
+        await page.goto("/browse");
+        await trigger(page, "Language").tap();
+        const popup = dialog(page, "Language");
+        await expect(popup).toBeVisible();
+        const last = popup.getByRole("button", {
+            name: "Persian",
+            exact: true,
+        });
+        await checkJoin(page, "Language", 16);
+        const outline = await boxOf(popup);
+        expect(outline.y + outline.height).toBeLessThanOrEqual(320);
+        const below = await boxOf(last);
+        expect(below.y + below.height).toBeGreaterThan(
+            outline.y + outline.height,
+        );
+        await last.tap();
+        await expect(last).toHaveAttribute("aria-pressed", "true");
+        await checkJoin(page, "Language", 16);
+        const moved = await boxOf(popup);
+        expect(moved).toMatchObject({
+            y: outline.y,
+            width: outline.width,
+            height: outline.height,
+        });
+        expect((await boxOf(last)).y).toBeLessThan(below.y);
+        expect(await page.evaluate(() => scrollY)).toBe(0);
+    });
+});
+
+test("search suggestions are drawn above the filter bar", async ({ page }) => {
+    await page.goto("/browse");
+    await open(page, "Language");
+    const popup = dialog(page, "Language");
+    const button = popup.getByRole("button", { name: "Persian", exact: true });
+    await expect(button).toBeVisible();
+    await button.hover();
+    await page.keyboard.press("Escape");
+    const search = page.getByRole("combobox", { name: "Search films" });
+    await search.fill("Movie");
+    const suggestions = page.getByRole("banner").getByRole("listbox");
+    await expect(suggestions).toBeVisible();
+    const panel = await boxOf(suggestions);
+    const row = await boxOf(filterRow(page));
+    expect(panel.y).toBeLessThan(row.y + row.height);
+    expect(panel.y + panel.height).toBeGreaterThan(row.y + row.height);
+    const onTop = await suggestions.evaluate((list) => {
+        const rect = list.getBoundingClientRect();
+        return list.contains(
+            document.elementFromPoint(rect.x + rect.width / 2, rect.top + 20),
+        );
+    });
+    expect(onTop).toBe(true);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+    test(`the row and its Genre dialog pass accessibility and use their surfaces in ${colorScheme}`, async ({
+        page,
+    }, info) => {
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.goto("/browse");
+        await expect(page.locator("html")).toHaveClass(
+            new RegExp(`\\b${colorScheme}\\b`),
+        );
+        await expect(trigger(page, "Genre")).toBeVisible();
+        await scanPage(page, info);
+        const button = trigger(page, "Genre");
+        const token = (name: string) =>
+            page.evaluate((name) => {
+                const probe = document.createElement("div");
+                probe.style.color =
+                    name === "selected"
+                        ? "color-mix(in srgb, var(--chakra-colors-imdb-gold) 28%, transparent)"
+                        : `var(--chakra-colors-${name})`;
+                document.body.append(probe);
+                const resolved = getComputedStyle(probe).color;
+                probe.remove();
+                return resolved;
+            }, name);
+        await expect(button).toHaveCSS(
+            "background-color",
+            await token("field-02"),
+        );
+        await expect(button).toHaveCSS(
+            "border-top-color",
+            await token("button-outline"),
+        );
+        await open(page, "Genre");
+        const popup = dialog(page, "Genre");
+        await expect(button).toHaveCSS(
+            "background-color",
+            await token("layer-02"),
+        );
+        await expect(button).toHaveCSS(
+            "border-top-color",
+            await token("border-strong-02"),
+        );
+        await expect(button).toHaveCSS("color", await token("foreground"));
+        await scanPage(page, info);
+        for (const name of ["Science Fiction", "Thriller"])
+            await ancestor(
+                popup.getByRole("checkbox", { name, exact: true }),
+            ).click();
+        await expect(button).toHaveAccessibleDescription(
+            "Science Fiction, Thriller",
+        );
+        await expect(button).toHaveCSS("color", await token("imdb-gold"));
+        await expect(button).toHaveCSS(
+            "background-color",
+            await token("layer-02"),
+        );
+        await page.keyboard.press("Escape");
+        await expect(button).toHaveCSS(
+            "border-top-color",
+            await token("imdb-gold"),
+        );
+        await expect(button).toHaveCSS("color", await token("foreground"));
+        await expect(button).toHaveCSS(
+            "background-color",
+            await token("selected"),
+        );
+        await open(page, "Certification");
+        for (const name of ["PG-13", "R"])
+            await ancestor(
+                dialog(page, "Certification").getByRole("checkbox", {
+                    name,
+                    exact: true,
+                }),
+            ).click();
+        await page.keyboard.press("Escape");
+        await expect(
+            trigger(page, "Certification"),
+        ).toHaveAccessibleDescription("PG-13, R");
+        await scanPage(page, info);
+    });
+}

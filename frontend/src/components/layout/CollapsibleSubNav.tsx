@@ -63,7 +63,7 @@ const NAVBAR_HEIGHT = "var(--chakra-sizes-layout-navbar)";
 /** above the floating bar so the advanced filters stay reachable, below the top bar and its suggestions */
 const Z_INDEX = 9;
 
-const CONTENT_MAX_WIDTH = "1200px";
+const CONTENT_MAX_WIDTH = "75rem";
 const DRAWER_TEST_ID = "collapsible-sub-nav-drawer";
 
 /**

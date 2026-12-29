@@ -90,10 +90,9 @@ for (const phone of [true, false]) {
                 "Firefox can't emulate a phone",
             );
 
-            const controls = phone
-                ? "sign-in, search and Log"
-                : "sign-in, the filters, search and Log";
-            test(`${controls} use ${size} text`, async ({ page }, info) => {
+            test(`sign-in, search and Log use ${size} text`, async ({
+                page,
+            }, info) => {
                 await page.goto("/login?next=%2Fbrowse");
                 expect(
                     await page.evaluate(
@@ -127,21 +126,12 @@ for (const phone of [true, false]) {
                 const filters = page.getByRole("navigation", {
                     name: "Film filters",
                 });
-                if (phone) {
-                    await expect(filters).toBeVisible();
-                    await expect.poll(() => shownFields(filters)).toEqual([]);
-                } else {
-                    await filters
-                        .getByRole("button", {
-                            name: "Advanced filters",
-                            exact: true,
-                        })
-                        .click();
-                    await expect(filters.getByRole("spinbutton")).toHaveCount(
-                        4,
-                    );
-                    await expectFieldText(filters, size, "Explore", 4);
-                }
+                await expect(filters).toBeVisible();
+                if (!phone)
+                    await expect(
+                        filters.getByRole("button", { name: "Genre" }),
+                    ).toBeVisible();
+                await expect.poll(() => shownFields(filters)).toEqual([]);
 
                 const banner = await openSearch(page, phone);
                 await expectFieldText(banner, size, "the top bar", 1);

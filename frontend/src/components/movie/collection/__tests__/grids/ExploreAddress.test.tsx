@@ -300,6 +300,27 @@ describe("Explore addresses", () => {
     },
   );
 
+  it.each(cases)(
+    "shows the corrected row from %s",
+    async (search, _, __, row) => {
+      visit("/browse", search);
+      expect(
+        await screen.findByText("1 results", { exact: true }),
+      ).toBeVisible();
+      const space = row.indexOf(" ");
+      const filter = row.slice(0, space);
+      const value = row.slice(space + 1);
+      const [first, ...more] = value.split(", ");
+      const words = more.length ? `${first} +${more.length}` : first;
+      const label = value === "Any" ? filter : `${filter}: ${words}`;
+      const button = rowFilters().getByRole("button", { name: label });
+      expect(button).toHaveTextContent(
+        value === "Any" ? filter : (words ?? ""),
+      );
+      expect(button).toHaveAccessibleDescription(more.length ? value : "");
+    },
+  );
+
   const correctedRoutes = [
     [
       "/browse/now-playing",
@@ -374,7 +395,7 @@ describe("Explore addresses", () => {
     },
   );
 
-  it("keeps a valid alphabetical address and lets the old row change its sort", async () => {
+  it("keeps a valid alphabetical address and lets the row change its sort", async () => {
     const user = userEvent.setup();
     const search = "?language=fr&sortBy=original_title.asc&genres=%32%37";
     const { arrivals, requests } = visit("/browse", search);
@@ -899,4 +920,209 @@ describe("changing Explore's filters on a phone", () => {
     ).toBeVisible();
     expect(requests).toHaveLength(2);
   });
+});
+
+const rowFilters = () =>
+  within(screen.getByRole("navigation", { name: "Film filters" }));
+
+describe("the wide filter row", () => {
+  it.each(["/browse", "/browse/now-playing", "/browse/upcoming"] as const)(
+    "shows the available filters in order on %s",
+    async (path) => {
+      visit(path, "");
+      expect(
+        await screen.findByText("1 results", { exact: true }),
+      ).toBeVisible();
+      expect(rowFilters().getAllByRole("button")).toEqual(
+        (path === "/browse"
+          ? ["Genre", "Year", "Rating", "Certification", "Language"]
+          : ["Genre", "Rating", "Certification", "Language"]
+        ).map((name) => rowFilters().getByRole("button", { name })),
+      );
+      expect(
+        rowFilters().queryByRole("spinbutton", { hidden: true }),
+      ).toBeNull();
+      expect(
+        rowFilters().getByRole("combobox", { name: "Sort by" }),
+      ).toBeVisible();
+    },
+  );
+
+  it.each<[string, string, string, string, string, string?]>([
+    ["Genre", "", "Science Fiction", "Science Fiction", ""],
+    [
+      "Genre",
+      "genres=878",
+      "Thriller",
+      "Science Fiction +1",
+      "Science Fiction, Thriller",
+    ],
+    ["Year", "maxYear=2005", "2005", "2005", "", "From year"],
+    ["Year", "", "1990s", "1990s", ""],
+    ["Year", "", "2025", "Since 2025", "", "From year"],
+    ["Year", "", "2025", "Through 2025", "", "To year"],
+    ["Year", "minYear=1990", "2005", "1990–2005", "", "To year"],
+    ["Rating", "", "7+", "7+", ""],
+    ["Rating", "", "5", "Up to 5", "", "To rating"],
+    ["Rating", "maxRating=7", "5", "5–7", "", "From rating"],
+    ["Rating", "maxRating=7", "7", "7", "", "From rating"],
+    ["Certification", "", "PG-13", "PG-13", ""],
+    ["Certification", "certifications=PG-13", "R", "PG-13 +1", "PG-13, R"],
+    ["Language", "", "Danish", "Danish", ""],
+  ])(
+    "shows %s with %s when choosing %s",
+    async (filter, start, choice, words, description, menu) => {
+      const user = userEvent.setup();
+      visit("/browse", start ? `?${start}` : "");
+      expect(
+        await screen.findByText("1 results", { exact: true }),
+      ).toBeVisible();
+      await user.click(
+        rowFilters().getByRole("button", {
+          name: new RegExp(`^${filter}(?::|$)`),
+        }),
+      );
+      const popup = await screen.findByRole("dialog", { name: filter });
+      if (menu) {
+        await user.click(within(popup).getByRole("combobox", { name: menu }));
+        await user.click(await screen.findByRole("option", { name: choice }));
+      } else {
+        await user.click(
+          within(popup).getByRole(
+            filter === "Genre" || filter === "Certification"
+              ? "checkbox"
+              : "button",
+            { name: choice },
+          ),
+        );
+      }
+      const control = await rowFilters().findByRole("button", {
+        name: `${filter}: ${words}`,
+        expanded: true,
+      });
+      expect(control).toHaveTextContent(words ?? "");
+      expect(control).toHaveAccessibleDescription(description ?? "");
+      expect(popup).toBeVisible();
+      expect(
+        await screen.findByRole("article", { name: "Movie 2" }),
+      ).toBeVisible();
+    },
+  );
+
+  it.each([
+    ["?genres=878", "Genre", "Science Fiction", ""],
+    [
+      "?genres=53,878",
+      "Genre",
+      "Science Fiction +1",
+      "Science Fiction, Thriller",
+    ],
+    ["?minYear=1990&maxYear=1999", "Year", "1990s", ""],
+    ["?minRating=7", "Rating", "7+", ""],
+    ["?maxRating=5", "Rating", "Up to 5", ""],
+    ["?minRating=5&maxRating=7", "Rating", "5–7", ""],
+    ["?minRating=7&maxRating=7", "Rating", "7", ""],
+    ["?certifications=PG-13", "Certification", "PG-13", ""],
+    ["?certifications=R,PG-13", "Certification", "PG-13 +1", "PG-13, R"],
+    ["?language=da", "Language", "Danish", ""],
+  ])("shows %s from an address", async (search, filter, words, description) => {
+    visit("/browse", search);
+    expect(await screen.findByText("1 results", { exact: true })).toBeVisible();
+    const control = rowFilters().getByRole("button", {
+      name: `${filter}: ${words}`,
+    });
+    expect(control).toHaveTextContent(words);
+    expect(control).toHaveAccessibleDescription(description);
+  });
+
+  it("applies a choice to the row, address and films with one request", async () => {
+    const user = userEvent.setup();
+    const { arrivals, requests } = visit("/browse", "");
+    expect(await screen.findByText("1 results", { exact: true })).toBeVisible();
+    expect(requests).toHaveLength(1);
+    expect(
+      rowFilters().queryByRole("button", { name: "Clear all" }),
+    ).toBeNull();
+    await user.click(rowFilters().getByRole("button", { name: "Genre" }));
+    const popup = await screen.findByRole("dialog", { name: "Genre" });
+    await user.click(
+      within(popup).getByRole("checkbox", { name: "Science Fiction" }),
+    );
+    expect(
+      await rowFilters().findByRole("button", {
+        name: "Genre: Science Fiction",
+      }),
+    ).toBeVisible();
+    expect(
+      rowFilters().getByRole("button", { name: "Clear all" }),
+    ).toBeVisible();
+    expect(
+      within(popup).getByRole("checkbox", { name: "Science Fiction" }),
+    ).toBeChecked();
+    expect(
+      await screen.findByRole("article", { name: "Movie 2" }),
+    ).toBeVisible();
+    expect(requests).toEqual([
+      { page: "1", sort_by: "popularity.desc" },
+      { page: "1", sort_by: "popularity.desc", genres: "878" },
+    ]);
+    expect(arrivals).toHaveLength(2);
+    expect(arrivals[1]?.search).toBe("?genres=878");
+  });
+
+  it.each([
+    [
+      "release_date.desc",
+      "?sortBy=release_date.desc",
+      "Newest",
+      "release_date.desc",
+    ],
+    ["original_title.asc", "", "Most Popular", "popularity.desc"],
+  ])(
+    "clears all five from %s in one request and focuses Genre",
+    async (sortBy, address, sortWords, requestSort) => {
+      const user = userEvent.setup();
+      const { arrivals, requests } = visit(
+        "/browse",
+        `?genres=878&minYear=1990&maxYear=1999&minRating=7&certifications=R&language=fr&sortBy=${sortBy}`,
+      );
+      expect(
+        await screen.findByText("1 results", { exact: true }),
+      ).toBeVisible();
+      expect(requests).toHaveLength(1);
+      await user.click(
+        rowFilters().getByRole("button", { name: "Genre: Science Fiction" }),
+      );
+      expect(
+        await screen.findByRole("dialog", { name: "Genre" }),
+      ).toBeVisible();
+      await user.click(rowFilters().getByRole("button", { name: "Clear all" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      for (const name of [
+        "Genre",
+        "Year",
+        "Rating",
+        "Certification",
+        "Language",
+      ])
+        expect(rowFilters().getByRole("button", { name })).toBeVisible();
+      expect(rowFilters().getByRole("button", { name: "Genre" })).toHaveFocus();
+      expect(
+        rowFilters().queryByRole("button", { name: "Clear all" }),
+      ).toBeNull();
+      expect(
+        rowFilters().getByRole("combobox", { name: "Sort by" }),
+      ).toHaveTextContent(sortWords);
+      expect(
+        await screen.findByRole("article", { name: "Movie 2" }),
+      ).toBeVisible();
+      expect(requests).toHaveLength(2);
+      expect(requests[1]).toEqual({ page: "1", sort_by: requestSort });
+      expect(arrivals.at(-1)?.search).toBe(address);
+      // a sort that goes with its language is corrected in place, so Back still takes one step
+      expect(arrivals.slice(2).map(({ action }) => action)).not.toContain(
+        "PUSH",
+      );
+    },
+  );
 });

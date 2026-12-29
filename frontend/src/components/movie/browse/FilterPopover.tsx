@@ -19,8 +19,7 @@ interface FilterPopoverProps {
   children: ReactNode;
 }
 
-const gutter = 8;
-const join = gutter + 1;
+const join = "0.5rem + 1px";
 const viewportWidth = "var(--available-width, calc(100dvw - 2rem))";
 
 export default function FilterPopover({
@@ -52,6 +51,9 @@ export default function FilterPopover({
     },
   });
 
+  const rem = open
+    ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    : 16;
   const closedFill = active ? markOnFill : "field-02";
   const closedBorder = active ? "imdb-gold" : "button-outline";
   const openSurface = { bg: "layer-02", borderColor: "border-strong-02" };
@@ -61,6 +63,7 @@ export default function FilterPopover({
       open={open}
       onOpenChange={({ open }) => onOpenChange(open)}
       portalled={false}
+      lazyMount
       initialFocusEl={() =>
         content.current?.querySelector<HTMLElement>(
           "button:not(:disabled), input[type='checkbox']:not(:disabled)",
@@ -69,16 +72,20 @@ export default function FilterPopover({
       restoreFocus={false}
       onEscapeKeyDown={returnFocus}
       onPointerDownOutside={(event) => {
-        if (!event.detail.focusable && !event.detail.contextmenu) returnFocus();
+        if (event.detail.focusable || event.detail.contextmenu) return;
+        // the browser can still move focus after pointerdown
+        requestAnimationFrame(() => {
+          const focused = document.activeElement;
+          if (focused === document.body || content.current?.contains(focused))
+            returnFocus();
+        });
       }}
       positioning={{
         placement: "bottom-start",
-        gutter,
+        gutter: rem / 2,
         flip: false,
         boundary: [],
-        overflowPadding: open
-          ? parseFloat(getComputedStyle(document.documentElement).fontSize)
-          : undefined,
+        overflowPadding: rem,
         async updatePosition({ updatePosition, floatingElement }) {
           await updatePosition();
           const panel = content.current;
@@ -99,6 +106,7 @@ export default function FilterPopover({
     >
       <Popover.Anchor
         position="relative"
+        flexShrink="0"
         h={{ base: "10", lg: "8" }}
         // also handle keyboard focus leaving on devices where Zag only watches presses
         onBlur={(event) => {
@@ -117,8 +125,8 @@ export default function FilterPopover({
             aria-label={controlLabel ?? name}
             aria-describedby={description ? descriptionId : undefined}
             variant="outline"
-            h={open ? `calc(100% + ${join}px)` : "full"}
-            pb={open ? `${join + 1}px` : undefined}
+            h={open ? `calc(100% + ${join})` : "full"}
+            pb={open ? `calc(${join} + 1px)` : undefined}
             px="3"
             gap="1.5"
             fontSize="sm"
@@ -126,7 +134,13 @@ export default function FilterPopover({
             bg={closedFill}
             borderColor={closedBorder}
             color="foreground"
-            css={pressArea()}
+            css={[
+              pressArea(open ? { bottom: "0px" } : undefined),
+              { "& svg": { w: "1rem", h: "1rem" } },
+            ]}
+            onClick={() => {
+              if (open) returnFocus();
+            }}
             transitionProperty="none"
             _hover={{
               bg: active ? closedFill : "tertiary/8",

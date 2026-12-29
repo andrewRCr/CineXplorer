@@ -401,11 +401,11 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           own layer, so a pop-up outside it would lie over the control and couldn't join it. It also moves with the bar,
           and Tab goes on to the next control by itself
 
-- [ ] **3.2 A wide window has every filter in its row — R1, R2, R7, R8, R12, R13, R14, R18**
+- [x] **3.2 A wide window has every filter in its row — R1, R2, R7, R8, R12, R13, R14, R18**
 
     **Goal:** Everything that is on can be read in the row without opening anything, at every text size.
 
-    - [ ] **3.2.a Write the component tests**
+    - [x] **3.2.a Write the component tests**
         - The row's order, and no Year on In theaters and Coming soon
         - Each control's words, name and description: all of R7's table, for a filter chosen on the page and for one
           from an address, and each address 1.1.c reads
@@ -415,7 +415,7 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           clears the five, keeps the sort and moves focus to Genre's control
         - Expect tests to FAIL initially
 
-    - [ ] **3.2.b Rewrite `filter-row.spec.ts` for the row**
+    - [x] **3.2.b Rewrite `filter-row.spec.ts` for the row**
         - Its cases for the row's folding, holding and reach stay, driven through the new controls. Those of an open
           list take the sort menu, since an open pop-up holds the row only from 3.4. Those for the panel and its opening
           after a scroll go, "a scroll closes the advanced filters" among them
@@ -437,10 +437,10 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           criterion 3 in Year's pop-up. A click outside closes it and presses what it lands on. A tap outside only
           closes it, a tap on another control in the bar opens that one, and a scroll closes nothing
         - Expect tests to FAIL initially
-        - At 12px text with touch, Year's pop-up needs 406px and Certification's 310px for a 48px pitch, where R13's
-          widths come to 390px and 300px. R8 lets them grow
+        - At 12px text with touch, Year's pop-up is 398px wide and Certification's 302px, for a 48px pitch. R13's widths
+          come to 390px and 300px there, and R8 lets them grow
 
-    - [ ] **3.2.c Bring the other tests to the row**
+    - [x] **3.2.c Bring the other tests to the row**
         - `BrowseControlsSection.test.tsx`: its case of an unfinished edit goes, its open list is the sort menu, and its
           keyboard stops are the new controls
         - `browse.spec.ts` finds Genre and Year as buttons, and Sort by as a menu
@@ -450,9 +450,11 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
         - `field-text.spec.ts` counts no fields in Explore where the pointer hovers either
         - Expect tests to FAIL initially
 
-    - [ ] **3.2.d Build the row, with no old panel under it, as 2.2.d has it**
+    - [x] **3.2.d Build the row, with no old panel under it, as 2.2.d has it**
         - `CollapsibleSubNav`'s `CONTENT_MAX_WIDTH` and the row's sizes go to `rem`
         - A pop-up stays open while its control's words change, and its place follows
+        - The row (`WideFilterRow`) measures its own contents, since R12's steps depend on how long the values are and not
+          on the window's width
         - Tests should now PASS
 
 - [ ] **3.3 A tablet's Filters opens the five rows — R1, R16, R17, R18**

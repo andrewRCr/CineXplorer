@@ -8,8 +8,9 @@
  * - base (1): default content layer
  * - debug (5): theme and layout debug tools
  * - footer (6): footer above content
- * - bottom-bar (8): a narrow window's floating bar, above the page and its footer
- * - the filter bar (9): over the bottom bar, so that in a short window it is the filters that stay in reach
+ * - bottom-bar (7): a narrow window's floating bar, above the page and its footer
+ * - back-to-top (8): above the bottom bar and below open filter pop-ups
+ * - the filter bar (9): over the floating controls, and raised above the navbar when a range list opens
  * - navbar (10): top bar and its search suggestions
  * - dropdown (9999): overlays, modals, tooltips (must appear above everything).
  */
@@ -45,11 +46,18 @@ export const zIndexSemanticTokens = {
          * used for: the floating bar of a narrow window
          * appears above the page and its footer but below the filter bar, which can reach it in a short window
          */
-        "bottom-bar": { value: 8 },
+        "bottom-bar": { value: 7 },
+
+        /**
+         * back to top z-index
+         * used for: the button that returns to the top of a page
+         * appears above the floating bar, and below the filter bar so that an open pop-up lies over it
+         */
+        "back-to-top": { value: 8 },
 
         /**
          * navbar z-index
-         * used for: the top bar and its search suggestions, above both the floating bar and the filter bar
+         * used for: the top bar and its search suggestions, above the floating bar and the filter bar at rest
          */
         navbar: { value: 10 },
 

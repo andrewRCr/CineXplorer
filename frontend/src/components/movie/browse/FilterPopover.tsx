@@ -1,4 +1,11 @@
-import { useId, useRef, type ReactNode, type RefObject } from "react";
+import {
+  useCallback,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   Box,
   Button,
@@ -8,6 +15,10 @@ import {
   type SystemStyleObject,
 } from "@chakra-ui/react";
 import { FiChevronDown } from "react-icons/fi";
+import {
+  menuPlace,
+  usePlaceForNotices,
+} from "@/components/core/usePlaceForNotices";
 import { useCloseOnTapOutside } from "@/hooks/useCloseOnTapOutside";
 import { markOnFill } from "@/theme/color/mark-fills";
 import { pressArea } from "@/theme/touch-target";
@@ -51,6 +62,12 @@ export default function FilterPopover({
   const descriptionId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const [positioner, setPositioner] = useState<HTMLDivElement | null>(null);
+  const place = useCallback(
+    (panel: HTMLElement) => menuPlace(panel, trigger.current),
+    [],
+  );
+  usePlaceForNotices(open ? positioner : null, place);
   const returnFocus = () => trigger.current?.focus({ preventScroll: true });
   useCloseOnTapOutside({
     open,
@@ -197,7 +214,7 @@ export default function FilterPopover({
         {description && (
           <VisuallyHidden id={descriptionId}>{description}</VisuallyHidden>
         )}
-        <Popover.Positioner>
+        <Popover.Positioner ref={setPositioner}>
           <Popover.Content
             ref={content}
             aria-label={name}

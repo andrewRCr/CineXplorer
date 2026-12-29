@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useCallback, useState, type ReactNode, type RefObject } from "react";
 import {
   defineStyle,
   Drawer,
@@ -14,56 +8,12 @@ import {
 } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
 import {
-  type NoticeObstacle,
-  setNoticeObstacle,
-} from "@/components/core/noticePlacement";
+  menuPlace,
+  sheetPlace,
+  usePlaceForNotices,
+} from "@/components/core/usePlaceForNotices";
 import { useNoticeFocus } from "@/components/core/useNoticeFocus";
 import { pressArea } from "@/theme/touch-target";
-
-/** the open sheet's place, at the window's foot, all of it controls; its backdrop holds the page, bar and all */
-function sheetPlace(sheet: HTMLElement) {
-  const controls = {
-    top: window.innerHeight - sheet.offsetHeight,
-    bottom: window.innerHeight,
-  };
-  return { controls, opener: null, modal: true };
-}
-
-/** the open menu's place and the button that opened it, which notices clear with it where they can */
-function menuPlace(menu: HTMLElement, button: HTMLElement | null) {
-  const { top, bottom } = menu.getBoundingClientRect();
-  const opener = button?.getBoundingClientRect();
-  return {
-    controls: { top, bottom },
-    opener: opener ? { top: opener.top, bottom: opener.bottom } : null,
-    modal: false,
-  };
-}
-
-/** while the pop-up is open, it tells the notices where it sits, so they keep clear of its controls */
-function usePlaceForNotices(
-  popup: HTMLElement | null,
-  place: (popup: HTMLElement) => Omit<NoticeObstacle, "window">,
-) {
-  useEffect(() => {
-    if (!popup) return;
-    const measure = () =>
-      setNoticeObstacle({ ...place(popup), window: window.innerHeight });
-    measure();
-    const resized = new ResizeObserver(measure);
-    resized.observe(popup);
-    // the menu is placed again as the page scrolls and its button moves, and the button with it
-    const placed = new MutationObserver(measure);
-    placed.observe(popup, { attributeFilter: ["style"] });
-    window.addEventListener("resize", measure);
-    return () => {
-      resized.disconnect();
-      placed.disconnect();
-      window.removeEventListener("resize", measure);
-      setNoticeObstacle(null);
-    };
-  }, [popup, place]);
-}
 
 /**
  * the sheet's close button grows with the title it stands beside, and takes a finger's press past its edges at small

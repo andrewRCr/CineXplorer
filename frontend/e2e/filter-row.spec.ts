@@ -946,6 +946,74 @@ test("search suggestions are drawn above the filter bar", async ({ page }) => {
     expect(onTop).toBe(true);
 });
 
+for (const { test } of atTextSizes(16).slice(0, 1)) {
+    test("a server error clears a wide filter pop-up and returns to its usual place", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 320 });
+        await page.route("**/api/movies/browse?*language=*", (route) =>
+            route.fulfill({ status: 500, json: { detail: "Unavailable" } }),
+        );
+        await page.goto("/browse");
+        await expect(page.locator("html")).toHaveCSS("font-size", "16px");
+        await open(page, "Language");
+        const panel = dialog(page, "Language");
+        await panel
+            .getByRole("button", { name: "French", exact: true })
+            .click();
+
+        const notice = page.getByRole("status", {
+            name: /^Something went wrong/,
+        });
+        await expect(notice).toBeInViewport({ ratio: 1 });
+        await expect
+            .poll(async () => (await topOf(panel)) - (await footOf(notice)))
+            .toBeGreaterThanOrEqual(0);
+
+        await page.keyboard.press("Escape");
+        await expect(panel).toBeHidden();
+        await expect.poll(() => footOf(notice)).toBeCloseTo(320 - 24, 0);
+    });
+
+    test("a wide filter pop-up lies over Back to top where they meet", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 332 });
+        await page.goto("/browse");
+        await expect(page.locator("html")).toHaveCSS("font-size", "16px");
+        await expect(page.getByRole("article").first()).toBeVisible();
+        await open(page, "Language");
+        const panel = dialog(page, "Language");
+        await menuOpened(panel);
+        await jumpTo(page, 600);
+        const backToTop = control(page, "button", "Scroll to top");
+        await expect(backToTop).toBeVisible();
+        const [a, b] = await Promise.all([boxOf(panel), boxOf(backToTop)]);
+        const left = Math.max(a.x, b.x);
+        const top = Math.max(a.y, b.y);
+        const right = Math.min(a.x + a.width, b.x + b.width);
+        const bottom = Math.min(a.y + a.height, b.y + b.height);
+        expect(
+            right - left,
+            "The pop-up meets Back to top horizontally",
+        ).toBeGreaterThan(0);
+        expect(
+            bottom - top,
+            "The pop-up meets Back to top vertically",
+        ).toBeGreaterThan(0);
+        expect(
+            await panel.evaluate(
+                (element, { x, y }) =>
+                    element.contains(document.elementFromPoint(x, y)),
+                {
+                    x: (left + right) / 2,
+                    y: (top + bottom) / 2,
+                },
+            ),
+        ).toBe(true);
+    });
+}
+
 for (const colorScheme of ["light", "dark"] as const) {
     test(`the row and its Genre dialog pass accessibility and use their surfaces in ${colorScheme}`, async ({
         page,

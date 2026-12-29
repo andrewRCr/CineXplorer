@@ -537,6 +537,36 @@ test.describe("the bar as the page scrolls", () => {
     });
 });
 
+for (const { test } of atTextSizes(16).slice(0, 1))
+    test("a server error clears the tablet filter pop-up and returns to its usual place", async ({
+        page,
+    }) => {
+        await page.route("**/api/movies/browse?*genres=*", (route) =>
+            route.fulfill({ status: 500, json: { detail: "Unavailable" } }),
+        );
+        await load(page);
+        await expect(page.locator("html")).toHaveCSS("font-size", "16px");
+        const usualFoot = (await topOf(bottomBar(page))) - 12;
+        await opener(page).click();
+        await row(page, "Genre").click();
+        const panel = popup(page);
+        await ancestor(
+            panel.getByRole("checkbox", { name: "Drama", exact: true }),
+        ).click();
+
+        const notice = page.getByRole("status", {
+            name: /^Something went wrong/,
+        });
+        await expect(notice).toBeInViewport({ ratio: 1 });
+        await expect
+            .poll(async () => (await topOf(panel)) - (await footOf(notice)))
+            .toBeGreaterThanOrEqual(0);
+
+        await page.keyboard.press("Escape");
+        await expect(panel).toBeHidden();
+        await expect.poll(() => footOf(notice)).toBeCloseTo(usualFoot, 0);
+    });
+
 test.describe("changing form for all three browsers", () => {
     for (const from of forms) {
         for (const to of forms.filter((form) => form !== from)) {

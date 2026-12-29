@@ -1,12 +1,12 @@
 /**
  * appears after scrolling past a threshold and smoothly scrolls to the top when pressed. in a narrow window it sits
- * above the open bottom bar, or level with the folded navigation button, and hides while the advanced filters are open.
+ * above the open bottom bar, or level with the folded navigation button.
  * it stands in from the page's right edge, so it covers no card's corner. it tells routine notices when it shows, so
  * they can clear its open position.
  */
 
 import { useLayoutEffect } from "react";
-import { IconButton, useBreakpointValue } from "@chakra-ui/react";
+import { IconButton } from "@chakra-ui/react";
 import { LuChevronUp } from "react-icons/lu";
 import { setBackToTopShown } from "@/components/core/noticePlacement";
 import { Tooltip } from "@/components/core/chakra/tooltip";
@@ -39,11 +39,6 @@ export interface BackToTopButtonProps {
    * callback to reopen the shell or filter bar before scrolling starts
    */
   onScrollToTop?: () => void;
-
-  /**
-   * whether the advanced filters are open. a narrow window's button would lie over them, so it goes while they are.
-   */
-  filtersOpen?: boolean;
 }
 
 /**
@@ -61,15 +56,9 @@ export interface BackToTopButtonProps {
 export function BackToTopButton({
   threshold = 200,
   onScrollToTop,
-  filtersOpen = false,
 }: BackToTopButtonProps) {
   const { isFolded } = useShell();
-  const { isPastThreshold } = useScrollState({ threshold });
-  const isNarrow = useBreakpointValue(
-    { base: true, lg: false },
-    { ssr: false },
-  );
-  const shown = isPastThreshold && !(isNarrow && filtersOpen);
+  const { isPastThreshold: shown } = useScrollState({ threshold });
   useLayoutEffect(() => {
     setBackToTopShown(shown);
     return () => setBackToTopShown(false);
@@ -110,7 +99,7 @@ export function BackToTopButton({
             ...shellMotion,
           },
         }}
-        zIndex="docked"
+        zIndex="back-to-top"
         size="lg"
         variant="solid"
         rounded="full"

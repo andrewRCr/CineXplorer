@@ -1,6 +1,17 @@
-import { useRef, useState, type Ref, type RefObject } from "react";
-import { Button, Drawer, IconButton, Portal } from "@chakra-ui/react";
+import { useMemo, useRef, useState, type Ref, type RefObject } from "react";
+import {
+  Button,
+  Drawer,
+  IconButton,
+  Portal,
+  mergeRefs,
+} from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
+import { useNoticeFocus } from "@/components/core/useNoticeFocus";
+import {
+  sheetPlace,
+  usePlaceForNotices,
+} from "@/components/core/usePlaceForNotices";
 import { clearedFilters } from "@/constants/browseDefaults";
 import { touchSize } from "@/theme/touch-target";
 import FilterRows, { type FilterRowsProps } from "./FilterRows";
@@ -27,6 +38,10 @@ export default function FilterSheet({
   buttonWords,
 }: FilterSheetProps) {
   const rows = useRef<HTMLDivElement>(null);
+  const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
+  const sheetRef = useMemo(() => mergeRefs(ref, setSheet), [ref]);
+  usePlaceForNotices(open ? sheet : null, sheetPlace);
+  useNoticeFocus(sheet, open, () => openerRef.current);
   const [opening, setOpening] = useState({ open, count: 0 });
   // the drawer keeps the current rows during its exit animation
   if (opening.open !== open) {
@@ -40,8 +55,9 @@ export default function FilterSheet({
         if (!open) onClose();
       }}
       placement="bottom"
+      trapFocus={false}
+      restoreFocus={false}
       initialFocusEl={() => rows.current?.querySelector("button") ?? null}
-      finalFocusEl={() => openerRef.current}
     >
       <Portal>
         <Drawer.Backdrop _motionReduce={{ animation: "none" }} />
@@ -54,7 +70,7 @@ export default function FilterSheet({
           }}
         >
           <Drawer.Content
-            ref={ref}
+            ref={sheetRef}
             bg="layer-02"
             color="foreground"
             borderTopRadius="2xl"

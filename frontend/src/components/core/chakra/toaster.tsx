@@ -333,7 +333,7 @@ function useToastStack(store: ToastStore) {
 
 /**
  * routine notices sit near the foot of a wide window, and in a narrow one they clear the open position of the floating
- * bar. at both they clear back to top while it shows. an open film pop-up can override this placement.
+ * bar. at both they clear back to top while it shows. an open pop-up can override this placement.
  */
 export const Toaster = () => {
   const obstacle = useNoticeObstacle();

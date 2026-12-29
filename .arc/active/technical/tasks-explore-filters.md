@@ -527,24 +527,27 @@ test names the old panel, its fields or its stored key.
         - A case in `filter-sheet.spec.ts` and one in `filter-row.spec.ts` read the live region after a choice
         - Tests should now PASS
 
-- [ ] **4.2 Notices and Back to top make room for open filters — R21**
+- [x] **4.2 Notices and Back to top make room for open filters — R21**
 
     **Goal:** A notice never covers a choice while there is room beside it.
 
-    - [ ] **4.2.a Write the tests**
+    - [x] **4.2.a Write the tests**
         - `phone-notices.spec.ts` and `filter-popup.spec.ts`: a server's error raised with the sheet, the tablet's
           pop-up and a wide one open sits clear of it where there is room, and goes back to its place as that closes
         - `BackToTopButton.test.tsx`: it stays while filters are open. In the browser, a pop-up that meets it lies over
           it
         - Expect tests to FAIL initially
 
-    - [ ] **4.2.b Tell the notices where the filters are**
+    - [x] **4.2.b Tell the notices where the filters are**
         - `usePlaceForNotices` and its two places move out of `FilmControlsPopup.tsx` into `components/core/`, so both
           use them
         - `BackToTopButton` loses `filtersOpen`
         - Run `notice-fit.spec.ts` and `notice-keyboard.spec.ts`, and `rating-selection.spec.ts`, which checks where a
           notice sits beside the film pop-up
         - Tests should now PASS
+        - The sheet holds the keyboard through `useNoticeFocus`, as the film pop-up's does, so Tab goes on from its last
+          control to a notice over it
+        - Back to top has a layer of its own, 8, between the bottom bar, now 7, and the filter bar's 9
 
 - [ ] **4.3 The panel, its state and its holds are gone — R24**
 

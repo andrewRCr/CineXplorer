@@ -66,7 +66,8 @@ export default function AccountControl() {
           _hover={{ bg: "layer-hover-01" }}
           _active={{ bg: "layer-active-01" }}
           px="2"
-          flexShrink="0"
+          minW="10"
+          flexShrink="1"
         >
           <Text
             display={{ base: "none", lg: "block" }}

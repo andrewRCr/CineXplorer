@@ -2307,6 +2307,39 @@ test.describe("a rated film's marks", () => {
             );
         });
 
+    test("deepen under the pointer for a signed-out visitor too", async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 1280, height: 844 });
+        await openFilm(page);
+        const panel = page.getByRole("region", {
+            name: "Your film",
+            exact: true,
+        });
+        await expect(
+            panel.getByRole("button", { name: "Watched", exact: true }),
+        ).toBeVisible();
+        await scanPage(page, info);
+        const { Watched, Like, Watchlist } = filmBarButtons(panel);
+        for (const mark of [Watched, Like, Watchlist]) {
+            await expect(mark).toHaveAttribute("aria-disabled", "true");
+            const circle = markCircle(mark);
+            await expect
+                .soft(circle)
+                .toHaveCSS(
+                    "background-color",
+                    await color(mark, "foreground/6"),
+                );
+            await mark.hover();
+            await expect
+                .soft(circle, "under the pointer")
+                .toHaveCSS(
+                    "background-color",
+                    await color(mark, "foreground/12"),
+                );
+        }
+    });
+
     for (const { form, width, edge } of [
         { form: "panel", width: 1280, edge: "border-strong-01" },
         { form: "pop-up", width: 390, edge: "border-strong-02" },

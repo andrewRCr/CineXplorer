@@ -377,6 +377,56 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
   },
 );
 
+it("says a film is watched while its first rating is still being saved", async () => {
+  const held = gate();
+  const saves: string[] = [];
+  server.use(
+    http.patch(`${apiBaseUrl}/user-movie-data/550`, async () => {
+      saves.push("asked");
+      await held.wait;
+      saves.push("answered");
+      return HttpResponse.json(
+        mockMovieSave(
+          createMockUserMovieData({
+            tmdb_id: 550,
+            user_watched: true,
+            user_rating: 6,
+          }),
+        ),
+      );
+    }),
+  );
+  const view = show(<FilmPanel movie={film} />);
+  try {
+    await waitFor(() =>
+      expect(screen.getByLabelText("Session")).toHaveTextContent(
+        "authenticated",
+      ),
+    );
+    const user = userEvent.setup();
+    const panel = await openControls(user);
+    const watched = within(panel).getByRole("button", { name: "Watched" });
+    expect(watched).toHaveAttribute("aria-pressed", "false");
+    await user.click(within(panel).getByRole("radio", { name: "3 stars" }));
+    await waitFor(() =>
+      expect(watched).toHaveAttribute("aria-disabled", "true"),
+    );
+    expect(watched).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(panel).not.toBeInTheDocument());
+    expect(
+      screen.getByRole("button", { name: "Your film: watched, rated 3 stars" }),
+    ).toBeVisible();
+    // the save ends with this test
+    await waitFor(() => expect(saves).toEqual(["asked"]));
+    held.release();
+    await waitFor(() => expect(saves).toEqual(["asked", "answered"]));
+  } finally {
+    held.release();
+    view.unmount();
+  }
+});
+
 it.each(["anonymous", "resolving"])(
   "keeps writes inert while %s and explains sign-in only when anonymous",
   async (status) => {

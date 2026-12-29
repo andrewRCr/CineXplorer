@@ -13,12 +13,18 @@ import {
     createMockUserMovieData,
 } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
-import { fullMovieDetail, useHomeCatalogue } from "./catalogue";
+import {
+    fullMovieDetail,
+    serveTopFilm,
+    topFilm,
+    useHomeCatalogue,
+} from "./catalogue";
 import {
     film,
     openFilmControls,
     openLoggedFilm,
     openRatedFilm,
+    serveSession,
     signInAt,
 } from "./film-log-fixture";
 import { expect } from "./fixtures";
@@ -580,33 +586,8 @@ for (const { size, test } of atTextSizes(12)) {
 
 // text that was set in pixels, and the forms' errors
 
-const topFilm = "Lawrence of Arabia";
 const nextUpFilm = "Next Up film";
 const watchedFilm = "Heat";
-
-/** serves Home's top film with its still, whose credit shows only over one */
-async function serveTopFilm(page: Page) {
-    await page.route("https://image.tmdb.org/t/p/*/top-film.svg", (route) =>
-        route.fulfill({
-            contentType: "image/svg+xml",
-            body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="gray"/></svg>',
-        }),
-    );
-    await page.route("**/api/movies/featured*", (route) =>
-        route.fulfill({
-            json: {
-                tmdb_id: 947,
-                title: topFilm,
-                release_date: "1962-12-11",
-                backdrop_path: "/top-film.svg",
-                tagline: "A mighty motion picture.",
-                focus_point: null,
-                mirrored: false,
-                directors: ["David Lean"],
-            } satisfies components["schemas"]["FeaturedMovieSchema"],
-        }),
-    );
-}
 
 /** serves the visitor's lists: Next Up in its order, and the same films wherever else a list is read */
 async function serveLists(page: Page, films: () => MovieListItem[]) {
@@ -1742,6 +1723,42 @@ for (const { size, test } of atTextSizes(16)) {
 
 // the hint in the field that adds a film to a ranked list
 
+/** how wide a field's hint is, and the room the field has for it */
+function hintIn(field: Locator) {
+    return field.evaluate((input: HTMLInputElement) => {
+        const style = getComputedStyle(input);
+        const words = document.createElement("span");
+        words.textContent = input.placeholder;
+        words.style.position = "absolute";
+        words.style.whiteSpace = "nowrap";
+        for (const property of [
+            "fontFamily",
+            "fontSize",
+            "fontWeight",
+            "letterSpacing",
+            "wordSpacing",
+        ] as const)
+            words.style.setProperty(
+                property.replace(
+                    /[A-Z]/g,
+                    (letter) => `-${letter.toLowerCase()}`,
+                ),
+                style[property],
+                "important",
+            );
+        document.body.append(words);
+        const hint = words.getBoundingClientRect().width;
+        words.remove();
+        return {
+            hint,
+            room:
+                input.clientWidth -
+                parseFloat(style.paddingLeft) -
+                parseFloat(style.paddingRight),
+        };
+    });
+}
+
 for (const { size, test } of atTextSizes(16, 20, 24)) {
     test(`the hint in the field beside Favorites shows whole on a phone at ${size}px default text`, async ({
         page,
@@ -1760,27 +1777,7 @@ for (const { size, test } of atTextSizes(16, 20, 24)) {
                 let hint = 0;
                 let room = 0;
                 await expect(async () => {
-                    ({ hint, room } = await field.evaluate(
-                        (input: HTMLInputElement) => {
-                            const style = getComputedStyle(input);
-                            const words = document.createElement("span");
-                            words.textContent = input.placeholder;
-                            words.style.position = "absolute";
-                            words.style.whiteSpace = "nowrap";
-                            words.style.font = style.font;
-                            words.style.letterSpacing = style.letterSpacing;
-                            document.body.append(words);
-                            const hint = words.getBoundingClientRect().width;
-                            words.remove();
-                            return {
-                                hint,
-                                room:
-                                    input.clientWidth -
-                                    parseFloat(style.paddingLeft) -
-                                    parseFloat(style.paddingRight),
-                            };
-                        },
-                    ));
+                    ({ hint, room } = await hintIn(field));
                     expect(hint).toBeGreaterThan(0);
                     expect(hint).toBeLessThanOrEqual(room);
                 }).toPass({ timeout: 5000 });
@@ -1933,5 +1930,95 @@ for (const { size, test } of atTextSizes(12, 14, 16, 20, 24)) {
         expect
             .soft(box.right, "inside the panel")
             .toBeLessThanOrEqual(edges.right);
+    });
+}
+
+// a long name beside the wide bar's search
+
+for (const { size, test } of atTextSizes(16, 20)) {
+    test(`search keeps room for its hint and for words beside a long name at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveSession(page, "independentcinematographyreviews");
+        // the narrowest window with the wide bar
+        await page.setViewportSize({ width: 64 * size, height: 800 });
+        await page.goto("/privacy");
+        const banner = page.getByRole("banner");
+        const account = banner.getByRole("button", {
+            name: "independentcinematographyreviews",
+            exact: true,
+        });
+        await expect(account).toBeVisible();
+        await scanPage(page, info);
+        const field = banner.getByRole("combobox", { name: "Search films" });
+        for (const spacing of size === 16 ? ["", wideSpacing] : [""])
+            await test.step(
+                spacing ? "with wide spacing" : "as it is",
+                async () => {
+                    if (spacing) await page.addStyleTag({ content: spacing });
+                    await expect(async () => {
+                        const { hint, room } = await hintIn(field);
+                        expect(hint).toBeGreaterThan(0);
+                        expect(hint).toBeLessThanOrEqual(room);
+                    }).toPass({ timeout: 5000 });
+                    expectInside(
+                        await edgesOf(account),
+                        await windowAcross(page),
+                        "the account button",
+                    );
+                    // the first letter stays beside the name, however short the name is cut
+                    expect
+                        .soft(
+                            (await boxOf(account)).width,
+                            "the account button",
+                        )
+                        .toBeGreaterThanOrEqual(40);
+                },
+            );
+    });
+}
+
+// the log dialog's date
+
+for (const { size, test: sized } of atTextSizes(16)) {
+    const test = sized.extend({ hasTouch: true, locale: "en-US" });
+
+    test(`the date watched shows its whole year with wide spacing at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await openLoggedFilm(page);
+        await page
+            .getByRole("button", { name: "Edit entry 1, May 4, 2024" })
+            .tap();
+        const date = page.getByLabel("Date watched", { exact: true });
+        await expect(date).toBeVisible();
+        await scanPage(page, info);
+        await page.addStyleTag({ content: wideSpacing });
+        // what a date field draws can't be measured from the page
+        const drawn = async (value: string) => {
+            await date.fill(value);
+            await date.blur();
+            // the field's edge takes a moment to settle once it loses focus
+            let picture: Buffer = Buffer.of();
+            await expect(async () => {
+                const last = picture;
+                picture = await date.screenshot({
+                    animations: "disabled",
+                    caret: "hide",
+                });
+                expect(picture.equals(last)).toBe(true);
+            }).toPass({ timeout: 5000 });
+            return picture;
+        };
+        for (const width of [320, 330, 340, 390])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 640 });
+                const first = await drawn("2024-05-04");
+                expect.soft(first.equals(await drawn("2024-05-04"))).toBe(true);
+                expect
+                    .soft(first.equals(await drawn("2021-05-04")), "2024, 2021")
+                    .toBe(false);
+            });
     });
 }

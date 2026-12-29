@@ -2,6 +2,7 @@ import { Box, Link, Text } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router";
 import { filmOpeningClick } from "@/components/navigation/filmOpeningNote";
 import type { FeaturedMovie } from "@/services/movieService";
+import { pressArea } from "@/theme/touch-target";
 
 export function HeroCredit({
   film,
@@ -25,6 +26,7 @@ export function HeroCredit({
         fontWeight="semibold"
         fontSize="1.0625rem"
         minH="24px"
+        css={pressArea()}
         lineHeight="1.4"
         textTransform="uppercase"
         letterSpacing="0.08em"

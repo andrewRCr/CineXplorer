@@ -41,10 +41,6 @@ function refreshEntryReads(client: QueryClient) {
     void client.invalidateQueries({ queryKey: entriesKey });
 }
 
-export function isLostCreate(error: unknown) {
-    return isAxiosError(error) && !error.response && !isCancel(error);
-}
-
 /** a write with no answer, or a server or gateway error, may still have been applied; a failed renewal wasn't */
 export function mayHaveLanded(error: unknown) {
     return (
@@ -128,7 +124,8 @@ export const entryMutationOptions = (
         onError: (error, variables, _context, { client }) => {
             if (variables.change !== getChangeCount()) return;
             const { operation } = variables;
-            if (operation === "create" && isLostCreate(error)) return;
+            // the form says that a new log may have been saved
+            if (operation === "create" && mayHaveLanded(error)) return;
             const conflict = operation === "edit" && isReviewConflict(error);
             // the form reports a conflict itself, since what to do next depends on whether it is still open
             if (!conflict)

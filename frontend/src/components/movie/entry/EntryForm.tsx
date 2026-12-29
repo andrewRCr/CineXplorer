@@ -6,7 +6,6 @@ import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { MoviePicker } from "@/components/movie/MoviePicker";
 import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import {
-  isLostCreate,
   isReviewConflict,
   mayHaveLanded,
   refreshFilms,
@@ -347,7 +346,7 @@ export function EntryForm({
         onSavingChange(false);
         await new Promise((resolve) => setTimeout(resolve, 1000));
       }
-      if (!attempt || !isLostCreate(error)) return;
+      if (!attempt || !mayHaveLanded(error)) return;
       if (!attempt.notice && formOpen.current)
         setLostFilms((films) => new Set(films).add(film.tmdbId));
       // a toast still fading out swallows a new one with its ID

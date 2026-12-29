@@ -121,3 +121,24 @@ export async function openFilmControls(
     await expect(popUp).toBeVisible();
     return popUp;
 }
+
+/** keeps a visitor signed in from page to page, with these answers for the visitor's own films */
+export async function serveSession(page: Page, username = "browser-viewer") {
+    const viewer = {
+        id: 123,
+        username,
+        email_verified: true,
+    };
+    await page.route("**/_allauth/browser/v1/auth/session", (route) =>
+        route.fulfill({
+            json: {
+                status: 200,
+                data: { user: viewer },
+                meta: { is_authenticated: true },
+            },
+        }),
+    );
+    await page.route("**/api/profile/", (route) =>
+        route.fulfill({ json: viewer }),
+    );
+}

@@ -12,20 +12,11 @@ import {
 } from "@chakra-ui/react";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
 import { ratingTranslations } from "@/components/movie/ratingTranslations";
-import { pressArea } from "@/theme/touch-target";
+import { onTouch, pressArea } from "@/theme/touch-target";
 import type { FormValues } from "./entryFormValues";
 
 /** the switch and the checkboxes take a press 36px down, since at small text the next field is nearer than 48px */
 const togglePress = pressArea({ top: "18px", bottom: "18px" });
-
-// Clear stops at the stars under it, and with no date at the switch's own press above it
-const clearPress = {
-  dated: pressArea({ bottom: "0px" }),
-  undated: pressArea({
-    top: "min(24px, {sizes.5} / 2 + {spacing.4} + {sizes.10} / 2 - 18px)",
-    bottom: "0px",
-  }),
-};
 
 /** the height of a number of lines of the review, with its box's own padding and border */
 const reviewLines = (lines: number) => `calc(${lines}lh + {spacing.4} + 2px)`;
@@ -76,7 +67,7 @@ export function EntryFormFields({
       />
       {values.dateOn && (
         <HStack align="end" wrap="wrap" rowGap="0">
-          <Field.Root invalid={!dateValid} flex="1 1 9rem" minW="0">
+          <Field.Root invalid={!dateValid} flex="1 1 9.5rem" minW="0">
             <Field.Label>Date watched</Field.Label>
             <Input
               type="date"
@@ -140,6 +131,10 @@ export function EntryFormFields({
             gridTemplateColumns="auto 1fr"
             // the first line keeps room for Clear, so the stars stay in place when it comes and goes
             gridTemplateRows="minmax({sizes.10}, auto) auto"
+            // and for a press over it that ends where the stars begin
+            css={onTouch({
+              gridTemplateRows: "minmax(max({sizes.10}, 48px), auto) auto",
+            })}
             alignItems="center"
             columnGap="2"
           >
@@ -174,7 +169,7 @@ export function EntryFormFields({
                 gridRow="1"
                 gridColumn="2"
                 justifySelf="start"
-                css={values.dateOn ? clearPress.dated : clearPress.undated}
+                css={pressArea()}
                 onClick={() => setValue("rating", null, { shouldDirty: true })}
               >
                 Clear

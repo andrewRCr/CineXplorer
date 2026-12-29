@@ -15,6 +15,9 @@ import ForgotPassword from "../ForgotPassword";
 
 const failureMessage =
   "We couldn't send the email. Please try again in a few minutes.";
+const noAnswer =
+  "We couldn't send the email. Check your connection and try again.";
+const tooMany = "Too many tries. Wait a minute, then try again.";
 beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
@@ -28,54 +31,63 @@ afterEach(() => {
 });
 
 describe("password-reset request outcomes", () => {
-  it.each([503, 500, 400, "network", 200] as const)(
-    "shows the appropriate response for %s",
+  async function request(outcome: number | "network", detail?: string) {
+    server.use(
+      http.post(
+        `${siteOrigin}/_allauth/browser/v1/auth/password/request`,
+        () =>
+          outcome === "network"
+            ? HttpResponse.error()
+            : HttpResponse.json({ detail }, { status: outcome }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(
+      <>
+        <ForgotPassword />
+        <Toaster />
+        <PriorityToaster />
+      </>,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Email address" }),
+      "viewer@example.com",
+    );
+    await user.click(screen.getByRole("button", { name: "Send reset link" }));
+  }
+
+  it.each([
+    [503, failureMessage],
+    [500, failureMessage],
+    [502, failureMessage],
+    [429, tooMany],
+    ["network", noAnswer],
+  ] as const)(
+    "says in the form's card that no email was sent after %s",
+    async (outcome, message) => {
+      await request(outcome, "Internal server error");
+      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
+      expect(screen.queryByText("Internal server error")).toBeNull();
+      expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
+      expect(screen.queryAllByText("Something went wrong.")).toHaveLength(
+        outcome === 500 || outcome === 502 ? 1 : 0,
+      );
+    },
+  );
+
+  it.each([200, 400, 401, 403])(
+    "says to check the email after %s, which could tell whether an account exists",
     async (outcome) => {
-      server.use(
-        http.post(
-          `${siteOrigin}/_allauth/browser/v1/auth/password/request`,
-          () =>
-            outcome === "network"
-              ? HttpResponse.error()
-              : HttpResponse.json(
-                  { detail: failureMessage },
-                  { status: outcome },
-                ),
-        ),
-      );
-      const user = userEvent.setup();
-      render(
-        <>
-          <ForgotPassword />
-          <Toaster />
-          <PriorityToaster />
-        </>,
-      );
-      await user.type(
-        screen.getByRole("textbox", { name: "Email address" }),
-        "viewer@example.com",
-      );
-      await user.click(screen.getByRole("button", { name: "Send reset link" }));
-      if (outcome === 503) {
-        // the failure sits in the form's card, announced as an alert, not in a toast
-        await waitFor(() => {
-          expect(screen.getByRole("alert")).toHaveTextContent(failureMessage);
-        });
-        expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
-        expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
-        expect(
-          screen.queryByText("Something went wrong."),
-        ).not.toBeInTheDocument();
-      } else {
-        expect(
-          await screen.findByRole("heading", {
-            level: 1,
-            name: "Check your email",
-          }),
-        ).toBeVisible();
-        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-        expect(screen.queryByText(failureMessage)).not.toBeInTheDocument();
-      }
+      await request(outcome, "No such account.");
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Check your email",
+        }),
+      ).toBeVisible();
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(screen.queryByText("No such account.")).not.toBeInTheDocument();
     },
   );
 });
@@ -89,6 +101,36 @@ it("gives the reset form one page heading and an email field a browser can fill"
     screen.getByRole("heading", { level: 1, name: "Reset your password" }),
   ).toBeVisible();
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+});
+
+it("takes a failure away while it tries again, so the same one is announced again", async () => {
+  let answer = () => {};
+  let tries = 0;
+  server.use(
+    http.post(
+      `${siteOrigin}/_allauth/browser/v1/auth/password/request`,
+      async () => {
+        if (++tries === 2)
+          await new Promise<void>((resolve) => {
+            answer = resolve;
+          });
+        return HttpResponse.error();
+      },
+    ),
+  );
+  const user = userEvent.setup();
+  render(<ForgotPassword />);
+  await user.type(
+    screen.getByRole("textbox", { name: "Email address" }),
+    "viewer@example.com{Enter}",
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(noAnswer);
+
+  await user.click(screen.getByRole("button", { name: "Send reset link" }));
+  await waitFor(() => expect(tries).toBe(2));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  answer();
+  expect(await screen.findByRole("alert")).toHaveTextContent(noAnswer);
 });
 
 it("leads to an email address it can't use when the form is sent", async () => {

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import * as authService from "@/services/authService";
 import { pressArea } from "@/theme/touch-target";
-import { getErrorMessage, hasErrorStatus } from "@/utilities/axiosErrorUtils";
+import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { loginPathFor } from "@/utilities/returnPath";
 
 const ForgotPassword = () => {
@@ -35,15 +35,20 @@ const ForgotPassword = () => {
         await authService.requestPasswordReset(values.email);
         setSuccess(true);
       } catch (error) {
-        if (hasErrorStatus(error, 503)) {
+        // no answer, a server's failure and too many tries say nothing about whether an account exists. any other
+        // refusal might, so it gets the same confirmation as a sent email.
+        const status = getErrorStatus(error);
+        if (status === undefined)
           setSendError(
-            getErrorMessage(error) ||
-              "Failed to send the email. Please try again later.",
+            "We couldn't send the email. Check your connection and try again.",
           );
-        } else {
-          // keep the confirmation independent of whether an account exists
-          setSuccess(true);
-        }
+        else if (status >= 500)
+          setSendError(
+            "We couldn't send the email. Please try again in a few minutes.",
+          );
+        else if (status === 429)
+          setSendError("Too many tries. Wait a minute, then try again.");
+        else setSuccess(true);
       }
     },
   });

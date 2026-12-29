@@ -94,3 +94,17 @@ test("a password reset leads to an address it can't use", async ({ page }) => {
     await expect(email).toBeFocused();
     expect(await lastGiven()).toBe("Email address: Invalid email address");
 });
+
+test("a password reset asked for without a connection says no email was sent", async ({
+    page,
+}) => {
+    await page.route("**/auth/password/request", (route) => route.abort());
+    await page.goto("/forgot-password");
+    const email = page.getByLabel("Email address");
+    await email.fill("visitor@example.com");
+    await page.getByRole("button", { name: "Send reset link" }).click();
+    await expect(page.getByRole("alert")).toHaveText(
+        "We couldn't send the email. Check your connection and try again.",
+    );
+    await expect(email).toHaveValue("visitor@example.com");
+});

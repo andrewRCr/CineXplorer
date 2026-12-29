@@ -633,19 +633,20 @@ once shown, and criterion 18's layout shift holds.
         - No source is added for phones. WebKit starts an image's own download as React makes it, before it has its
           sources, so an image that names one file under a source that names another downloads both
 
-- [ ] **5.4 Signed-in Home arrives whole — R13, R39, R40**
+- [x] **5.4 Signed-in Home arrives whole — R13, R39, R40**
 
     **Goal:** What signed-in Home first shows is settled, on a first visit and after a mark.
 
-    - [ ] **5.4.a Write the tests**
-        - `Home.test.tsx`: either list held keeps the held area, then the page comes at once with its rows' placeholders
-        - `page-opening.spec.ts`: back on Home after marking a film, it waits and fades in; with neither list being
-          read, it shows at once with no held area drawn for a frame
-        - Expect any case 2.2 and 2.5 don't already carry to FAIL initially
+    - [x] **5.4.a Write the tests**
+        - `Home.test.tsx`: with the session or either list held, no heading and no row shows. Then the page comes at
+          once, with both rows' placeholders
+        - `page-opening.spec.ts`: after a film is marked, Home waits and fades in, on Back and by the Home link. With
+          neither list being read it shows at once, with no held area drawn for a frame. On a first visit both rows'
+          placeholders are in the first frame, and the rows keep their places as each fills
+        - Every case passed on the code as it was. Each was seen to fail with the behavior it covers taken out
 
-    - [ ] **5.4.b Close what is left in `SignedInHome.tsx`**
-        - It chooses its set while drawing, so a return with nothing to read should need nothing. If every case passes
-          on the code of Phase 2, record that and change nothing
+    - [x] **5.4.b Close what is left in `SignedInHome.tsx`**
+        - Nothing was left, so it is unchanged
 
 - [x] **5.5 The top bar shows its parts once, in their places — R33, R34, R39, R40, R41**
 

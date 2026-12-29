@@ -214,11 +214,15 @@ it.each(["Ada", ""])(
   },
 );
 it.each(["session", "watchlist", "viewings"])(
-  "waits for the first %s read before choosing signed-in Home",
+  "waits for the first %s read before showing signed-in Home with its row placeholders",
   async (kind) => {
     setAuthTokens(token());
     const pending = gate();
-    onTestFinished(() => pending.release());
+    const rows = gate();
+    onTestFinished(() => {
+      pending.release();
+      rows.release();
+    });
     server.use(
       http.get(`${apiBaseUrl}/profile/`, async () => {
         if (kind === "session") await pending.wait;
@@ -237,6 +241,12 @@ it.each(["session", "watchlist", "viewings"])(
           results: [],
         });
       }),
+      ...["now-playing", "upcoming"].map((window) =>
+        http.get(`${apiBaseUrl}/movies/${window}`, async () => {
+          // let the regular Home handler answer once this row's read is released
+          await rows.wait;
+        }),
+      ),
     );
     render(
       <AuthContextProvider>
@@ -248,10 +258,24 @@ it.each(["session", "watchlist", "viewings"])(
     expect(
       await screen.findByText("Loading...", {}, { timeout: 3000 }),
     ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: /^Loading/ })).toBeNull();
     pending.release();
     expect(
       await screen.findByRole("heading", { name: "Welcome back, Movie" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Your watchlist" }),
+    ).toBeVisible();
+    for (const title of ["Popular in theaters", "Most anticipated"]) {
+      const row = within(screen.getByRole("region", { name: title }));
+      expect(
+        row.getByRole("status", { name: `Loading ${title}` }),
+      ).toBeVisible();
+    }
+    rows.release();
+    await screen.findByRole("link", { name: homeFilm.title });
+    await screen.findByRole("link", { name: /Opening soon/ });
   },
 );
 it("keeps the greeting and chosen set through Retry under StrictMode, then hides the greeting on return", async () => {

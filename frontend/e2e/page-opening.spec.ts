@@ -6,6 +6,10 @@ import {
     historyPage,
 } from "../tests/helpers/history";
 import { gate } from "../tests/helpers/web-locks";
+import {
+    createMockUserMovieData,
+    mockMovieSave,
+} from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import {
     createCatalogueResponse,
@@ -3022,3 +3026,192 @@ for (const { width, deviceScaleFactor, size } of [
         });
     });
 }
+
+for (const arrival of ["Back", "the Home link"]) {
+    test(`signed-in Home waits and fades on ${arrival} after a film is marked`, async ({
+        page,
+    }, info) => {
+        test.setTimeout(60_000);
+        await serveFilmImages(page);
+        (await holdPage(page, "signed-in Home"))();
+        const record = createMockUserMovieData({
+            tmdb_id: 1,
+            user_on_watchlist: true,
+        });
+        const film = { ...fullMovieDetail(1), user_movie_data: record };
+        await supplyWatchlist(page, () => [{ ...film, backdrop_path: null }]);
+        await page.route(
+            (url) => url.pathname === "/api/movies/1",
+            (route) => route.fulfill({ json: film }),
+        );
+        await page.route("**/api/user-movie-data/1", (route) => {
+            if (route.request().method() !== "PATCH") return route.fallback();
+            expect(route.request().postDataJSON()).toMatchObject({
+                user_on_watchlist: false,
+            });
+            return route.fulfill({
+                json: mockMovieSave(
+                    { ...record, user_on_watchlist: false },
+                    record,
+                ),
+            });
+        });
+
+        const watchlist = page.getByRole("region", { name: "Your watchlist" });
+        const activity = page.getByRole("region", { name: "Recently watched" });
+        await page.goto("/");
+        const savedFilm = watchlist.getByRole("link", {
+            name: "Movie 1",
+            exact: true,
+        });
+        await expect(savedFilm).toBeVisible();
+        await scanPage(page, info);
+        await savedFilm.click();
+        await waitForFilmReady(page);
+        const mark = filmControls(page).getByRole("button", {
+            name: "Watchlist",
+            exact: true,
+        });
+        await expect(mark).toHaveAttribute("aria-pressed", "true");
+        await scanPage(page, info);
+
+        const release = await holdRead(page, "/api/user-movie-data/movies", {
+            json: moviePage(1, 0),
+        });
+        try {
+            await mark.click();
+            await expect(
+                page.getByText("Removed from watchlist.", { exact: true }),
+            ).toBeVisible();
+            if (arrival === "Back") await page.goBack();
+            else
+                await page
+                    .getByRole("banner")
+                    .getByRole("link", {
+                        name: "CineXplorer",
+                        exact: true,
+                    })
+                    .click();
+            await expect(
+                page.getByRole("main").getByText("Loading...", { exact: true }),
+            ).toBeVisible();
+            await expect(watchlist).toHaveCount(0);
+            await expect(activity).toHaveCount(0);
+            await expect(async () => {
+                expect(await readScroll(page)).toBe(0);
+                expect(
+                    await topOf(page.getByRole("contentinfo")),
+                ).toBeGreaterThanOrEqual(
+                    page.viewportSize()?.height ?? Infinity,
+                );
+            }).toPass();
+            await scanPage(page, info, { waiting: true });
+
+            const readFade = await samplePageFades(page);
+            release();
+            await expect(
+                activity.getByRole("link", { name: "Movie 2", exact: true }),
+            ).toBeVisible();
+            await expect(watchlist).toHaveCount(0);
+            expect(await readFade()).toEqual([
+                { path: "/", heading: true, back: false, shell: false },
+            ]);
+            await scanPage(page, info);
+        } finally {
+            release();
+        }
+    });
+}
+
+test("cached signed-in Home returns without drawing a held frame or fading", async ({
+    page,
+}, info) => {
+    await serveFilmImages(page);
+    (await holdPage(page, "signed-in Home"))();
+    const watchlist = page.getByRole("region", { name: "Your watchlist" });
+    const savedFilm = watchlist.getByRole("link", {
+        name: "Movie 1",
+        exact: true,
+    });
+    await page.goto("/");
+    await expect(savedFilm).toBeVisible();
+    await scanPage(page, info);
+    await savedFilm.click();
+    await waitForFilmReady(page);
+    await scanPage(page, info);
+
+    const readFrames = await samplePageFrames(page, {
+        heading: "main h1",
+        watchlist: 'main section:has(a[href="/watchlist"])',
+    });
+    const readFades = await samplePageFades(page);
+    await page.goBack();
+    await expect(savedFilm).toBeVisible();
+    const frames = (await readFrames()).filter(({ path }) => path === "/");
+    expect(frames.some(({ parts }) => parts.watchlist)).toBe(true);
+    // the film and settled Home both have headings, so a frame without one shows a held area
+    expect(frames.filter(({ parts }) => !parts.heading)).toEqual([]);
+    expect(await readFades()).toEqual([]);
+    await scanPage(page, info);
+});
+
+test("signed-in Home draws both row placeholders with the page and keeps the rows in place", async ({
+    page,
+}, info) => {
+    await serveFilmImages(page);
+    (await holdPage(page, "signed-in Home"))();
+    const catalogue = createCatalogueResponse();
+    const nowPath = "/api/movies/now-playing";
+    const nextPath = "/api/movies/upcoming";
+    const now = catalogue(new URL(nowPath, target.baseURL));
+    const next = catalogue(new URL(nextPath, target.baseURL));
+    if (!now || !next) throw new Error("Expected Home row fixtures");
+    const releaseNow = await holdRead(page, nowPath, { json: now });
+    const releaseNext = await holdRead(page, nextPath, { json: next });
+    const nowTitle = "Popular in theaters";
+    const nextTitle = "Most anticipated";
+    const nowRow = page.getByRole("region", { name: nowTitle });
+    const nextRow = page.getByRole("region", { name: nextTitle });
+    const readFrames = await samplePageFrames(page, {
+        heading: "main h1",
+        now: `main [aria-label="Loading ${nowTitle}"]`,
+        next: `main [aria-label="Loading ${nextTitle}"]`,
+    });
+
+    try {
+        await page.goto("/");
+        await expect(
+            nowRow.getByRole("status", { name: `Loading ${nowTitle}` }),
+        ).toBeVisible();
+        await expect(
+            nextRow.getByRole("status", { name: `Loading ${nextTitle}` }),
+        ).toBeVisible();
+        const first = (await readFrames()).find(({ parts }) => parts.heading);
+        expect(first?.parts.now).toBeTruthy();
+        expect(first?.parts.next).toBeTruthy();
+        await scanPage(page, info);
+        const rows = [nowRow, nextRow];
+        const places = (await boxesAtOnce(page, rows)).map(({ top }) => top);
+        releaseNow();
+        await expect(
+            nowRow.getByRole("link", { name: "Movie 1", exact: true }),
+        ).toBeVisible();
+        await expect(
+            nextRow.getByRole("status", { name: `Loading ${nextTitle}` }),
+        ).toBeVisible();
+        expect((await boxesAtOnce(page, rows)).map(({ top }) => top)).toEqual(
+            places,
+        );
+        releaseNext();
+        await expect(
+            nextRow.getByRole("link", { name: /^Movie 21\b/ }),
+        ).toBeVisible();
+        expect((await boxesAtOnce(page, rows)).map(({ top }) => top)).toEqual(
+            places,
+        );
+        await scanPage(page, info);
+    } finally {
+        releaseNow();
+        releaseNext();
+    }
+});

@@ -53,6 +53,17 @@ describe("once the page is past the filter row's threshold", () => {
     });
   }
 
+  /** jsdom takes all focus for the keyboard's. from here none is, as for a control the mouse focused */
+  function withoutKeyboardFocus() {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (
+      this: Element,
+      selector,
+    ) {
+      return selector !== ":focus-visible" && matches.call(this, selector);
+    });
+  }
+
   beforeEach(() => {
     mockViewport(1280, 844);
     vi.stubGlobal("scrollY", 0);
@@ -91,14 +102,7 @@ describe("once the page is past the filter row's threshold", () => {
     "brings back the $form bar for a press delivered as it folds",
     async ({ width, name }) => {
       mockViewport(width, 844);
-      // jsdom does not distinguish mouse focus from keyboard focus
-      const matches = Element.prototype.matches;
-      vi.spyOn(Element.prototype, "matches").mockImplementation(function (
-        this: Element,
-        selector,
-      ) {
-        return selector !== ":focus-visible" && matches.call(this, selector);
-      });
+      withoutKeyboardFocus();
       const user = userEvent.setup();
       renderRow();
       const button = screen.getByRole("button", { name });
@@ -125,6 +129,27 @@ describe("once the page is past the filter row's threshold", () => {
     await user.click(outside());
     expect(outside()).toHaveFocus();
     await scrollTo(401);
+    expect(visibleRow()).not.toBeInTheDocument();
+  });
+
+  it("keeps the row once a key follows a mouse choice, until the mouse makes the next one", async () => {
+    // Firefox goes on calling this the mouse's focus, whatever keys follow
+    withoutKeyboardFocus();
+    const user = userEvent.setup();
+    renderRow();
+    const choose = async (name: string) => {
+      await user.click(sort());
+      await user.click(await screen.findByRole("option", { name }));
+      await waitFor(() => expect(sort()).toHaveFocus());
+    };
+    await choose("Newest");
+    await user.keyboard("{ArrowRight}");
+    await scrollTo(400);
+    expect(visibleRow()).toBeInTheDocument();
+    expect(sort()).toHaveFocus();
+
+    await choose("Oldest");
+    await scrollTo(800);
     expect(visibleRow()).not.toBeInTheDocument();
   });
 

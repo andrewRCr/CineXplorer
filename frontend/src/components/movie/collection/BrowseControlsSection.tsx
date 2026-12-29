@@ -11,15 +11,17 @@ import type { BrowseParams } from "@/types/browseTypes";
 import type { ShownFilms } from "./shownFilms";
 
 /**
- * whether the row stays showing: one of its lists or pop-ups is open, or the control focused in it matches
- * `:focus-visible`
+ * whether the row stays showing: one of its lists or pop-ups is open, or the keyboard has focus in it. a control that
+ * the mouse focused never matches `:focus-visible` in Firefox, whatever keys follow, so a key pressed there counts too
  */
-const isRowHeld = (row: HTMLElement | null) => {
+const isRowHeld = (row: HTMLElement | null, isKeyInUse: boolean) => {
   if (!row) return false;
   if (hasOpenList(row)) return true;
   const focused = document.activeElement;
   return (
-    !!focused && row.contains(focused) && focused.matches(":focus-visible")
+    !!focused &&
+    row.contains(focused) &&
+    (isKeyInUse || focused.matches(":focus-visible"))
   );
 };
 
@@ -46,12 +48,14 @@ const BrowseControlsSection = ({
   const shell = useShell();
   const { isPhone } = shell;
   const rowRef = useRef<HTMLDivElement | null>(null);
+  // whether the last press in the row was a key's
+  const isKeyInUse = useRef(false);
 
   // no timer or focus change slides the row away by itself: only a scroll down does
   const row = useFoldOnScroll({
     // on a phone the row folds with the rest of the shell
     enabled: showControls && !isPhone,
-    isHeld: () => isRowHeld(rowRef.current),
+    isHeld: () => isRowHeld(rowRef.current, isKeyInUse.current),
   });
   const isSubNavCollapsed = isPhone ? shell.isFolded : row.folded;
   const bringBack = isPhone ? shell.open : row.open;
@@ -75,12 +79,19 @@ const BrowseControlsSection = ({
       attributeFilter: ["aria-expanded"],
     });
     const onFocusIn = () => {
-      if (isRowHeld(row)) bringBack();
+      if (isRowHeld(row, isKeyInUse.current)) bringBack();
+    };
+    const onPress = ({ type }: Event) => {
+      isKeyInUse.current = type === "keydown";
     };
     row.addEventListener("focusin", onFocusIn);
+    row.addEventListener("keydown", onPress);
+    row.addEventListener("pointerdown", onPress);
     return () => {
       observer.disconnect();
       row.removeEventListener("focusin", onFocusIn);
+      row.removeEventListener("keydown", onPress);
+      row.removeEventListener("pointerdown", onPress);
     };
   }, [showControls, isPhone, bringBack]);
 

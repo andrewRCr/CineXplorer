@@ -692,9 +692,11 @@ browsers, and R27's list is recorded.
         - The cases of `filter-sheet`, `filter-popup` and `filter-row` on keys, focus and presses outside, through
           `stack-check`'s `--browser`. 2.2, 3.2, 3.3 and 3.4 wrote them at the browser's own text size, since those at a
           set size skip themselves outside Chromium
-        - WebKit passes all 58, and Firefox 57 of 58. In Firefox the row slides away as the page scrolls once keys have
-          followed a mouse choice in it (`filter-row.spec.ts`, "a keyboard change after a mouse choice keeps the filter
-          row in view"). The row did that before this work, so it is fixed on its own afterwards
+        - The 58 cases pass in both. One failed in Firefox first ("a keyboard change after a mouse choice keeps the filter
+          row in view"), as it did before this work: Firefox never matches `:focus-visible` on a control the mouse
+          focused, whatever keys follow, so the row let go. A key pressed in the row now counts as the keyboard's focus
+          until the next mouse press there (`BrowseControlsSection`), with a component test
+        - Run again after the last merge before the pull request
 
     - [ ] **5.4.b R27's list, as a table to fill in**
         - Done once, when the fixes from loading and the footer's code review are in

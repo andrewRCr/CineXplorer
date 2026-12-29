@@ -903,7 +903,7 @@ for responsive layout and feedback:
 - `press-areas.spec.ts` presses the enlarged hit areas and checks that neighboring controls remain reachable. At 1180px
   with touch it also presses the arrows of the cast, crew and "Known for" rows.
 - `footer.spec.ts` checks the footer's rows on each side of `lg`, its edges, its height in every palette, its fit at each
-  text size and its press areas.
+  text size and its press areas, and that Back to top and notices stand clear of it at the end of Explore.
 - `page-opening.spec.ts` holds back replies, fonts and pictures to check how pages wait, open and return. It reads the
   footer's place, the page's and its animations in every frame (`samplePageFrames` in `page-geometry.ts`).
 - `film-early.spec.ts` records the film requests the server sees while a pointer rests on posters, passes over them and

@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
-import { expect } from "./fixtures";
+import { moviePage } from "./catalogue";
+import { test as base, expect } from "./fixtures";
+import { signInToHome } from "./login";
 import {
     ancestor,
     boxesAtOnce,
@@ -10,9 +12,18 @@ import {
     overlaps,
     pageWidth,
     paintsAt,
+    scrollExtent,
     textLines,
     type Rect,
 } from "./page-geometry";
+import {
+    foldedButton,
+    openExplore,
+    openShell,
+    readScroll,
+    scrollPageBy,
+} from "./phone-shell";
+import { target } from "./target";
 import { atTextSizes } from "./text-size";
 
 const palettes = [
@@ -303,3 +314,79 @@ for (const { test } of atTextSizes(16)) {
         }
     });
 }
+
+for (const { width, height, bars } of [
+    { width: 390, height: 844, bars: "folded" },
+    { width: 390, height: 844, bars: "open" },
+    { width: 820, height: 880, bars: "open" },
+    { width: 1280, height: 800, bars: "open" },
+])
+    base(
+        `back to top and a notice leave the footer clear at the end of Explore at ${width}px with the bars ${bars}`,
+        async ({ page }, info) => {
+            base.skip(target.name !== "local", "the films are served locally");
+            await signInToHome(page, info);
+            await page.setViewportSize({ width, height });
+            await page.route("**/api/movies/browse?*", (route) =>
+                route.fulfill({ json: moviePage(1, 39) }),
+            );
+            await page.route("**/api/user-movie-data/**", (route) =>
+                route.request().method() === "PATCH"
+                    ? route.fulfill({ status: 500, json: { detail: "Failed" } })
+                    : route.fallback(),
+            );
+            await openExplore(page);
+            const last = page.getByRole("article").last();
+            await expect(async () => {
+                await scrollPageBy(page, 4000);
+                await expect(
+                    page.getByText("No more results"),
+                ).toBeInViewport();
+            }).toPass();
+            await last
+                .getByRole("button", { name: "Watchlist", exact: true })
+                .press("Enter");
+            const notice = page.getByRole("status", {
+                name: /^Couldn't update your watchlist/,
+            });
+            await expect(notice).toBeVisible();
+
+            const backToTop = page.getByRole("button", {
+                name: "Scroll to top",
+                exact: true,
+            });
+            const { footer, privacy, terms, theme, mode } = footerParts(page);
+            /** reads the three at one moment, with the page this far above its end */
+            const expectClear = (above: number) =>
+                expect(async () => {
+                    expect(
+                        (await scrollExtent(page)) - (await readScroll(page)),
+                    ).toBeCloseTo(above, 0);
+                    const [foot, button, message] = await boxesAtOnce(page, [
+                        footer,
+                        backToTop,
+                        notice,
+                    ]);
+                    expect(foot.top).toBeLessThan(height);
+                    expect(foot.top - button.bottom).toBeGreaterThanOrEqual(12);
+                    expect(button.top - message.bottom).toBeGreaterThanOrEqual(
+                        12,
+                    );
+                }).toPass({ timeout: 3000 });
+            await scrollPageBy(page, 4000);
+            if (width === 390) await expect(foldedButton(page)).toBeVisible();
+            if (bars === "open") await openShell(page);
+            await expectClear(0);
+            for (const control of [privacy, terms, theme, mode])
+                await control.click({ trial: true, timeout: 3000 });
+            // part of the footer is still in view
+            await scrollPageBy(page, -40);
+            await expectClear(40);
+
+            await theme.click();
+            await expect(page.getByRole("menu")).toBeVisible();
+            await page.keyboard.press("Escape");
+            await expect(page.getByRole("menu")).toBeHidden();
+            await scanPage(page, info);
+        },
+    );

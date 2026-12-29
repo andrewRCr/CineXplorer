@@ -1,16 +1,15 @@
 /**
  * appears after scrolling past a threshold and smoothly scrolls to the top when pressed. in a narrow window it sits
  * above the open bottom bar, or level with the folded navigation button, and hides while the advanced filters are open.
- * it stands in from the page's right edge, so it covers no card's corner. it tells routine notices when it shows, so
- * they can clear its open position.
+ * it stands in from the page's right edge, so it covers no card's corner, and stops above the footer as that comes into
+ * view. it tells routine notices when it shows, and where it stands, so they can clear it.
  */
 
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { IconButton, useBreakpointValue } from "@chakra-ui/react";
 import { LuChevronUp } from "react-icons/lu";
 import { setBackToTopShown } from "@/components/core/noticePlacement";
 import { Tooltip } from "@/components/core/chakra/tooltip";
-import { pageContainerProps } from "@/components/layout/pageContainer";
 import { useShell } from "@/components/layout/shell/useShell";
 import { useScrollState } from "@/hooks/useScrollState";
 import { shellPart } from "@/theme/scroll-margin";
@@ -22,11 +21,38 @@ const aboveOpenBar =
 const besideFoldedBar =
   "calc(var(--chakra-sizes-layout-bottom-bar-clearance) - var(--chakra-sizes-layout-bottom-bar) / 2 - 1.5rem)";
 
-const { maxW, px } = pageContainerProps;
-// in from where the page's content ends, which a window wider than the page moves in from its edge, by the 48px menu
-// button at a card's corner and 8px more
-const clearOfCorners = (sidePadding: number) =>
-  `calc(max(0px, (100% - var(--chakra-sizes-${maxW})) / 2) + var(--chakra-spacing-${sidePadding}) + 56px)`;
+// in from where the page's content ends, by the 48px menu button at a card's corner and 8px more
+const clearOfCorners = "56px";
+
+/**
+ * keeps `--back-to-top-reach`, the distance from the window's foot to the button's top edge, for the notices drawn
+ * outside the page. it changes as the footer lifts the button, on a scroll or as the page's length changes.
+ */
+function useReach(shown: boolean) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const button = ref.current;
+    if (!shown || !button) return;
+    const { style } = document.documentElement;
+    const measure = () =>
+      style.setProperty(
+        "--back-to-top-reach",
+        `${window.innerHeight - button.getBoundingClientRect().top}px`,
+      );
+    measure();
+    const resized = new ResizeObserver(measure);
+    resized.observe(document.body);
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      resized.disconnect();
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+      style.removeProperty("--back-to-top-reach");
+    };
+  }, [shown]);
+  return ref;
+}
 
 export interface BackToTopButtonProps {
   /**
@@ -74,6 +100,7 @@ export function BackToTopButton({
     setBackToTopShown(shown);
     return () => setBackToTopShown(false);
   }, [shown]);
+  const ref = useReach(shown);
 
   const handleClick = () => {
     // let the caller reopen the bars before moving the page
@@ -91,17 +118,19 @@ export function BackToTopButton({
   return (
     <Tooltip content="Back to top" positioning={{ placement: "left" }}>
       <IconButton
+        ref={ref}
         {...shellPart}
         aria-label="Scroll to top"
         data-testid="back-to-top-button"
         onClick={handleClick}
-        position="fixed"
+        // last in the page's column and taking no room there, so it floats over the films and stops where they end
+        position="sticky"
+        order={1}
+        alignSelf="flex-end"
+        flexShrink={0}
+        mt={{ base: "-12", lg: "-11" }}
         bottom={{ base: isFolded ? besideFoldedBar : aboveOpenBar, lg: "6" }}
-        right={{
-          base: clearOfCorners(px.base),
-          md: clearOfCorners(px.md),
-          lg: clearOfCorners(px.lg),
-        }}
+        me={clearOfCorners}
         css={{
           lgDown: {
             boxSize: "12",

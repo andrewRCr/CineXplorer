@@ -10,6 +10,10 @@ The footer stacked four centered rows: the palette and mode buttons, the copyrig
 logo and notice. It was 128px tall in a 1440px window, and 221px in a 390px one with the bottom bar's room. That is a
 large part of a phone's window for a few links and controls.
 
+The Back to top button floats over the end of Explore, in from the page's edge so that it covers no card's corner. At
+the page's end that puts it over a one-line footer's palette button, or over TMDB's notice on a phone, and the page
+can't scroll any further to clear them.
+
 TMDB sets terms for sites that use its data. They must say so with its notice, word for word. They must show one of its
 approved logos, unaltered in color and shape, and less prominent than the site's own name. TMDB's terms, FAQ and logo
 page give no smallest size and don't ask for the logo to link anywhere. The logo linked to TMDB's documentation for
@@ -21,6 +25,9 @@ developers.
 - **Two lines in a wide window.** At 93px, and 125px on a phone, it takes more room than its content needs.
 - **Keep the logo's link.** It is no use to a visitor. On a phone it would need a press area on the second row, and
   Tab would reach it out of the order the parts stand in.
+- **Room for Back to top under the footer.** The footer would be 129px tall in a wide window at the end of Explore, half
+  of it empty.
+- **Hide Back to top at the page's end.** The way back up is longest there.
 
 ## Decision
 
@@ -37,6 +44,11 @@ named by the full one for a screen reader. Everything pressable keeps ADR-072's 
 its colors unaltered. The page's order, Tab's order and the order on screen are then the same in both layouts: the two
 links, the palette, the mode.
 
+**Stand Back to top above the footer as it comes into view, and routine notices above the button.** The button is the
+last thing in the page's own column and sticks to the window's foot until that column ends, so the browser moves it with
+the page. Notices are drawn outside the page and share the button's corner, so they read where its top edge is and keep
+their gap from it. This changes where ADR-068 puts both, only while the footer is in view.
+
 ADR-052 covers what the two links lead to, and ADR-068 the room for the bottom bar.
 
 ## Consequences
@@ -47,9 +59,12 @@ ADR-052 covers what the two links lead to, and ADR-068 the room for the bottom b
   95px without the bottom bar's room.
 - The notice and the logo stay on every page, as TMDB asks.
 - Tab and the screen agree at every width.
+- Nothing floats over the footer's controls or TMDB's notice at the page's end, for a pointer or for keyboard focus.
 
 ### Negative
 
 - A palette added later needs a short name that fits beside the links at 390px.
 - The footer has little room left. A third link or another control means another row on a phone.
 - A change to TMDB's rules for its logo or notice has to be brought in by hand.
+- In a window about 360px wide or narrower, or with large text, Back to top can lie over the end of "No more results",
+  the line above the footer.

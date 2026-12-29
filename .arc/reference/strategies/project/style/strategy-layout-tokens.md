@@ -82,6 +82,10 @@ notice in the middle, and the palette and mode buttons on the right. Below `lg` 
 usual text size that is 61px tall, and about 95px at 390px, where the bottom bar's clearance comes on top. The footer
 takes its height from its content, and wraps where it can't fit. Only the layout debug page reads `layout-footer`.
 
+Back to top never covers the footer. It is the last thing in Explore's column and sticks to the window's foot until
+that column ends, so it stands just above the footer once that is in view. `--back-to-top-reach`, set on the document
+while the button shows, is how far its top edge is from the window's foot, for the notices above it.
+
 Catalogue pages reserve at least `layout-subnav` (52px). The filter bar's measured height, including its border
 and any open advanced filters, sets the padding above the list and contributes to its top scroll margin.
 

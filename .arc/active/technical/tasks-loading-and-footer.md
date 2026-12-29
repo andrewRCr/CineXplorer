@@ -102,24 +102,28 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
       at 1280px and 95.4px at 390px, of the 64px and 104px it may be. At 390px its first row has 8px to spare in Marquee,
       the longest name, and up to 22px in the others
 
-- [ ] **1.4 Back to top stands clear of the footer — R43** (added by the PRD amendment of 2026-12-29, after Phase 5)
+- [x] **1.4 Back to top stands clear of the footer — R43** (added by the PRD amendment of 2026-12-29, after Phase 5)
 
     **Goal:** At the end of Explore a visitor can read and press everything in the footer, with the way back up beside it.
 
-    - [ ] **1.4.a Write the browser cases in `footer.spec.ts`**
-        - At the end of Explore at 390px, 820px and 1280px, and with the phone's bars open and folded: the button over
-          no part of the footer, and each footer control taking a press. With a notice showing, it covers neither the
-          button nor a footer control. Seen failing on the code as it stands
+    - [x] **1.4.a Write the browser cases in `footer.spec.ts`**
+        - Four cases at the end of Explore: a phone with its bars folded and open, 820px and 1280px. Each reads the
+          footer, the button and a notice at one moment, at the page's end and 40px above it, then presses the footer's
+          controls. On the code before this they fail by 63px to 175px. They pass in Chromium, WebKit and Firefox
 
-    - [ ] **1.4.b Build it**
-        - `BackToTopButton.tsx` stands above the footer as it comes into view, and `toaster.tsx` moves its notices up with
-          it. Built on the finish's last changes to both. `BackToTopButton.test.tsx`, `toaster.test.tsx` and the specs
-          that name the button still pass: `phone-notices`, `phone-width`, `notice-fit`, `tooltip`, `filter-row` and
-          `card-touch`
+    - [x] **1.4.b Build it**
+        - `BackToTopButton.tsx` is sticky in Explore's own column and the last thing drawn in it, so the browser holds it
+          at the window's foot and stops it 16px above the footer. Away from the footer it stands where it did, to the
+          pixel, at five window sizes, and still moves with the fold
+        - The button keeps `--back-to-top-reach`, how far its top edge is from the window's foot, and `toaster.tsx` places
+          the notices above whichever is higher, that or the button's open place
+        - `phone-notices.spec.ts` read the usual places at the page's end, so that case now scrolls the footer out of view
+          first. What it checks is unchanged
 
-    - [ ] **1.4.c Write it down**
+    - [x] **1.4.c Write it down**
         - ADR-082 gains the decision and ADR-068's status line names it. `strategy-layout-tokens.md` and
-          `strategy-component-styling.md` say where the button and the notices stand at the page's end
+          `strategy-component-styling.md` say where the button and the notices stand at the page's end, and the lists of
+          browser specs name the new cases
 
 ### **Phase 2:** What every page shares
 

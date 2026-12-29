@@ -247,10 +247,13 @@ const bottomOffset = {
   base: `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${controlGap}px)`,
   lg: `${footGap}px`,
 };
-/** back to top is 3rem tall, 12px above the floating bar; in a wide window 2.75rem tall, 1.5rem above its foot */
+/**
+ * back to top is 3rem tall, 12px above the floating bar; in a wide window 2.75rem tall, 1.5rem above its foot. the
+ * footer can lift it from there, and then its own top edge counts.
+ */
 const aboveBackToTop = {
-  base: `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${2 * controlGap}px + var(--chakra-sizes-12))`,
-  lg: `calc(var(--chakra-spacing-6) + var(--chakra-sizes-11) + ${controlGap}px)`,
+  base: `max(var(--chakra-sizes-layout-bottom-bar-clearance) + ${2 * controlGap}px + var(--chakra-sizes-12), var(--back-to-top-reach, 0px) + ${controlGap}px)`,
+  lg: `max(var(--chakra-spacing-6) + var(--chakra-sizes-11) + ${controlGap}px, var(--back-to-top-reach, 0px) + ${controlGap}px)`,
 };
 
 /**

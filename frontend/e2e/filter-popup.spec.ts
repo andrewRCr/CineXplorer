@@ -253,7 +253,10 @@ test("the rows scroll between the join and the foot in a short tablet window", a
     const panel = popup(page);
     for (const end of ["From", "To"]) {
         const label = `${end} year`;
-        await panel.getByRole("combobox", { name: label }).click();
+        const menu = panel.getByRole("combobox", { name: label });
+        // at the foot of the rows, its list has more room above. each browser's own scroll to it stops elsewhere
+        await menu.evaluate((el) => el.scrollIntoView({ block: "end" }));
+        await menu.click();
         const list = panel.getByRole("listbox", { name: label });
         await menuOpened(list);
         expect(await topOf(list)).toBeLessThan(await topOf(panel));

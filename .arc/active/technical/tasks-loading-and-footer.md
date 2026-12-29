@@ -558,13 +558,16 @@ _Exit criterion:_ `film-early.spec.ts` passes, and criterion 22's times hold.
         - `film-early.spec.ts` is in the lists of browser specs in `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and
           `strategy-testing-methodology.md`
 
-- [ ] **4.5 Check a rested poster opens almost with the press — R21, R40** (`film-early.spec.ts`, criterion 22's times)
+- [x] **4.5 Check a rested poster opens almost with the press — R21, R40**
+  (`film-early.spec.ts`, criterion 22's times)
 
     **Goal:** The phase's exit criterion is shown on the code as it stands.
 
-    - Run `film-early.spec.ts`, then measure criterion 22 as 3.7 did, for films TMDB has just answered and for films it
-      hasn't, each with the rest and without it. Record the medians, and that each film's early request was sent and
-      brought its text
+    - `film-early.spec.ts` passes in Chromium, WebKit and Firefox
+    - Criterion 22, measured as 3.7 was on the fast line at 1280px, medians of six films. From the press to the film's
+      text, for a film TMDB has just answered: 83 ms after a 0.3 s rest and 210 ms with none. For films it hadn't: 603
+      ms and 537 ms after the rest, over two sets, and 776 ms with none
+    - Each rested film's only request was the early one, which brought its text
 
 ### **Phase 5:** Home and the bar settle once
 

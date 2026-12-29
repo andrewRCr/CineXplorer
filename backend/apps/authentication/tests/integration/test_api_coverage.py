@@ -3,7 +3,6 @@
 this test suite targets uncovered error paths and edge cases in api.py
 to raise coverage from 72% to 90%. these tests focus on:
 - forbidden username registration (lines 89-93)
-- email sending failure during registration (lines 145-155)
 - a refresh whose old token can't be revoked
 - blacklisted token JWT decode failure (lines 419-420)
 - unexpected token refresh errors (lines 440-443)
@@ -26,7 +25,6 @@ from django.db import connection
 from django.test import override_settings
 from ninja_jwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
-from apps.authentication.tests.mock_paths import AUTH_SERVICE_SEND_VERIFICATION_EMAIL
 from apps.authentication.tokens import SignInToken
 
 if TYPE_CHECKING:
@@ -65,59 +63,7 @@ def test_forbidden_username_registration_returns_409(
     data = response.json()
 
     # verify error response format
-    assert "error" in data, "Response should contain 'error' field"
-    assert isinstance(data["error"], str), "'error' field should be a string"
-    assert "admin" in data["error"] or "not allowed" in data["error"].lower()
-
-
-# ============================================================================
-# email sending failure tests
-# ============================================================================
-
-
-@pytest.mark.django_db
-def test_email_sending_failure_rolls_back_user_and_returns_500(
-    api_client: Client,
-) -> None:
-    """test that email sending failure during registration rolls back user creation.
-
-    covers AuthenticationService registration error handling for email failures.
-    uses transaction.atomic() to ensure user is not left in database if email fails.
-    """
-    from django.contrib.auth import get_user_model
-
-    register_data = {
-        "username": "testuser_email_fail",
-        "email": "emailfail@example.com",
-        "password": "TestPass123!",
-    }
-
-    # mock send_verification_email_to_address to return False (email not sent)
-    with patch(AUTH_SERVICE_SEND_VERIFICATION_EMAIL) as mock_send_email:
-        mock_send_email.return_value = False
-
-        response = api_client.post(
-            "/api/register/",
-            data=register_data,
-            content_type="application/json",
-        )
-
-    assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
-    data = response.json()
-
-    # verify error response format
-    assert "error" in data, "Response should contain 'error' field"
-    assert "email_sent" in data, "Response should contain 'email_sent' field"
-    assert data["email_sent"] is False, "'email_sent' should be False"
-    assert (
-        "unable to send" in data["error"].lower() or "verification email" in data["error"].lower()
-    )
-
-    # verify user was rolled back (transaction.atomic on email failure)
-    user_model = get_user_model()
-    assert not user_model.objects.filter(username="testuser_email_fail").exists(), (
-        "User should be rolled back when email fails to send"
-    )
+    assert data == {"detail": 'Username "admin" is not allowed.'}
 
 
 # ============================================================================

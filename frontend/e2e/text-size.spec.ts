@@ -884,6 +884,8 @@ for (const { size, test } of atTextSizes(12, 14)) {
     test(`links and place numbers are at least 24px tall at ${size}px default text`, async ({
         page,
     }, info) => {
+        // eight pages, each scanned
+        test.setTimeout(90000);
         const link = (name: string) =>
             page.getByRole("link", { name, exact: true });
         const expectTall = async (control: Locator, name: string) =>
@@ -1007,9 +1009,11 @@ for (const { size, test } of atTextSizes(16, 24)) {
         for (const refusal of [
             "Username already associated with an existing account.",
             "Email address already associated with an existing account.",
+            "This password is too common. This password is entirely numeric.",
+            "We couldn't send your verification email, so no account was created. Try again in a few minutes.",
         ]) {
             await page.route("**/api/register/", (route) =>
-                route.fulfill({ status: 409, json: { error: refusal } }),
+                route.fulfill({ status: 409, json: { detail: refusal } }),
             );
             await form
                 .getByRole("button", { name: "Create account", exact: true })
@@ -1082,7 +1086,7 @@ for (const { size, test } of atTextSizes(20, 24)) {
         const message = page
             .locator("#root")
             .getByText(
-                "We've sent a verification link to v***@example.com. Please check your inbox.",
+                "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below.",
                 { exact: true },
             );
         const alert = ancestor(message, 2);

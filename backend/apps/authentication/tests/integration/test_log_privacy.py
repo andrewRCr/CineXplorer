@@ -136,7 +136,7 @@ def test_declined_verification_email_logs_no_address(api_client: Client) -> None
         override_settings(EMAIL_BACKEND=f"{__name__}.RefusingEmailBackend"),
         captured_logs() as records,
     ):
-        assert register(api_client, "privateperson") == HTTPStatus.INTERNAL_SERVER_ERROR
+        assert register(api_client, "privateperson") == HTTPStatus.SERVICE_UNAVAILABLE
 
     text = logged_text(records)
     assert "error_type=EmailDeliveryError" in text

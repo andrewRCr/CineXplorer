@@ -1,19 +1,28 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useQueryClient } from "@tanstack/react-query";
-import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
+import {
+  authHandlers,
+  clearBrowserAuth,
+  demoToken,
+  profile,
+  token,
+} from "@tests/helpers/auth";
 import { TestProviders } from "@tests/helpers/test-providers";
+import { gate } from "@tests/helpers/web-locks";
 import {
   createMockMovieDetail,
   createMockUserMovieData,
+  mockMovieSave,
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { http, HttpResponse } from "msw/http";
 import { createMemoryRouter, Link, Outlet, RouterProvider } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import { apiBaseUrl } from "@/config/baseUrls";
+import useAuthContext from "@/hooks/auth/useAuthContext";
 import { movieDetailQuery } from "@/lib/queries";
 import MovieDetail from "@/pages/movie/MovieDetail";
 import { setAuthTokens } from "@/utilities/tokenUtils";
@@ -64,6 +73,10 @@ function RefreshMovieDetail() {
   );
 }
 
+function Session() {
+  return <output aria-label="Session">{useAuthContext()?.status}</output>;
+}
+
 function show(initialRoute: string) {
   const router = createMemoryRouter(
     [
@@ -71,6 +84,7 @@ function show(initialRoute: string) {
         element: (
           <AuthContextProvider>
             <EntryDialogHost>
+              <Session />
               <Link to="/movie/550">Open Fight Club</Link>
               <Link to="/movie/551">Open Second Film</Link>
               <Link to="/movie/550?from=search">
@@ -252,5 +266,104 @@ it.each([
     expect(
       screen.getByRole("button", { name: "Mark, rate or log" }),
     ).not.toHaveFocus();
+  },
+);
+
+it.each([
+  { order: "before", savedFirst: true },
+  { order: "after", savedFirst: false },
+])(
+  "shows a mark made as the demo starts with the demo's own, its save answered $order the film is read again",
+  async ({ savedFirst }) => {
+    const own = createMockUserMovieData({
+      tmdb_id: firstFilm.tmdb_id,
+      user_watched: true,
+      user_rating: 8,
+    });
+    const readAgain = "Fight Club (read again)";
+    const read = gate();
+    const saved = gate();
+    onTestFinished(() => {
+      read.release();
+      saved.release();
+    });
+    const saves: unknown[] = [];
+    let answered = 0;
+    server.use(
+      http.post(`${apiBaseUrl}/demo/`, () =>
+        HttpResponse.json({ access_token: demoToken(), user_id: profile.id }),
+      ),
+      http.get(`${apiBaseUrl}/profile/`, () =>
+        HttpResponse.json({ ...profile, demo_ends_at: "2030-01-02T10:30:00Z" }),
+      ),
+      http.get(`${apiBaseUrl}/movies/550`, async ({ request }) => {
+        if (!request.headers.get("Authorization"))
+          return HttpResponse.json(firstFilm);
+        await read.wait;
+        // read before the save reached the server
+        return HttpResponse.json({
+          ...firstFilm,
+          title: readAgain,
+          user_movie_data: own,
+        });
+      }),
+      http.get(`${apiBaseUrl}/user-movie-data/550/entries`, () =>
+        HttpResponse.json({ record: own, entries: [] }),
+      ),
+      http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
+        saves.push(await request.json());
+        await saved.wait;
+        answered++;
+        return HttpResponse.json(
+          mockMovieSave({ ...own, user_liked: true }, own),
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    show("/movie/550");
+    await filmHeading(firstFilm.title);
+    await user.click(
+      await screen.findByRole("button", { name: "Mark, rate or log" }),
+    );
+    const controls = await screen.findByRole("dialog", { name: "Your film" });
+    const mark = (name: string) =>
+      within(controls).getByRole("button", { name });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Session")).toHaveTextContent("anonymous"),
+    );
+    await user.click(mark("Like"));
+    await user.click(mark("try the demo"));
+    await waitFor(() => expect(mark("Watched")).toHaveFocus());
+    expect(mark("Watched")).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(mark("Like"));
+    await waitFor(() =>
+      expect(saves).toEqual([
+        {
+          user_liked: true,
+          press: true,
+          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      ]),
+    );
+    const showsBoth = async () => {
+      await waitFor(() =>
+        expect(mark("Watched")).toHaveAttribute("aria-pressed", "true"),
+      );
+      expect(mark("Like")).toHaveAttribute("aria-pressed", "true");
+      expect(
+        within(controls).getByRole("radio", { name: "4 stars" }),
+      ).toBeChecked();
+    };
+    if (savedFirst) {
+      saved.release();
+      await showsBoth();
+    }
+    read.release();
+    await within(controls).findByText(readAgain);
+    await showsBoth();
+    saved.release();
+    await waitFor(() => expect(answered).toBe(1));
+    await showsBoth();
   },
 );

@@ -472,23 +472,30 @@ back after it has ended.
       wide. 16px was added, since only there does the longest message take a line more than the resting words. Then
       `background`, `home-watchlist` and `legal-pages`, which open Home, and the whole frontend suite
 
-- [ ] **4.3 A film page starts a demo without closing its controls — R22, R24, R25**
+- [x] **4.3 A film page starts a demo without closing its controls — R22, R24, R25**
 
     **Goal:** A visitor who wanted to rate a film goes on to rate it.
 
-    - [ ] **4.3.a Write tests**
-        - `FilmPanel.test.tsx`, in the panel and the pop-up: the note ends "Sign in or try the demo."; the running
-          words; after a start the controls stay open and work, with focus on Watched; a refusal is an error notice,
-          once, and leaves focus on the button
-        - `MovieDetail.change.test.tsx`, which reads the film itself: a start on a film the sample has, with the second
-          read held back. A mark the sample doesn't give that film is pressed and its save is sent, and once the read
-          answers the film shows that mark and its own
+    - [x] **4.3.a Write tests**
+        - `FilmPanel.test.tsx`, in the panel, the menu and the sheet: the note's two ways on; the running words; after a
+          start the controls stay open and work, with focus on Watched, unless the visitor has moved it or closed them.
+          A refusal is one error notice and leaves focus on the button
+        - `MovieDetail.change.test.tsx`: with the second read held back, a mark the sample doesn't give the film is saved,
+          and once the read answers the film shows that mark and the sample's own
         - `demo.spec.ts`: a start at each of the two widths, then a rating from there
-        - Expect tests to FAIL initially
 
-    - [ ] **4.3.b Build it - tests should now PASS**
-        - The note unmounts as the visitor becomes signed in, so focus moves to `firstMark` in the same commit
-        - The note's case in `text-size.spec.ts`
+    - [x] **4.3.b Build it**
+        - The note stays for the render that signs the visitor in, so focus can leave it for Watched before it goes
+        - `useDemoStart` counts as running until the page shows who is signed in. It ended a moment too soon, and "try the
+          demo" came back on its way out
+        - `DemoTextButton` takes focus when pressed, which Safari doesn't do by itself
+        - It and `TextLink` share one style (`textLinkStyle`). The note's "Sign in" is a `TextLink` now: it was drawn as
+          plain text, beside words that were underlined
+        - Focus on a star is lost if a start ends while the visitor is there, since the stars are drawn anew for someone
+          signed in. Left as it is: it takes several key presses within the second a start lasts
+
+    - [x] **4.3.c Checks:** the note's case in `text-size.spec.ts`; `movie-detail`, `rating-selection`; the whole frontend
+      suite
 
 - [ ] **4.4 Sign in offers the demo and goes on to the page asked for — R23 to R25**
 

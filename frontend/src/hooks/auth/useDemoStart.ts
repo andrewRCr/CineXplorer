@@ -14,20 +14,24 @@ const FAILED = "The demo couldn't start. Try again later.";
  */
 export function useDemoStart(onRefused: (message: string) => void) {
     const auth = useAuthContext();
-    const [isStarting, setIsStarting] = useState(false);
+    const [phase, setPhase] = useState<"idle" | "starting" | "started">("idle");
     const running = useRef(false);
+
+    // the page draws who is signed in a moment after the start ends, and the button mustn't offer the demo again meanwhile
+    if (phase === "started" && auth?.status === "authenticated")
+        setPhase("idle");
 
     const startDemo = async (): Promise<boolean> => {
         if (running.current || !auth) return false;
         running.current = true;
-        setIsStarting(true);
+        setPhase("starting");
         const result = await auth.startDemo();
         running.current = false;
-        setIsStarting(false);
+        setPhase(result.success ? "started" : "idle");
         if (!result.success)
             onRefused(result.error.status === 429 ? BUSY : FAILED);
         return result.success;
     };
 
-    return { startDemo, isStarting };
+    return { startDemo, isStarting: phase !== "idle" };
 }

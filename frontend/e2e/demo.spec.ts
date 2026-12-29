@@ -3,6 +3,7 @@ import { scanPage } from "./axe";
 import { movieDetail } from "./catalogue";
 import { filmControls } from "./film-ready";
 import { expect, test } from "./fixtures";
+import { boxOf } from "./page-geometry";
 import { pageLink } from "./phone-shell";
 import { target } from "./target";
 import { controls, tabTo } from "./tracking-input";
@@ -51,6 +52,36 @@ const greeting = (page: Page) =>
 const nextUp = (page: Page) =>
     page.getByRole("region", { name: "Next Up", exact: true });
 
+/** rate the film whose controls are showing, and wait until the server has it */
+async function rateFourStars(
+    page: Page,
+    mode: "touch" | "keyboard",
+    film: number,
+) {
+    const stars = page.getByRole("radiogroup", {
+        name: "Your rating",
+        exact: true,
+    });
+    const saved = page.waitForResponse(
+        (answer) =>
+            answer.request().method() === "PATCH" &&
+            answer.url().endsWith(`/api/user-movie-data/${film}`),
+    );
+    if (mode === "touch") {
+        const star = stars.getByRole("radio").nth(3);
+        const { width, height } = await boxOf(star);
+        await star.tap({ position: { x: width * 0.75, y: height / 2 } });
+    } else {
+        await tabTo(page, stars.getByRole("radio").first());
+        for (let half = 0; half < 8; half++)
+            await page.keyboard.press("ArrowRight");
+    }
+    expect((await saved).status()).toBe(200);
+    await expect(
+        stars.getByRole("radio", { checked: true }),
+    ).toHaveAccessibleName("4 stars");
+}
+
 for (const { mode, width } of [
     { mode: "touch", width: 390 },
     { mode: "keyboard", width: 1280 },
@@ -97,35 +128,9 @@ for (const { mode, width } of [
                     name: "Like",
                     exact: true,
                 });
-                const stars = page.getByRole("radiogroup", {
-                    name: "Your rating",
-                    exact: true,
-                });
                 await expect(like).toBeVisible();
                 await scanPage(page, info);
-                const saved = page.waitForResponse(
-                    (answer) =>
-                        answer.request().method() === "PATCH" &&
-                        answer
-                            .url()
-                            .endsWith(`/api/user-movie-data/${lead.id}`),
-                );
-                if (mode === "touch") {
-                    const star = stars.getByRole("radio").nth(3);
-                    const box = await star.boundingBox();
-                    if (!box) throw new Error("The stars have no box");
-                    await star.tap({
-                        position: { x: box.width * 0.75, y: box.height / 2 },
-                    });
-                } else {
-                    await tabTo(page, stars.getByRole("radio").first());
-                    for (let half = 0; half < 8; half++)
-                        await page.keyboard.press("ArrowRight");
-                }
-                expect((await saved).status()).toBe(200);
-                await expect(
-                    stars.getByRole("radio", { checked: true }),
-                ).toHaveAccessibleName("4 stars");
+                await rateFourStars(page, mode, lead.id);
                 if (mode === "touch") await page.keyboard.press("Escape");
             });
 
@@ -192,6 +197,46 @@ for (const { mode, width } of [
                 ).toBeVisible();
                 await scanPage(page, info);
             });
+        });
+
+        test("a visitor starts a demo from a film's controls and goes on to rate it", async ({
+            page,
+        }, info) => {
+            const input = controls(page, mode);
+            await serveDetails(page);
+            await page.goto(`/movie/${second.id}`);
+            await expect(filmControls(page)).toBeVisible();
+            if (mode === "touch") await filmControls(page).tap();
+            const watched = page.getByRole("button", {
+                name: "Watched",
+                exact: true,
+            });
+            // the marks are described as unavailable, and still answer a press with the way on
+            if (mode === "touch") {
+                await expect(watched).toBeFocused();
+                await expect(watched).toBeInViewport({ ratio: 1 });
+                await watched.tap({ force: true });
+            } else {
+                await tabTo(page, watched);
+                await page.keyboard.press("Enter");
+            }
+            const start = page.getByRole("button", {
+                name: "try the demo",
+                exact: true,
+            });
+            await expect(start).toBeVisible();
+            await scanPage(page, info);
+
+            await input.activate(start);
+            await expectLoaded(watched).toBeFocused();
+            await expect(start).toHaveCount(0);
+            await expect(watched).toBeInViewport({ ratio: 1 });
+            await expect(page).toHaveURL(
+                new URL(`/movie/${second.id}`, target.baseURL).href,
+            );
+            await scanPage(page, info);
+            await rateFourStars(page, mode, second.id);
+            await expect(watched).toHaveAttribute("aria-pressed", "true");
         });
 
         test("a refused start says so and leaves focus on its button", async ({

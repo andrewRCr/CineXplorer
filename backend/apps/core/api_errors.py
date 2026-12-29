@@ -15,6 +15,7 @@ from django.core.exceptions import RequestDataTooBig
 from django.http import HttpRequest, HttpResponse
 from ninja import NinjaAPI
 from ninja.errors import Throttled, ValidationError
+from redis.exceptions import RedisError
 
 from apps.authentication.auth_ninja import InvalidBearerTokenError
 from apps.core.exceptions import DomainError
@@ -57,6 +58,18 @@ def register_error_handlers(api: NinjaAPI) -> None:
     def request_too_large(request: HttpRequest, exc: RequestDataTooBig) -> HttpResponse:
         logger.warning("Request body exceeded upload memory limit")
         return api.create_response(request, error_body("Request body too large"), status=413)
+
+    @api.exception_handler(RedisError)
+    def redis_unavailable(request: HttpRequest, exc: RedisError) -> HttpResponse:
+        # Redis errors' text can contain connection credentials
+        logger.error(
+            "Redis unavailable answering %s %s: %s",
+            request.method,
+            request.path,
+            type(exc).__name__,
+        )
+        detail = "This isn't available right now. Try again in a few minutes."
+        return api.create_response(request, error_body(detail), status=503)
 
     @api.exception_handler(Exception)
     def unhandled_error(request: HttpRequest, exc: Exception) -> HttpResponse:

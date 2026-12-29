@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, Button, HStack, Image, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, HStack, Stack, Text } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { MoviePicker } from "@/components/movie/MoviePicker";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import {
   isReviewConflict,
   mayHaveLanded,
@@ -23,6 +24,7 @@ import {
   pressRoom,
 } from "@/theme/touch-target";
 import { toaster } from "@/components/core/chakra/toaster";
+import { usePlaceForNotices } from "@/components/core/noticePlacement";
 import type { MoviePickerItem } from "@/types/movie";
 import { EntryFormFields } from "./EntryFormFields";
 import {
@@ -76,6 +78,14 @@ export interface EntryFormProps extends EntryDialogOptions {
 const underLiked =
   "max(0px, calc(42px - {sizes.5} / 2 - {spacing.4} - {sizes.10} / 2))";
 
+/** the place of the form's buttons, its last row, which a failed save's notice asks the visitor to press again */
+function buttonsPlace(form: HTMLElement) {
+  const { top, bottom } = (
+    form.querySelector('[type="submit"]')?.parentElement ?? form
+  ).getBoundingClientRect();
+  return { controls: { top, bottom }, opener: null, modal: true };
+}
+
 export function EntryForm({
   film: initialFilm,
   dateOn,
@@ -87,6 +97,8 @@ export function EntryForm({
   onReviewDirtyChange,
   onSavingChange,
 }: EntryFormProps) {
+  const [form, setForm] = useState<HTMLFormElement | null>(null);
+  usePlaceForNotices(form, buttonsPlace);
   const [owner] = useState(() => openingOwner ?? getChangeCount());
   const [draftId] = useState(() => crypto.randomUUID());
   const client = useQueryClient();
@@ -371,6 +383,7 @@ export function EntryForm({
   };
   return (
     <form
+      ref={setForm}
       onSubmit={(event) => {
         void handleSubmit(submit)(event);
       }}
@@ -380,10 +393,17 @@ export function EntryForm({
         {film ? (
           <HStack>
             {film.posterPath ? (
-              <Image
+              <TmdbPicture
                 src={`https://image.tmdb.org/t/p/w92${film.posterPath}`}
                 alt=""
-                w="12"
+                boxProps={{ w: "12", aspectRatio: "2 / 3" }}
+                fallback={
+                  <PosterPlaceholder
+                    aria-label="Poster unavailable"
+                    w="full"
+                    h="full"
+                  />
+                }
               />
             ) : (
               <PosterPlaceholder aria-label="Poster unavailable" w="12" />

@@ -179,6 +179,9 @@ frontend/
     ├── background.spec.ts
     ├── axe-motion.spec.ts
     ├── legal-pages.spec.ts
+    ├── footer.spec.ts
+    ├── page-opening.spec.ts
+    ├── film-early.spec.ts
     ├── tracking-journey.spec.ts
     ├── rating-selection.spec.ts
     ├── card-layout.spec.ts
@@ -920,11 +923,17 @@ The cases on keys, focus and presses outside in all three, and the changes of fo
 Chromium, WebKit and Firefox. The sheet's and the tablet's specs run only on the local stack. In the wide row's, the
 sized cases do, and the folding and reach cases reuse a film list.
 
-Five specs use the local stack for responsive layout and feedback:
+Seven specs use the local stack for responsive layout and feedback:
 
 - `text-size.spec.ts` checks breakpoints, wrapping, text spacing and control sizes across browser text sizes.
 - `press-areas.spec.ts` presses the enlarged hit areas and checks that neighboring controls remain reachable. At 1180px
   with touch it also presses the arrows of the cast, crew and "Known for" rows.
+- `footer.spec.ts` checks the footer's rows on each side of `lg`, its edges, its height in every palette, its fit at each
+  text size and its press areas, and that Back to top and notices stand clear of it at the end of Explore.
+- `page-opening.spec.ts` holds back replies, fonts and pictures to check how pages wait, open and return. It reads the
+  footer's place, the page's and its animations in every frame (`samplePageFrames` in `page-geometry.ts`).
+- `film-early.spec.ts` records the film requests the server sees while a pointer rests on posters, passes over them and
+  presses one, with the early request held, answered or refused.
 - `phone-dialogs.spec.ts` checks space around small dialogs, scrolling inside them and their wider layouts.
   It also checks Arrange and the phone's film pop-up backdrops.
 - `notice-fit.spec.ts` checks copy wrapping, action placement, stack height, dismissal and short-window placement.

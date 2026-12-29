@@ -471,6 +471,18 @@ export function hiddenSideways(scope: Locator) {
     );
 }
 
+/** whether a press at a found control's top edge, middle and foot each reaches it, with nothing drawn over them */
+export function takesPresses(control: Locator) {
+    return control.evaluate((target) => {
+        const { left, top, width, height } = target.getBoundingClientRect();
+        return [1, height / 2, height - 1].every((down) =>
+            target.contains(
+                document.elementFromPoint(left + width / 2, top + down),
+            ),
+        );
+    });
+}
+
 /**
  * what a found control's press area lies over, within 24px of its center: text it isn't named by, and other controls
  * where they are drawn. a press there would reach the control instead.
@@ -535,4 +547,329 @@ export function coveredBy(control: Locator) {
                 );
         return covered;
     });
+}
+
+interface PageFrame {
+    path: string;
+    scrollY: number;
+    footerGap: number | null;
+    parts: Record<string, Rect | null>;
+    frontAtOverlap?: boolean;
+}
+
+declare global {
+    interface Window {
+        pageGeometrySample?: { stop: () => PageFrame[] };
+        reportFirstGeometryDraw?: () => Promise<void>;
+    }
+}
+
+/** records the page's boxes and footer clearance from its first frame, across client-side navigation */
+export async function samplePageFrames(
+    page: Page,
+    selectors: Record<string, string>,
+    {
+        overlap,
+        onFirstDraw,
+    }: {
+        overlap?: { front: string; behind: string };
+        onFirstDraw?: { part: string; report: () => void };
+    } = {},
+) {
+    function sample({
+        selectors,
+        overlap,
+        notifyPart,
+    }: {
+        selectors: Record<string, string>;
+        overlap?: { front: string; behind: string };
+        notifyPart?: string;
+    }) {
+        const frames: PageFrame[] = [];
+        const parts = Object.entries(selectors);
+        let firstPart = notifyPart;
+        const box = (element: Element) => {
+            if (
+                !element.getClientRects().length ||
+                getComputedStyle(element).visibility !== "visible"
+            )
+                return null;
+            const { left, top, right, bottom } =
+                element.getBoundingClientRect();
+            return { left, top, right, bottom };
+        };
+        const look = () => {
+            const footer = document.querySelector("footer");
+            const footerBox = footer && box(footer);
+            const elements = Object.fromEntries(
+                parts.map(([name, selector]) => [
+                    name,
+                    Array.from(document.querySelectorAll(selector)).find(
+                        (element) => box(element) !== null,
+                    ),
+                ]),
+            );
+            const boxes = Object.fromEntries(
+                Object.entries(elements).map(([name, element]) => [
+                    name,
+                    element ? box(element) : null,
+                ]),
+            );
+            let frontAtOverlap: boolean | undefined;
+            const front = overlap && boxes[overlap.front];
+            const behind = overlap && boxes[overlap.behind];
+            if (overlap && front && behind) {
+                const left = Math.max(0, front.left, behind.left);
+                const right = Math.min(innerWidth, front.right, behind.right);
+                const top = Math.max(0, front.top, behind.top);
+                const bottom = Math.min(
+                    innerHeight,
+                    front.bottom,
+                    behind.bottom,
+                );
+                if (right > left && bottom > top) {
+                    const hit = document.elementFromPoint(
+                        (left + right) / 2,
+                        (top + bottom) / 2,
+                    );
+                    frontAtOverlap = elements[overlap.front]?.contains(hit);
+                }
+            }
+            frames.push({
+                path: location.pathname,
+                scrollY: window.scrollY,
+                footerGap: footerBox ? footerBox.top - innerHeight : null,
+                parts: boxes,
+                frontAtOverlap,
+            });
+            if (firstPart && boxes[firstPart]) {
+                firstPart = undefined;
+                void window.reportFirstGeometryDraw?.();
+            }
+            frame = requestAnimationFrame(look);
+        };
+        let frame = requestAnimationFrame(look);
+        window.pageGeometrySample = {
+            stop() {
+                cancelAnimationFrame(frame);
+                return frames;
+            },
+        };
+    }
+
+    if (onFirstDraw)
+        await page.exposeFunction(
+            "reportFirstGeometryDraw",
+            onFirstDraw.report,
+        );
+    const options = { selectors, overlap, notifyPart: onFirstDraw?.part };
+    await page.addInitScript(sample, options);
+    await page.evaluate(sample, options);
+    return () =>
+        page.evaluate(async () => {
+            await new Promise(requestAnimationFrame);
+            return window.pageGeometrySample?.stop() ?? [];
+        });
+}
+
+/** records each opacity animation that reaches the page heading, its Back link or the shell */
+export async function samplePageFades(page: Page, shell: Locator[] = []) {
+    const elements = await Promise.all(
+        shell.map((part) => part.elementHandle()),
+    );
+    const sample = await page.evaluateHandle((shellParts) => {
+        const fades = new Map<
+            Animation,
+            {
+                path: string;
+                heading: boolean;
+                back: boolean;
+                shell: boolean;
+            }
+        >();
+        const look = () => {
+            const heading = document.querySelector("main h1");
+            const back = document.querySelector(
+                'main a[aria-label^="Back to "]',
+            );
+            for (const animation of document.getAnimations()) {
+                const effect = animation.effect;
+                if (
+                    fades.has(animation) ||
+                    !(effect instanceof KeyframeEffect) ||
+                    !effect
+                        .getKeyframes()
+                        .some(({ opacity }) => opacity === "0")
+                )
+                    continue;
+                const target = effect.target;
+                const reaches = (element: Element | null) =>
+                    element !== null && (target?.contains(element) ?? false);
+                const parts = {
+                    heading: reaches(heading),
+                    back: reaches(back),
+                    shell: shellParts.some(reaches),
+                };
+                if (parts.heading || parts.back || parts.shell) {
+                    fades.set(animation, { path: location.pathname, ...parts });
+                }
+            }
+            frame = requestAnimationFrame(look);
+        };
+        let frame = requestAnimationFrame(look);
+        return {
+            async stop() {
+                await new Promise(requestAnimationFrame);
+                cancelAnimationFrame(frame);
+                return [...fades.values()];
+            },
+        };
+    }, elements);
+    await Promise.all(elements.map((element) => element.dispose()));
+    return async () => {
+        try {
+            return await sample.evaluate((observer) => observer.stop());
+        } finally {
+            await sample.dispose();
+        }
+    };
+}
+
+/** the decorative spinner has no role or name of its own */
+export function pageSpinner(page: Page) {
+    return page.getByRole("main").locator(".chakra-spinner");
+}
+
+/** records the first frame and duration of the opacity animation reaching each part */
+export function samplePartFades(page: Page, selectors: Record<string, string>) {
+    return samplePartAnimations(page, selectors, "opacity");
+}
+
+/** records distinct animations reaching each named part, even if they start and finish between Playwright calls */
+export async function samplePartAnimations(
+    page: Page,
+    selectors: Record<string, string>,
+    property: "opacity" | "transform",
+) {
+    const sample = await page.evaluateHandle(
+        ({ selectors, property }) => {
+            const animations: {
+                part: string;
+                time: number;
+                duration: number;
+            }[] = [];
+            const seen = new Map<string, Set<Animation>>();
+            const look = (time: number) => {
+                const running = document.getAnimations();
+                for (const [part, selector] of Object.entries(selectors)) {
+                    const element = document.querySelector(selector);
+                    if (!element) continue;
+                    const observed = seen.get(part) ?? new Set<Animation>();
+                    seen.set(part, observed);
+                    for (const animation of running) {
+                        const effect = animation.effect;
+                        if (
+                            observed.has(animation) ||
+                            !(effect instanceof KeyframeEffect) ||
+                            !effect.target?.contains(element) ||
+                            !effect
+                                .getKeyframes()
+                                .some((keyframe) =>
+                                    property === "opacity"
+                                        ? keyframe.opacity === "0"
+                                        : keyframe.transform !== undefined,
+                                )
+                        )
+                            continue;
+                        observed.add(animation);
+                        animations.push({
+                            part,
+                            time,
+                            duration: Number(effect.getTiming().duration),
+                        });
+                    }
+                }
+                frame = requestAnimationFrame(look);
+            };
+            let frame = requestAnimationFrame(look);
+            return {
+                async stop() {
+                    await new Promise(requestAnimationFrame);
+                    cancelAnimationFrame(frame);
+                    return animations;
+                },
+            };
+        },
+        { selectors, property },
+    );
+    return async () => {
+        try {
+            return await sample.evaluate((observer) => observer.stop());
+        } finally {
+            await sample.dispose();
+        }
+    };
+}
+
+/**
+ * taps the link's current box 60 ms after the first frame with the film title, and gives whether the part of the page
+ * at `moving` was still in motion as the finger came down. a slow machine can bring the finger later than that
+ */
+export async function tapAfterFilmTitle(
+    page: Page,
+    title: string,
+    link: Locator,
+    moving: string,
+    open: () => Promise<void>,
+) {
+    const timing = await page.evaluateHandle(
+        ({ title, moving }) => ({
+            inMotion: new Promise<boolean>((resolve) => {
+                document.addEventListener(
+                    "touchstart",
+                    () => {
+                        const part = document.querySelector(moving);
+                        resolve(
+                            document
+                                .getAnimations()
+                                .some(
+                                    ({ effect, playState }) =>
+                                        playState === "running" &&
+                                        effect instanceof KeyframeEffect &&
+                                        effect.target?.contains(part),
+                                ),
+                        );
+                    },
+                    { capture: true, once: true },
+                );
+            }),
+            afterTitle: new Promise<boolean>((resolve) => {
+                let frame = requestAnimationFrame(function look() {
+                    if (
+                        document.querySelector("main h1")?.textContent === title
+                    ) {
+                        clearTimeout(timeout);
+                        setTimeout(() => resolve(true), 60);
+                    } else {
+                        frame = requestAnimationFrame(look);
+                    }
+                });
+                const timeout = setTimeout(() => {
+                    cancelAnimationFrame(frame);
+                    resolve(false);
+                }, 5000);
+            }),
+        }),
+        { title, moving },
+    );
+    try {
+        await open();
+        if (!(await timing.evaluate(({ afterTitle }) => afterTitle)))
+            throw new Error("The film title did not show during the wait");
+        const { x, y, width, height } = await boxOf(link);
+        await page.touchscreen.tap(x + width / 2, y + height / 2);
+        return await timing.evaluate(({ inMotion }) => inMotion);
+    } finally {
+        await timing.dispose();
+    }
 }

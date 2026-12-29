@@ -1,11 +1,24 @@
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { beforeEach, expect, it } from "vitest";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
+import { beforeEach, expect, it, onTestFinished } from "vitest";
+import {
+  clearFilmOpening,
+  filmOpeningClick,
+  recordFilmOpening,
+} from "@/components/navigation/filmOpeningNote";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
+import { connectAnnouncer } from "@/lib/announcer";
+import { movieDetailQuery } from "@/lib/queries";
+import { loadPicture, pictureBox } from "@tests/helpers/picture";
+import { mockViewport } from "@tests/helpers/viewport";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { apiBaseUrl } from "@/config/baseUrls";
 import MovieDetail from "@/pages/movie/MovieDetail";
 import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
-import { act, screen, waitFor } from "@tests/helpers/test-renderer";
+import { act, fireEvent, screen, waitFor } from "@tests/helpers/test-renderer";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { gate } from "@tests/helpers/web-locks";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
@@ -156,4 +169,331 @@ it("says a film isn't there, with a way back and nothing to try again", async ()
   expect(
     screen.queryByRole("button", { name: "Try again" }),
   ).not.toBeInTheDocument();
+});
+
+it("opens on the pressed film and adds its details without replacing what is already there", async () => {
+  mockViewport(1280, 900);
+  const held = gate();
+  const movie = {
+    ...film,
+    poster_path: "/pressed-poster.jpg",
+    backdrop_path: "/pressed-still.jpg",
+    backdrop_aim: { x: 0.5, y: 0.5, aspect: 1.5 },
+  };
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, async () => {
+      await held.wait;
+      return HttpResponse.json(movie);
+    }),
+  );
+  const heard: string[] = [];
+  onTestFinished(connectAnnouncer((message) => heard.push(message)));
+  const user = userEvent.setup();
+  renderWithRoutes(
+    [
+      {
+        path: "/browse",
+        element: (
+          <Link to="/movie/550?from=browse" onClick={filmOpeningClick(movie)}>
+            Open Fight Club
+          </Link>
+        ),
+      },
+      { path: "/movie/:id", element: <MovieDetail /> },
+    ],
+    { initialRoute: "/browse", reactStrictMode: true },
+  );
+
+  try {
+    await user.click(screen.getByRole("link", { name: "Open Fight Club" }));
+    const title = screen.getByRole("heading", { level: 1, name: movie.title });
+    const back = screen.getByRole("link", { name: "Back to Results" });
+    const image = screen.getByRole("img", { name: "Poster for Fight Club" });
+    const box = pictureBox(image);
+    const still = screen.getByAltText("");
+    expect(document.title).toBe("Fight Club | CineXplorer");
+    expect(image).toHaveAttribute(
+      "src",
+      expect.stringContaining(movie.poster_path),
+    );
+    expect(still).toHaveAttribute(
+      "src",
+      expect.stringContaining(movie.backdrop_path),
+    );
+    loadPicture(
+      still,
+      `https://image.tmdb.org/t/p/original${movie.backdrop_path}`,
+    );
+    expect(still).toHaveStyle({ opacity: "0" });
+    expect(
+      screen.queryByRole("region", { name: "Your film", hidden: true }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Your log", hidden: true }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(movie.overview ?? "")).not.toBeInTheDocument();
+    expect(heard).toEqual([]);
+    await waitFor(() => expect(heard).toEqual(["Loading film"]), {
+      timeout: 3000,
+    });
+
+    back.focus();
+    act(() => held.release());
+    await screen.findByRole("region", { name: "Your film" });
+    expect(screen.getByRole("heading", { level: 1, name: movie.title })).toBe(
+      title,
+    );
+    expect(screen.getByRole("link", { name: "Back to Results" })).toBe(back);
+    expect(back).toHaveFocus();
+    expect(
+      pictureBox(screen.getByRole("img", { name: "Poster for Fight Club" })),
+    ).toBe(box);
+    expect(screen.getByAltText("")).toBe(still);
+    expect(still).not.toHaveStyle({ opacity: "0" });
+    expect(screen.getByText(movie.overview ?? "")).toBeVisible();
+    expect(heard).toEqual(["Loading film"]);
+  } finally {
+    held.release();
+    clearFilmOpening(movie.tmdb_id);
+  }
+});
+
+it("uses the note again during retry and keeps the film through a failed refresh", async () => {
+  mockViewport(1280, 900);
+  const retry = gate();
+  const refreshed = gate();
+  let reads = 0;
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, async () => {
+      if (++reads === 2) {
+        await retry.wait;
+        return HttpResponse.json(film);
+      }
+      if (reads === 3) refreshed.release();
+      return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+    }),
+  );
+  recordFilmOpening(film);
+  onTestFinished(() => clearFilmOpening(film.tmdb_id));
+  const user = userEvent.setup();
+  renderWithRoutes(
+    [
+      {
+        path: "/movie/:id",
+        element: (
+          <>
+            <MovieDetail />
+            <RefreshFilm />
+          </>
+        ),
+      },
+    ],
+    { initialRoute: "/movie/550?from=browse" },
+  );
+  try {
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: film.title }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Back to Results" })).toHaveFocus();
+    expect(
+      screen.queryByRole("region", { name: "Your film" }),
+    ).not.toBeInTheDocument();
+  } finally {
+    retry.release();
+  }
+  await screen.findByRole("region", { name: "Your film" });
+  await user.click(screen.getByRole("button", { name: "Refresh film" }));
+  await refreshed.wait;
+  await screen.findByText("Refresh finished");
+  expect(
+    screen.getByRole("heading", { level: 1, name: film.title }),
+  ).toBeVisible();
+  expect(screen.getByRole("region", { name: "Your film" })).toBeVisible();
+});
+
+function RefreshFilm() {
+  const client = useQueryClient();
+  const [finished, setFinished] = useState(false);
+  return (
+    <button
+      onClick={() =>
+        void client.invalidateQueries().then(() => setFinished(true))
+      }
+    >
+      {finished ? "Refresh finished" : "Refresh film"}
+    </button>
+  );
+}
+
+it("shows cached details at once and spends the opening note for that visit", async () => {
+  mockViewport(1280, 900);
+  const held = holdFilm();
+  const user = userEvent.setup();
+  renderWithRoutes(
+    [
+      { path: "/browse", element: <FilmLinks /> },
+      { path: "/movie/:id", element: <MovieDetail /> },
+    ],
+    { initialRoute: "/browse", reactStrictMode: true },
+  );
+
+  try {
+    await user.click(screen.getByRole("link", { name: "Open with details" }));
+    expect(screen.getByRole("region", { name: "Your film" })).toBeVisible();
+    expect(screen.getByText(film.overview ?? "")).toBeVisible();
+    await user.click(screen.getByRole("link", { name: "Back to Results" }));
+    await user.click(
+      screen.getByRole("link", { name: "Open without details" }),
+    );
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(document.title).toBe("Film | CineXplorer");
+  } finally {
+    held.release();
+    clearFilmOpening(film.tmdb_id);
+  }
+});
+
+function FilmLinks() {
+  const client = useQueryClient();
+  const query = movieDetailQuery(film.tmdb_id);
+  return (
+    <>
+      <Link
+        to="/movie/550?from=browse"
+        onClick={() => {
+          client.setQueryData(query.queryKey, film);
+          recordFilmOpening(film);
+        }}
+      >
+        Open with details
+      </Link>
+      <Link
+        to="/movie/550"
+        onClick={() => client.removeQueries({ queryKey: query.queryKey })}
+      >
+        Open without details
+      </Link>
+    </>
+  );
+}
+
+it("takes the full title with the details and their pictures when they are ready", async () => {
+  mockViewport(390, 900);
+  const details = gate();
+  const note = {
+    tmdb_id: film.tmdb_id,
+    title: "Dr. Strangelove",
+    poster_path: "/short-title-poster.jpg",
+    backdrop_path: "/short-title-still.jpg",
+  };
+  const movie = {
+    ...film,
+    title:
+      "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb",
+    poster_path: "/full-title-poster.jpg",
+    backdrop_path: "/full-title-still.jpg",
+    backdrop_aim: { x: 0.5, y: 0.5, aspect: 1.5 },
+  };
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, async () => {
+      await details.wait;
+      return HttpResponse.json(movie);
+    }),
+  );
+  recordFilmOpening(note);
+  onTestFinished(() => clearFilmOpening(note.tmdb_id));
+  renderFromBrowse();
+  try {
+    expect(
+      screen.getByRole("heading", { level: 1, name: note.title }),
+    ).toBeVisible();
+    const shown = screen.getByRole("img", { name: `Poster for ${note.title}` });
+    loadPicture(shown, `https://image.tmdb.org/t/p/w342${note.poster_path}`);
+    const held = screen.getByAltText("");
+    loadPicture(held);
+    expect(held).toHaveStyle({ opacity: "0" });
+
+    details.release();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: movie.title }),
+    ).toBeVisible();
+    expect(document.title).toBe(`${movie.title} | CineXplorer`);
+    const name = `Poster for ${movie.title}`;
+    expect(screen.getByRole("img", { name })).toBe(shown);
+    expect(shown).toBeVisible();
+    const detailPoster = `https://image.tmdb.org/t/p/w342${movie.poster_path}`;
+    const replacement = screen.getByAltText(
+      (alt, image) =>
+        alt === name && image?.getAttribute("src") === detailPoster,
+    );
+    expect(replacement).toHaveStyle({ opacity: "0" });
+    const still = screen.getByAltText("");
+    expect(still).toHaveAttribute(
+      "src",
+      expect.stringContaining(movie.backdrop_path),
+    );
+    expect(still).toHaveStyle({ opacity: "0" });
+    expect(held).not.toBeInTheDocument();
+
+    loadPicture(replacement, detailPoster);
+    expect(screen.getByRole("img", { name })).toBe(replacement);
+    expect(replacement).toBeVisible();
+    expect(shown).not.toBeInTheDocument();
+    loadPicture(still);
+    expect(still).toBeVisible();
+  } finally {
+    details.release();
+  }
+});
+
+it("opens cached details with the shown card poster and keeps it if the new poster fails", async () => {
+  mockViewport(390, 900);
+  const movie = { ...film, poster_path: "/cached-detail-poster.jpg" };
+  const note = { ...film, poster_path: "/cached-card-poster.jpg" };
+  const cardPoster = `https://image.tmdb.org/t/p/w342${note.poster_path}`;
+  const detailPoster = `https://image.tmdb.org/t/p/w342${movie.poster_path}`;
+  function Card() {
+    const client = useQueryClient();
+    return (
+      <Link
+        to="/movie/550?from=browse"
+        onClick={(event) => {
+          client.setQueryData(movieDetailQuery(movie.tmdb_id).queryKey, movie);
+          filmOpeningClick(note)(event);
+        }}
+      >
+        <TmdbPicture src={cardPoster} alt={movie.title} />
+      </Link>
+    );
+  }
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, () => HttpResponse.json(movie)),
+  );
+  onTestFinished(() => clearFilmOpening(movie.tmdb_id));
+  renderWithRoutes(
+    [
+      { path: "/browse", element: <Card /> },
+      { path: "/movie/:id", element: <MovieDetail /> },
+    ],
+    { initialRoute: "/browse", reactStrictMode: true },
+  );
+  loadPicture(screen.getByRole("img", { name: movie.title }));
+  await userEvent.click(screen.getByRole("link", { name: movie.title }));
+
+  expect(
+    screen.getByRole("button", { name: "Mark, rate or log" }),
+  ).toBeVisible();
+  const name = `Poster for ${movie.title}`;
+  const shown = screen.getByRole("img", { name });
+  expect(shown).toHaveAttribute("src", cardPoster);
+  expect(shown).toBeVisible();
+  const replacement = screen.getByAltText(
+    (alt, image) => alt === name && image?.getAttribute("src") === detailPoster,
+  );
+  expect(replacement).toHaveStyle({ opacity: "0" });
+  fireEvent.error(replacement);
+  expect(screen.getByRole("img", { name })).toBe(shown);
+  expect(shown).toBeVisible();
+  expect(replacement).not.toBeInTheDocument();
 });

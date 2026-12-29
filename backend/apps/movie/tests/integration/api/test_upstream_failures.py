@@ -11,7 +11,6 @@ from requests.adapters import HTTPAdapter
 
 from apps.core.tests.test_helpers import closed_local_port
 
-SECRET_KEY = "tmdb-key-that-must-not-leak"
 READ_TOKEN = "tmdb-read-token-that-must-not-leak"
 
 
@@ -37,7 +36,7 @@ def tmdb_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("tmdb_unreachable")
-@override_settings(TMDB_API_KEY=SECRET_KEY, TMDB_READ_ACCESS_TOKEN=READ_TOKEN)
+@override_settings(TMDB_READ_ACCESS_TOKEN=READ_TOKEN)
 @pytest.mark.parametrize(
     "path",
     [
@@ -53,7 +52,6 @@ def test_unreachable_tmdb_returns_a_fixed_bad_gateway(api_client: Client, path: 
 
     assert response.status_code == 502
     body = response.content.decode()
-    assert SECRET_KEY not in body
     assert READ_TOKEN not in body
     assert "Max retries" not in body
     assert response.json() == {"detail": "External API error"}

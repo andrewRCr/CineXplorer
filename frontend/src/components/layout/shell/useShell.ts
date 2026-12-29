@@ -21,6 +21,8 @@ interface Shell {
     open: () => void;
     /** opens them for a press of the folded button, whose focus goes on to the current page's link */
     openFromButton: () => void;
+    /** whether the top bar is holding its controls for the first sign-in read */
+    isTopBarWaiting: boolean;
     /** whether the search field has taken the narrow top bar's row, which keeps the bars open */
     isSearchOpen: boolean;
     setSearchOpen: (open: boolean) => void;
@@ -51,6 +53,7 @@ export const ShellContext = createContext<Shell>({
     isButtonShown: false,
     open: () => {},
     openFromButton: () => {},
+    isTopBarWaiting: false,
     isSearchOpen: false,
     setSearchOpen: () => {},
     setBarSearch: () => {},

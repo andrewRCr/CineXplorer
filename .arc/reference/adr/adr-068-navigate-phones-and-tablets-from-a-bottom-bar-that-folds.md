@@ -4,8 +4,9 @@
 
 Accepted (2026-12-22)
 
-Superseded in part by ADR-076 (the contrast checks covering the whole wordmark; they cover what takes the text color)
-and ADR-073 (placing routine notices above the open pill or Back to top when the window is too short for that gap).
+Superseded in part by ADR-076 (the contrast checks covering the whole wordmark; they cover what takes the text color),
+ADR-073 (placing routine notices above the open pill or Back to top when the window is too short for that gap) and
+ADR-082 (where Back to top and routine notices stand once the footer is in view).
 
 Superseded in part by ADR-079 (a focused year or rating field holding the bars open, a fold closing the advanced filters
 and dropping an unapplied edit, and the bottom bar's links going inert under them).

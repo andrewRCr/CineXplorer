@@ -146,7 +146,7 @@ def build_tmdb_params(
         7.0
 
     Note:
-        region parameter is NOT included - incompatible with primary_release_date filters
+        a caller-supplied region is forwarded. The app's primary release date queries omit it.
     """
     # build TMDB API parameters
     # start as mutable dict for construction, will be passed as TMDBParams (immutable Mapping)
@@ -154,10 +154,6 @@ def build_tmdb_params(
         "include_adult": False,
         "include_video": False,
         "language": "en-US",
-        # NOTE: 'region' parameter is NOT compatible with primary_release_date filters
-        # when region is specified with primary_release_date, TMDB's behavior becomes
-        # undefined - it may ignore date filters or check ALL release dates worldwide.
-        # for year-based filtering, we use primary_release_date without region.
         "page": page,
     }
 

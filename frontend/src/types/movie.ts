@@ -48,24 +48,11 @@ export type MovieListResponse =
 // supporting types
 // ============================================================================
 
-export type Genre = components["schemas"]["GenreSchema"];
 export type CastMember = components["schemas"]["CastMemberSchema"];
 export type CrewMember = components["schemas"]["CrewMemberSchema"];
 export type ProductionCompany =
     components["schemas"]["ProductionCompanySchema"];
 export type SpokenLanguage = components["schemas"]["SpokenLanguageSchema"];
-export type KeywordListResponse =
-    components["schemas"]["KeywordListResponseSchema"];
-export type PersonListResponse =
-    components["schemas"]["PersonListResponseSchema"];
-
-// ============================================================================
-// response types
-// ============================================================================
-
-export interface GenresResponse {
-    genres: Genre[];
-}
 
 /** the compact film identity shown by a picker and an entry form */
 export interface MoviePickerItem {

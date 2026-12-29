@@ -433,7 +433,7 @@ other capitals, or their email address, and resetting its account would clear th
 username that is someone else's email address: their own reset clears it.
 
 Redis holds the counts, so one starts again if Redis restarts or, when full, drops it as long unused. `LoginThrottle`
-refuses sign-in while Redis is unavailable.
+refuses sign-in while Redis is unavailable, with a `503` that asks the visitor to try again in a few minutes.
 
 ### Password Reset Notice
 

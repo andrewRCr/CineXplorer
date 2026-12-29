@@ -102,6 +102,9 @@ export async function expectArrowsBesidePortraits(page: Page, name: string) {
     for (;;) {
         for (const { arrow, over, offMiddle } of await arrowsByPortraits(row)) {
             seen.add(arrow);
+            expect
+                .soft(over, `${arrow}: faces show`)
+                .toBeGreaterThan(-Infinity);
             expect.soft(over, `${arrow}: lies over a face`).toBeLessThan(0);
             expect
                 .soft(offMiddle, `${arrow}: beside the portraits' middle`)

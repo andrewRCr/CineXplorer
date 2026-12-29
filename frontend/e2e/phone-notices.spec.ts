@@ -118,7 +118,10 @@ test("a routine notice sits above the bottom bar, and above back to top while th
 }) => {
     await openFailingExplore(page);
     const { notice, backToTop } = await raiseNotice(page);
-    await openShell(page);
+    // away from the page's end, where the footer lifts them both. the scroll up opens the bars
+    await scrollPageBy(page, -1200);
+    await expect(page.getByRole("contentinfo")).not.toBeInViewport();
+    await expectShellOpen(page);
     const button = await boxOf(backToTop);
     expect(button.width).toBe(48);
     expect(button.height).toBe(48);
@@ -168,7 +171,7 @@ test("a priority notice sits below the top bar, and stays there as the bar goes"
         await expect(page.getByRole("dialog")).toBeHidden();
         await page
             .getByRole("contentinfo")
-            .getByRole("link", { name: "Privacy Policy" })
+            .getByRole("link", { name: "Privacy", exact: true })
             .click();
         // the page goes to its top as it arrives, which can come after its address
         await expect(

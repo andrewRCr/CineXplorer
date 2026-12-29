@@ -8,8 +8,8 @@
 
 **Related Work** (what each provides is in § 6):
 
-- ⏳ Depends on: the responsive finish (`technical/responsive-finish`, ADR-071 to ADR-073), for the look of what is on,
-  the 48px press and the pages' words
+- ✅ Builds on: the responsive finish (ADR-071 to ADR-073), for the look of what is on, the 48px press and the pages'
+  words, merged 2026-12-29
 - ⏳ Depends on, in part: button text kept readable when hovered and pressed in every palette, which changes the
   contrast check first
 - ⏳ Merges after: loading and the footer (`technical/loading-and-footer`), which changes some of the same files

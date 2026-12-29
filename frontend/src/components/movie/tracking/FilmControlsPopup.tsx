@@ -11,7 +11,7 @@ import {
   menuPlace,
   sheetPlace,
   usePlaceForNotices,
-} from "@/components/core/usePlaceForNotices";
+} from "@/components/core/noticePlacement";
 import { useNoticeFocus } from "@/components/core/useNoticeFocus";
 import { pressArea } from "@/theme/touch-target";
 

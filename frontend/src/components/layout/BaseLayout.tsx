@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Box } from "@chakra-ui/react";
 import GoogleLogo from "@/assets/GoogleLogo";
@@ -13,15 +13,15 @@ import { BottomBar } from "./shell/BottomBar";
 import { ShellProvider } from "./shell/ShellProvider";
 import Footer from "./Footer";
 import LoadingContent from "./LoadingContent";
+import { PageFade } from "./PageFade";
 import { RoutePageTitle } from "./PageTitle";
 
 function ContentLoading() {
   const provider = sessionStorage.getItem("oauth_in_progress");
-  if (!provider) return <LoadingContent mode="content" />;
+  if (!provider) return <LoadingContent />;
   const google = provider === "google";
   return (
     <LoadingContent
-      mode="content"
       message={`Signing in with ${google ? "Google" : "GitHub"}...`}
       icon={
         google ? (
@@ -39,6 +39,7 @@ function ContentLoading() {
 export default function BaseLayout() {
   const location = useLocation();
   const authPage = signInRoute(location.pathname);
+  const previousPageRef = useRef<string>(undefined);
   return (
     <EntryDialogHost>
       <ShellProvider key={authPage ? "auth" : "app"}>
@@ -51,23 +52,25 @@ export default function BaseLayout() {
           flexDirection="column"
           css={clearOfTheBars}
         >
-          <ErrorBoundary
-            resetKey={`${location.pathname}${location.search}`}
-            showErrorDetails={import.meta.env.MODE === "development"}
-            onError={() =>
-              setPageTitle(getRouteTitle(location.pathname, "error"))
-            }
-          >
-            <Suspense
-              fallback={
-                <RoutePageTitle>
-                  <ContentLoading />
-                </RoutePageTitle>
+          <PageFade previousPageRef={previousPageRef}>
+            <ErrorBoundary
+              resetKey={`${location.pathname}${location.search}`}
+              showErrorDetails={import.meta.env.MODE === "development"}
+              onError={() =>
+                setPageTitle(getRouteTitle(location.pathname, "error"))
               }
             >
-              <Outlet />
-            </Suspense>
-          </ErrorBoundary>
+              <Suspense
+                fallback={
+                  <RoutePageTitle>
+                    <ContentLoading />
+                  </RoutePageTitle>
+                }
+              >
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
+          </PageFade>
         </Box>
         <Footer />
         <Box display={{ base: "block", lg: "none" }}>

@@ -18,7 +18,7 @@ import { FiChevronDown } from "react-icons/fi";
 import {
   menuPlace,
   usePlaceForNotices,
-} from "@/components/core/usePlaceForNotices";
+} from "@/components/core/noticePlacement";
 import { useCloseOnTapOutside } from "@/hooks/useCloseOnTapOutside";
 import { markOnFill } from "@/theme/color/mark-fills";
 import { pressArea } from "@/theme/touch-target";

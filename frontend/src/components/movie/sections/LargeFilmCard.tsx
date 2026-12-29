@@ -2,6 +2,7 @@ import { Flex, Heading, Link, Text } from "@chakra-ui/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router";
 import type { MovieListItem } from "@/types/movie";
+import { filmOpeningClick } from "@/components/navigation/filmOpeningNote";
 import { homeFilmPath } from "@/utilities/filmLinks";
 import { genreOptions } from "@/constants/browseOptions";
 import { HeroArtwork } from "@/components/movie/HeroArtwork";
@@ -143,7 +144,11 @@ export function LargeFilmCard({
       minH={{ base: "max(260px, 16.25rem)", lg: "max(320px, 20rem)" }}
       _hover={{ textDecoration: "none" }}
     >
-      <RouterLink ref={cardRef} to={homeFilmPath(film.tmdb_id)}>
+      <RouterLink
+        ref={cardRef}
+        to={homeFilmPath(film.tmdb_id)}
+        onClick={filmOpeningClick(film)}
+      >
         {artworkPath && (
           <HeroArtwork
             key={artworkPath}

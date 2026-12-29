@@ -78,7 +78,8 @@ class BaseTMDBService:
             validated JSON data dictionary
 
         Raises:
-            HttpError: if API error or invalid/empty data
+            InvalidInputError: if TMDB rejected the request parameters
+            UpstreamError: if TMDB failed otherwise or returned invalid data
 
         Example:
             response = self._tmdb_client.get("keyword/popular", params)

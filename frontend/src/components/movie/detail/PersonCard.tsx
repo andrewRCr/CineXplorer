@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { Box, Image, Stack, Text } from "@chakra-ui/react";
+import { Box, Stack, Text } from "@chakra-ui/react";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { getInitials } from "@/lib/getInitials";
 import type { FilmCredits, Person } from "./filmCredits";
 import { PersonName } from "./PersonName";
@@ -55,12 +56,10 @@ export function PersonCard({ person, detail }: PersonCardProps) {
       <Stack gap="1" textAlign="center">
         <Box overflowWrap="anywhere" fontSize="sm" fontWeight="semibold">
           {profilePath && profilePath !== failedProfilePath ? (
-            <Image
-              {...portraitStyle}
-              display="block"
+            <TmdbPicture
               src={`https://image.tmdb.org/t/p/w185${profilePath}`}
-              objectFit="cover"
               alt=""
+              boxProps={portraitStyle}
               onError={() => setFailedProfilePath(profilePath)}
             />
           ) : (

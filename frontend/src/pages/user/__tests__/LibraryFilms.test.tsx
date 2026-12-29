@@ -1,7 +1,8 @@
+import { onlineManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
@@ -18,6 +19,7 @@ import Library from "@/pages/user/Library";
 
 const url = `${apiBaseUrl}/user-movie-data/movies`;
 beforeEach(prepareLibrary);
+afterEach(() => onlineManager.setOnline(true));
 
 function readGrid(respond: (params: URLSearchParams) => Response) {
   return http.get(url, ({ request }) => {
@@ -309,6 +311,7 @@ it("shows loading cards from the first moment, then Favorites above them, then t
   page();
   const loading = { name: "Loading films" };
   try {
+    expect(screen.getByRole("heading", { name: "Library" })).toBeVisible();
     await screen.findByRole("status", loading);
     expectLoadingCards();
     expect(
@@ -330,6 +333,61 @@ it("shows loading cards from the first moment, then Favorites above them, then t
     await within(grid).findByRole("article", { name: "Film 1" }),
   ).toBeVisible();
   expect(screen.queryByRole("status", loading)).not.toBeInTheDocument();
+});
+
+it("waits offline for an unread Library filter and reads it once when online", async () => {
+  const filteredReads: string[] = [];
+  server.use(
+    readGrid((params) => {
+      if (!params.has("liked")) return HttpResponse.json(filmPage([1]));
+      filteredReads.push(params.get("liked") ?? "");
+      return HttpResponse.json(filmPage([2]));
+    }),
+  );
+  page();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+  onlineManager.setOnline(false);
+  await userEvent.setup().click(screen.getByRole("button", { name: "Liked" }));
+
+  expect(screen.getByRole("heading", { name: "Watched" })).toBeVisible();
+  expectLoadingCards();
+  expect(
+    screen.queryByText(/Your Library is empty|No films match|^0 films$/),
+  ).not.toBeInTheDocument();
+  expect(filteredReads).toHaveLength(0);
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Film 2" })).toBeVisible();
+  expect(
+    screen.queryByRole("status", { name: "Loading films" }),
+  ).not.toBeInTheDocument();
+  expect(filteredReads).toEqual(["true"]);
+});
+
+it("leaves an empty Library when navigation opens a sort it has never read", async () => {
+  server.use(
+    readGrid((params) =>
+      HttpResponse.json(filmPage(params.get("sort") === "title" ? [1] : [])),
+    ),
+  );
+  renderLibrary(
+    <>
+      <Link to="/library?sort=title&direction=asc">Library by title</Link>
+      <Library />
+    </>,
+    "/library",
+  );
+  expect(await screen.findByText("Your Library is empty")).toBeVisible();
+
+  onlineManager.setOnline(false);
+  await userEvent
+    .setup()
+    .click(screen.getByRole("link", { name: "Library by title" }));
+  expect(screen.queryByText("Your Library is empty")).not.toBeInTheDocument();
+  expectLoadingCards();
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
 });
 
 it("retries a failed first read", async () => {

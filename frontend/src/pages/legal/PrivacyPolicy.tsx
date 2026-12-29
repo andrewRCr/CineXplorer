@@ -488,6 +488,12 @@ export default function PrivacyPolicy() {
           until they expire.
         </List.Item>
         <List.Item>
+          <strong>Deployment logs:</strong> these can include record details
+          when an update fails. We remove logs during nightly maintenance 30
+          days after a recorded outcome and keep logs without a recorded outcome
+          for investigation.
+        </List.Item>
+        <List.Item>
           <strong>Abuse-limit counts:</strong> up to a day after the last
           request they count.
         </List.Item>

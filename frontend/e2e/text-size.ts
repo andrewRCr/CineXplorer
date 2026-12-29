@@ -52,7 +52,8 @@ const localChromiumTest = test.extend<{ localChromium: void }>({
  *         test(`the menu fits at ${size}px text`, async ({ page }, info) => {});
  *
  * the size is a launch option, so a spec that sets launch options of its own can't use these.
- * `VITEST_EXTRA_TEXT_SIZE=12` in the environment adds 12px to every call for one run.
+ * `VITEST_EXTRA_TEXT_SIZE=12` in the environment adds 12px to every call for one run. a case about what happens at its
+ * own sizes, such as a row that wraps, can fail at one where it doesn't.
  */
 export function atTextSizes(...sizes: number[]) {
     return [...new Set([...sizes, ...extraSizes()])].map((size) => ({

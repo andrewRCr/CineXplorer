@@ -1,8 +1,7 @@
 /**
  * certification utilities and constants for MPAA rating display
  *
- * separated from component file to allow Fast Refresh to work properly
- * and to share constants between CertificationBadge and CheckboxCard UI
+ * shared by the certification badge and filter
  */
 
 /**

@@ -184,6 +184,67 @@ def test_a_refused_film_page_costs_no_request_and_no_download(
     assert stills.requested == [f"/{MOVIE_ID}.jpg"]
 
 
+def read_film(client: Client, count: int, *, early: bool) -> None:
+    params = {"early": "true"} if early else {}
+    for _ in range(count):
+        assert client.get(read_url("film"), params).status_code == 200
+
+
+@pytest.fixture(params=["account", "address"])
+def film_reader(request: pytest.FixtureRequest) -> Client:
+    client = Client(REMOTE_ADDR=ADDRESS)
+    if request.param == "account":
+        client.force_login(cast(AbstractBaseUser, create_user()))
+    return client
+
+
+def test_the_31st_early_film_read_is_refused_while_a_press_is_answered(
+    film_reader: Client, tmdb_catalog: list[str], stills: StillStub
+) -> None:
+    read_film(film_reader, 30, early=True)
+    requests = len(tmdb_catalog)
+
+    # this film's still has no record, so an answer would download it
+    refused = film_reader.get(f"/api/movies/{OTHER_MOVIE_ID}", {"early": "true"})
+
+    assert refused.status_code == 429
+    assert refused.json() == {"detail": "Too many requests."}
+    assert refused["Retry-After"] == "60"
+    assert len(tmdb_catalog) == requests
+    assert stills.requested == [f"/{MOVIE_ID}.jpg"]
+    assert film_reader.get(read_url("film")).status_code == 200
+
+
+def test_early_film_reads_leave_every_ordinary_one(film_reader: Client) -> None:
+    read_film(film_reader, 30, early=True)
+
+    read_film(film_reader, 60, early=False)
+
+    assert film_reader.get(read_url("film")).status_code == 429
+
+
+def test_ordinary_film_reads_leave_every_early_one(film_reader: Client) -> None:
+    read_film(film_reader, 60, early=False)
+
+    read_film(film_reader, 30, early=True)
+
+    assert film_reader.get(read_url("film"), {"early": "true"}).status_code == 429
+
+
+def test_an_early_film_read_gets_the_ordinary_answer(tmdb_catalog: list[str]) -> None:
+    client = Client(REMOTE_ADDR=ADDRESS)
+    user = create_user()
+    create_user_movie_data(user=user, movie=create_movie(tmdb_id=MOVIE_ID), user_on_watchlist=True)
+    client.force_login(cast(AbstractBaseUser, user))
+
+    ordinary = client.get(read_url("film"))
+    early = client.get(read_url("film"), {"early": "true"})
+
+    assert early.status_code == ordinary.status_code == 200
+    assert early.json() == ordinary.json()
+    assert early.json()["user_movie_data"]["user_on_watchlist"] is True
+
+
 @pytest.mark.parametrize("endpoint", [*COUNTED_READS, *PUBLIC_DATA_PATHS])
 @pytest.mark.parametrize("mode", ["bearer", "session"])
 def test_accounts_at_one_address_have_separate_limits(

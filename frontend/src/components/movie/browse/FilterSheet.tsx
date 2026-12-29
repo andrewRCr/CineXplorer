@@ -11,7 +11,7 @@ import { useNoticeFocus } from "@/components/core/useNoticeFocus";
 import {
   sheetPlace,
   usePlaceForNotices,
-} from "@/components/core/usePlaceForNotices";
+} from "@/components/core/noticePlacement";
 import { clearedFilters } from "@/constants/browseDefaults";
 import { touchSize } from "@/theme/touch-target";
 import FilterRows, { type FilterRowsProps } from "./FilterRows";

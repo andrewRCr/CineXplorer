@@ -431,8 +431,8 @@ test("the footer's rows keep to the page's side padding at 390px", async ({
     // the one row that is wide enough to reach both sides
     const [column, logo, credit] = await boxesAtOnce(page, [
         title,
-        footer.getByRole("link", {
-            name: "TMDB API Documentation",
+        footer.getByRole("img", {
+            name: "TMDB logo",
             exact: true,
         }),
         footer.getByText(/^This product uses the TMDB API/),

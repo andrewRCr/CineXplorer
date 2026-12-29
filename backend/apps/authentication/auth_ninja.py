@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, cast
+from typing import cast
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser, AnonymousUser
@@ -231,38 +231,3 @@ def get_current_user_optional(request: HttpRequest) -> AbstractUser | None:
 def optional_session_auth(request: HttpRequest) -> AbstractUser | AnonymousUser:
     """resolve optional sign-in before Ninja checks an operation's limits"""
     return get_current_user_optional(request) or AnonymousUser()
-
-
-# native Django Ninja integration utilities
-def get_auth_error_responses() -> dict[int, dict[str, Any]]:
-    """get standardized error response schemas for OpenAPI documentation
-
-    Returns:
-        dictionary mapping status codes to error response schemas
-    """
-    return {
-        401: {
-            "description": "Authentication required",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "detail": "Authentication required",
-                        "error_code": "AUTH_REQUIRED",
-                        "type": "authentication_error",
-                    }
-                }
-            },
-        },
-        500: {
-            "description": "Internal authentication error",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "detail": "Internal authentication error",
-                        "error_code": "AUTH_INTERNAL_ERROR",
-                        "type": "server_error",
-                    }
-                }
-            },
-        },
-    }

@@ -628,21 +628,25 @@ _Mode:_ `slice` — closes on the filters working with the responsive finish and
 _Exit criterion:_ criteria 4 and 8 hold on this branch with `main` merged in, its keys, focus and presses pass in three
 browsers, and R27's list is recorded.
 
-- [ ] **5.1 Bring `main` in, with the work these filters share files with — R21**
+- [x] **5.1 Bring `main` in, with the work these filters share files with — R21**
 
     **Goal:** Nothing the other two pieces of work brought is lost in the merge.
 
-    - [ ] **5.1.a Merge `main`**
-        - It must hold the responsive finish, then loading and the footer, and the merge is on the Owner's go-ahead. Run
-          `node scripts/worktree.mjs overlap` on the files below first
-        - The shared files: `VirtualizedMovieGrid`, `useInfiniteMovies`, `useScrollPersistence`, `ShellProvider`,
-          `useShell`, `e2e/axe.ts` and the phone specs. Theirs stands wherever the two say the same thing
+    - [x] **5.1.a Merge loading and the footer's branch, with `main` in it**
+        - `technical/loading-and-footer` holds `main` with the responsive finish, and is brought in before it reaches
+          `main` itself. It is merged again as its code review's fixes land, and never rebased or committed to from here
+        - Six files conflicted. The grid keeps its report, and reads as empty only once a read has succeeded. Back to top
+          is theirs, without the advanced filters it hid for, and stays under an open pop-up. `noticePlacement.ts` holds
+          the one `usePlaceForNotices`, theirs, with the two places the filters and the film pop-up share.
+          `yearFilterAnalysis.ts` stays deleted. Both strategies keep both texts, and the styling one names the filters
+          among what a notice keeps clear of
 
-    - [ ] **5.1.b Read what the merge changed under these tasks**
-        - `isLoading` still means "nothing read yet, whatever the reason", and the empty message waits for a read that
-          succeeded. 2.3's report rests on both
-        - Run `page-opening.spec.ts` and `footer.spec.ts` with the filter specs. A page's way in must not fade as a
-          filter changes
+    - [x] **5.1.b Read what the merge changed under these tasks**
+        - `isLoading` means "neither films nor an error yet", so a first read waiting for a connection counts, and the
+          grid no longer counts its own measuring as loading. 2.3's report rests on both and holds
+        - A page fades only as its path changes, so a filter never fades it
+        - Ran the whole unit suite, and in Chromium `page-opening.spec.ts` and `footer.spec.ts` with the filter specs, the
+          phone specs and the others that open Explore
 
 - [ ] **5.2 A visitor's place and an offline list hold with both changes in — R11, R20, R21, R23**
 
@@ -690,6 +694,7 @@ browsers, and R27's list is recorded.
           set size skip themselves outside Chromium
 
     - [ ] **5.4.b R27's list, as a table to fill in**
+        - Done once, when the fixes from loading and the footer's code review are in
         - A phone opens this branch's stack as in 2.6. The Owner makes the checks
 
           | Check, on an iPhone | What should happen | Result |
@@ -734,9 +739,10 @@ browsers, and R27's list is recorded.
 **What these tasks were written against.** `technical/responsive-finish` at `e6cea31d`, which holds `main` as of
 2026-12-28. File names are given short where only one file has the name.
 
-**What waits for what.** Phases run in order. Phases 1 to 4 need only the responsive finish's branch. 5.1 waits until
-the responsive finish, then loading and the footer, are in `main`; 5.3 waits for the button text fix. The pull request
-follows 5.5, and 5.6 waits for the day it merges. Before touching a file another branch also changes, run
+**What waits for what.** Phases run in order. Phases 1 to 4 need only the responsive finish's branch. 5.1, 5.2
+and 5.4 build on loading and the footer's branch, once it holds `main` with the responsive finish; 5.3 waits for the
+button text fix. 5.5 is done on the code that will merge, so once loading and the footer is in `main`. The pull request
+follows it, and 5.6 waits for the day it merges. Before touching a file another branch also changes, run
 `node scripts/worktree.mjs overlap <files>`.
 
 **Shared with loading and the footer** (`tasks-loading-and-footer.md`, 2.3 and 2.4). That work goes first in

@@ -1,3 +1,7 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
+import { render } from "@tests/helpers/test-renderer";
+import { HistoryChangeRow } from "@/components/movie/library/HistoryChangesRow";
 import { actUntil } from "@tests/helpers/act-until";
 import { Route, Routes, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -5,7 +9,7 @@ import { libraryKey } from "@/lib/queries";
 import { beginUserChange } from "@/lib/session";
 import { BackToCollectionLink } from "@/components/navigation/BackToCollectionLink";
 import { beforeEach, expect, it } from "vitest";
-import { screen, within, waitFor } from "@testing-library/react";
+import { fireEvent, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { gate } from "@tests/helpers/web-locks";
 import { http, HttpResponse } from "msw/http";
@@ -327,4 +331,22 @@ it("keeps Show more disabled during a group refetch", async () => {
   await waitFor(() => expect(more).toBeEnabled());
   await user.click(more);
   expect(await screen.findByRole("link", { name: "Film 101" })).toBeVisible();
+});
+
+it("keeps a failed history-change poster's box with a decorative placeholder", () => {
+  const {
+    films: [film],
+  } = historyChanges("watched", [5]);
+  if (!film) throw new Error("Expected a history change film");
+  render(<HistoryChangeRow film={film} field="watched" />, {
+    system: styleSystem,
+  });
+  const row = screen.getByRole("article", { name: "Marked watched: Film 5" });
+  const image = within(row).getByAltText("");
+  const box = expectWaitingPicture(image);
+  fireEvent.error(image);
+  expect(within(row).queryByAltText("")).not.toBeInTheDocument();
+  const placeholder = within(box).getByRole("img", { hidden: true });
+  expect(placeholder).toHaveAttribute("aria-hidden", "true");
+  expect(placeholder).toBeVisible();
 });

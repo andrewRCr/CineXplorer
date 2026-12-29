@@ -8,7 +8,7 @@ import {
 } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
-import { signInAt } from "./film-log-fixture";
+import { openLoggedFilm, signInAt } from "./film-log-fixture";
 import { test, expect } from "./fixtures";
 import {
     ancestor,
@@ -17,6 +17,7 @@ import {
     footOf,
     overlaps,
     pageWidth,
+    takesPresses,
     textLines,
     topOf,
 } from "./page-geometry";
@@ -565,6 +566,85 @@ test("a notice that leaves for another while it has focus returns focus to the d
     await expect(dialog).toBeVisible();
     await scanPage(page, info);
 });
+
+for (const { size, test } of atTextSizes(16, 24)) {
+    for (const [width, height] of [
+        [320, 640],
+        [390, 664],
+        [390, 844],
+        [412, 732],
+        [430, 740],
+        [844, 390],
+        [1280, 720],
+    ])
+        test(`a failed save's notice leaves Save free to press again in ${width}×${height} at ${size}px text`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height });
+            await openLoggedFilm(page);
+            for (const [name, open, path, status, words] of [
+                [
+                    "Edit entry",
+                    "Edit entry 1, May 4, 2024",
+                    "**/api/user-movie-data/1/entries/*",
+                    409,
+                    "This review was changed elsewhere.",
+                ],
+                [
+                    "Review or log",
+                    "Review or log",
+                    "**/api/user-movie-data/1/entries",
+                    502,
+                    "Couldn't confirm the save.",
+                ],
+            ] as const) {
+                let saves = 0;
+                await page.route(path, (route) => {
+                    if (route.request().method() === "GET")
+                        return route.fallback();
+                    saves++;
+                    return route.fulfill({
+                        status,
+                        json: { detail: "This review was changed elsewhere." },
+                    });
+                });
+                const opener = page.getByRole("button", {
+                    name: open,
+                    exact: true,
+                });
+                // below `lg`, 64 times the text size, a new log opens from the film's pop-up
+                if (status === 502 && width < 64 * size)
+                    await page
+                        .getByRole("button", { name: /^Your film: / })
+                        .click();
+                await opener.click();
+                const dialog = page.getByRole("dialog", { name, exact: true });
+                const review = dialog.getByRole("textbox", { name: "Review" });
+                await expect(review).toBeEnabled();
+                await review.fill(`A review that fails with ${status}.`);
+                const save = dialog.getByRole("button", {
+                    name: "Save",
+                    exact: true,
+                });
+                await save.click();
+                await newestNotice(page, words);
+                await expect(save).toBeEnabled();
+                await save.scrollIntoViewIfNeeded();
+                await expect.poll(() => takesPresses(save)).toBe(true);
+                await save.click();
+                await expect.poll(() => saves).toBe(2);
+                await expect(save).toBeEnabled();
+                await dialog
+                    .getByRole("button", { name: "Cancel", exact: true })
+                    .click();
+                await page
+                    .getByRole("alertdialog")
+                    .getByRole("button", { name: "Discard", exact: true })
+                    .click();
+                await expect(dialog).toBeHidden();
+            }
+        });
+}
 
 /** follows an email's link while signed in, whose notice shows at the top of the page */
 async function raisePriorityNotice(page: Page) {

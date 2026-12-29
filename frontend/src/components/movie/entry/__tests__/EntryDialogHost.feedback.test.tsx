@@ -619,6 +619,10 @@ it.each([
     expect(failed).toHaveAccessibleDescription(
       form === "open" ? openMessage : closedMessage,
     );
+    // no other notice says to try again
+    expect(
+      screen.queryByRole("status", { name: "Something went wrong." }),
+    ).not.toBeInTheDocument();
   },
 );
 

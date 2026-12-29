@@ -522,6 +522,36 @@ def test_the_command_measures_the_sample_and_writes_the_table(
 
 
 @patch(TMDB_CLIENT_GET)
+def test_the_command_reports_a_later_tmdb_failure_without_replacing_the_table(
+    mock_get: Mock, tmp_path: Path
+) -> None:
+    titles = [movie(i, release_date="1985-06-01", vote_count=500) for i in range(1, 21)]
+    mock_get.side_effect = [
+        create_mock_paginated_response(titles, page=1, total_pages=1, total_results=20),
+        ApiResponse(status_code=503, error_message="Service temporarily unavailable"),
+    ]
+    output = tmp_path / "table.md"
+    output.write_text("Previous complete table\n")
+    stdout = StringIO()
+
+    with pytest.raises(CommandError, match=r"^Measurement stopped:"):
+        call_command(
+            "measure_quality_filters",
+            "--requests",
+            "1",
+            "--pause",
+            "0",
+            "--output",
+            str(output),
+            stdout=stdout,
+        )
+
+    assert mock_get.call_count == 2
+    assert output.read_text() == "Previous complete table\n"
+    assert stdout.getvalue() == ""
+
+
+@patch(TMDB_CLIENT_GET)
 def test_the_command_can_leave_the_vote_floor_off_tmdbs_query(
     mock_get: Mock, tmp_path: Path
 ) -> None:

@@ -1,3 +1,4 @@
+import { waitForFilmReady } from "./film-ready";
 import type { Locator, Page } from "@playwright/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -44,6 +45,7 @@ test("movie detail returns to the same browse filters", async ({
     await expect(
         page.getByRole("heading", { name: movie.title, exact: true }),
     ).toBeVisible();
+    await waitForFilmReady(page);
     await scanPage(page, info);
     await page
         .getByRole("link", { name: "Back to Results", exact: true })
@@ -210,6 +212,7 @@ async function chooseSuggestedFilm(
         `/movie/${movie.tmdb_id}?from=search&query=${encodeURIComponent(query)}`,
     );
     await expect(filmHeading(page, movie)).toBeVisible();
+    await waitForFilmReady(page);
 }
 
 test.describe("film navigation", () => {
@@ -236,6 +239,7 @@ test.describe("film navigation", () => {
         ).toBeGreaterThan(0);
         await card.click();
         await expect(filmHeading(page, earlierFilm)).toBeVisible();
+        await waitForFilmReady(page);
         expect(await scrollY(), "The film opens at the top from browse").toBe(
             0,
         );
@@ -812,6 +816,8 @@ async function expectWordmarkAlignment(
 }
 
 test.describe("rows of people", () => {
+    test.skip(target.name !== "local", "Uses the local film catalogue");
+
     for (const width of [1280, 820])
         test(`the arrows lie beside the faces at ${width}px`, async ({
             page,
@@ -854,6 +860,32 @@ test.describe("rows of people", () => {
         expect(await shownLines(job)).toEqual(["Cinematog-", "raphy"]);
         await expectWholeCredits(page);
         await expectThreePeopleAndPart(page);
+    });
+
+    test("a character's long name is cut at two lines", async ({ page }) => {
+        const character = "Captain Alexandria Montgomery of the Northern Reach";
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
+            route.fulfill({
+                json: {
+                    ...film,
+                    cast: film.cast?.map((person, index) =>
+                        index ? person : { ...person, character },
+                    ),
+                },
+            }),
+        );
+        await openFilm(page);
+        const name = page.getByText(character, { exact: true });
+        await expect(name).toBeVisible();
+        const { lines, cut } = await name.evaluate((element) => ({
+            lines:
+                element.clientHeight /
+                parseFloat(getComputedStyle(element).lineHeight),
+            cut: element.scrollHeight - element.clientHeight,
+        }));
+        expect(lines).toBeCloseTo(2, 1);
+        expect(cut, "the rest is cut").toBeGreaterThan(0);
     });
 });
 
@@ -2416,6 +2448,7 @@ test.describe("a rated film's marks", () => {
 test("a film that couldn't be read is read again from Try again", async ({
     page,
 }, info) => {
+    test.skip(target.name !== "local", "Uses the local film catalogue");
     let reads = 0;
     await page.route(`**/api/movies/${film.tmdb_id}`, async (route) => {
         if (++reads > 1) await route.fallback();
@@ -2452,6 +2485,36 @@ test("a film that couldn't be read is read again from Try again", async ({
     ).toBeFocused();
     expect(reads).toBe(2);
     await scanPage(page, info);
+});
+
+test("Try again in a short scrolled window leaves focus in view", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "Uses the local film catalogue");
+    await page.setViewportSize({ width: 740, height: 340 });
+    let failed = false;
+    await page.route(`**/api/movies/${film.tmdb_id}`, async (route) => {
+        if (failed) await route.fallback();
+        else {
+            failed = true;
+            await route.fulfill({ status: 400, json: { detail: "Refused" } });
+        }
+    });
+    await page.goto(`/movie/${film.tmdb_id}`);
+    const again = page.getByRole("button", { name: "Try again" });
+    const back = page.getByRole("link", {
+        name: "Back to Results",
+        exact: true,
+    });
+    await tabTo(page, again);
+    await page.mouse.wheel(0, 130);
+    await expect(back).not.toBeInViewport();
+    await expect(again).toBeInViewport({ ratio: 1 });
+
+    await page.keyboard.press("Enter");
+    await expect(filmHeading(page, film)).toBeVisible();
+    await expect(back).toBeFocused();
+    await expect(back).toBeInViewport({ ratio: 1 });
 });
 
 test("a film that isn't there says so, with nothing to try again", async ({

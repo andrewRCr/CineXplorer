@@ -1439,11 +1439,7 @@ for (const { size, test } of atTextSizes(12, 14, 16)) {
             await test.step(`${width}px wide`, async () => {
                 await page.setViewportSize({ width, height: 844 });
                 await scanPage(page, info);
-                for (const name of [
-                    "Privacy Policy",
-                    "Terms of Service",
-                    "TMDB API Documentation",
-                ])
+                for (const name of ["Privacy", "Terms"])
                     expect
                         .soft(
                             (
@@ -1469,7 +1465,15 @@ for (const { size, test } of atTextSizes(12, 14, 16)) {
                         ).height,
                         "the logo's height",
                     )
-                    .toBe(18);
+                    .toBe(12);
+                await expect(
+                    footer.getByRole("link").filter({
+                        has: footer.getByRole("img", {
+                            name: "TMDB logo",
+                            exact: true,
+                        }),
+                    }),
+                ).toHaveCount(0);
             });
     });
 }
@@ -1931,50 +1935,116 @@ for (const { size, test } of atTextSizes(12, 14, 16, 20, 24)) {
 
 // a long name beside the wide bar's search
 
-for (const { size, test } of atTextSizes(16, 20)) {
-    test(`search keeps room for its hint and for words beside a long name at ${size}px default text`, async ({
-        page,
-    }, info) => {
-        await serveSession(page, "independentcinematographyreviews");
-        // the narrowest window with the wide bar
-        await page.setViewportSize({ width: 64 * size, height: 800 });
-        await page.goto("/privacy");
-        const banner = page.getByRole("banner");
-        const account = banner.getByRole("button", {
-            name: "independentcinematographyreviews",
-            exact: true,
-        });
-        await expect(account).toBeVisible();
-        await scanPage(page, info);
-        const field = banner.getByRole("combobox", { name: "Search films" });
-        for (const spacing of size === 16 ? ["", wideSpacing] : [""])
-            await test.step(
-                spacing ? "with wide spacing" : "as it is",
-                async () => {
-                    if (spacing) await page.addStyleTag({ content: spacing });
-                    await expect(async () => {
-                        const { hint, room } = await hintIn(field);
-                        expect(hint).toBeGreaterThan(0);
-                        expect(hint).toBeLessThanOrEqual(room);
-                    }).toPass({ timeout: 5000 });
-                    expectInside(
-                        await edgesOf(account),
-                        await windowAcross(page),
-                        "the account button",
-                    );
-                    // the first letter stays beside the name, however short the name is cut
-                    expect
-                        .soft(
-                            (await boxOf(account)).width,
+for (const { size, test: sized } of atTextSizes(12, 16, 20))
+    for (const hasTouch of [false, true]) {
+        const test = sized.extend({ hasTouch, isMobile: hasTouch });
+
+        test(`search keeps room for its hint and for words beside a long name ${hasTouch ? "on a touch screen " : ""}at ${size}px default text`, async ({
+            page,
+        }, info) => {
+            await serveSession(page, "independentcinematographyreviews");
+            // the narrowest window with the wide bar
+            await page.setViewportSize({ width: 64 * size, height: 800 });
+            await page.goto("/privacy");
+            const banner = page.getByRole("banner");
+            const account = banner.getByRole("button", {
+                name: "independentcinematographyreviews",
+                exact: true,
+            });
+            await expect(account).toBeVisible();
+            await scanPage(page, info);
+            expect(
+                await page.evaluate(() => matchMedia("(hover: none)").matches),
+            ).toBe(hasTouch);
+            const field = banner.getByRole("combobox", {
+                name: "Search films",
+            });
+            for (const spacing of size === 16 ? ["", wideSpacing] : [""])
+                await test.step(
+                    spacing ? "with wide spacing" : "as it is",
+                    async () => {
+                        if (spacing)
+                            await page.addStyleTag({ content: spacing });
+                        await expect(async () => {
+                            const { hint, room } = await hintIn(field);
+                            expect(hint).toBeGreaterThan(0);
+                            expect(hint).toBeLessThanOrEqual(room);
+                        }).toPass({ timeout: 5000 });
+                        expectInside(
+                            await edgesOf(account),
+                            await windowAcross(page),
                             "the account button",
-                        )
-                        .toBeGreaterThanOrEqual(40);
-                },
-            );
-    });
-}
+                        );
+                        // the first letter stays beside the name, however short the name is cut
+                        expect
+                            .soft(
+                                (await boxOf(account)).width,
+                                "the account button",
+                            )
+                            .toBeGreaterThanOrEqual(40);
+                    },
+                );
+        });
+    }
+
+for (const { size, test: sized } of atTextSizes(16, 20))
+    for (const hasTouch of [false, true]) {
+        const test = sized.extend({ hasTouch, isMobile: hasTouch });
+
+        test(`a name of ordinary length shows whole beside search ${hasTouch ? "on a touch screen " : ""}at ${size}px default text`, async ({
+            page,
+        }) => {
+            await serveSession(page, "browser-viewer");
+            await page.setViewportSize({ width: 64 * size, height: 800 });
+            await page.goto("/privacy");
+            const name = page
+                .getByRole("banner")
+                .getByRole("button", { name: "browser-viewer", exact: true })
+                .locator("p");
+            await expect(name).toBeVisible();
+            await expect(async () => {
+                const cut = await name.evaluate(
+                    (text) => text.scrollWidth - text.clientWidth,
+                );
+                expect(cut).toBeLessThanOrEqual(0);
+            }).toPass({ timeout: 5000 });
+        });
+    }
 
 // the log dialog's date
+
+/** how wide a date field's text is, and the room for it, which only the browser's own tools can read */
+async function dateTextIn(date: Locator) {
+    const session = await date.page().context().newCDPSession(date.page());
+    const { root } = await session.send("DOM.getDocument");
+    const { nodeId } = await session.send("DOM.querySelector", {
+        nodeId: root.nodeId,
+        selector: "input[type=date]",
+    });
+    const { node } = await session.send("DOM.describeNode", {
+        nodeId,
+        depth: -1,
+        pierce: true,
+    });
+    const parts = [...(node.shadowRoots ?? [])];
+    let measured = { text: 0, room: 0 };
+    for (const part of parts) {
+        parts.push(...(part.children ?? []));
+        if (!part.attributes?.includes("-webkit-datetime-edit")) continue;
+        const { object } = await session.send("DOM.resolveNode", {
+            backendNodeId: part.backendNodeId,
+        });
+        const { result } = await session.send("Runtime.callFunctionOn", {
+            objectId: object.objectId,
+            functionDeclaration:
+                "function () { return { text: this.scrollWidth, room: this.clientWidth }; }",
+            returnByValue: true,
+        });
+        measured = result.value as typeof measured;
+    }
+    await session.detach();
+    return measured;
+}
 
 for (const { size, test: sized } of atTextSizes(16)) {
     const test = sized.extend({ hasTouch: true, locale: "en-US" });
@@ -1991,30 +2061,12 @@ for (const { size, test: sized } of atTextSizes(16)) {
         await expect(date).toBeVisible();
         await scanPage(page, info);
         await page.addStyleTag({ content: wideSpacing });
-        // what a date field draws can't be measured from the page
-        const drawn = async (value: string) => {
-            await date.fill(value);
-            await date.blur();
-            // the field's edge takes a moment to settle once it loses focus
-            let picture: Buffer = Buffer.of();
-            await expect(async () => {
-                const last = picture;
-                picture = await date.screenshot({
-                    animations: "disabled",
-                    caret: "hide",
-                });
-                expect(picture.equals(last)).toBe(true);
-            }).toPass({ timeout: 5000 });
-            return picture;
-        };
-        for (const width of [320, 330, 340, 390])
+        for (const width of [320, 326, 330, 335, 340, 390])
             await test.step(`${width}px wide`, async () => {
                 await page.setViewportSize({ width, height: 640 });
-                const first = await drawn("2024-05-04");
-                expect.soft(first.equals(await drawn("2024-05-04"))).toBe(true);
-                expect
-                    .soft(first.equals(await drawn("2021-05-04")), "2024, 2021")
-                    .toBe(false);
+                const { text, room } = await dateTextIn(date);
+                expect(text).toBeGreaterThan(0);
+                expect.soft(text).toBeLessThanOrEqual(room);
             });
     });
 }

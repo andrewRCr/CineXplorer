@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { waitFor } from "@tests/helpers/test-renderer";
 import { featuredFilmQuery } from "@/lib/queries";
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
+import { loadPicture } from "@tests/helpers/picture";
 import { mockViewport } from "@tests/helpers/viewport";
 import { render, screen, fireEvent, act } from "@tests/helpers/test-renderer";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
@@ -34,6 +35,7 @@ const film = {
   mirrored: false,
   directors: ["David Lean"],
 };
+const pickedStill = "https://image.tmdb.org/t/p/original/still.jpg";
 it("shows the pitch before the film read, then a title link and noninteractive tagline", async () => {
   const pending = gate();
   server.use(
@@ -62,6 +64,7 @@ it("shows the pitch before the film read, then a title link and noninteractive t
     signInPathFor("/", ""),
   );
   pending.release();
+  loadPicture(await screen.findByAltText(""), pickedStill);
   expect(
     await screen.findByRole("link", { name: /Lawrence of Arabia/ }),
   ).toHaveAttribute("href", "/movie/947?from=home");
@@ -143,10 +146,12 @@ it("keeps the same film and makes one read across navigation", async () => {
     },
     { path: "/other", element: <Link to="/">Return Home</Link> },
   ]);
+  loadPicture(await screen.findByAltText(""), pickedStill);
   await screen.findByText("Lawrence of Arabia");
   const user = userEvent.setup();
   await user.click(screen.getByRole("link", { name: "Leave Home" }));
   await user.click(screen.getByRole("link", { name: "Return Home" }));
+  loadPicture(await screen.findByAltText(""), pickedStill);
   expect(await screen.findByText("Lawrence of Arabia")).toBeInTheDocument();
   expect(reads).toBe(1);
 });
@@ -162,6 +167,7 @@ it("passes a candidate film from the development address", async () => {
   renderWithRoutes([{ path: "/", element: <HomeHero /> }], {
     initialRoute: "/?film=550",
   });
+  loadPicture(await screen.findByAltText(""), pickedStill);
   expect(await screen.findByRole("link", { name: /Lawrence/ })).toHaveAttribute(
     "href",
     "/movie/550?from=home",
@@ -241,6 +247,7 @@ it("uses director names from the featured response without a second read", async
     }),
   );
   render(<HomeHero />);
+  loadPicture(await screen.findByAltText(""), pickedStill);
   expect(
     await screen.findByText("First Director, Second Director 1962"),
   ).toBeInTheDocument();

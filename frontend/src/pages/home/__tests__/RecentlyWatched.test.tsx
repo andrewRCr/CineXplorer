@@ -1,7 +1,14 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import { beforeEach, expect, it } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import { render, screen, within } from "@tests/helpers/test-renderer";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@tests/helpers/test-renderer";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { beginUserChange } from "@/lib/session";
@@ -44,11 +51,12 @@ beforeEach(() => {
   homeHandlers();
   setAuthTokens(token());
 });
-function page() {
+function page(system?: typeof styleSystem) {
   return render(
     <AuthContextProvider>
       <Home />
     </AuthContextProvider>,
+    { system },
   );
 }
 it("places five viewings between watchlist and what's on, retaining repeat viewings and their dates", async () => {
@@ -172,4 +180,20 @@ it("omits the section after an empty viewing read and uses nothing-saved", async
   expect(
     screen.getByText("Films you add to your watchlist will show up here."),
   ).toBeVisible();
+});
+
+it("holds the viewing poster's box and leaves a decorative placeholder if it fails", async () => {
+  server.use(http.get(url, () => HttpResponse.json(activityPage([1]))));
+  page(styleSystem);
+  const section = await screen.findByRole("region", {
+    name: "Recently watched",
+  });
+  const row = within(section).getByRole("listitem");
+  const poster = within(row).getByAltText("");
+  const box = expectWaitingPicture(poster);
+  fireEvent.error(poster);
+  expect(within(row).queryByAltText("")).not.toBeInTheDocument();
+  const placeholder = within(box).getByRole("img", { hidden: true });
+  expect(placeholder).toHaveAttribute("aria-hidden", "true");
+  expect(placeholder).toBeVisible();
 });

@@ -244,26 +244,6 @@ class TestTMDBApiClientConvenienceMethods:
 
             mock_get.assert_called_once_with("movie/popular", {"page": 3})
 
-    def test_get_top_rated_movies_calls_correct_endpoint(self) -> None:
-        client = TMDBApiClient()
-
-        with patch.object(client, "get") as mock_get:
-            mock_get.return_value = ApiResponse(status_code=200, data={"results": []})
-
-            client.get_top_rated_movies(page=1)
-
-            mock_get.assert_called_once_with("movie/top_rated", {"page": 1})
-
-    def test_get_now_playing_movies_calls_correct_endpoint(self) -> None:
-        client = TMDBApiClient()
-
-        with patch.object(client, "get") as mock_get:
-            mock_get.return_value = ApiResponse(status_code=200, data={"results": []})
-
-            client.get_now_playing_movies(page=2)
-
-            mock_get.assert_called_once_with("movie/now_playing", {"page": 2})
-
 
 class TestTMDBApiClientResponseProcessing:
     """tests for TMDB response processing"""

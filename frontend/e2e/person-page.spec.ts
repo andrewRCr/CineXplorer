@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { createCatalogueResponse, fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
+import { waitForFilmReady } from "./film-ready";
 import { expect, test } from "./fixtures";
 import {
     ancestor,
@@ -71,6 +72,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                         exact: true,
                     }),
                 ).toBeVisible();
+                await waitForFilmReady(page);
                 await scanPage(page, info);
 
                 if (phone)
@@ -143,6 +145,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                         exact: true,
                     }),
                 ).toBeVisible();
+                await waitForFilmReady(page);
                 await scanPage(page, info);
             });
         }

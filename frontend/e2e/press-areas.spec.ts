@@ -735,13 +735,6 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
     ) {
         for (const width of [390, 320])
             await test.step(`${width}px wide`, async () => {
-                // a development build's footer has a row of debug links that is wider than the narrowest window, and a
-                // phone zooms out to show a page that wide whole. an open dialog takes the footer's role away
-                await ancestor(
-                    page.locator("footer").getByText("Debug:", { exact: true }),
-                ).evaluateAll((rows) => {
-                    for (const row of rows) row.style.display = "none";
-                });
                 await page.setViewportSize({ width, height: 844 });
                 for (const [name, control] of Object.entries(controls)) {
                     await expect(control).toBeVisible();
@@ -1098,11 +1091,7 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
             theme,
             "color mode": colorMode,
             ...Object.fromEntries(
-                [
-                    "Privacy Policy",
-                    "Terms of Service",
-                    "TMDB API Documentation",
-                ].map((name) => [name, link(footer, name)]),
+                ["Privacy", "Terms"].map((name) => [name, link(footer, name)]),
             ),
         });
 

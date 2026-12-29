@@ -77,6 +77,15 @@ export const layoutSemanticTokens = {
 
 **Purpose:** Share structural dimensions across components, using foundation references where appropriate.
 
+The footer is one row from `lg`: the year and the site's name with the two legal links on the left, TMDB's logo and
+notice in the middle, and the palette and mode buttons on the right. Below `lg` TMDB's part takes a second row. At the
+usual text size that is 61px tall, and about 95px at 390px, where the bottom bar's clearance comes on top. The footer
+takes its height from its content, and wraps where it can't fit. Only the layout debug page reads `layout-footer`.
+
+Back to top never covers the footer. It is the last thing in Explore's column and sticks to the window's foot until
+that column ends, so it stands just above the footer once that is in view. `--back-to-top-reach`, set on the document
+while the button shows, is how far its top edge is from the window's foot, for the notices above it.
+
 Catalogue pages reserve the greater of `layout-subnav` (52px) and the filter bar's measured border-box height. Only
 the bar itself contributes to that measurement, and its height also contributes to the page's top scroll margin.
 

@@ -1,3 +1,5 @@
+import { expectWaitingPicture, loadPicture } from "@tests/helpers/picture";
+import { resolveTokenStyle, styleSystem } from "@tests/helpers/theme-styles";
 import { fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
@@ -17,7 +19,9 @@ function getPersonName(name: string) {
 }
 
 it("links the decorative profile photo and the full name together", () => {
-  render(<PersonCard person={castMember} detail={castMember.character} />);
+  render(<PersonCard person={castMember} detail={castMember.character} />, {
+    system: styleSystem,
+  });
 
   const name = getPersonName(castMember.name);
   expect(name).toBeVisible();
@@ -26,6 +30,11 @@ it("links the decorative profile photo and the full name together", () => {
   expect(screen.getAllByRole("link")).toEqual([link]);
   expect(link).toHaveAttribute("href", "/person/62");
   const image = within(link).getByAltText("");
+  const box = expectWaitingPicture(image);
+  expect(getComputedStyle(box).borderRadius).toBe(
+    resolveTokenStyle(box, "border-radius", "var(--chakra-radii-full)"),
+  );
+  loadPicture(image);
   expect(image).toBeVisible();
   expect(image).toAppearBefore(name);
   expect(image).toHaveAttribute(

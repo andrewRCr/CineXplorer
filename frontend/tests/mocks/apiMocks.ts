@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { mockPaginatedResponse, mockGenres } from "./movieData";
+import { mockPaginatedResponse } from "./movieData";
 
 // mock fetch function
 export const mockFetch = vi.fn();
@@ -37,9 +37,6 @@ export const mockMovieService = {
             // add more detail fields as needed
         }),
     ),
-    fetchGenres: vi
-        .fn()
-        .mockResolvedValue(createMockApiResponse({ genres: mockGenres })),
 };
 
 // mock router hooks

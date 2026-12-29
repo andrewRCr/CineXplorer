@@ -1,8 +1,11 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   act,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -562,7 +565,8 @@ async function openEdit(opened = entry) {
 async function saveTimes(user: User, received: unknown[], times: number) {
   await user.click(saveButton());
   await waitFor(() => expect(received).toHaveLength(times));
-  await waitFor(() => expect(saveButton()).toBeEnabled());
+  // Save stays off for a second after a refused review
+  await waitFor(() => expect(saveButton()).toBeEnabled(), { timeout: 2000 });
 }
 async function rewrite(user: User, review: string) {
   await user.clear(reviewBox());
@@ -1464,3 +1468,17 @@ it.each([false, true])(
     expect(rewatch()).not.toBeChecked();
   },
 );
+
+it("reserves a 2:3 poster and shows the unavailable poster if it fails", async () => {
+  log();
+  render(<Probe film={{ ...film, posterPath: "/entry-poster.jpg" }} />, {
+    system: styleSystem,
+  });
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  const poster = screen.getByAltText("");
+  const box = expectWaitingPicture(poster);
+  expect(box).toHaveStyle({ aspectRatio: "2 / 3" });
+  fireEvent.error(poster);
+  expect(screen.getByRole("img", { name: "Poster unavailable" })).toBeVisible();
+  expect(screen.queryByAltText("")).not.toBeInTheDocument();
+});

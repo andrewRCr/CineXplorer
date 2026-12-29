@@ -110,10 +110,14 @@ async function scanWhenSettled(page: Page) {
     }
 }
 
-export async function scanPage(page: Page, info: TestInfo): Promise<void> {
+export async function scanPage(
+    page: Page,
+    info: TestInfo,
+    { waiting = false } = {},
+): Promise<void> {
     await expect(
         page.getByRole("heading", { level: 1, includeHidden: true }),
-    ).toHaveCount(1);
+    ).toHaveCount(waiting ? 0 : 1);
     await expect(page.getByRole("main", { includeHidden: true })).toHaveCount(
         1,
     );

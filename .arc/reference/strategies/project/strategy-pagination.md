@@ -138,60 +138,20 @@ Without this, TMDB API instability or filter edge cases could show duplicates.
 
 ### Implementation
 
-Located in `deduplication_tracker.py`.
+`DeduplicationTracker` uses a Redis sorted set with film IDs as members and starting cursors as scores.
+It stores the earliest cursor that returned each film. Before returning a page, the pipeline excludes
+films whose scores are strictly below that page's starting cursor. A retry at the same cursor can include
+the films returned at that cursor.
 
-```python
-class DeduplicationTracker:
-    def __init__(self, session_id: str, context_id: str = ""):
-        self.session_id = session_id
-        self.context_id = context_id
-        self.redis = get_redis_connection()
+The key is `pagination_session:v2:{session_id}:{context_id}:{params_hash}`. The version separates the
+scored records from legacy unscored sets.
 
-    def _generate_key(self, params) -> str:
-        # Unique key per session + tab + filter combination
-        params_hash = hashlib.md5(str(sorted(params.items()))).hexdigest()[:8]
-        return f"dedup:{self.session_id}:{self.context_id}:{params_hash}"
+The key uses the Django session key, the `X-Pagination-Context` header, and an eight-digit hexadecimal
+digest of the service parameters. The digest uses sorted JSON with null values and `tmdb_page_start` omitted.
 
-    def add_returned_ids(self, params, movie_ids: list[int]):
-        key = self._generate_key(params)
-        self.redis.sadd(key, *movie_ids)
-        self.redis.expire(key, 3600)  # 1 hour TTL
-
-    def get_returned_ids(self, params) -> set[int]:
-        key = self._generate_key(params)
-        return {int(id) for id in self.redis.smembers(key)}
-
-    def clear_session(self, params):
-        key = self._generate_key(params)
-        self.redis.delete(key)
-```
-
-### Key Components
-
-| Component     | Source                        | Purpose                                  |
-|---------------|-------------------------------|------------------------------------------|
-| `session_id`  | Django session                | Identifies user session                  |
-| `context_id`  | `X-Pagination-Context` header | Multi-tab isolation                      |
-| `params_hash` | MD5 of filter params          | Different filters = different dedup sets |
-| TTL           | 1 hour                        | Auto-cleanup of stale sessions           |
-
-### Session Lifecycle
-
-```
-Fresh page load (page=1, no cursor)
-    → clear_session() called
-    → Redis set deleted
-    → Clean start
-
-Pagination continues (tmdb_page_start=N)
-    → get_returned_ids() → set of previously shown IDs
-    → New results filtered against this set
-    → add_returned_ids() → track newly shown IDs
-
-After 1 hour idle
-    → Redis TTL expires
-    → Set auto-deleted
-```
+A fresh request for page 1 without a cursor deletes that key. Each response with films records them
+at its starting cursor and refreshes the one-hour expiry. If Redis is unavailable, the pipeline can
+still return films, with cross-page deduplication temporarily unavailable.
 
 ### Multi-Tab Isolation
 
@@ -372,59 +332,18 @@ measure again whenever its row height changes.
 
 ## Scroll Restoration
 
-### The Problem
+TanStack Query keeps loaded pages available in its cache. `useScrollPersistence` saves the scroll position
+in the tab's `sessionStorage`, keyed by the collection source, filters, and search query. The app sets
+`history.scrollRestoration` to `manual` so it can wait for results before scrolling.
 
-When users navigate: Browse → Movie Detail → Back, they expect to return to their scroll position
-with all previously loaded movies intact.
+The return controls that send `restoreScroll: true` in route state can restore the saved offset. The hook clears
+that signal after reading it, seeds the virtualizer with the saved offset, and scrolls after content loads.
+A filter change starts at the top with a new key. Measured collections can also require their saved layout state
+before restoring. A browser Back navigation without the return signal can start at the top.
 
-### Solution
-
-Three-layer approach:
-
-1. **TanStack Query cache** - Retains all loaded pages in memory
-2. **sessionStorage persistence** - Stores scroll position keyed by filter params
-3. **Virtualizer initialOffset** - Restores exact scroll position on mount
-
-### Implementation
-
-```typescript
-// Save position before navigation
-const saveScrollPosition = (filterKey: string) => {
-    sessionStorage.setItem(`scroll:${filterKey}`, String(window.scrollY));
-};
-
-// Restore on mount
-const restoreScrollPosition = (filterKey: string): number => {
-    const saved = sessionStorage.getItem(`scroll:${filterKey}`);
-    return saved ? parseInt(saved, 10) : 0;
-};
-
-// Apply to virtualizer
-const virtualizer = useWindowVirtualizer({
-    // ... other config
-    initialOffset: restoreScrollPosition(filterKey),
-});
-```
-
-### Key Behaviors
-
-| Scenario           | Expected Behavior                              |
-|--------------------|------------------------------------------------|
-| Back from detail   | Exact scroll position restored, all data intact|
-| Filter change      | Scroll resets to top (new query)               |
-| Tab refresh        | Position lost (sessionStorage per-tab)         |
-| App-level setting  | `history.scrollRestoration = 'manual'`         |
-
-### App-Level Configuration
-
-```typescript
-// main.tsx - Disable browser's native scroll restoration
-if (typeof window !== 'undefined') {
-    history.scrollRestoration = 'manual';
-}
-```
-
-This prevents the browser from attempting scroll restoration before our data loads.
+If the saved position is beyond the grid's loaded results, the hook can follow up to ten further pages as they
+arrive. It stops when it reaches the saved position, there are no more pages, a load fails, or the visitor starts
+interacting.
 
 ---
 
@@ -475,7 +394,8 @@ Small pools are expected for:
 | `CardGrid.tsx`              | `frontend/src/components/movie/collection/shared/` | Draws only the rows near the window        |
 | `VirtualizedMovieGrid.tsx`  | `frontend/src/components/movie/collection/`        | Primary grid - virtualized infinite scroll |
 | `SequentialMovieGrid.tsx`   | `frontend/src/components/movie/collection/`        | Reference - button-based pagination        |
-| `scrollPersistence.ts`      | `frontend/src/components/movie/collection/shared/` | sessionStorage scroll position helpers     |
+| `scrollStorage.ts`          | `frontend/src/components/movie/collection/shared/` | sessionStorage scroll position helpers     |
+| `useScrollPersistence.ts`   | `frontend/src/hooks/movie/`                        | Saves and restores collection scroll       |
 | `gridConstants.ts`          | `frontend/src/components/movie/collection/shared/` | Shared grid configuration (row height, etc)|
 | `paginationContext.ts`      | `frontend/src/services/`                           | Tab, Home and picker context IDs           |
 | `apiClient.ts`              | `frontend/src/services/`                           | X-Pagination-Context header                |

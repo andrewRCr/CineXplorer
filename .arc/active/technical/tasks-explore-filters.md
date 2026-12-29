@@ -176,6 +176,8 @@ filter's choices work by themselves in component tests. The controls show those 
         - `FilterChoices.tsx`. Built, some of R10's numbers had to move for a word to fit: genres go to 2 columns at
           15rem and to 3 at 22.375rem, years to 4 at 14rem and languages to 3 at 17.125rem. The room they measure
           includes the .25rem the choices keep inside their own edges for the focus ring
+        - Each press works from the latest filters asked for, and `useMovieCollectionUrl` keeps those while the router
+          draws an earlier change. Before, a quick second press on a slow phone could undo the first
 
 ### **Phase 2:** A phone's filters open in a sheet
 
@@ -695,8 +697,9 @@ report in 2.3 is one call of its own, which leaves the merge two separate change
 
 - **A filter's value** (1.2; used by 2.1, 2.2, 3.2 and 3.3): for each of the five filters, given `BrowseParams`, nothing
   while it is off, and while it is on the words a control shows and the whole list. A form decides which it draws. A
-  quick pick is the range it sets and whether the range is its own. A change is always a whole `Partial<BrowseParams>`,
-  so both ends of a range change in one step
+  quick pick is the range it sets and whether the range is its own. A change is always whole, so both
+  ends of a range change in one step. It is a `Partial<BrowseParams>`, or, where it depends on what is on, a function of
+  the latest filters asked for (`BrowseParamsChange`)
 - **The range menu** (1.3; used by 1.4) is given its end's value, the other end's, and what to call with a choice. The
   library skips a closed list's key whose event is already cancelled, so those keys are taken on the way down. What is
   typed before the list opens has to count with what follows: "2" opens the list, and "005" after it still finds 2005

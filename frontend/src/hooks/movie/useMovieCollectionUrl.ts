@@ -61,8 +61,8 @@ export const useMovieCollectionUrl = (
         [location.search, readStrictly],
     );
     const { browseParams } = reading;
+    // the last change asked for, until the router has drawn it
     const pendingUpdate = useRef<{
-        sourceKey: string;
         replacementKey: string | undefined;
         params: BrowseParams;
     } | null>(null);
@@ -74,10 +74,6 @@ export const useMovieCollectionUrl = (
     );
 
     useLayoutEffect(() => {
-        // discard the old base so returning to a history entry cannot reuse it
-        if (pendingUpdate.current?.sourceKey !== location.key) {
-            pendingUpdate.current = null;
-        }
         if (committedKey.current === location.key) return;
         committedKey.current = location.key;
 
@@ -86,8 +82,10 @@ export const useMovieCollectionUrl = (
             replacementKeys.current.has(location.key);
         if (!filterReplacement) discardAfterNavigation();
 
-        // keep the keys of any replacements the router has yet to render
+        // the router can draw one replacement while later ones wait, and a change made then still builds on the last of
+        // them. anything else drawn is a new base, so returning to a history entry can't reuse an old one.
         if (!filterReplacement || readHistoryKey(navigator) === location.key) {
+            pendingUpdate.current = null;
             replacementKeys.current.clear();
         }
     }, [location.key, navigationType, navigator]);
@@ -113,11 +111,8 @@ export const useMovieCollectionUrl = (
                 Partial<BrowseParams> | ((prev: BrowseParams) => BrowseParams),
             reason?: "normalize",
         ) => {
-            // multiple filter debounces can fire before the router renders
-            const pending =
-                pendingUpdate.current?.sourceKey === location.key
-                    ? pendingUpdate.current
-                    : null;
+            // several changes can come before the router renders the first
+            const pending = pendingUpdate.current;
             const historyKey = readHistoryKey(navigator);
             const isPendingReplacement =
                 pending !== null && pending.replacementKey === historyKey;
@@ -163,7 +158,6 @@ export const useMovieCollectionUrl = (
                 replacementKeys.current.add(replacementKey);
             }
             pendingUpdate.current = {
-                sourceKey: location.key,
                 replacementKey,
                 params: newParams,
             };

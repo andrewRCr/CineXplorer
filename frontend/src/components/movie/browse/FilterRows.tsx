@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Box, Flex, Text, chakra } from "@chakra-ui/react";
 import { LuChevronDown } from "react-icons/lu";
-import type { BrowseParams } from "@/types/browseTypes";
+import type { BrowseParams, BrowseParamsChange } from "@/types/browseTypes";
 import {
   filterLabels,
   filterValue,
@@ -12,7 +12,7 @@ import FilterChoices, { filterChoiceInset } from "./FilterChoices";
 export interface FilterRowsProps {
   filters: FilterName[];
   browseParams: BrowseParams;
-  onChange: (change: Partial<BrowseParams>) => void;
+  onChange: (change: BrowseParamsChange) => void;
 }
 
 export default function FilterRows({

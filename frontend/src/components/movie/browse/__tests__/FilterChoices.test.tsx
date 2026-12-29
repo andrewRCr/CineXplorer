@@ -1,24 +1,34 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@tests/helpers/test-renderer";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
-import type { BrowseParams } from "@/types/browseTypes";
+import type { BrowseParams, BrowseParamsChange } from "@/types/browseTypes";
 import type { FilterName } from "@/utilities/filterValues";
 import FilterChoices from "@/components/movie/browse/FilterChoices";
 
+/** with `late`, presses change nothing drawn until "Draw" is pressed, as while a slow page is still drawing the first */
 function Choices({
   filter,
   initial = {},
+  late = false,
 }: {
   filter: FilterName;
   initial?: Partial<BrowseParams>;
+  late?: boolean;
 }) {
   const [params, setParams] = useState({
     ...DEFAULT_BROWSE_PARAMS,
     ...initial,
   });
   const [changes, setChanges] = useState(0);
+  const waiting = useRef<BrowseParamsChange[]>([]);
+  const apply = (change: BrowseParamsChange) =>
+    setParams((current) =>
+      typeof change === "function"
+        ? change(current)
+        : { ...current, ...change },
+    );
 
   return (
     <>
@@ -27,11 +37,20 @@ function Choices({
         layout="room"
         browseParams={params}
         onChange={(change) => {
-          setParams((current) => ({ ...current, ...change }));
+          if (late) waiting.current.push(change);
+          else apply(change);
           setChanges((count) => count + 1);
         }}
       />
+      {late && (
+        <button onClick={() => waiting.current.splice(0).forEach(apply)}>
+          Draw
+        </button>
+      )}
       <output aria-label="Changes applied">{changes}</output>
+      <output aria-label="Chosen">
+        {[...params.genres, ...params.certifications].join()}
+      </output>
     </>
   );
 }
@@ -40,6 +59,34 @@ const group = (name: string) => screen.getByRole("group", { name });
 const changes = () => screen.getByRole("status", { name: "Changes applied" });
 
 describe("FilterChoices", () => {
+  it.each([
+    ["genre", "Genre", ["Action", "Comedy", "Horror"], "28,35,27"],
+    ["certification", "Certification", ["PG", "R"], "PG,R"],
+  ] as const)(
+    "keeps each %s pressed before the first is drawn",
+    async (filter, name, choices, chosen) => {
+      const user = userEvent.setup();
+      render(<Choices filter={filter} late />);
+      for (const choice of choices)
+        await user.click(
+          within(group(name)).getByRole("checkbox", { name: choice }),
+        );
+      await user.click(screen.getByRole("button", { name: "Draw" }));
+      expect(screen.getByRole("status", { name: "Chosen" })).toHaveTextContent(
+        chosen,
+      );
+    },
+  );
+
+  it("turns a quick pick on and off again before it is drawn", async () => {
+    const user = userEvent.setup();
+    render(<Choices filter="rating" late />);
+    const pick = within(group("Rating")).getByRole("button", { name: "7+" });
+    await user.dblClick(pick);
+    await user.click(screen.getByRole("button", { name: "Draw" }));
+    expect(pick).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("adds and removes genres independently, and clears them with Any", async () => {
     const user = userEvent.setup();
     render(<Choices filter="genre" />);

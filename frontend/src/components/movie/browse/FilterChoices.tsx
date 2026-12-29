@@ -20,7 +20,7 @@ import {
   markOnFill,
 } from "@/theme/color/mark-fills";
 import { onTouch, pressArea, pressRoom } from "@/theme/touch-target";
-import type { BrowseParams } from "@/types/browseTypes";
+import type { BrowseParams, BrowseParamsChange } from "@/types/browseTypes";
 import {
   filterLabels,
   isPicked,
@@ -33,7 +33,8 @@ import RangeMenu from "./RangeMenu";
 interface FilterChoicesProps {
   filter: FilterName;
   browseParams: BrowseParams;
-  onChange: (change: Partial<BrowseParams>) => void;
+  /** a press that depends on what is on works from the latest asked for, since a slow page draws a press late */
+  onChange: (change: BrowseParamsChange) => void;
   layout: "room" | "grid";
 }
 
@@ -190,7 +191,10 @@ export default function FilterChoices({
           checkbox={value !== ""}
           selected={value ? genres.includes(Number(value)) : !genres.length}
           onPress={() =>
-            onChange({ genres: value ? toggle(genres, Number(value)) : [] })
+            onChange((latest) => ({
+              ...latest,
+              genres: value ? toggle(latest.genres, Number(value)) : [],
+            }))
           }
         />
       ));
@@ -203,7 +207,10 @@ export default function FilterChoices({
           checkbox
           selected={certifications.includes(value)}
           onPress={() =>
-            onChange({ certifications: toggle(certifications, value) })
+            onChange((latest) => ({
+              ...latest,
+              certifications: toggle(latest.certifications, value),
+            }))
           }
         />
       ));
@@ -225,7 +232,9 @@ export default function FilterChoices({
           key={pick.label}
           label={pick.label}
           selected={isPicked(pick, browseParams)}
-          onPress={() => onChange(pressPick(pick, browseParams))}
+          onPress={() =>
+            onChange((latest) => ({ ...latest, ...pressPick(pick, latest) }))
+          }
         />
       ));
       break;
@@ -283,11 +292,7 @@ export default function FilterChoices({
                   value={end === "from" ? from : to}
                   other={end === "from" ? to : from}
                   onChange={(next) =>
-                    onChange(
-                      end === "from"
-                        ? { [fromKey]: next, [toKey]: to }
-                        : { [fromKey]: from, [toKey]: next },
-                    )
+                    onChange({ [end === "from" ? fromKey : toKey]: next })
                   }
                 />
               </Fragment>

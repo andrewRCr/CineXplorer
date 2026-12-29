@@ -139,9 +139,9 @@ including its folded button. It pairs `bar-surface` (the palette and mode's tran
 `blur(18px) saturate(1.5)`. It falls back to solid `layer-01` when backdrop filtering is unavailable or reduced
 transparency is requested. Use solid `layer-01` for the top bar while the page is at its top (`useIsPageAtTop`), so
 Safari's status area matches it, and while inline search is open, so the field border has a solid background.
-`useNarrowBarSurface` makes that choice for the top bar and for a phone's filter bar below it. Each control in that
-filter bar has a solid `layer-01` base, since text on a translucent fill loses contrast over a bright poster. Wider
-windows keep a solid `layer-01` filter bar.
+`useNarrowBarSurface` makes that choice for the top bar and for the filter bar below `lg`. Each control in that
+bar has a solid `layer-01` base, since text on a translucent fill loses contrast over a bright poster. The wide
+filter bar stays solid `layer-01`.
 
 **Overlay surfaces:**
 
@@ -381,6 +381,11 @@ Pass `selected` for a toggle such as a Library filter or a person's role filter.
 `imdb-gold/28` fill and an `imdb-gold` border that holds on hover. When off, its fill goes from `foreground/6`
 to `foreground/12` on hover. Both states use `foreground` for text. See
 [ADR-071](../../../adr/adr-071-turn-a-films-marks-gold-when-they-are-on.md).
+
+Explore choices use those fills for buttons and checkboxes. A selected choice has a 1px `imdb-gold` edge, an
+unselected choice has a transparent edge, and both use `foreground` text. An open pop-up and its control share
+a `layer-02` surface and a `border-strong-02` outline. The control covers the seam and its text turns gold when
+the filter is on. The pop-up stays inside the bar and shifts left as needed to stay inside the window.
 
 ### Ghost Variant (Dismissive Actions)
 
@@ -925,7 +930,11 @@ a hover replaces its fill with the `tertiary/8` tint over the surface; a disable
 The wrappers and the input, textarea, combobox, select and checkbox recipes fill with `field-02`, since most fields
 sit on panels, dialogs and the nav bar. A field elsewhere sets its fill from the `FieldFill` type in
 `@/theme/field-fill`. In light mode `field-02` is the page's own color, so a field on the page needs `field-01`.
-`field-03` holds only checkboxes, so the contrast check pairs no placeholder with it.
+Explore's From and To selects fill with `field-03` and use `border-strong-02` at rest and `tertiary` for keyboard
+focus. The named menus start with Any and leave out choices that cross the other end of the range. A closed menu
+can open and highlight a match without applying it. The list opens towards the greater room and scrolls within
+`min(var(--available-height), 70dvh)`. It mounts inside its dialog, outside the scrolling rows. Sort shares the
+list height limit.
 
 **What the wrapper provides:**
 

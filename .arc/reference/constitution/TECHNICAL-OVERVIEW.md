@@ -102,8 +102,9 @@ The frontend is a single-page application (SPA) built with React.
   signed-out visit to a personal page goes through sign-in and returns to that page.
 - **State Management**: Global state, such as the user's authentication status, is managed using React's built-in
   Context API (`AuthContext`). Component-level state is managed with standard React hooks (`useState`, `useReducer`).
-  A more complex, unified state management system is in place for the movie filter controls, handling shared state
-  between default, minimal, and advanced filter UIs.
+  Explore's filters share choices and values across a phone sheet, a tablet pop-up and a wide row with a pop-up for
+  each filter. The sheet and tablet pop-up share one expandable row per filter. Changes apply immediately, and
+  the address holds the applied values. In theaters and Coming soon set their own dates and omit Year.
 - **Data Fetching**: The `axios` service layer supplies TanStack Query reads. `src/lib/queries.ts` owns query keys
   and options; browse grids use its keys and retain their own fetchers. `useUserMovieState` shows the latest
   confirmed record over each movie's payload, with pending record-save fields applied on top. Record saves,
@@ -112,7 +113,7 @@ The frontend is a single-page application (SPA) built with React.
   rules. Successful record saves and entry writes invalidate Library queries, and entry writes also invalidate film
   history and activity queries, without refetching catalog grids. After the last pending move, the ordered list is
   read again, along with Home's watchlist for a Next Up move (ADR-054).
-- **Advanced Filtering Logic**: The filtering system is a hybrid model. While most filters map to TMDB API
+- **Catalogue Filtering**: The filtering system is a hybrid model. While most filters map to TMDB API
   queries, it also applies custom client-side filtering to correct data inconsistencies from the API
   (e.g., movies with incorrect release dates). To prevent empty spaces in the UI from these removals,
   the application dynamically fills gaps using a pre-fetched buffer of results from subsequent pages.

@@ -591,20 +591,21 @@ test names the old panel, its fields or its stored key.
         - What a search still finds is the API's own description of its query options, and a case about the entry form's
           fields. Every spec these tasks name passes, with those of the bars, press areas, page titles and suggestions
 
-- [ ] **4.4 The decision and the new bar are written down — R28**
+- [x] **4.4 The decision and the new bar are written down — R28**
 
     **Goal:** Someone changing the filters later can see why there are three forms and what the old records still hold.
 
-    - [ ] **4.4.a Write ADR-079, reading `Proposed`**
+    - [x] **4.4.a Write ADR-079, reading `Proposed`**
         - D1 to D7, D9, D10 and D13, with what each was chosen over. ADR-065 and ADR-068 name it on their Status lines,
           for the parts the PRD's § 8 lists
 
-    - [ ] **4.4.b Bring the documents up to date**
+    - [x] **4.4.b Bring the documents up to date**
         - `strategy-testing-methodology.md`: the three filter specs, and the emulated iPhone
         - `strategy-layout-tokens.md`: the bar's room. `strategy-component-styling.md`: the choices' look, the joined
           pop-up and the range menu. `strategy-color-tokens.md`: `field-03` now fills From and To
         - `TECHNICAL-OVERVIEW.md` describes the filters in three forms, and `QUICK-REFERENCE.md`'s notes on the phone
           specs follow 2.2
+        - The layout strategy has the layers as they are now, with Back to top's own
 
 - [ ] **4.5 Check every form at every width — R1, R12, R16, R26** (`filter-row.spec.ts`, `filter-popup.spec.ts`)
 

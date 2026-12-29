@@ -887,14 +887,40 @@ and account scenarios use 1280×800. Six specs start at 360×800 and cover the p
 - `phone-bottom-bar.spec.ts`: the five links, current-page marks and return after sign-in, Home opening at its top, and
   both bars' surfaces, reduced transparency included
 - `phone-notices.spec.ts`: where notices and back to top sit, with the bars open and folded, and notices in short
-  windows and with large text
-- `phone-fold.spec.ts`: folding and reopening, focus transfer and inert bars, grid rendering after a fold, links covered
-  by advanced filters, a window that changes size under a dialog, landscape phones, tablets and reduced motion
-- `phone-fold-holds.spec.ts`: what holds the shell open, a filter field being typed in included, and the account menu
-  closing on a scroll
+  windows and with large text, plus notice clearance and Back to top with the filter sheet open
+- `phone-fold.spec.ts` checks folding, reopening, focus transfer, inert folded bars, grid rendering after a fold,
+  a window changing size under a dialog, landscape phones, tablets and reduced motion.
+- `phone-fold-holds.spec.ts` checks that Sort and search hold the bars open, that closing gives focus time in view,
+  and that a scroll closes the account menu.
 
-The top bar's and the bottom bar's also check 320px widths and enlarged text. Five specs use the local stack
-for responsive layout and feedback:
+The top bar's and the bottom bar's also check 320px widths and enlarged text.
+
+Explore's form specs check fit with no filters, all genres and certifications, and long values. These fit cases run
+locally in Chromium with `atTextSizes`. Entries give widths in pixels, with heights of 45rem unless shown.
+
+| Default text | Phone sheet | Tablet pop-up | Wide row |
+| ------------ | ----------- | ------------- | -------- |
+| 12px | 320, 390, 568×320 | 600 | 768, 1024, 1180, 1280, 1920, 1100×320 |
+| 16px | 320, 390, 568×320 | 768 | 1024, 1180, 1280, 1920, 1100×320 |
+| 20px | 320, 390, 768, 568×320, 1100×320 | 1024 | 1280, 1920 |
+| 24px | 320, 390, 768, 1024, 568×320, 1100×320 | 1180, 1280 | 1536, 1920 |
+
+- `filter-sheet.spec.ts` checks the sheet, its choices, focus and dismissal, the announced count and accessibility.
+  Its pinned-page cases use Chromium with a 390×844 mobile touch context. The iPhone case sets
+  `navigator.platform` to `iPhone` and `navigator.userAgentData` to `undefined`. It first checks that opening the
+  sheet fixes the body at the negative scroll offset and leaves the window scroll at zero. Then it checks the
+  films behind the sheet, position on close and returning to the top after a choice.
+- `filter-popup.spec.ts` checks the tablet join, scrolling above the bottom bar and the fixed footer, including
+  at 768×480. It covers keyboard and outside presses, bar holds and focus when changing among all three forms.
+- `filter-row.spec.ts` checks the wide row's fit and folding, joined pop-ups and range lists at 1100×320. Touch
+  checks use 768px and 1180px at 12px text, 1180px at 16px and 1536px at 24px. It also checks notice clearance
+  and stacking against Back to top and search suggestions.
+
+The cases on keys, focus and presses outside in all three, and the changes of form in the tablet's, are written to run in
+Chromium, WebKit and Firefox. The sheet's and the tablet's specs run only on the local stack. In the wide row's, the
+sized cases do, and the folding and reach cases reuse a film list.
+
+Five specs use the local stack for responsive layout and feedback:
 
 - `text-size.spec.ts` checks breakpoints, wrapping, text spacing and control sizes across browser text sizes.
 - `press-areas.spec.ts` presses the enlarged hit areas and checks that neighboring controls remain reachable. At 1180px
@@ -1091,8 +1117,7 @@ emulation at 360px to check for three whole cast entries and part of a fourth. W
   Both overrides serve only same-origin GETs. Tracking and rating specs skip before database setup on staging. The
   specs change none of the staging account's saved data.
   Staging answers 60 film-list reads from one address in a clock minute and refuses the rest, and every spec shares the
-  runner's address. `filter-row.spec.ts` and `filter-drawer.spec.ts` need a list only to scroll, so they reuse one the
-  run has read (`reuseFilmLists`). A spec that opens Explore many times in a row does the same.
+  runner's address. The folding and reach cases in `filter-row.spec.ts` reuse a film list with `reuseFilmLists`.
   The bars' specs, `phone-*.spec.ts`, leave staging to three tests: the film page at 360px, and the two tagged
   `@staging`, the phone's navigation signed in and the fold on Explore. The rest check layout and focus, which a deploy
   doesn't change, and would add over three minutes and more sign-ins than staging allows in one (five). A new check of

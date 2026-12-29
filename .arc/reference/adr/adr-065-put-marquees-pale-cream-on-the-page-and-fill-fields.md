@@ -4,6 +4,8 @@
 
 Accepted (2026-12-14)
 
+Superseded in part by ADR-079 (the fills and borders of the genre boxes and certification chips).
+
 Supersedes ADR-041 in part: Marquee's light layers put the lighter tone on the page again.
 
 ## Context

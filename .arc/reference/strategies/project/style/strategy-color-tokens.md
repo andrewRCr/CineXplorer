@@ -101,7 +101,7 @@ Tokens are organized by semantic purpose, not visual appearance:
 
 - `background` / `foreground` - Base page layer
 - `layer-01` / `layer-02` / `layer-03` - Elevation hierarchy
-- `bar-surface` - Translucent `layer-01` for the narrow top and bottom bars and a phone's filter bar
+- `bar-surface` - Translucent `layer-01` for the narrow top and bottom bars and the filter bar below `lg`
 - `popover` / `on-popover` - Overlay content
 
 **Action/emphasis tokens:**
@@ -548,7 +548,7 @@ Fast lookup cheat sheet for common token choices.
 | Input field (layer-02)   | `border-strong-02`                                       | `<Input borderColor="border-strong-02">`                                 |
 | Field fill on the page   | `field-01`                                               | `bg="field-01"` (Library's sort select)                                  |
 | Field fill on layer-01   | `field-02`                                               | `<Input>`, `<Select.Trigger>` (the recipes' default)                     |
-| Field fill on layer-02   | `field-03`                                               | `<Checkbox.Control bg="field-03">` (checkboxes only)                     |
+| Field fill on layer-02   | `field-03`                                               | `browseSelectTriggerProps("field-03")` (Explore's From and To)           |
 | Field fill in a pop-up   | `field-popover`                                          | `bg="field-popover"`                                                     |
 | Focus ring               | `ring`                                                   | `outlineColor="ring"`                                                    |
 

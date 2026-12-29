@@ -495,24 +495,20 @@ _Exit criterion:_ `film-early.spec.ts` passes, and criterion 22's times hold.
     - [x] **4.1.c Generate the schema and the frontend's types again**
         - `openapi.json` and `src/types/api.ts` gain the parameter
 
-- [ ] **4.2 A marked request fails in silence — R23, R39**
+- [x] **4.2 A marked request fails in silence — R23, R39**
 
     **Goal:** Nothing a visitor didn't ask for can interrupt them, sign them out or reload their page.
 
-    - [ ] **4.2.a Write the tests**
-        - In `apiClient.test.ts` and its neighbors, for a marked request: a 503 shows no notice; an expired password
-          sign-in means it isn't sent, and a 401 renews nothing and leads nowhere; a 412 rejects without a reload
-        - It still carries `X-Shown-User`, and the same requests unmarked behave as today
+    - [x] **4.2.a Write the tests**
+        - In `apiClient.test.ts` and its neighbors, for a marked request: a 503, a 429 and a lost connection show no
+          notice; an expired password sign-in means it isn't sent; a 401 renews nothing and leads nowhere; a 412 rejects
+          without a reload. It still carries `X-Shown-User`, and unmarked requests behave as before
         - `httpService.test.ts`: `get` passes its parameters and options on
-        - Expect tests to FAIL initially
 
-    - [ ] **4.2.b Add the mark**
-        - One field on `AxiosRequestConfig` in `apiClient.ts`, read by both interceptors. `HttpService.get` takes
-          `ReadOptions`, which gains the field, and parameters
-        - An unmarked 412 leaves its promise unanswered on purpose. A marked one must reject, or the early request would
-          never end and no other could start
-        - If the fix for asking a failing server again has merged, the mark sits beside it. Neither depends on the other
-        - Tests should now PASS
+    - [x] **4.2.b Add the mark**
+        - `noOneWaiting` on `AxiosRequestConfig` in `apiClient.ts`, read by both interceptors. `HttpService.get` takes
+          parameters and `ReadOptions`, which carries the mark
+        - A marked 412 rejects, where an unmarked one leaves its promise unanswered on purpose
 
 - [ ] **4.3 A press takes an early request over — R21, R24, R39**
 

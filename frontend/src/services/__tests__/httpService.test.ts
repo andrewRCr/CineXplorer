@@ -4,8 +4,9 @@ import { isCancel } from "axios";
 import { apiBaseUrl } from "@/config/baseUrls";
 import createHttpService from "../httpService";
 import { server } from "@tests/mocks/server";
-import { clearBrowserAuth } from "@tests/helpers/auth";
+import { clearBrowserAuth, token } from "@tests/helpers/auth";
 import { gate } from "@tests/helpers/web-locks";
+import { setAuthTokens } from "@/utilities/tokenUtils";
 
 beforeEach(() => {
     clearBrowserAuth();
@@ -23,6 +24,42 @@ describe("HTTP service responses", () => {
         expect(await service.get(550).request).toEqual({
             data: { tmdb_id: 550, rating: 8 },
         });
+    });
+
+    it("sends detail query parameters and caller headers and respects the mark", async () => {
+        setAuthTokens(token());
+        let renewals = 0;
+        server.use(
+            http.get(`${apiBaseUrl}/service-test-items/550`, ({ request }) => {
+                const early = new URL(request.url).searchParams.get("early");
+                const context = request.headers.get("X-Pagination-Context");
+                return early === "true" && context === "detail-context"
+                    ? HttpResponse.json(
+                          { detail: "Unauthorized" },
+                          { status: 401 },
+                      )
+                    : HttpResponse.json(
+                          { detail: "Missing request options" },
+                          { status: 400 },
+                      );
+            }),
+            http.post(`${apiBaseUrl}/auth/refresh`, () => {
+                renewals++;
+                return HttpResponse.json({}, { status: 503 });
+            }),
+        );
+
+        await expect(
+            service.get(
+                550,
+                { early: true },
+                {
+                    headers: { "X-Pagination-Context": "detail-context" },
+                    noOneWaiting: true,
+                },
+            ).request,
+        ).rejects.toMatchObject({ response: { status: 401 } });
+        expect(renewals).toBe(0);
     });
 
     it("returns a page selected by the caller's query parameters", async () => {

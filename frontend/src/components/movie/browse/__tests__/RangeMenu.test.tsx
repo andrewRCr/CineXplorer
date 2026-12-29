@@ -191,6 +191,20 @@ describe("RangeMenu", () => {
     },
   );
 
+  it("draws a list's choices only while that list is open", async () => {
+    const user = userEvent.setup();
+    const drawn = () => screen.queryAllByRole("option", { hidden: true });
+    render(<YearRange />);
+    expect(drawn()).toHaveLength(0);
+
+    await user.click(fromYear());
+    const list = await screen.findByRole("listbox", { name: "From year" });
+    expect(drawn()).toEqual(within(list).getAllByRole("option"));
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(drawn()).toHaveLength(0));
+  });
+
   it("clears only its own end with Any", async () => {
     const user = userEvent.setup();
     render(<YearRange />);

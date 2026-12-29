@@ -41,7 +41,13 @@ export default function RangeMenu({
     setDialog(button?.closest<HTMLElement>('[role="dialog"]') ?? null);
   }, []);
   const modal = dialog?.getAttribute("aria-modal") === "true" ? dialog : null;
-  const content = useRef<HTMLDivElement>(null);
+  const drawn = useRef<HTMLDivElement>(null);
+  // every render hands over the same list again, and only a new one takes focus
+  const focusOnce = useCallback((list: HTMLDivElement | null) => {
+    if (!list || list === drawn.current) return;
+    drawn.current = list;
+    list.focus({ preventScroll: true });
+  }, []);
   const markedOnOpening = useRef<string | null>(null);
   const typed = useRef({ text: "", at: 0 });
   const collection = useMemo(() => {
@@ -110,11 +116,9 @@ export default function RangeMenu({
   });
 
   useLayoutEffect(() => {
-    const list = content.current;
     const marked = markedOnOpening.current;
-    if (!select.open || !list || marked === null) return;
+    if (!select.open || marked === null) return;
     markedOnOpening.current = null;
-    list.focus({ preventScroll: true });
     select.setHighlightValue(marked);
   }, [select]);
 
@@ -166,7 +170,7 @@ export default function RangeMenu({
   const list = (
     <Select.Positioner>
       <Select.Content
-        ref={content}
+        ref={focusOnce}
         onKeyDownCapture={onListKeyDown}
         maxH={BROWSE_SELECT_MAX_HEIGHT}
         bg={dialog ? "layer-03" : undefined}
@@ -183,7 +187,8 @@ export default function RangeMenu({
   );
 
   return (
-    <Select.RootProvider value={select}>
+    // a list of years is long, so it is drawn only while it is open
+    <Select.RootProvider value={select} lazyMount unmountOnExit>
       <Select.Label srOnly>
         {end === "from" ? "From" : "To"} {filter}
       </Select.Label>

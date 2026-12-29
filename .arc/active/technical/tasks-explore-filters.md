@@ -140,6 +140,8 @@ filter's choices work by themselves in component tests. The controls show those 
         - `RangeMenu.tsx`. A closed list's keys are taken on the way down. It opens towards the side with more room
         - It finds what is typed by itself, and keeps it for a second between keys. The library forgets it after 350ms,
           so a year typed slowly, or on a slow phone, was marked by its last digits alone
+        - A list is drawn only while it is open. Year's two lists hold about 250 rows, and drawing them with the pop-up
+          made Year slower to open than the other filters
 
     - [x] **1.3.c Give the sort menu 48px rows and the same height rule**
         - `SortDropdown`'s rows take `touchTarget`, as `LibrarySortSelect`'s do. The responsive finish left Explore's

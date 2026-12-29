@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { movieDetail } from "./catalogue";
+import { deleteDemos } from "./demo-accounts";
 import { filmControls } from "./film-ready";
 import { expect, test } from "./fixtures";
+import { fillSignIn, signInToHome, submitLogin } from "./login";
 import { boxOf, menuOpened } from "./page-geometry";
 import { pageLink } from "./phone-shell";
 import { target } from "./target";
@@ -29,9 +31,7 @@ async function serveDetails(page: Page) {
         const saved = authorization
             ? await page.request.get(
                   `${target.baseURL}/api/user-movie-data/${id}`,
-                  {
-                      headers: { authorization },
-                  },
+                  { headers: { authorization } },
               )
             : undefined;
         return route.fulfill({
@@ -315,6 +315,11 @@ test("a start refused on the sign-in page is told above the form, and focus stay
 
 const account = (page: Page) =>
     page.getByRole("banner").getByRole("button", { name: "Demo account" });
+const ended = (page: Page) =>
+    page
+        .getByRole("main")
+        .getByText("Your demo has ended. You can start a new one.");
+
 async function startOnHome(page: Page) {
     await page.goto("/");
     await tryTheDemo(page).click();
@@ -336,6 +341,11 @@ const markLoad = (page: Page) =>
     });
 const isSameLoad = (page: Page) =>
     page.evaluate(() => document.documentElement.dataset.load === "first");
+
+const signedOut = (page: Page) =>
+    page
+        .getByRole("banner")
+        .getByRole("link", { name: "Sign in", exact: true });
 
 test("a visitor makes an account beside the demo, then leaves the demo to sign in", async ({
     page,
@@ -393,4 +403,143 @@ test("a visitor makes an account beside the demo, then leaves the demo to sign i
     ).toBeVisible();
     await expect(account(page)).toHaveCount(0);
     await scanPage(page, info);
+});
+
+test("a deleted demo's first tab to ask says so on Home, and its other tab loads afresh", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await startOnHome(page);
+    await pageLink(page, "Library").click();
+    await expect(
+        page.getByRole("heading", { name: "Library", level: 1 }),
+    ).toBeVisible();
+    const other = await page.context().newPage();
+    await other.goto("/browse");
+    await expectLoaded(account(other)).toBeVisible();
+    const poster = other
+        .getByRole("main")
+        .getByRole("link", { name: "Movie 1", exact: true });
+    await expect(poster).toBeVisible();
+    await markLoad(other);
+
+    deleteDemos();
+    await pageLink(page, "Watchlist").click();
+    await expectLoaded(ended(page)).toBeVisible();
+    await expect(page).toHaveURL(new URL("/", target.baseURL).href);
+    await expectLoaded(signedOut(page)).toBeVisible();
+    await scanPage(page, info);
+    await page.reload();
+    await expect(
+        page.getByRole("main").getByText("The demo needs no sign-up."),
+    ).toBeVisible();
+    await expect(ended(page)).toHaveCount(0);
+
+    // resting on a poster asks for its film early, which must neither reach the server nor disturb the page
+    await other.bringToFront();
+    const reads: string[] = [];
+    other.on("request", (request) => {
+        const { pathname } = new URL(request.url());
+        if (pathname === "/api/movies/1") reads.push(request.url());
+    });
+    const { x, y, width, height } = await boxOf(poster);
+    // a pointer that arrives without moving on the poster isn't resting there
+    for (const step of [0, 3])
+        await other.mouse.move(x + width / 2 + step, y + height / 2);
+    await expect(
+        other.getByRole("tooltip", { name: "Movie 1", exact: true }),
+    ).toBeVisible();
+    expect(reads).toEqual([]);
+    expect(await isSameLoad(other)).toBe(true);
+    await expectLoaded(account(other)).toBeVisible();
+    await poster.click();
+    await expectLoaded(signedOut(other)).toBeVisible();
+    await expect.poll(() => isSameLoad(other)).toBe(false);
+    await expect(other).toHaveURL(/\/movie\/1\?from=browse$/);
+    await expect(ended(other)).toHaveCount(0);
+});
+
+test("a film page opened after its demo was deleted goes to Home, which says so", async ({
+    page,
+}) => {
+    await startOnHome(page);
+    await page.goto("about:blank");
+    deleteDemos();
+    await page.goto("/movie/1");
+    await expectLoaded(ended(page)).toBeVisible();
+    await expect(page).toHaveURL(new URL("/", target.baseURL).href);
+});
+
+test("a demo started over a sign-in kept for its own tab takes that tab over", async ({
+    page,
+    context,
+}, info) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await signInToHome(page, info);
+    const other = await context.newPage();
+    await other.setViewportSize({ width: 1280, height: 900 });
+    await startOnHome(other);
+    await page.bringToFront();
+    await pageLink(page, "Library").click();
+    await expectLoaded(account(page)).toBeVisible();
+    await expect(ended(page)).toHaveCount(0);
+});
+
+test("signing out of a demo shows no message, and a tab left over from one signs nobody out", async ({
+    page,
+    context,
+}, info) => {
+    // the form is open before the demo starts, so signing in there replaces the demo
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/login");
+    await fillSignIn(page);
+    await page.getByText("Remember me", { exact: true }).click();
+    const demo = await context.newPage();
+    await demo.setViewportSize({ width: 1280, height: 900 });
+    await startOnHome(demo);
+    const menu = await openMenu(demo);
+
+    await page.bringToFront();
+    await submitLogin(page, info, () =>
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
+    );
+    const person = (tab: Page) =>
+        tab
+            .getByRole("banner")
+            .getByRole("button", { name: target.username, exact: true });
+    await expectLoaded(person(page)).toBeVisible();
+
+    await demo.bringToFront();
+    await markLoad(demo);
+    await menu.getByRole("menuitem", { name: "Sign out" }).click();
+    await expectLoaded(person(demo)).toBeVisible();
+    expect(await isSameLoad(demo)).toBe(false);
+    await page.reload();
+    await expectLoaded(person(page)).toBeVisible();
+    await expect(ended(demo)).toHaveCount(0);
+});
+
+test("signing out of a demo in one tab signs its other tab out, with no message in either", async ({
+    page,
+    context,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await startOnHome(page);
+    const other = await context.newPage();
+    await other.setViewportSize({ width: 1280, height: 900 });
+    await other.goto("/");
+    await expectLoaded(account(other)).toBeVisible();
+    await page.bringToFront();
+    await (
+        await openMenu(page)
+    )
+        .getByRole("menuitem", { name: "Sign out" })
+        .click();
+    await expect(page).toHaveURL(/\/login\?signed_out=true$/);
+    await expectLoaded(signedOut(other)).toBeVisible();
+    for (const tab of [page, other]) {
+        await tab.goto("/");
+        await expectLoaded(tryTheDemo(tab)).toBeVisible();
+        await expect(ended(tab)).toHaveCount(0);
+    }
 });

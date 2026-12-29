@@ -554,20 +554,19 @@ back after it has ended.
           in a demo as anywhere
         - Checks: `sign-up.spec.ts`, `sign-in.spec.ts`
 
-- [ ] **4.7 A demo's end and its other tabs hold in a browser — R6, R13, R19, R20, R32**
+- [x] **4.7 A demo's end and its other tabs hold in a browser — R6, R13, R19, R20, R32**
 
     **Goal:** What Phase 3 built is seen working with real tabs, a real deletion and the real job's command.
 
-    - Add the cases to `demo.spec.ts`, deleting demos with `delete_demos --all` through a helper like
-      `list-order-account.ts`
-    - A tab left on the Library opens Home with the message, and a reload shows none. So does a film page opened later
-      with no other tab. With two tabs, the first refused shows it; the other, asking after that, loads afresh without
-    - A page resting its pointer on a poster stays as it is. Pressing one whose details the browser doesn't have reloads
-      it
-    - A demo started over a password sign-in kept for another tab: that tab shows the demo after its next signed-in
-      request
-    - After a sign-out no tab shows the message. A demo's leftover tab leaves a newer sign-in alone
-    - Show each case failing once with the part it covers taken out, since the code is already there
+    - `demo.spec.ts` deletes demos with `delete_demos --all`, through `demo-accounts.ts`
+    - Two tabs on one demo: the first refused opens Home with the message, and a reload shows none. The other stays as it
+      is while its pointer rests on a poster, and loads afresh, without the message, when it is pressed
+    - A film page opened later, with no other tab, opens Home with the message
+    - A demo started over a sign-in kept for its own tab shows in that tab after its next signed-in request
+    - No message after a sign-out, in either tab. A tab left over from a demo leaves a newer sign-in alone
+    - Each case failed with the part it covers taken out. Two parts have a second one behind them, and the case fails when
+      both are gone: the check before an early film request, and the word to other tabs of a sign-out. The poster's case
+      passed at first with neither, since its pointer never came to rest; it now waits for the title a rest brings up
 
 - [x] **4.8 ADR-080 takes in what a visitor sees — R31**
 

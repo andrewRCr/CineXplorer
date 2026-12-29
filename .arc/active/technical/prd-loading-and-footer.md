@@ -3,7 +3,7 @@
 **Type:** Technical
 **Form:** detailed · PRD
 **Class:** Heavy
-**Status:** Pending Dependencies
+**Status:** Complete
 **Created:** 2026-12-26
 
 **Related Work** (what each provides, and what waits for it, is in § 6):
@@ -458,7 +458,8 @@ at every width, with a phone's bars open or folded.
 
 - It goes up and down with the footer as the page scrolls, with no motion of its own.
 - Routine notices stand 12px above the button in its open place (ADR-068), in the same corner. They rise with it, so
-  neither covers the other. In a window too short for that, they stand as high as the window lets them, over the button.
+  neither covers the other. In a window too short for that, the gap shrinks first, and then they stand over the button,
+  as high as the window lets them.
 - The button's size, its place across the page and when it shows stay as the responsive finish leaves them.
 - **The limit:** in a window about 360px wide or narrower, or with large text, it can lie over the end of "No more
   results", the line above the footer.

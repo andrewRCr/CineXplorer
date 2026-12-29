@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-29)
 
 Supersedes [ADR-060](adr-060-lay-out-the-film-page-around-a-still-a-credit-line-and-people-rows.md) in part (the
 loading state's part in the shared frame, and Home's hero keeping its own source rule on a phone) and
@@ -114,7 +114,7 @@ together once the sign-in is known, or after one second. ADR-068's fold is uncha
 - Search is missing from the top bar until the sign-in is known, a second at most.
 - A page can still move to correct what it first showed: a film whose still is missing or fails, a stored title that is
   out of date, a row on Home that comes back empty.
-- The film page's code is part of the app's first download, about 17 KB compressed.
+- The film page's code is part of the app's first download, about 10 KB compressed.
 
 ### Risks
 

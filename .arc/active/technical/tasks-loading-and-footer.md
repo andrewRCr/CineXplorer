@@ -4,7 +4,7 @@
 **Created:** 2026-12-28
 **Branch:** `technical/loading-and-footer`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
 
 ## Overview
 
@@ -733,7 +733,9 @@ once shown, and criterion 23's layout shift holds.
 
 ### **Phase 6:** Verification
 
-- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criterion 21 is proven after the merge)
+- [x] **6.1 Verify the work** (load `archive-completed.md` § 1; criterion 21 is proven after the merge)
+
+    - The evidence stands under each of the Success Criteria. Every one that can be proven before the merge is met
 
     - [x] **6.1.a Make the tap cases show that the motion was still running** (from the independent review)
         - `tapAfterFilmTitle` gives whether the title or the bar was still moving as the finger came down, and the two
@@ -898,9 +900,9 @@ is in § 6.
 - [x] 11. **A press is never lost.** A link tapped 60 ms after a film's title shows, at a phone's size, opens its page
     20 times in 20 on the page and 20 in 20 on a bottom bar still sliding in, in Chromium, Firefox and WebKit. (R26,
     R27)
-    - _Met:_ `page-opening.spec.ts`, "tapping a film while its title fades in", 20 times each on the page and on the
-      bottom bar, in Chromium, WebKit and Firefox. A tap counts only if the title was still fading, or the bar still
-      sliding, as it landed. A late one is tried again, and has to open its page too.
+    - _Met:_ `page-opening.spec.ts`, "tapping a film while its title fades in", run with `--repeat-each=20` in Chromium,
+      WebKit and Firefox: 20 of 20 on the page and 20 of 20 on the bottom bar in each. A tap counts only if the title was
+      still fading, or the bar still sliding, as it landed. A late one is tried again, and has to open its page too.
 - [x] 12. **Less motion means none.** With reduced motion on, no page, poster or picture is animated, no placeholder
     pulses, and a spinner still turns. (R29)
     - _Met:_ `page-opening.spec.ts`'s reduced-motion cases for pages, posters, pictures, placeholders and the overlay,
@@ -917,8 +919,10 @@ is in § 6.
     notice word for word, and the two controls. Tab reaches them in the order they stand. The palette button shows its
     short name and is named by the full one. (R35 to R37)
     - _Met:_ `Footer.test.tsx` and `ThemeSelector.test.tsx`.
-- [ ] 16. **Documents.** ADR-081 and ADR-082 are accepted, the status lines of ADR-060 and ADR-064 name what ADR-081
+- [x] 16. **Documents.** ADR-081 and ADR-082 are accepted, the status lines of ADR-060 and ADR-064 name what ADR-081
     replaces, and R42's documents describe what is built.
+    - _Met:_ Both are accepted. The status lines of ADR-060, ADR-064 and ADR-068 name what changed, the two styling
+      strategies describe the wait, the fade, the pictures and the footer, and all three lists name the three new specs.
 - [x] 17. **The footer's height,** measured without the bottom bar's room and the debug links, is at most 64px at 1280px
     and 104px at 390px in every palette, and nothing in it is cut off from 320px to 1920px wide or from 12px to 24px
     browser text. (R35, R36)

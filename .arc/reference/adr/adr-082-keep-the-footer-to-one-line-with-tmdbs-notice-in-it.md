@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-29)
 
 ## Context
 
@@ -47,7 +47,8 @@ links, the palette, the mode.
 **Stand Back to top above the footer as it comes into view, and routine notices above the button.** The button is the
 last thing in the page's own column and sticks to the window's foot until that column ends, so the browser moves it with
 the page. Notices are drawn outside the page and share the button's corner, so they read where its top edge is and keep
-their gap from it. This changes where ADR-068 puts both, only while the footer is in view.
+their gap from it. In a window too short for that, the gap shrinks first, and then a notice stands over the button. This
+changes where ADR-068 puts both, only while the footer is in view.
 
 ADR-052 covers what the two links lead to, and ADR-068 the room for the bottom bar.
 

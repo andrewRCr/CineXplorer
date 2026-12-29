@@ -479,25 +479,21 @@ _Mode:_ `slice` — closes on a film's text there almost with the press, at no c
 
 _Exit criterion:_ `film-early.spec.ts` passes, and criterion 22's times hold.
 
-- [ ] **4.1 The server counts early requests apart — R22, R38**
+- [x] **4.1 The server counts early requests apart — R22, R38**
 
     **Goal:** However many films a pointer rests on, a visitor's 60 presses a minute are untouched.
 
-    - [ ] **4.1.a Write the tests in `test_catalog_limits.py`**
-        - By account and by address: the 31st early request in a minute is refused with no request to TMDB, and an
-          ordinary read is still answered. Thirty early requests leave all 60 ordinary ones, and 60 ordinary ones leave
-          all 30 early ones
+    - [x] **4.1.a Write the tests in `test_catalog_limits.py`**
+        - By account and by address: the 31st early request in a minute is refused with no request to TMDB while an
+          ordinary read is still answered, and neither kind uses up the other's limit
         - An early answer is the ordinary one in every other way
-        - Expect tests to FAIL initially
 
-    - [ ] **4.1.b Add `early` to `get_movie_detail`**
-        - A query parameter, false by default, that picks a second `MovieReadThrottle` with its own counter's name and
-          `limit=30`
-        - Its description in the API's schema says what it is for
-        - Tests should now PASS
+    - [x] **4.1.b Add `early` to `get_movie_detail`**
+        - A query parameter, false by default, that picks a second `MovieReadThrottle` of 30 a minute with its own
+          counter. The API's schema says what it is for
 
-    - [ ] **4.1.c Generate the schema and the frontend's types again**
-        - `npm run generate-types` in `frontend/`, which writes `openapi.json` and `src/types/api.ts`
+    - [x] **4.1.c Generate the schema and the frontend's types again**
+        - `openapi.json` and `src/types/api.ts` gain the parameter
 
 - [ ] **4.2 A marked request fails in silence — R23, R39**
 

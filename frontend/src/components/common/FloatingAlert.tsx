@@ -22,6 +22,7 @@ import { pressArea } from "@/theme/touch-target";
  * - WCAG compliant: `role="alert"`, `aria-live="assertive"` for errors. other statuses carry no live role: pass the
  *   notice's text to `announce` (`@/lib/announcer`), which screen readers hear through the app's `LiveAnnouncer`
  * - uses Alert recipe (no inline style overrides)
+ * - comes into view as it shows, since the button that brought it can be a scroll below
  *
  * **do NOT use for:**
  * - ephemeral success feedback (use toasts - auto-dismiss)
@@ -45,6 +46,14 @@ import { pressArea } from "@/theme/touch-target";
 // room: beside the dismiss button, and above the action
 const besideDismiss = "max({spacing.8}, calc(24px + {spacing.2.5}))";
 const underMessage = "max({spacing.2}, calc(24px - {sizes.4.5}))";
+
+/** in a small window or at large text, the form's button can be a scroll below the alert it brings */
+const bringIntoView = (alert: HTMLDivElement | null) => {
+  if (!alert) return;
+  const barFoot = parseFloat(getComputedStyle(alert).scrollMarginTop) || 0;
+  if (alert.getBoundingClientRect().top < barFoot)
+    alert.scrollIntoView({ block: "start" });
+};
 
 type AlertStatus = "error" | "success" | "warning" | "info";
 
@@ -77,6 +86,7 @@ export const FloatingAlert = ({
 
   return (
     <Alert.Root
+      ref={bringIntoView}
       status={status}
       boxShadow="lg"
       position="relative"

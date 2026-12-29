@@ -10,7 +10,7 @@ import {
 } from "@chakra-ui/react";
 import { DialogFrame } from "@/components/core/DialogFrame";
 import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
-import { announce } from "@/lib/announcer";
+import { useFirstErrorFocus } from "@/hooks/auth/useFirstErrorFocus";
 import { PasswordRefusedError } from "@/services/authService";
 import { pressArea } from "@/theme/touch-target";
 import { FormField } from "./FormField";
@@ -59,6 +59,8 @@ export const PasswordResetDialog = ({
   const [passwordError, setPasswordError] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [attempts, setAttempts] = useState(0);
+  const form = useFirstErrorFocus(attempts);
 
   const validateForm = (): boolean => {
     let valid = true;
@@ -88,7 +90,11 @@ export const PasswordResetDialog = ({
 
   const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
-    if (!resetKey || !validateForm()) return;
+    if (!resetKey) return;
+    if (!validateForm()) {
+      setAttempts((count) => count + 1);
+      return;
+    }
 
     setResetState("submitting");
     setSubmitError("");
@@ -102,9 +108,8 @@ export const PasswordResetDialog = ({
     } catch (error) {
       if (error instanceof PasswordRefusedError) {
         setPasswordError(error.message);
+        // the form comes back with focus in the refused password, which its reasons describe
         setResetState("form");
-        // the field takes focus before its description is attached, so a screen reader could miss the reasons
-        announce(error.message);
         return;
       }
       setResetState("error");
@@ -146,7 +151,11 @@ export const PasswordResetDialog = ({
         </Dialog.Header>
         <Dialog.Body pb={6}>
           {resetState === "form" && (
-            <form onSubmit={(event) => void handleSubmit(event)} noValidate>
+            <form
+              ref={form}
+              onSubmit={(event) => void handleSubmit(event)}
+              noValidate
+            >
               <VStack gap={4} align="stretch">
                 <Text color="on-muted">Enter your new password below.</Text>
                 <FormField

@@ -614,6 +614,11 @@ page-level live region can't promise any of that: one inserted with its text, on
 a frame old when its notice arrives goes unannounced. Errors announce themselves (`FloatingAlert` gives them
 `role="alert"`).
 
+**Leading to a field's error:** a message that appears under a field isn't reliably read out. When a form is sent and
+refused for what a field holds, `useFirstErrorFocus` (`@/hooks/auth/useFirstErrorFocus`) moves focus to the first field
+with an error, and `FormField` has its error describe it by then. If focus is there already, the hook announces the
+error instead.
+
 **Code example:**
 
 ```tsx

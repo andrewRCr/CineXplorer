@@ -2,6 +2,7 @@ import { Box, Button, VStack, Text } from "@chakra-ui/react";
 import { TextLink, FloatingAlert } from "@/components/common";
 import { AuthFormCard, FormField } from "@/components/auth";
 import { useFormik } from "formik";
+import { useFirstErrorFocus } from "@/hooks/auth/useFirstErrorFocus";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import * as authService from "@/services/authService";
@@ -46,6 +47,8 @@ const ForgotPassword = () => {
       }
     },
   });
+
+  const form = useFirstErrorFocus(formik.isSubmitting ? 0 : formik.submitCount);
 
   if (success) {
     return (
@@ -92,7 +95,7 @@ const ForgotPassword = () => {
             </FloatingAlert>
           </Box>
         )}
-        <form onSubmit={formik.handleSubmit}>
+        <form ref={form} onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
             <Text as="h1" fontSize="xl" fontWeight="semibold">
               Reset your password

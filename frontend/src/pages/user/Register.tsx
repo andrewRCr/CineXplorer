@@ -4,6 +4,7 @@ import { TextLink, FloatingAlert } from "@/components/common";
 import { AuthFormCard, FormField } from "@/components/auth";
 import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
+import { useFirstErrorFocus } from "@/hooks/auth/useFirstErrorFocus";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
@@ -90,6 +91,8 @@ const Register = () => {
     },
   });
 
+  const form = useFirstErrorFocus(formik.isSubmitting ? 0 : formik.submitCount);
+
   return (
     <Box
       position="relative"
@@ -110,7 +113,7 @@ const Register = () => {
             </FloatingAlert>
           </Box>
         )}
-        <form onSubmit={formik.handleSubmit}>
+        <form ref={form} onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
             <Text as="h1" fontSize="xl" fontWeight="semibold">
               Create an account

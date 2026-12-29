@@ -90,3 +90,13 @@ it("gives the reset form one page heading and an email field a browser can fill"
   ).toBeVisible();
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 });
+
+it("leads to an email address it can't use when the form is sent", async () => {
+  const user = userEvent.setup();
+  render(<ForgotPassword />);
+  const email = screen.getByRole("textbox", { name: "Email address" });
+  await user.type(email, "viewer@example");
+  await user.click(screen.getByRole("button", { name: "Send reset link" }));
+  await waitFor(() => expect(email).toHaveFocus());
+  expect(email).toHaveAccessibleDescription("Invalid email address");
+});

@@ -2,7 +2,8 @@
 
 ## Status
 
-Proposed
+Proposed; Supersedes ADR-052 in part (the notice where a visitor can create an account, beside the button that starts a
+demo) and ADR-067 in part (Sign out as the menu's only action, in a demo's menu)
 
 ## Context
 
@@ -52,6 +53,23 @@ runs one nightly job, which already clears expired sign-ins and refreshes the st
   job.
 - **By the nightly job, once a day old (chosen).** The end is known from the start, so the site can name the day.
 
+**Where it is offered:**
+
+- **In the top bar, on every page.** A phone's has no room for it.
+- **On Home, on a film page and on Sign in (chosen).** Those are where a signed-out visitor meets what they can't do
+  yet.
+
+**How its visitor learns how long it lasts:**
+
+- **A banner on every page.** There would be something to look past, or to dismiss, on each one.
+- **Home's greeting and the account menu (chosen).**
+
+**How they move on to an account of their own:**
+
+- **Sign the demo out as the sign-up form opens.** Someone who only looks at the form would lose the demo.
+- **Let a sign-in take over a running demo.** The demo's other tabs and its cookie would each need rules of their own.
+- **Making an account keeps the demo, and signing in ends it (chosen).**
+
 ## Decision
 
 **A demo is an ordinary account with a flag.** `User.is_demo` is set only by the request that starts one. The account
@@ -83,6 +101,21 @@ account, since it is sent to the monitoring service.
 
 **A rollback to a version without demos deletes every demo first.** That version has no way to delete them, so they
 would stay for good.
+
+**It is offered in three places.** "Try the demo" is signed-out Home's one solid button, ahead of "Create account". A film
+page offers it in the note that a signed-out visitor's press on a mark brings up, and Sign in under its link to create an
+account. The button that was pressed says that the demo is being made, and a refusal is said once, in the place the
+visitor pressed. No agreement notice stands beside it, as one does where an account is created: a demo asks for no
+personal details, and the terms, which cover any use of the site, are linked with the privacy policy from every page's
+footer.
+
+**Its visitor is told the day it ends, twice.** Home greets a demo as one, with the day, on arrival only. From any page,
+the account menu opens with the same day and says that signing out ends the demo now. The menu then has two actions,
+"Create account" and "Sign out". Other accounts' menus keep the one.
+
+**Making an account leaves the demo running, and signing in ends it.** The sign-up form opens in a demo, and the new
+account is made beside it. Its address has to be verified before it can sign in, so until then the visitor goes on in
+the demo. The form's "Sign in" link signs the demo out first, and nothing moves from the demo to the account.
 
 ## Consequences
 

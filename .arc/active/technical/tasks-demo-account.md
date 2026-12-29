@@ -568,13 +568,13 @@ back after it has ended.
     - After a sign-out no tab shows the message. A demo's leftover tab leaves a newer sign-in alone
     - Show each case failing once with the part it covers taken out, since the code is already there
 
-- [ ] **4.8 ADR-080 takes in what a visitor sees — R31**
+- [x] **4.8 ADR-080 takes in what a visitor sees — R31**
 
     **Goal:** The two older records that say otherwise point to the one that now holds.
 
-    - Add D18 to D20 to ADR-080
-    - Set the status lines: ADR-052 is superseded in part (the agreement notice beside a demo's button) and ADR-067 in
-      part (Sign out as the menu's only action)
+    - D18 to D20 are in ADR-080, each with the choices not taken
+    - ADR-052 is superseded in part (the agreement notice beside a demo's button) and ADR-067 in part (Sign out as the
+      menu's only action, in a demo's menu), and ADR-080's status names both
 
 ### **Phase 5:** The texts are true, and a whole demo runs in each browser
 

@@ -111,7 +111,7 @@ tokens and sets the cookie, for a demo and for a password sign-in.
 - The first is a rolling window on the limiter sign-up uses (`TestAwareAnonThrottle`), counted apart from it (its own
   `scope`). Every start it allows counts, even one that then fails or finds 500 demos. While Redis is unavailable it
   refuses every start, so nothing is made and the earlier sign-in stays. Sign-up's limiter raises an error there
-  instead, which comes before the API's error handling and so answers a plain 500.
+  instead, which the API answers with a 503.
 - The second counts the demos in the database, ended ones included until the nightly job deletes them. The number is a
   setting read from the environment, `DEMO_LIMIT`, 500 when unset, and 0 turns new demos off.
 
@@ -369,14 +369,14 @@ ADR-052's and ADR-067's status lines name what ADR-080 replaces.
 **What waits, and for what.** Two changes come first to the files the browser's part edits. The responsive finish
 changes `HomeHero`, `SignedInHome`, `Login`, `Register`, `AccountControl`, `FilmPanel`, `useAuth`, `session.ts`,
 `apiClient.ts` and the legal pages. Page loading and the footer then changes `HomeHero`, `Home`, `SignedInHome`,
-`Login`, `ProtectedRoute` and `apiClient.ts`. The browser's part builds on a `main` that has both; the server's part
-waits for nothing.
+`Login`, `ProtectedRoute` and `apiClient.ts`. The browser's part builds on `technical/loading-and-footer`, which
+has both, and this work's pull request waits until that branch is in `main`. The server's part waits for nothing.
 
 | Requirements | Wait for |
 | --- | --- |
 | R1 to R12, R14 to R18, R30 | Nothing |
-| R13, R19, R20 | Both merges. Page loading adds the early film request that R20 leaves out |
-| R21 to R28 | Both merges. The responsive finish brings the shared press area for small controls (`pressArea`), the text size of the sign-in forms, the one-line shape of notices, and the alert in the card above each sign-in form. Page loading settles when Home's hero shows, and what a page shows while it waits |
+| R13, R19, R20 | Both changes. Page loading adds the early film request that R20 leaves out |
+| R21 to R28 | Both changes. The responsive finish brings the shared press area for small controls (`pressArea`), the text size of the sign-in forms, the one-line shape of notices, and the alert in the card above each sign-in form. Page loading settles when Home's hero shows, and what a page shows while it waits |
 | R29 | The responsive finish, whose layout of both documents the new text goes into |
 
 **Order of the build.** The server's part first, with R8's measurement. Then R13, R19 and R20, which every page
@@ -586,6 +586,12 @@ It also delivers dated amendments to **ADR-040**.
 ## 10. Open Questions
 
 None.
+
+## Amendments
+
+- **2026-12-29: two facts, no change of design.** The browser's part builds on the branch of page loading and the footer
+  before that is in `main`, so that it needn't wait for that branch's review (§ 6). And sign-up answers 503 while Redis
+  is unavailable, since a fix in `main`, where it answered a plain 500 (R7). A start still answers 429 then.
 
 ## Appendix: The Sample
 

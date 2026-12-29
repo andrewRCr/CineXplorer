@@ -317,10 +317,10 @@ the version before this one signs in and saves.
 _Mode:_ `slice` — closes on a visitor who starts a demo, uses it in two tabs, makes an account or signs out, and comes
 back after it has ended.
 
-**Note:** Phases 3 to 5 were planned against `technical/responsive-finish` at `f4424747`, which `main` didn't have yet.
-Nothing here starts before 3.1, and Phases 1 and 2 don't wait for it.
+**Note:** Phases 3 to 5 were planned against `technical/responsive-finish` at `f4424747`. They are built on
+`technical/loading-and-footer`, which has the finished version of it from `main`.
 
-- [ ] **3.1 Check the browser half against the merged code — R13, R19 to R29**
+- [x] **3.1 Check the browser half against the merged code — R13, R19 to R29**
 
     **Goal:** Nothing is built on what two unmerged branches were expected to do.
 
@@ -333,19 +333,20 @@ Nothing here starts before 3.1, and Phases 1 and 2 don't wait for it.
           `authService.ts`, `Login.tsx` and `Register.tsx`. A fix for pages that ask a failing server again and again
           will edit `apiClient.ts`
 
-    - [ ] **3.1.b Read R13 and R19 to R29 against the merged code, and page loading's PRD**
-        - The three places that end a refused sign-in, `isSignInShown`, `retirePage` and `setShownUser` still work as
-          R19 and R20 describe
-        - The film request a resting pointer makes: whether it goes through `apiClient`, and what marks it, so that 3.2
-          can keep it silent
-        - Home's empty wait and when its greeting shows, which 4.2's focus follows
-        - Where the hero's actions, Sign in's lines, the film page's note and the menu now stand
-        - Whether a film page still shows its error page when a second read fails. The inbox entry on keeping a page
-          through a failed refresh changes that
+    - [x] **3.1.b Read R13 and R19 to R29 against the merged code, and page loading's PRD**
+        - Unchanged since the plan: the three places that end a refused sign-in, `isSignInShown`, `retirePage` and
+          `setShownUser`; the hero's `actions`, Sign in's last lines, the film page's note and the account menu
+        - The film request a resting pointer makes goes through `apiClient`, marked `noOneWaiting`.
+          `lib/earlyMovieDetail.ts` already makes R20's check before it asks. Page loading's own PRD has a marked request
+          that fails a check in `apiClient` go unsent, with nothing else happening, which is what 3.2 needs
+        - Home holds an empty page until both lists are in, and its greeting comes with them. 4.2's focus waits for that
+        - A film page already keeps its film when a second read fails, so R25 holds as written. The fix still to come
+          does the same for a person and for Home's rows
 
-    - [ ] **3.1.c Settle what differs**
-        - A gap in a requirement goes through the PRD (`1_create-prd.md`, "Amending a PRD") before it is built
-        - A name or a file that moved is corrected in Phases 3 to 5 here. Report both lists
+    - [x] **3.1.c Settle what differs**
+        - No requirement has a gap. The PRD's Amendments correct two facts: what the browser's part is built on, and how
+          sign-up answers while Redis is down
+        - In Phases 3 to 5 no name or file has moved, apart from the note below on what they build on
 
 - [ ] **3.2 A page whose sign-in is gone loads afresh at its next request — R20, R32**
 

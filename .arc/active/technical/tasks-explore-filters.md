@@ -355,7 +355,7 @@ pinned, and the sheet has had its first look on an iPhone.
     - Their tests went in 2.2. What `ShellProvider.test.tsx`, `phone-fold.spec.ts` and `phone-fold-holds.spec.ts` still
       hold should PASS unchanged
 
-- [ ] **2.6 Check the sheet, with a first look on an iPhone — R26, R27** (`filter-sheet.spec.ts`)
+- [x] **2.6 Check the sheet, with a first look on an iPhone — R26, R27** (`filter-sheet.spec.ts`)
 
     **Goal:** The one part no one has tried on a real iPhone is known to work before the other forms are built.
 

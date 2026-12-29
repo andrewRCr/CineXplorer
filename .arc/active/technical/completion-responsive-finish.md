@@ -67,8 +67,6 @@ off at a glance.
 
 ## Follow-Up Work
 
-- Criterion 15, on staging after the merge: the short notice and its Undo, the log dialog on a phone, and Home, a film's
-  page and the Library at 24px text.
 - Explore's filters laid out for phones, tablets and short screens, a design of their own.
 - After launch: 32px text, a layout of the sign-in alert for the narrowest columns, loading cards for the film page, and
   a button that shows a password.

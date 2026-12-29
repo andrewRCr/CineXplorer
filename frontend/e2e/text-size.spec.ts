@@ -884,6 +884,8 @@ for (const { size, test } of atTextSizes(12, 14)) {
     test(`links and place numbers are at least 24px tall at ${size}px default text`, async ({
         page,
     }, info) => {
+        // eight pages, each scanned
+        test.setTimeout(90000);
         const link = (name: string) =>
             page.getByRole("link", { name, exact: true });
         const expectTall = async (control: Locator, name: string) =>

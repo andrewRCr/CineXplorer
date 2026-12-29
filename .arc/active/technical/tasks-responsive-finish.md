@@ -1393,8 +1393,8 @@ tall, and fails on no blank page.
     - [x] **9.4.b Room for text and for a finger**
         - The wide bar's search keeps room for its hint, and a long name beside it is cut sooner (`WideNavBar.tsx`,
           `AccountControl.tsx`)
-        - In the log dialog Rewatch drops under the date a little sooner, so the year shows whole with WCAG's text
-          spacing. Where touch sizes apply, Clear stands 24px from the stars, so a press just under it is its own. That
+        - In the log dialog Rewatch drops under the date where the date's own text needs the room, so the year shows
+          whole with WCAG's text spacing. Where touch sizes apply, Clear stands 24px from the stars, so a press just under it is its own. That
           makes the dialog 8px taller at 16px text (`EntryFormFields.tsx`)
         - The title of signed-out Home's top film takes a press over 48px (`HeroCredit.tsx`)
     - [x] **9.4.c Documents:** the styling strategy gives eight seconds to a notice with any button, and ADR-073 says a
@@ -1410,6 +1410,15 @@ tall, and fails on no blank page.
           a small window wider than tall at 20px text and up; "Save again" on a conflict's notice after Discard; a late
           sign-in notice all in bold; focus that leaves Undo when a turned phone changes Arrange's layout; and a card's
           menu 2px off its poster at 12px text
+    - [x] **9.4.e Fix what a check of these repairs found**
+        - The room kept for search counts a touch screen's larger text and button (`WideNavBar.tsx`)
+        - The date takes at least the width of its text, where a set width had cut it again from 326px to 339px
+          (`EntryFormFields.tsx`)
+        - A new log that may have been saved raises one notice. The server failure's own had said to try again later
+          (`useMovieEntries.ts`)
+        - Left as they are: a log saved from a new form before the first one's second read arrives, which a dropped
+          connection allows on `main` too; the top film's press over the top 6px of its director's line; and that press
+          passing the window's edge beside a title as short as "8½"
 
 ## Implementation Notes
 

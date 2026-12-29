@@ -25,8 +25,9 @@ export default function WideNavBar() {
     <HStack w="100%" h="100%" gap="4">
       <Wordmark />
       <MainNavLinks />
-      {/* room for the field's hint at the widest letter spacing: a long name beside it gives way first */}
-      <Box flex="1" minW="10.5rem" maxW="300px" ms="auto">
+      {/* room for the field's hint at the widest letter spacing, and for a touch screen's larger text and button: a
+          long name beside it gives way first */}
+      <Box flex="1" minW="max(12.25rem, 164px)" maxW="300px" ms="auto">
         {/* a new field each time words are handed to it, over what was typed in the last */}
         <SearchField
           key={asked.times}

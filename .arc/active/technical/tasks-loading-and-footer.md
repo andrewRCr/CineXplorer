@@ -830,60 +830,95 @@ is in § 6.
 
 ### Implemented
 
-- [ ] 1. **The footer stays away.** At both sizes, with each answer held back, the footer is out of view from the new
+- [x] 1. **The footer stays away.** At both sizes, with each answer held back, the footer is out of view from the new
    page's first frame until that page is ready, on Home signed out and signed in, a film, a person, Explore, Search, the
    Watchlist, the Library and History. The same holds for a signed-out visitor sent from the Watchlist to sign in, and
    on Back to each of those pages from far down another, but for R2's limit. (R1, R2, R4, R13)
-- [ ] 2. **A wait is quiet, then said.** On each page in R4 that has a spinner, none shows in the first second of its
+    - _Met:_ `page-opening.spec.ts`, "the waiting page", "waiting lists" and "returning": ten pages at both sizes, on
+      the way in and on Back, with the footer's place read in every frame.
+- [x] 2. **A wait is quiet, then said.** On each page in R4 that has a spinner, none shows in the first second of its
    wait, and after it the spinner shows and the site's live region says once what is loading, however many loading
    components the wait passes through. On an ordinary visit a screen reader can't find the overlay's status. The way
    back from Google or GitHub still shows its logo at once. (R3, R6)
-- [ ] 3. **Offline waits.** With the browser offline before the first read, History, Explore, the Watchlist and the
+    - _Met:_ `LoadingContent.test.tsx` (nothing for a second, then shown and said once across handovers, and the
+      provider's logo at once), with the quiet waits in `MovieDetail.headings.test.tsx` and `PersonDetail.test.tsx`.
+      `page-opening.spec.ts` finds no loading status in the unused overlay.
+- [x] 3. **Offline waits.** With the browser offline before the first read, History, Explore, the Watchlist and the
    Library keep their placeholders and say nothing is empty, and fill in once it is back online. (R5)
-- [ ] 4. **Text is never invisible.** The built page preloads two WOFF2 files under the addresses its stylesheet uses,
+    - _Met:_ The offline cases of `LibraryHistory.test.tsx`, `VirtualizedMovieGrid.test.tsx`, `Watchlist.test.tsx` and
+      `LibraryFilms.test.tsx`, and Explore's in `page-opening.spec.ts`.
+- [x] 4. **Text is never invisible.** The built page preloads two WOFF2 files under the addresses its stylesheet uses,
    each is requested once, and with both held back the text shows in a stand-in font. (R7, R8)
-- [ ] 5. **Home starts together.** On a first load of `/` with no sign-in marker, Home's film and Home's code are
+    - _Met:_ Read from the production build: both preloaded files are named by its stylesheet and asked for once each,
+      and with both held back the headline shows in a system font, at full strength.
+- [x] 5. **Home starts together.** On a first load of `/` with no sign-in marker, Home's film and Home's code are
    requested before the sign-in check answers. With the film held back, the headline and buttons show once that check
    has answered and Home's code is in, tried with each of the two last. At 390px and 3× density the hero loads `w1280`
    alone. (R9, R10, R12)
-- [ ] 6. **A film opens on what was pressed.** From each kind of link in R14's table, with the details held back, the
+    - _Met:_ `page-opening.spec.ts`: Home's film is asked for while the session is held, "the opening Home hero" with
+      the film, the code and the session each last at both sizes, and `w1280` alone at 390px and 3x.
+- [x] 6. **A film opens on what was pressed.** From each kind of link in R14's table, with the details held back, the
    title shows at once on the page and in the tab. From a poster card or the calendar whose poster has loaded, so does
    the poster, and from the rest R19 says what stands in its place. When the details come, everything else fades in
    together, and neither the poster nor the title moves in the case § 6 names, the poster's own way there aside (R27).
    (R14, R15, R19)
-- [ ] 7. **The details win, and a failure is plain.** A title, poster or still that differs from the note's is replaced
+    - _Met:_ `page-opening.spec.ts`, "opening from a film link" for each kind of link, page and tab, and "opening a
+      film" at both sizes for the fade and what stays still. `MovieDetail.loading.test.tsx` covers what stands in for a
+      missing poster.
+- [x] 7. **The details win, and a failure is plain.** A title, poster or still that differs from the note's is replaced
    once the details are in. A film with no still settles into that layout. A failed first read shows today's error page,
    and "Try again" opens the film. One that finds no such film shows "Film not found". (R16 to R18)
-- [ ] 8. **Asking early never costs a press.** With an account's 30 early requests spent, a pressed film opens. A press
+    - _Met:_ `MovieDetail.loading.test.tsx` (the full title and new pictures, the error page, "Try again", "Film not
+      found") and `FilmDetail.images.test.tsx` (the still's room settling either way).
+- [x] 8. **Asking early never costs a press.** With an account's 30 early requests spent, a pressed film opens. A press
    during an early request that then fails opens its film. No early request shows a notice, renews a sign-in, leaves the
    page or reloads it. A pointer left on a poster asks once, and one passing over asks for nothing. (R21 to R24)
-- [ ] 9. **Nothing moves between pages.** Through Home, a film, Explore and Back, the top bar, the bottom bar and the
+    - _Met:_ `test_catalog_limits.py` (the 31st early read refused while a press is answered, each count leaving the
+      other whole), `film-early.spec.ts`, `earlyMovieDetail.test.tsx`, and the cases with nobody waiting in
+      `apiClient.test.ts` and `apiClient.expired-token.test.ts`.
+- [x] 9. **Nothing moves between pages.** Through Home, a film, Explore and Back, the top bar, the bottom bar and the
    footer stay the same elements, unfaded, and the bars stay in the same place, a phone's fold aside. A return to a page
    with nothing to read again shows it with no animation, at the place R2 gives it. Signed-in Home, returned to after a
    film is marked, waits and then fades in. (R2, R13, R28, R32)
-- [ ] 10. **The bar settles once.** On a first load, signed in and signed out, no part of the top bar moves once shown
+    - _Met:_ `page-opening.spec.ts`, "Home, Explore and a film share a still shell on opening and return", the returns
+      to a saved place, and signed-in Home's returns with and without a film marked.
+- [x] 10. **The bar settles once.** On a first load, signed in and signed out, no part of the top bar moves once shown
     when the sign-in is known within a second. With the sign-in held back, search shows after a second. "Search again"
     before that puts the visitor in the search at once. (R33)
-- [ ] 11. **A press is never lost.** A link tapped 60 ms after a film's title shows, at a phone's size, opens its page
+    - _Met:_ `page-opening.spec.ts`, "the top bar", both ways at both sizes and with the sign-in held past a second.
+      `ShellProvider.test.tsx` covers "Search again" during the wait.
+- [x] 11. **A press is never lost.** A link tapped 60 ms after a film's title shows, at a phone's size, opens its page
     20 times in 20 on the page and 20 in 20 on a bottom bar still sliding in, in Chromium, Firefox and WebKit. (R26,
     R27)
-- [ ] 12. **Less motion means none.** With reduced motion on, no page, poster or picture is animated, no placeholder
+    - _Met:_ `page-opening.spec.ts`, "tapping a film while its title fades in", 20 times each on the page and on the
+      bottom bar: 40 of 40 in Chromium, in WebKit and in Firefox.
+- [x] 12. **Less motion means none.** With reduced motion on, no page, poster or picture is animated, no placeholder
     pulses, and a spinner still turns. (R29)
-- [ ] 13. **No picture pops.** Every place in R31 shows its box until its picture has loaded, then the picture fades in.
+    - _Met:_ `page-opening.spec.ts`'s reduced-motion cases for pages, posters, pictures, placeholders and the overlay,
+      with the spinner's own turning checked in them.
+- [x] 13. **No picture pops.** Every place in R31 shows its box until its picture has loaded, then the picture fades in.
     One already shown in the tab appears at once. One that fails leaves what R30 says, and a film's larger poster that
     fails leaves the smaller one if it was there. (R19, R30, R31)
-- [ ] 14. **Accessibility scans.** The browser specs' scans pass on the new states, with no new baseline entry.
-- [ ] 15. **The footer says what it must.** It holds the year and the site's name, Privacy, Terms, TMDB's logo and its
+    - _Met:_ `TmdbPicture.test.tsx` for the box, the fade, a picture already shown and a failure. All 13 places in R31
+      draw through it. `page-opening.spec.ts` keeps the smaller poster under the larger in every frame.
+- [x] 14. **Accessibility scans.** The browser specs' scans pass on the new states, with no new baseline entry.
+    - _Met:_ The full browser run's scans pass, and the branch adds no entry to the baseline.
+- [x] 15. **The footer says what it must.** It holds the year and the site's name, Privacy, Terms, TMDB's logo and its
     notice word for word, and the two controls. Tab reaches them in the order they stand. The palette button shows its
     short name and is named by the full one. (R35 to R37)
+    - _Met:_ `Footer.test.tsx` and `ThemeSelector.test.tsx`.
 - [ ] 16. **Documents.** ADR-081 and ADR-082 are accepted, the status lines of ADR-060 and ADR-064 name what ADR-081
     replaces, and R42's documents describe what is built.
-- [ ] 17. **The footer's height,** measured without the bottom bar's room and the debug links, is at most 64px at 1280px
+- [x] 17. **The footer's height,** measured without the bottom bar's room and the debug links, is at most 64px at 1280px
     and 104px at 390px in every palette, and nothing in it is cut off from 320px to 1920px wide or from 12px to 24px
     browser text. (R35, R36)
-- [ ] 24. **Back to top stays off the footer.** At the end of Explore, at 390px, 820px and 1280px wide, and with a
+    - _Met:_ `footer.spec.ts`: 61px at 1280px and 95.4px at 390px in all five palettes, and the fit from 320px to 1920px
+      at 12, 16 and 24px text.
+- [x] 24. **Back to top stays off the footer.** At the end of Explore, at 390px, 820px and 1280px wide, and with a
     phone's bars open and folded, the button lies over no part of the footer and each of the footer's controls can be
     pressed. A notice showing there covers neither the button nor any of the footer's controls. (R43)
+    - _Met:_ `footer.spec.ts`, "back to top and a notice leave the footer clear at the end of Explore", in Chromium,
+      WebKit and Firefox. All four cases fail without the change.
 
 ### Proven before merge
 
@@ -896,20 +931,27 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
     browser reports, those just after a press included, which the usual score leaves out. It runs from the press, the
     Back or the page load until the page has its content, or its error, and every picture then in view has shown or
     failed. (R1, R2, R11, R13, R15)
-- [ ] 19. **A film's poster and title** show within 0.2 s of the press on a fast line and 0.3 s on the slow one, from a
+- [x] 19. **A film's poster and title** show within 0.2 s of the press on a fast line and 0.3 s on the slow one, from a
     card whose poster has loaded, the first film of a visit included. (R15, R20)
+    - _Met:_ 34 ms and 43 ms on the fast line, 36 ms and 43 ms on the slow one, wide window then phone. Medians of six
+      films, each the first of its visit.
 - [~] 20. _Replaced by criterion 22 (PRD amendment of 2026-12-28)._ **A film's whole text** shows within 0.2 s of the
     press on a fast line, in a wide window, after the pointer has rested on its poster for 0.3 s. Each film's early
     request is seen to be sent and to bring that text. (R21)
-- [ ] 22. **A film's whole text,** on a fast line in a wide window, after the pointer has rested on its poster for
+- [x] 22. **A film's whole text,** on a fast line in a wide window, after the pointer has rested on its poster for
     0.3 s, shows within 0.2 s of the press for a film TMDB has answered recently, and sooner than with no rest for any
     other. Each film's early request is seen to be sent and to bring that text. (R21)
-- [ ] 23. **Layout shift** is under 0.02 at both sizes, on the cases § 6 names, opening Home and opening a film. It is
+    - _Met:_ 74 ms after the rest for a film TMDB had just answered. For films nothing had asked for, 363 ms against 849
+      ms with no rest. Medians of six. Each rested film's only request was the early one.
+- [x] 23. **Layout shift** is under 0.02 at both sizes, on the cases § 6 names, opening Home and opening a film. It is
     also under 0.02 on Back, from far down another page, to every page criterion 1 names, each when it has to be read
     again, but for R2's limit. On a page that turns out shorter than the window, the footer's arrival with the page's
     content isn't counted, since R1 asks for it. It adds up every other shift the browser reports, those just after a
     press included, which the usual score leaves out. It runs from the press, the Back or the page load until the page
     has its content, or its error, and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
+    - _Met:_ 0 at 1280px on every case, and at most 0.0074 at 390px, where the bottom bar slides back in, signed in and
+      out. A sign-in and the visitor's lists were stood in for. Back to a History of two films leaves 0 and 0.0072 once
+      the footer's arrival is taken off.
 
 ### Proven live
 

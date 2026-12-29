@@ -1,3 +1,5 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import { Box } from "@chakra-ui/react";
 import { escapeRegExp } from "lodash";
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
@@ -38,14 +40,14 @@ it("places the card's still by the film's aim before it loads", () => {
       onArtworkError={() => {}}
       film={createMockMovieListItem({ backdrop_aim: aim })}
     />,
+    { system: styleSystem },
   );
 
   const image = screen.getByAltText("");
-  // eslint-disable-next-line testing-library/no-node-access -- the picture sets the frame for the still
-  const picture = image.parentElement;
-  if (!picture) throw new Error("Expected the still's picture");
-  picture.style.width = `${width}px`;
-  picture.style.height = `${height}px`;
+  const box = expectWaitingPicture(image, "layer-01");
+  expect(box).toHaveStyle({ position: "absolute" });
+  box.style.width = `${width}px`;
+  box.style.height = `${height}px`;
 
   const scaledWidth = height * aim.aspect;
   const left = Math.max(

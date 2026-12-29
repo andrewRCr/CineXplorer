@@ -67,12 +67,12 @@ export async function serveStill(page: Page) {
 export async function signIn(page: Page, info: TestInfo) {
     await page.goto("/login");
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(target.username);
     await scanPage(page, info);
     await page.getByLabel("Password", { exact: true }).fill(target.password);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
 }
 
@@ -126,7 +126,7 @@ export async function expectStillBehindPanel(
     expect(bounds.y + bounds.height).toBeGreaterThanOrEqual(
         frame.y + frame.height - 0.5,
     );
-    expect(await compositeOpacity(image, ancestor(card))).toBe(1);
+    await expect.poll(() => compositeOpacity(image, ancestor(card))).toBe(1);
     expect(corner.y < over.y || corner.x > over.x + over.width).toBe(true);
     expect(await paintsAt(image, corner)).toBe(true);
     expect(
@@ -150,24 +150,21 @@ export async function expectStillBehindPanel(
     expect(painted).toEqual([128, 128, 128, 255]);
 }
 
+/** the title's lines and whether its own box, which cuts off any past the limit, shows each */
 export async function textLines(heading: Locator) {
-    const box = ancestor(heading);
-    const [bounds, headingBox, height, fragments, overflow] = await Promise.all(
-        [
-            boxOf(box),
-            boxOf(heading),
-            heading.evaluate((element) =>
-                parseFloat(getComputedStyle(element).lineHeight),
-            ),
-            textFragments(heading),
-            box.evaluate((element) => getComputedStyle(element).overflowY),
-        ],
-    );
+    const [bounds, height, fragments, overflow] = await Promise.all([
+        boxOf(heading),
+        heading.evaluate((element) =>
+            parseFloat(getComputedStyle(element).lineHeight),
+        ),
+        textFragments(heading),
+        heading.evaluate((element) => getComputedStyle(element).overflowY),
+    ]);
     // Chromium can split one line into several boxes, such as where the font changes, so boxes are joined by line
     const byLine = new Map<number, { left: number; right: number }>();
     for (const rect of fragments) {
         const center = (rect.top + rect.bottom) / 2;
-        const slot = Math.floor((center - headingBox.y) / height);
+        const slot = Math.floor((center - bounds.y) / height);
         const line = byLine.get(slot);
         if (line) {
             line.left = Math.min(line.left, rect.left);
@@ -179,8 +176,8 @@ export async function textLines(heading: Locator) {
     const lines = [...byLine.entries()]
         .sort(([a], [b]) => a - b)
         .map(([slot, { left, right }]) => ({
-            top: headingBox.y + slot * height,
-            bottom: headingBox.y + (slot + 1) * height,
+            top: bounds.y + slot * height,
+            bottom: bounds.y + (slot + 1) * height,
             left,
             right,
         }));
@@ -193,7 +190,7 @@ export async function textLines(heading: Locator) {
                 line.left >= bounds.x - 1 &&
                 line.right <= bounds.x + bounds.width + 1,
         ),
-        aboveBox: lines.map((line) => line.bottom <= bounds.y + 1),
+        belowBox: lines.map((line) => line.top >= bounds.y + bounds.height - 1),
         overflow,
     };
 }

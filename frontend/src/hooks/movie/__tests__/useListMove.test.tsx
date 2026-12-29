@@ -628,6 +628,6 @@ it.each([200, 409, 500])(
     expect
       .soft(screen.queryByText("The film has left the list."))
       .not.toBeInTheDocument();
-    expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
   },
 );

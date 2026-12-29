@@ -1,6 +1,10 @@
 import { MutationObserver, type QueryClient } from "@tanstack/react-query";
 import { toaster } from "@/components/core/chakra/toaster";
-import { saveFeedback } from "@/hooks/movie/saveFeedback";
+import {
+    buttonNoticeDuration,
+    saveFeedback,
+    undoName,
+} from "@/hooks/movie/saveFeedback";
 import { entryMutationOptions } from "@/hooks/movie/useMovieEntries";
 import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
 import { createSaveToastId, getChangeCount } from "@/lib/session";
@@ -37,27 +41,28 @@ export function showEntryFeedback(
             change,
         });
     };
+    const canUndo =
+        result.kind === "create" || (result.kind === "save" && feedback.undo);
     toaster.success({
         id: createSaveToastId(),
         title:
             result.kind === "edit"
-                ? "Entry updated"
+                ? "Entry updated."
                 : result.kind === "save"
-                  ? "Saved"
+                  ? "Saved."
                   : result.dateOn
-                    ? "Logged"
-                    : "Review saved",
+                    ? "Logged."
+                    : "Review saved.",
         description: feedback.description,
-        duration: result.kind === "save" ? feedback.duration : undefined,
-        action:
-            result.kind === "create" ||
-            (result.kind === "save" && feedback.undo)
-                ? {
-                      label: "Undo",
-                      onClick: () => {
-                          void undo().catch(() => {});
-                      },
-                  }
-                : undefined,
+        duration: canUndo ? buttonNoticeDuration : undefined,
+        action: canUndo
+            ? {
+                  label: "Undo",
+                  name: undoName(result.title),
+                  onClick: () => {
+                      void undo().catch(() => {});
+                  },
+              }
+            : undefined,
     });
 }

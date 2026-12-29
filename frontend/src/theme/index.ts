@@ -10,7 +10,7 @@
  * - light/dark mode: handled by `base` and `_dark` properties
  * - theme switching: provider recreates system when theme changes
  *
- * all themes use the UnifiedTheme interface (74 tokens) providing consistent
+ * all themes use the UnifiedTheme interface (72 tokens) providing consistent
  * cross-theme vocabulary for layer system, border hierarchy, shadows, and
  * interaction states.
  */
@@ -44,6 +44,7 @@ import {
     ratingGroupRecipe,
     alertRecipe,
     badgeRecipe,
+    skeletonRecipe,
     checkboxRecipe,
     radioRecipe,
     switchRecipe,
@@ -219,6 +220,7 @@ const baseConfig = defineConfig({
             button: buttonRecipe,
             // badge recipe (status: success, warning, error, info, neutral)
             badge: badgeRecipe,
+            skeleton: skeletonRecipe,
             // text fields: 16px text on touch screens
             input: inputRecipe,
             textarea: textareaRecipe,

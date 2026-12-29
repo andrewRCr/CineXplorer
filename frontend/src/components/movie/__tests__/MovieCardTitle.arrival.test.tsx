@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
 import { createMockMovieListItem } from "@tests/mocks/movieData";
+import { server } from "@tests/mocks/server";
+import { apiBaseUrl } from "@/config/baseUrls";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import useAuthContext from "@/hooks/auth/useAuthContext";
@@ -32,6 +35,11 @@ const shownTitle = () =>
 beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
+  server.use(
+    http.get(`${apiBaseUrl}/movies/${film.tmdb_id}`, () =>
+      HttpResponse.json({ detail: "Read refused." }, { status: 429 }),
+    ),
+  );
 });
 
 afterEach(() => {

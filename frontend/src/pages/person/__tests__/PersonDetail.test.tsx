@@ -1,4 +1,5 @@
 import {
+  onlineManager,
   QueryClient,
   QueryClientProvider,
   useQueryClient,
@@ -6,7 +7,15 @@ import {
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { Link, Outlet, Route, Routes } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { ROUTES } from "@/constants/routes";
@@ -15,7 +24,7 @@ import { changeOfUser, sessionKey } from "@/lib/session";
 import PersonDetail from "@/pages/person/PersonDetail";
 import { setupAppTest, startAt } from "@tests/helpers/app-test";
 import { authHandlers, clearBrowserAuth, profile } from "@tests/helpers/auth";
-import { act, screen, within } from "@tests/helpers/test-renderer";
+import { act, screen, waitFor, within } from "@tests/helpers/test-renderer";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
@@ -93,6 +102,19 @@ function show(initialRoute = address, controls = false) {
     { initialRoute },
   );
   return client;
+}
+
+async function expectNotFound() {
+  expect(await heading("Person not found")).toBeVisible();
+  expect(
+    screen.getByText(
+      "The person you're looking for doesn't exist or has been removed.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("link", back)).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Try again" }),
+  ).not.toBeInTheDocument();
 }
 
 function holdPerson() {
@@ -199,39 +221,38 @@ it("keeps a director's best-known films and their lines when filtering for one s
   expectRankedFilmsAndLines();
 });
 
-it("shows the spinner with a back link while reading the person", () => {
+function personSpinner() {
+  const link = screen.getByRole("link", back);
+  return link.closest(".chakra-container")?.querySelector(".chakra-spinner");
+}
+
+function expectPersonSpinner() {
+  return waitFor(() => expect(personSpinner()).toBeVisible(), {
+    timeout: 3000,
+  });
+}
+
+it("shows the spinner after a quiet wait with a back link while reading the person", async () => {
   const release = holdPerson();
   show();
   try {
-    expect(
-      screen.getByRole("status", { name: "Loading person" }),
-    ).toBeVisible();
+    expect(personSpinner()).toBeNull();
+    await expectPersonSpinner();
     expect(screen.getByRole("link", back)).toBeVisible();
   } finally {
     act(() => release.release());
   }
 });
 
-it.each([
-  [
-    404,
-    "Person Not Found",
-    "The person you're looking for doesn't exist or has been removed.",
-  ],
-  [503, "Error Loading Person", "The catalogue is unavailable."],
-])("shows the state for status %s", async (status, title, message) => {
+it("says a person isn't there, with a way back and nothing to try again", async () => {
   server.use(
     http.get(`${peopleUrl}/${person.id}`, () =>
-      HttpResponse.json(
-        { detail: "The catalogue is unavailable." },
-        { status },
-      ),
+      HttpResponse.json({ detail: "No such record." }, { status: 404 }),
     ),
   );
   show();
-  expect(await heading(title)).toBeVisible();
-  expect(screen.getByText(message)).toBeVisible();
-  expect(screen.getByRole("link", back)).toBeVisible();
+  await expectNotFound();
+  expect(screen.queryByText(/No such record/)).not.toBeInTheDocument();
 });
 
 it.each([
@@ -242,18 +263,22 @@ it.each([
   "-1",
   "1.00000000000000001",
   "90071992547409930",
-])("shows an error without making a read for the ID %s", async (id) => {
-  let reads = 0;
-  server.use(
-    http.get(`${peopleUrl}/:id`, () => {
-      reads++;
-      return HttpResponse.json(person);
-    }),
-  );
-  show(`/person/${id}`);
-  expect(await heading("Error Loading Person")).toBeVisible();
-  expect(reads).toBe(0);
-});
+])(
+  "says the person isn't there without making a read for the ID %s",
+  async (id) => {
+    let reads = 0;
+    server.use(
+      http.get(`${peopleUrl}/:id`, () => {
+        reads++;
+        return HttpResponse.json(person);
+      }),
+    );
+    show(`/person/${id}`);
+    await expectNotFound();
+    expect(document.title).toBe("Person not found | CineXplorer");
+    expect(reads).toBe(0);
+  },
+);
 
 it.each([false, true])(
   "hands focus to the next back link only if the visitor kept it there (moved: %s)",
@@ -366,9 +391,7 @@ it("rereads the open person on sign-in and sign-out and clears another person's 
       screen.queryByRole("heading", { level: 1, name: second.name }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", watched)).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("status", { name: "Loading person" }),
-    ).toBeVisible();
+    await expectPersonSpinner();
     act(() => releaseGuest.release());
     await heading(second.name);
     expect(emilReads).toBe(2);
@@ -378,4 +401,93 @@ it("rereads the open person on sign-in and sign-out and clears another person's 
   } finally {
     act(() => releaseGuest.release());
   }
+});
+
+it("reads a person again from Try again, handing its focus to the back link", async () => {
+  const second = gate();
+  const third = gate();
+  let reads = 0;
+  server.use(
+    http.get(`${peopleUrl}/${person.id}`, async () => {
+      reads++;
+      if (reads === 2) await second.wait;
+      if (reads === 3) await third.wait;
+      if (reads === 3) return HttpResponse.json(person);
+      return HttpResponse.json(
+        { detail: "The catalogue is unavailable." },
+        { status: 503 },
+      );
+    }),
+  );
+  const failure = "Couldn't load this person.";
+  const tryAgain = { name: "Try again" };
+  show();
+  const user = userEvent.setup();
+  try {
+    expect(await heading(failure)).toBeVisible();
+    expect(screen.queryByText(/catalogue|status code/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", back)).toBeVisible();
+
+    await user.click(screen.getByRole("button", tryAgain));
+    await expectPersonSpinner();
+    expect(screen.getByRole("link", back)).toHaveFocus();
+    act(() => second.release());
+    expect(await heading(failure)).toBeVisible();
+    expect(screen.getByRole("link", back)).toHaveFocus();
+
+    await user.tab();
+    expect(screen.getByRole("button", tryAgain)).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await expectPersonSpinner();
+    expect(screen.getByRole("link", back)).toHaveFocus();
+  } finally {
+    act(() => {
+      second.release();
+      third.release();
+    });
+  }
+  expect(await heading(person.name)).toBeVisible();
+  expect(screen.getByRole("link", back)).toHaveFocus();
+  expect(reads).toBe(3);
+});
+
+it("reads a person again once at a time after a later read failed, and keeps focus on the page", async () => {
+  const again = gate();
+  let reads = 0;
+  server.use(
+    http.get(`${peopleUrl}/${person.id}`, async () => {
+      reads++;
+      if (reads === 2)
+        return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+      if (reads > 2) await again.wait;
+      return HttpResponse.json(person);
+    }),
+  );
+  const user = userEvent.setup();
+  const client = show();
+  await heading(person.name);
+  await act(() => client.invalidateQueries());
+  await heading("Couldn't load this person.");
+  const tryAgain = screen.getByRole("button", { name: "Try again" });
+  try {
+    await user.click(tryAgain);
+    await user.click(tryAgain);
+    expect(tryAgain).toHaveFocus();
+  } finally {
+    act(() => again.release());
+  }
+  await heading(person.name);
+  expect(screen.getByRole("link", back)).toHaveFocus();
+  expect(reads).toBe(3);
+});
+
+it("keeps waiting for the person offline and shows them after reconnecting", async () => {
+  onlineManager.setOnline(false);
+  onTestFinished(() => onlineManager.setOnline(true));
+  show();
+  expect(personSpinner()).toBeNull();
+  await expectPersonSpinner();
+  expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+  act(() => onlineManager.setOnline(true));
+  expect(await heading(person.name)).toBeVisible();
 });

@@ -6,11 +6,17 @@ import {
   useState,
   type Ref,
 } from "react";
-import { Box, IconButton, RatingGroup, useMediaQuery } from "@chakra-ui/react";
+import {
+  Box,
+  defineStyle,
+  IconButton,
+  RatingGroup,
+  useMediaQuery,
+} from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
 import { ratingTranslations } from "@/components/movie/ratingTranslations";
-import { touchTarget } from "@/theme/touch-target";
+import { touchSize, touchTarget } from "@/theme/touch-target";
 import type { AuthStatus } from "@/types/auth-state";
 import { getChangeCount } from "@/lib/session";
 
@@ -18,9 +24,11 @@ interface FilmRatingProps {
   tmdbId: number;
   rating: number | null;
   status: AuthStatus | undefined;
-  starSize: RatingGroup.ItemProps["boxSize"];
-  /** on a raised surface, where the unfilled stars take the stronger border to keep their contrast */
-  raised?: boolean;
+  /**
+   * in the pop-up, where the stars are larger, each in a larger place to press, and the empty ones take the stronger
+   * border to keep their contrast on its raised surface
+   */
+  inPopup?: boolean;
   flushRef: Ref<() => void>;
   allowAction: () => boolean;
   onSave: (rating: number | null) => void;
@@ -40,6 +48,25 @@ const RATING_KEYS = new Set([
   " ",
 ]);
 
+// the places the stars are pressed in, one against the next. the panel's grow for a finger as far as the panel allows;
+// a mouse leaves them no wider than the stars, with Clear beside them.
+const popupPlace = defineStyle({ boxSize: "48px" });
+const panelPlace = defineStyle({
+  boxSize: "32px",
+  "@media (hover: none)": { w: "40px", h: "48px" },
+});
+// Clear is as wide as any touch target, or as the room between the five stars and the pop-up's edge, where that is less
+const clearInPopup = defineStyle({
+  ...touchTarget,
+  lgDown: {
+    ...touchSize,
+    minW: "min(48px, calc((100cqw - 5 * 48px) / 2 + {spacing.4} - {spacing.1}))",
+  },
+});
+
+// the panel leaves less room beside its stars as its padding grows with the text, so Clear keeps one size there
+const clearInPanel = defineStyle({ boxSize: "24px", minW: "24px" });
+
 export function FilmRating(props: FilmRatingProps) {
   // identity changes discard local input and its timer before another film or user can reuse it
   return (
@@ -51,7 +78,7 @@ export function FilmRating(props: FilmRatingProps) {
 }
 
 function RatingControl(props: FilmRatingProps) {
-  const { tmdbId, rating, status, starSize, raised, allowAction } = props;
+  const { tmdbId, rating, status, inPopup, allowAction } = props;
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const authenticated = status === "authenticated";
   const [preview, setPreview] = useState<number | null>(null);
@@ -93,7 +120,6 @@ function RatingControl(props: FilmRatingProps) {
   const value = authenticated ? (preview ?? (rating ?? 0) / 2) : 0;
   return (
     <Box
-      maxW="full"
       position="relative"
       css={{ "&:is(:hover, :focus-within) > button": { opacity: 1 } }}
       onBlur={(event) => {
@@ -127,7 +153,6 @@ function RatingControl(props: FilmRatingProps) {
           aria-labelledby=""
           aria-label="Your rating"
           aria-disabled={!authenticated || undefined}
-          opacity={authenticated ? undefined : 0.5}
           onClick={() => queueMicrotask(flush)}
         >
           {[1, 2, 3, 4, 5].map((index) => (
@@ -136,8 +161,7 @@ function RatingControl(props: FilmRatingProps) {
               index={index}
               disabled={!authenticated}
               aria-disabled={!authenticated || undefined}
-              boxSize={starSize}
-              fontSize={starSize}
+              css={inPopup ? popupPlace : panelPlace}
               focusVisibleRing="outside"
               focusRingColor="ring"
               onPointerMoveCapture={(event) => {
@@ -182,8 +206,9 @@ function RatingControl(props: FilmRatingProps) {
               }}
             >
               <RatingGroup.ItemIndicator
+                boxSize={inPopup ? "40px" : "32px"}
                 css={
-                  raised
+                  inPopup
                     ? { "& [data-bg]": { color: "border-strong-02" } }
                     : undefined
                 }
@@ -198,7 +223,7 @@ function RatingControl(props: FilmRatingProps) {
           aria-label="Clear rating"
           size="2xs"
           variant="ghost"
-          css={touchTarget}
+          css={inPopup ? clearInPopup : clearInPanel}
           position="absolute"
           insetInlineStart="full"
           ms="1"

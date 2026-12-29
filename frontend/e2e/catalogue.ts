@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import type { components } from "@/types/api";
 import { mockReleaseDate } from "../tests/mocks/movieData";
 import { createPersonCatalogue } from "./person-catalogue";
@@ -360,4 +361,30 @@ export async function useHomeCatalogue(
         if (response) await route.fulfill({ json: response });
         else await route.fallback();
     });
+}
+
+export const topFilm = "Lawrence of Arabia";
+
+/** serves Home's top film with its still, whose credit shows only over one */
+export async function serveTopFilm(page: Page) {
+    await page.route("https://image.tmdb.org/t/p/*/top-film.svg", (route) =>
+        route.fulfill({
+            contentType: "image/svg+xml",
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="gray"/></svg>',
+        }),
+    );
+    await page.route("**/api/movies/featured*", (route) =>
+        route.fulfill({
+            json: {
+                tmdb_id: 947,
+                title: topFilm,
+                release_date: "1962-12-11",
+                backdrop_path: "/top-film.svg",
+                tagline: "A mighty motion picture.",
+                focus_point: null,
+                mirrored: false,
+                directors: ["David Lean"],
+            } satisfies components["schemas"]["FeaturedMovieSchema"],
+        }),
+    );
 }

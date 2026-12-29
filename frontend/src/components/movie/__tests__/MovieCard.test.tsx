@@ -6,6 +6,7 @@ import { browseMovies } from "@/services/movieService";
 import apiClient from "@/services/apiClient";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { gate } from "@tests/helpers/web-locks";
+import { loadPicture } from "@tests/helpers/picture";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
@@ -111,9 +112,9 @@ describe("MovieCard Component", () => {
     });
     const poster = posterLink(movie.title);
     expect(within(card).getAllByRole("link")).toEqual([poster]);
-    expect(
-      within(poster).getByRole("img", { name: movie.title }),
-    ).toBeVisible();
+    const image = within(poster).getByRole("img", { name: movie.title });
+    loadPicture(image);
+    expect(image).toBeVisible();
   });
 
   describe("Basic Rendering", () => {
@@ -139,19 +140,28 @@ describe("MovieCard Component", () => {
       ).toBeInTheDocument();
     });
 
-    it("displays movie poster with correct src", () => {
+    it("passes the poster address, loading and dragging to the image", () => {
       const testMovie = createMockMovieListItem({
         poster_path: "/test-poster.jpg",
         title: "Test Movie",
       });
 
-      render(<MovieCard {...defaultProps} movie={testMovie} />);
+      render(
+        <MovieCard
+          {...defaultProps}
+          movie={testMovie}
+          posterLoading="lazy"
+          draggable={false}
+        />,
+      );
 
-      const posterImage = screen.getByAltText("Test Movie") as HTMLImageElement;
-      expect(posterImage).toBeInTheDocument();
-      expect(posterImage.src).toBe(
+      const posterImage = screen.getByRole("img", { name: "Test Movie" });
+      expect(posterImage).toHaveAttribute(
+        "src",
         "https://image.tmdb.org/t/p/w342/test-poster.jpg",
       );
+      expect(posterImage).toHaveAttribute("loading", "lazy");
+      expect(posterImage).toHaveAttribute("draggable", "false");
     });
 
     it.each([null, ""])(
@@ -206,7 +216,8 @@ describe("MovieCard Component", () => {
         "src",
         "https://image.tmdb.org/t/p/w342/replacement.jpg",
       );
-      fireEvent.load(replacement);
+      expect(replacement).toHaveStyle({ opacity: "0" });
+      loadPicture(replacement);
       expect(within(link).getByRole("img", { name: movie.title })).toBe(
         replacement,
       );
@@ -313,9 +324,9 @@ describe("MovieCard Component", () => {
       });
 
       const score = screen.getByText("8.5");
-      const explanation = within(score).getByText("TMDB Rating:");
+      const explanation = within(score).getByText("TMDB rating:");
       expect(isInaccessible(explanation)).toBe(false);
-      expect(score).toHaveTextContent("TMDB Rating: 8.5");
+      expect(score).toHaveTextContent("TMDB rating: 8.5");
       const style = getComputedStyle(score);
       expect(style.borderWidth).toMatch(/^(0px)?$/);
       expect(style.outlineStyle).toMatch(/^(none)?$/);
@@ -902,7 +913,7 @@ describe("MovieCard watchlist saves", () => {
       { user_on_watchlist: true, press: true, time_zone: timeZone },
     ]);
     first.release();
-    await screen.findByRole("status", { name: "Removed from watchlist" });
+    await screen.findByRole("status", { name: "Removed from watchlist." });
     expect(requests).toEqual([
       { user_on_watchlist: true, press: true, time_zone: timeZone },
       { user_on_watchlist: false, press: true, time_zone: timeZone },
@@ -946,7 +957,7 @@ describe("MovieCard watchlist saves", () => {
       );
       if (when === "settled") {
         release.release();
-        await screen.findByText("Added to watchlist");
+        await screen.findByText("Added to watchlist.");
       }
       view.rerender(<Toaster key="toasts" />);
       view.rerender(
@@ -960,7 +971,7 @@ describe("MovieCard watchlist saves", () => {
         "true",
       );
       release.release();
-      await screen.findByText("Added to watchlist");
+      await screen.findByText("Added to watchlist.");
     },
   );
 
@@ -984,9 +995,9 @@ describe("MovieCard watchlist saves", () => {
         .setup()
         .click(await screen.findByRole("button", { name: "Watchlist" }));
       expect(
-        await screen.findByText("Failed to update watchlist"),
+        await screen.findByText("Couldn't update your watchlist."),
       ).toBeInTheDocument();
-      expect(screen.getByText("Please try again.")).toBeInTheDocument();
+      expect(screen.getByText("Try again.")).toBeInTheDocument();
       await waitFor(() =>
         expect(screen.getByRole("button", { name: "Watchlist" })).toBeEnabled(),
       );
@@ -1077,7 +1088,7 @@ describe("MovieCard shared-save composition", () => {
     await user.click(screen.getByRole("button", { name: "Load more" }));
     await waitFor(() => expect(nextReads).toBe(1));
     await user.click(await screen.findByRole("button", { name: "Watchlist" }));
-    await screen.findByText("Added to watchlist");
+    await screen.findByText("Added to watchlist.");
     expect(
       within(
         screen.getByRole("group", { name: "Your actions for First movie" }),
@@ -1141,7 +1152,7 @@ describe("MovieCard shared-save composition", () => {
     );
     release.release();
     await waitFor(() =>
-      expect(screen.getByText("Added to watchlist")).toBeVisible(),
+      expect(screen.getByText("Added to watchlist.")).toBeVisible(),
     );
     await waitFor(() =>
       expect(screen.getByLabelText("Library reads")).toHaveTextContent("2"),
@@ -1177,11 +1188,11 @@ describe("MovieCard shared-save composition", () => {
       </>,
     );
     await user.click(await screen.findByRole("button", { name: "Watchlist" }));
-    await screen.findByText("Added to watchlist");
+    await screen.findByText("Added to watchlist.");
     view.rerender(<Toaster key="toasts" />);
-    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await user.click(screen.getByRole("button", { name: "Undo, Test Movie" }));
     await waitFor(() =>
-      expect(screen.getByText("Removed from watchlist")).toBeVisible(),
+      expect(screen.getByText("Removed from watchlist.")).toBeVisible(),
     );
     expect(requests).toEqual([
       { user_on_watchlist: true, press: true, time_zone: timeZone },

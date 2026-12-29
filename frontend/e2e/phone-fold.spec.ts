@@ -390,7 +390,7 @@ test("a phone turned under a dialog onto a page too short to scroll has its bars
         { down: 72, from: history },
     ]) {
         // short enough that the empty page scrolls well past where its bars fold
-        await page.setViewportSize({ width: 844, height: 340 });
+        await page.setViewportSize({ width: 844, height: 300 });
         await page.goto("/history");
         await expect(page.getByText("Your history is empty")).toBeVisible();
         await scrollPageBy(page, down);

@@ -1,5 +1,5 @@
 import { Dialog, Drawer } from "@chakra-ui/react";
-import { it } from "vitest";
+import { expect, it } from "vitest";
 import { render, screen } from "@tests/helpers/test-renderer";
 import { expectResolvedColor, styleSystem } from "@tests/helpers/theme-styles";
 
@@ -30,11 +30,11 @@ function OpenDrawer() {
 }
 
 it.each([
-  ["dialog", OpenDialog],
-  ["drawer", OpenDrawer],
+  ["dialog", OpenDialog, "blur(4px)"],
+  ["drawer", OpenDrawer, "none"],
 ] as const)(
-  "draws the %s backdrop in the backdrop role",
-  async (_name, Overlay) => {
+  "draws the %s backdrop in the backdrop role, with the page blurred behind a dialog only",
+  async (_name, Overlay, blur) => {
     render(<Overlay />, { system: styleSystem });
     const dialog = await screen.findByRole("dialog", { name: "Notice" });
     // the backdrop is the positioner's preceding sibling and has no role or name
@@ -45,6 +45,9 @@ it.each([
       backdrop,
       "background-color",
       "var(--chakra-colors-backdrop)",
+    );
+    expect(getComputedStyle(backdrop).getPropertyValue("backdrop-filter")).toBe(
+      blur,
     );
   },
 );

@@ -18,7 +18,7 @@ import { endpoint, movies, Probe } from "./MoviePicker.helpers";
 const searching = "Searching…";
 const limited = "Too many searches. Wait a moment, then keep typing.";
 const failed = "Search failed. Keep typing to try again.";
-const empty = 'No films match "al".';
+const empty = "No films match “al”.";
 
 beforeEach(clearBrowserAuth);
 
@@ -205,10 +205,10 @@ it("clears kept rows when an empty answer arrives for a related search", async (
     await waitFor(() => expect(requests).toEqual(["al", "alz"]));
     expect(screen.getByText(searching)).toBeVisible();
     expect(screen.getByRole("option", { name: "Alpha 2024" })).toBeVisible();
-    expect(screen.queryByText('No films match "alz".')).not.toBeInTheDocument();
+    expect(screen.queryByText("No films match “alz”.")).not.toBeInTheDocument();
 
     held.release();
-    expect(await screen.findByText('No films match "alz".')).toBeVisible();
+    expect(await screen.findByText("No films match “alz”.")).toBeVisible();
     expect(screen.queryAllByRole("option")).toHaveLength(0);
     expect(screen.queryByText(searching)).not.toBeInTheDocument();
   } finally {

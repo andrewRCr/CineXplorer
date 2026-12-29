@@ -1,16 +1,13 @@
 import { SignUpNotice } from "@/components/auth/SignUpNotice";
-import { Box, Button, VStack, Text, VisuallyHidden } from "@chakra-ui/react";
-import {
-  TextLink,
-  FloatingAlert,
-  FloatingAlertContainer,
-} from "@/components/common";
+import { Box, Button, VStack, Text } from "@chakra-ui/react";
+import { TextLink, FloatingAlert } from "@/components/common";
 import { AuthFormCard, FormField } from "@/components/auth";
 import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { pressArea } from "@/theme/touch-target";
 import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
 
 const Register = () => {
@@ -58,7 +55,7 @@ const Register = () => {
 
         if (response.success) {
           const message =
-            "Account created! Check your email to verify your account before logging in.";
+            "Account created! Check your email to verify your account before signing in.";
           // the browser address can change before the router commits the new visit
           if (
             currentVisit.current !== location ||
@@ -93,15 +90,25 @@ const Register = () => {
       justifyContent="center"
       paddingY="32px"
     >
-      <VisuallyHidden asChild>
-        <h1>Create an account</h1>
-      </VisuallyHidden>
       <AuthFormCard>
+        {registrationError && (
+          <Box w="full" mb={6}>
+            <FloatingAlert
+              status="error"
+              onDismiss={() => setRegistrationError("")}
+            >
+              {registrationError}
+            </FloatingAlert>
+          </Box>
+        )}
         <form onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
+            <Text as="h1" fontSize="xl" fontWeight="semibold">
+              Create an account
+            </Text>
             <FormField
               name="email"
-              label="Email Address"
+              label="Email address"
               type="email"
               value={formik.values.email}
               error={formik.errors.email}
@@ -111,11 +118,12 @@ const Register = () => {
                 setRegistrationError("");
               }}
               onBlur={formik.handleBlur}
+              autoComplete="email"
               autoFocus
             />
             <FormField
               name="username"
-              label="CineXplorer Username"
+              label="CineXplorer username"
               value={formik.values.username}
               error={formik.errors.username}
               touched={formik.touched.username}
@@ -124,6 +132,7 @@ const Register = () => {
                 setRegistrationError("");
               }}
               onBlur={formik.handleBlur}
+              autoComplete="username"
             />
             <FormField
               name="password"
@@ -137,38 +146,27 @@ const Register = () => {
                 setRegistrationError("");
               }}
               onBlur={formik.handleBlur}
+              autoComplete="new-password"
             />
 
             <Button
               type="submit"
+              css={pressArea()}
               width="full"
-              fontSize="16px"
+              fontSize="md"
               loading={formik.isSubmitting}
-              loadingText="Registering..."
+              loadingText="Creating account..."
             >
-              Register
+              Create account
             </Button>
             <SignUpNotice />
-            <Text mt="16px" textAlign="center" w="100%" fontSize="16px">
+            <Text mt="16px" textAlign="center" w="100%" fontSize="md">
               Already have an account?{" "}
-              <TextLink to={loginPath}>Sign In</TextLink>
+              <TextLink to={loginPath}>Sign in</TextLink>
             </Text>
           </VStack>
         </form>
       </AuthFormCard>
-
-      {/* floating alert - positioned above form, no layout shift */}
-      {/* registration errors use persistent alert; success redirects to login with alert there */}
-      {registrationError && (
-        <FloatingAlertContainer>
-          <FloatingAlert
-            status="error"
-            onDismiss={() => setRegistrationError("")}
-          >
-            {registrationError}
-          </FloatingAlert>
-        </FloatingAlertContainer>
-      )}
     </Box>
   );
 };

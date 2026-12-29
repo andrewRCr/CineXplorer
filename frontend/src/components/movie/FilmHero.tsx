@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Box, Container, Theme, useMediaQuery } from "@chakra-ui/react";
 import type { FeaturedMovie } from "@/services/movieService";
 import { pageContainerProps } from "@/components/layout/pageContainer";
+import { pageMotion } from "@/theme/page-motion";
 import { HeroArtwork } from "./HeroArtwork";
 import { HeroCredit } from "./HeroCredit";
 
@@ -59,15 +60,34 @@ export function FilmHero({
     { ssr: false },
   );
   const stacked = !desktop && portrait;
+  const creditRef = useRef<HTMLDivElement>(null);
   const [failedFilm, setFailedFilm] = useState<number | null>(null);
+  const [shownPicture, setShownPicture] = useState<string>();
   const backdrop =
     film && failedFilm !== film.tmdb_id ? film.backdrop_path : null;
+  const pictureKey =
+    film && backdrop ? `${film.tmdb_id}:${backdrop}` : undefined;
   const artwork = backdrop ? (
     <HeroArtwork
+      key={pictureKey}
       path={backdrop}
       contained={stacked}
       focusPoint={focusPoint}
       mirrored={mirrored}
+      onShow={(fading) => {
+        const credit = creditRef.current;
+        if (!credit) return;
+        if (fading) {
+          credit.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+            ...pageMotion.pictureFade,
+            fill: "backwards",
+          });
+        }
+        // reveal in the picture's own frame, without waiting for a React render
+        credit.style.removeProperty("visibility");
+        // a window that changes shape draws the credit again beside a still that has already shown
+        setShownPicture(pictureKey);
+      }}
       onError={() => {
         if (film) setFailedFilm(film.tmdb_id);
       }}
@@ -75,12 +95,21 @@ export function FilmHero({
   ) : null;
   const credit =
     film && backdrop ? (
-      <HeroCredit
-        film={film}
-        directors={directors}
-        href={creditHref}
-        showTagline={desktop || (stacked && tablet)}
-      />
+      <Box
+        key={pictureKey}
+        ref={creditRef}
+        style={{
+          visibility: shownPicture === pictureKey ? undefined : "hidden",
+        }}
+        css={stacked ? undefined : textPanel("right")}
+      >
+        <HeroCredit
+          film={film}
+          directors={directors}
+          href={creditHref}
+          showTagline={desktop || (stacked && tablet)}
+        />
+      </Box>
     ) : null;
   const pitch = (
     <>
@@ -104,7 +133,7 @@ export function FilmHero({
         </Theme>
         <Container
           {...pageContainerProps}
-          minH={tablet ? "128px" : "96px"}
+          minH={tablet ? "8rem" : "7rem"}
           pt={3}
         >
           {credit}
@@ -117,7 +146,7 @@ export function FilmHero({
 
   const creditColumn = (
     <Box justifySelf="end" textAlign="right" maxW={desktop ? "100%" : "600px"}>
-      {credit && <Box css={textPanel("right")}>{credit}</Box>}
+      {credit}
     </Box>
   );
   return (

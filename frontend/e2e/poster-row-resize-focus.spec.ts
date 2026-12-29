@@ -30,7 +30,7 @@ for (const { row, arrow, from, to } of cases) {
                     `/api/movies/${film.tmdb_id}`,
                 (route) =>
                     route.fulfill({
-                        json: { ...film, cast: film.cast?.slice(0, 14) },
+                        json: { ...film, cast: film.cast?.slice(0, 13) },
                     }),
             );
             await page.goto(`/movie/${film.tmdb_id}`);

@@ -15,13 +15,7 @@ import {
   Text,
   useMediaQuery,
 } from "@chakra-ui/react";
-import {
-  LuEllipsis,
-  LuLockKeyhole,
-  LuPenLine,
-  LuPlus,
-  LuX,
-} from "react-icons/lu";
+import { LuEllipsis, LuPenLine, LuPlus, LuX } from "react-icons/lu";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import type { MoviePress } from "@/hooks/movie/useUserMovieState";
@@ -50,6 +44,21 @@ import { isWatchedLocked, WATCHED_LOCK_EXPLANATION } from "./watchedLock";
 // a control's name showing lets the cards' titles open at once
 function noteNameShown({ open }: { open: boolean }) {
   if (open) noteCardTooltipShown();
+}
+
+// where a card's menu opens from: under its button, between the poster's edges. the button sits in a box the poster's
+// size, and the menu takes the left edge, then the right, before it moves to stay in the window.
+function underButton(button: HTMLButtonElement | null) {
+  if (!button?.offsetParent) return button;
+  const poster = button.offsetParent;
+  return {
+    contextElement: button,
+    getBoundingClientRect: () => {
+      const { x, width } = poster.getBoundingClientRect();
+      const { y, height } = button.getBoundingClientRect();
+      return new DOMRect(x, y, width, height);
+    },
+  };
 }
 
 const touchTarget = { minW: "48px", minH: "48px" };
@@ -221,6 +230,7 @@ export function MovieCardActions({
     return (
       <Menu.Root
         unmountOnExit
+        positioning={{ getAnchorElement: () => underButton(trigger.current) }}
         onOpenChange={({ open }) => {
           if (open) return;
           setShowWatchedLock(false);
@@ -292,12 +302,11 @@ export function MovieCardActions({
                   </Text>
                 )}
               </Box>
-              <HStack role="group" gap="0">
+              <HStack role="group" gap="0" flexWrap="wrap">
                 {actions.map(({ name, field, icons }) => {
                   const isLocked = field === "user_watched" && locked;
-                  const Icon = isLocked
-                    ? LuLockKeyhole
-                    : icons[state[field] ? "on" : "off"];
+                  const isOn = state[field];
+                  const Icon = icons[isOn ? "on" : "off"];
                   return (
                     <Menu.CheckboxItem
                       {...touchRowItem}
@@ -337,7 +346,7 @@ export function MovieCardActions({
                     >
                       <ActionCircle
                         key={pressed?.field === field ? pressed.press : 0}
-                        isOn={state[field]}
+                        isOn={isOn}
                         isPressed={pressed?.field === field}
                       >
                         <Icon />
@@ -440,9 +449,8 @@ export function MovieCardActions({
       >
         {actions.map(({ name, field, icons }) => {
           const isLocked = field === "user_watched" && locked;
-          const Icon = isLocked
-            ? LuLockKeyhole
-            : icons[state[field] ? "on" : "off"];
+          const isOn = state[field];
+          const Icon = icons[isOn ? "on" : "off"];
           return (
             <Tooltip
               key={name}
@@ -460,8 +468,11 @@ export function MovieCardActions({
                 boxSize="28px"
                 minW="28px"
                 bg="transparent"
-                color={state[field] ? "tertiary" : "foreground"}
-                _hover={{ bg: "transparent", color: "tertiary" }}
+                color={isOn ? "imdb-gold" : "foreground"}
+                _hover={{
+                  bg: "transparent",
+                  color: isOn ? "imdb-gold" : "tertiary",
+                }}
                 onPointerOver={holdUnlessMoved}
                 onPointerMove={holdUnlessMoved}
                 onClick={() => {

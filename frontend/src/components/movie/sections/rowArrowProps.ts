@@ -25,6 +25,9 @@ export function rowArrowProps(hidden: boolean) {
     return {
         variant: "solid",
         size: "xl",
+        // the same press at every text size
+        boxSize: "48px",
+        minW: "48px",
         rounded: "full",
         inert: hidden,
         "aria-hidden": hidden || undefined,

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import VirtualizedMovieGrid from "@/components/movie/collection/VirtualizedMovieGrid";
+import LoadingContent from "@/components/layout/LoadingContent";
 import { ROUTES } from "@/constants/routes";
 import { urlNormalization } from "@/utilities/urlNormalization";
 
@@ -16,10 +17,7 @@ const SearchResults = () => {
     }
   }, [initialQuery, key, navigate]);
 
-  // if no query, don't render anything (will redirect)
-  if (!initialQuery) {
-    return null;
-  }
+  if (!initialQuery) return <LoadingContent />;
 
   // VirtualizedMovieGrid provides:
   // - page header with title from routeConfigHelper.ts

@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw/http";
 import { Link } from "react-router";
@@ -64,6 +65,7 @@ describe("VirtualizedMovieGrid", () => {
   });
 
   afterEach(async () => {
+    onlineManager.setOnline(true);
     await scrollTo(0);
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -76,6 +78,9 @@ describe("VirtualizedMovieGrid", () => {
     renderGrid();
 
     try {
+      expect(
+        screen.getByRole("heading", { name: "Popular films" }),
+      ).toBeVisible();
       expect(screen.getByText("Loading results...")).toBeVisible();
       expect(screen.getAllByTestId(/^skeleton-loader-/)).toHaveLength(20);
       const skeleton = screen.getByTestId("skeleton-loader-0");
@@ -93,6 +98,27 @@ describe("VirtualizedMovieGrid", () => {
     expect(await screen.findByRole("article", movie(1))).toBeVisible();
     expect(screen.queryAllByTestId(/^skeleton-loader-/)).toHaveLength(0);
     expect(screen.getByText("20 results")).toBeVisible();
+  });
+
+  it("waits for the first browse read offline and reads once when online", async () => {
+    const reads = serveBrowse(() => firstPage);
+    onlineManager.setOnline(false);
+    renderGrid();
+
+    expect(
+      screen.getByRole("heading", { name: "Popular films" }),
+    ).toBeVisible();
+    expect(screen.getByText("Loading results...")).toBeVisible();
+    expect(screen.getAllByTestId(/^skeleton-loader-/)).toHaveLength(20);
+    expect(
+      screen.queryByText(/No films match|^0 results$/),
+    ).not.toBeInTheDocument();
+    expect(reads).toHaveLength(0);
+
+    onlineManager.setOnline(true);
+    expect(await screen.findByRole("article", movie(1))).toBeVisible();
+    expect(screen.queryByText("Loading results...")).not.toBeInTheDocument();
+    expect(reads).toEqual([null]);
   });
 
   it("renders only the window of results around the current scroll position", async () => {
@@ -278,7 +304,7 @@ describe("VirtualizedMovieGrid", () => {
       expect(screen.getAllByRole("article")).toHaveLength(count);
       expect(screen.getByText("No more results")).toBeVisible();
       expect(
-        screen.queryByText("No movies found matching your filters."),
+        screen.queryByText("No films match your filters."),
       ).not.toBeInTheDocument();
       await waitForFetchDebounce();
       expect(cursors).toEqual([null]);
@@ -290,19 +316,20 @@ describe("VirtualizedMovieGrid", () => {
     renderGrid();
 
     expect(
-      await screen.findByText("No movies found matching your filters."),
+      await screen.findByText("No films match your filters."),
     ).toBeVisible();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });
 
-  it("shows a network error and displays movies after a retry", async () => {
+  it("says the films couldn't load after a network error and displays them after a retry", async () => {
     serveBrowse(() => firstPage);
     server.use(http.get(browseUrl, () => HttpResponse.error(), { once: true }));
     const user = userEvent.setup();
     renderGrid();
 
-    const retry = await screen.findByRole("button", { name: "Retry" });
-    expect(screen.getByText(/network error/i)).toBeVisible();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByText("Couldn't load these films.")).toBeVisible();
+    expect(screen.queryByText(/network error/i)).not.toBeInTheDocument();
     await user.click(retry);
     expect(await screen.findByRole("article", movie(1))).toBeVisible();
     expect(retry).not.toBeInTheDocument();
@@ -341,7 +368,7 @@ describe("VirtualizedMovieGrid", () => {
     expect(screen.queryByRole("article", movie(1))).not.toBeInTheDocument();
   });
 
-  it("returns past the loading grid's end once results held back arrive", async () => {
+  it("waits at the top and returns past the loading grid's end once results arrive", async () => {
     serveBrowse(() => firstPage);
     const visit = renderGrid();
     await screen.findByRole("article", movie(1));
@@ -351,7 +378,8 @@ describe("VirtualizedMovieGrid", () => {
       expect.stringContaining('"position":1200'),
     );
     visit.unmount();
-    await scrollTo(0);
+    // the browser has clamped the previous page's scroll to the loading grid's end
+    await scrollTo(600);
 
     // the loading grid is shorter than the saved position, so the browser stops a scroll at its end
     const placeScroll = vi.mocked(window.scrollTo).getMockImplementation();
@@ -369,8 +397,7 @@ describe("VirtualizedMovieGrid", () => {
       pathname: "/browse",
       state: { restoreScroll: true },
     });
-    // the grid has placed itself at the position, and stopped short of it
-    expect(window.scrollY).toBe(600);
+    expect(window.scrollY).toBe(0);
 
     // results held back for longer than the save delay
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)));

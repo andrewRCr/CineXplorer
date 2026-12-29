@@ -14,9 +14,13 @@ import { CloseMenuOnScroll } from "@/components/movie/CloseMenuOnScroll";
 import { CloseMenuOnTapOutside } from "@/components/movie/CloseMenuOnTapOutside";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { signInPathFor } from "@/utilities/returnPath";
-import { barControl, barIconControl } from "./barControl";
+import { barControl, barIconControl, wideBarPress } from "./barControl";
 
-export default function AccountControl() {
+export default function AccountControl({
+  hidden = false,
+}: {
+  hidden?: boolean;
+}) {
   const layout = useBreakpointValue(
     { base: "phone", lg: "wide" },
     { ssr: false },
@@ -25,16 +29,19 @@ export default function AccountControl() {
   const location = useLocation();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const visibility = hidden ? "hidden" : undefined;
   if (status === "resolving") return <Box h="8" w="16" aria-hidden="true" />;
   if (status !== "authenticated")
     return (
       <ChakraLink
         asChild
         color="foreground"
+        minH="24px"
         whiteSpace="nowrap"
         px={{ base: "3", lg: "0" }}
         justifyContent="center"
-        css={barControl}
+        css={[barControl, wideBarPress]}
+        visibility={visibility}
         _focusVisible={{
           outlineWidth: "2px",
           outlineStyle: "solid",
@@ -59,13 +66,16 @@ export default function AccountControl() {
           ref={trigger}
           size="sm"
           bg={{ base: "transparent", lg: "layer-01" }}
-          css={barIconControl}
+          css={[barIconControl, wideBarPress]}
+          transitionProperty={{ lgDown: "common" }}
+          visibility={visibility}
           color="foreground"
           aria-label={user?.username ?? "Account"}
           _hover={{ bg: "layer-hover-01" }}
           _active={{ bg: "layer-active-01" }}
           px="2"
-          flexShrink="0"
+          minW="10"
+          flexShrink="1"
         >
           <Text
             display={{ base: "none", lg: "block" }}
@@ -105,6 +115,7 @@ export default function AccountControl() {
           >
             <Menu.Item
               value="sign-out"
+              minH="48px"
               color="on-popover"
               _highlighted={{ bg: "tertiary", color: "on-tertiary" }}
               onSelect={() => {

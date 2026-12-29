@@ -6,6 +6,7 @@ import { Toaster, PriorityToaster } from "@/components/core/chakra/toaster";
 import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
 import { QueryDevtoolsToggle } from "@/components/core/QueryDevtoolsToggle";
 import { initConsoleCapture } from "@/services/consoleCapture";
+import { prefetchHomeFilm } from "@/lib/prefetchHomeFilm";
 import { queryClient } from "@/lib/queryClient";
 import { registerPreloadRecovery } from "@/utilities/preloadRecovery";
 import App from "./App.tsx";
@@ -21,6 +22,7 @@ if ("scrollRestoration" in history) {
 }
 
 initConsoleCapture();
+void prefetchHomeFilm(queryClient, window.location);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

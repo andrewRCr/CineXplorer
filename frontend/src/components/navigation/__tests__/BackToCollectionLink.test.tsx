@@ -634,7 +634,7 @@ const detailStates = [
   {
     resource: "movies",
     path: "/movie/42",
-    title: "Movie",
+    title: "Film",
     page: <MovieDetail />,
   },
   {
@@ -698,8 +698,8 @@ it.each(detailStates)(
       } else {
         const name =
           view === "not found"
-            ? `${title} Not Found`
-            : `Error Loading ${title}`;
+            ? `${title} not found`
+            : `Couldn't load this ${title.toLowerCase()}.`;
         expect(await screen.findByRole("heading", { name })).toBeVisible();
       }
       await user.click(screen.getByRole("link", { name: "Back to Low Tide" }));

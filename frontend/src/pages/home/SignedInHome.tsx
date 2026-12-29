@@ -60,7 +60,15 @@ function SettledHome({
   return (
     <Container {...pageContainerProps}>
       {greet ? (
-        <Heading as="h1" ref={heading} tabIndex={-1} size="2xl" pt={8} mb={4}>
+        <Heading
+          as="h1"
+          ref={heading}
+          tabIndex={-1}
+          size="2xl"
+          pt={8}
+          // a section under the greeting brings its own room, which is enough in a wide window
+          mb={{ base: 4, lg: set === "nothing-saved" ? 4 : 0 }}
+        >
           {set === "nothing-saved" ? "Welcome" : "Welcome back"}, {name}
         </Heading>
       ) : (
@@ -114,9 +122,9 @@ export function SignedInHome({ generation }: { generation: number }) {
           ? "visitor"
           : "nothing-saved",
       );
-    return <LoadingContent mode="content" />;
+    return <LoadingContent />;
   }
-  if (!user) return <LoadingContent mode="content" />;
+  if (!user) return <LoadingContent />;
   return (
     <SettledHome
       user={user}

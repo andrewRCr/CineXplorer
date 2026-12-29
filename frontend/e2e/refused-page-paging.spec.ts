@@ -62,7 +62,7 @@ test("stops automatically requesting a refused page without any input", async ({
     });
     await expect(firstMovie).toBeVisible();
     await expect(
-        page.getByRole("button", { name: "Retry", exact: true }),
+        page.getByRole("button", { name: "Try again", exact: true }),
     ).toBeVisible();
     await delay(2000);
 
@@ -70,7 +70,7 @@ test("stops automatically requesting a refused page without any input", async ({
     await expect(firstMovie).toBeVisible();
 });
 
-test("keeps a deep scroll position and puts Retry below the loaded films", async ({
+test("keeps a deep scroll position and puts Try again below the loaded films", async ({
     page,
 }) => {
     const pageSize = 39;
@@ -118,7 +118,10 @@ test("keeps a deep scroll position and puts Retry below the loaded films", async
         expect(before).toBeGreaterThan(1600);
         releaseRefusal();
 
-        const retry = page.getByRole("button", { name: "Retry", exact: true });
+        const retry = page.getByRole("button", {
+            name: "Try again",
+            exact: true,
+        });
         await expect(retry).toBeVisible();
         await expect
             .poll(async () =>

@@ -52,7 +52,7 @@ describe("password-reset request outcomes", () => {
         </>,
       );
       await user.type(
-        screen.getByRole("textbox", { name: "Email Address" }),
+        screen.getByRole("textbox", { name: "Email address" }),
         "viewer@example.com",
       );
       await user.click(screen.getByRole("button", { name: "Send reset link" }));
@@ -63,7 +63,9 @@ describe("password-reset request outcomes", () => {
         });
         expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
         expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
-        expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+        expect(
+          screen.queryByText("Something went wrong."),
+        ).not.toBeInTheDocument();
       } else {
         expect(
           await screen.findByRole("heading", {
@@ -78,8 +80,11 @@ describe("password-reset request outcomes", () => {
   );
 });
 
-it("gives the reset form one page heading", () => {
+it("gives the reset form one page heading and an email field a browser can fill", () => {
   render(<ForgotPassword />);
+  expect(
+    screen.getByRole("textbox", { name: "Email address" }),
+  ).toHaveAttribute("autocomplete", "email");
   expect(
     screen.getByRole("heading", { level: 1, name: "Reset your password" }),
   ).toBeVisible();

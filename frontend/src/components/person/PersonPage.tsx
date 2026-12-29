@@ -1,14 +1,17 @@
 import type { Ref } from "react";
-import { Box, Container, Heading, Spinner, Text } from "@chakra-ui/react";
-import { useSearchParams } from "react-router";
+import { Box } from "@chakra-ui/react";
 import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
-import { DetailPageState } from "@/components/layout/DetailPageState";
-import { pageContainerProps } from "@/components/layout/pageContainer";
+import {
+  DetailLoadError,
+  DetailNotFound,
+  DetailPageFrame,
+  DetailPageNotice,
+} from "@/components/layout/DetailPageState";
+import LoadingContent from "@/components/layout/LoadingContent";
+import { HeldPageContent } from "@/components/layout/PageFade";
 import type { CardGridHandle } from "@/components/movie/collection/shared/CardGrid";
-import { BackToCollectionLink } from "@/components/navigation";
 import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import type { PersonDetail } from "@/types/movie";
-import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { KnownFor } from "./KnownFor";
 import { PersonHeader } from "./PersonHeader";
 import { PersonFilms } from "./PersonFilms";
@@ -17,6 +20,9 @@ interface PersonPageProps {
   person: PersonDetail | undefined;
   error: Error | null;
   isPending: boolean;
+  isNotFound: boolean;
+  onRetry: () => void;
+  retryRef: Ref<HTMLButtonElement>;
   backLinkRef: Ref<HTMLAnchorElement>;
   filmGridRef?: Ref<CardGridHandle>;
   biographyRef?: Ref<CollapsibleTextHandle>;
@@ -36,42 +42,38 @@ function PersonPageContent({
   person,
   error,
   isPending,
+  isNotFound,
+  onRetry,
+  retryRef,
   backLinkRef,
   filmGridRef,
   biographyRef,
 }: PersonPageProps) {
-  const [searchParams] = useSearchParams();
-  if (isPending) {
-    return (
-      <DetailPageState minH="60vh" backLinkRef={backLinkRef}>
-        <Spinner size="xl" role="status" aria-label="Loading person" />
-      </DetailPageState>
-    );
-  }
-
-  const isNotFound = getErrorStatus(error) === 404;
-  if (error || !person) {
-    const failed = error && !isNotFound;
-    return (
-      <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
-        <Heading as="h1" size="xl" mb={4}>
-          {failed ? "Error Loading Person" : "Person Not Found"}
-        </Heading>
-        <Text color="on-muted">
-          {failed
-            ? getErrorMessage(error)
-            : "The person you're looking for doesn't exist or has been removed."}
-        </Text>
-      </DetailPageState>
-    );
-  }
-
   return (
-    <Container {...pageContainerProps} py={4}>
-      <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
-      <PersonHeader person={person} biographyRef={biographyRef} />
-      <KnownFor person={person} />
-      <PersonFilms films={person.films} gridRef={filmGridRef} />
-    </Container>
+    <DetailPageFrame backLinkRef={backLinkRef}>
+      <HeldPageContent>
+        {isPending ? (
+          <LoadingContent message="Loading person" showMessage={false} />
+        ) : error || !person ? (
+          <DetailPageNotice>
+            {error && !isNotFound ? (
+              <DetailLoadError
+                kind="person"
+                onRetry={onRetry}
+                retryRef={retryRef}
+              />
+            ) : (
+              <DetailNotFound kind="person" />
+            )}
+          </DetailPageNotice>
+        ) : (
+          <>
+            <PersonHeader person={person} biographyRef={biographyRef} />
+            <KnownFor person={person} />
+            <PersonFilms films={person.films} gridRef={filmGridRef} />
+          </>
+        )}
+      </HeldPageContent>
+    </DetailPageFrame>
   );
 }

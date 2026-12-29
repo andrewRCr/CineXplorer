@@ -1,5 +1,6 @@
 """viewing history writes exercise real transactions and the TMDB boundary"""
 
+import re
 from datetime import UTC, date, datetime
 
 import pytest
@@ -384,7 +385,7 @@ def test_a_stored_date_past_the_callers_today_is_not_rechecked(
     )
     with freeze_time("2020-01-01 12:00:00"):
         service.edit(user, 550, entry.pk, edit_body(rating=8, time_zone="America/Chicago"))
-        with pytest.raises(InvalidInputError, match="A viewing date cannot be in the future"):
+        with pytest.raises(InvalidInputError, match=re.escape("The date can't be in the future.")):
             service.edit(
                 user,
                 550,

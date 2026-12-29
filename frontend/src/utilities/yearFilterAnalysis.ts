@@ -103,17 +103,6 @@ export function analyzeYearFilter(
 }
 
 /**
- * check if a year filter should show as "Custom" (disabled dropdown, italic text)
- *
- * true when: year filter is set AND not matching a QuickBrowseBar preset
- * (excludes same-year selections which are selectable via dropdown)
- */
-export function isYearFilterCustom(minYear: string, maxYear: string): boolean {
-    const analysis = analyzeYearFilter(minYear, maxYear);
-    return !analysis.isEmpty && !analysis.isInPresets && !analysis.isSameYear;
-}
-
-/**
  * check if a year filter should trigger the "advanced filters active" indicator.
  *
  * true when:

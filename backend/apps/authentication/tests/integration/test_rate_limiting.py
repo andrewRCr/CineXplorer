@@ -575,7 +575,7 @@ def test_sign_in_is_refused_while_its_attempts_cannot_be_counted(
             content_type="application/json",
         )
 
-    assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
     assert "refresh_token" not in response.cookies
     assert b"access_token" not in response.content
 
@@ -591,7 +591,7 @@ def test_sign_up_and_resend_are_refused_while_their_attempts_cannot_be_counted(
         # an empty request answers 422 once it passes the limit
         response = client.post(path, {}, content_type="application/json")
 
-    assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
 
 
 # ============================================================================

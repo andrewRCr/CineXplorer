@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-12-22)
+Accepted (2026-12-22); Superseded in part by ADR-081 (the limit of 60 film page reads a minute, and looking for faces
+only where a frame is about to need them)
 
 ## Context
 

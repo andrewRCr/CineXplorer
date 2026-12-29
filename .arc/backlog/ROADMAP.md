@@ -148,8 +148,10 @@ later work unit keeps them green.
 - **Watchlist queue** ✅ (2026-12-08): Next Up on the Watchlist and Favorites on the Library, each holding up to 100
   films, ordered by number or by dragging.
   Archive: `reference/archive/2026-q4/technical/21_watchlist-queue/`
-- **Responsive and global finish:** a mobile pass, page titles, Open Graph tags, a favicon, the footer and an
-  accessibility spot-check
+- **Page titles, link previews and site icon** ✅ (2026-12-24): a title for each page, site-wide Open Graph tags with a
+  preview image, and the site's own icon
+- **Responsive finish:** phone and tablet layouts, browser text sizes, touch areas and an accessibility spot-check
+  In progress: `tasks-responsive-finish.md`.
 - **Profile and Settings:** Profile made minimal, Settings removed
 - **Demo account,** so visitors can try the app without registering
   In progress: `tasks-demo-account.md`.

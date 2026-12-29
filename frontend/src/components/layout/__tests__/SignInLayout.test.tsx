@@ -14,17 +14,17 @@ it.each(["/lo%67in", "/regis%74er", "/forgot%2Dpassword"])(
     startAt(path);
     await screen.findByRole("textbox", {
       name: path.startsWith("/lo")
-        ? "Username or Email Address"
-        : "Email Address",
+        ? "Username or email address"
+        : "Email address",
     });
     const field = screen.getByRole("combobox", { name: "Search films" });
     await user.type(field, "al");
     await user.click(
-      await screen.findByRole("option", { name: 'Search for "al"' }),
+      await screen.findByRole("option", { name: "Search for “al”" }),
     );
     await screen.findByRole("heading", {
       level: 1,
-      name: 'Search Results for "al"',
+      name: "Search results for “al”",
     });
     expect(screen.getByRole("combobox", { name: "Search films" })).toHaveValue(
       "",

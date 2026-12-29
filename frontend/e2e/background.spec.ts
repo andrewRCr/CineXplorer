@@ -5,6 +5,7 @@ import { target } from "./target";
 import {
     test,
     expect,
+    captureStartupFrame,
     prepareStartupBackground,
     expectStartupBackground,
     expectPageBackground,
@@ -14,36 +15,54 @@ test.beforeEach(async ({ page }) => {
     await useHomeCatalogue(page, target.baseURL);
 });
 
-interface StartupCase {
+const primer = "#ffffff #0d1117";
+
+const startupCases: {
     name: string;
     scheme: "light" | "dark";
-    saved: string | null;
+    saved: Parameters<typeof prepareStartupBackground>[1];
     color: string;
-}
-
-const startupCases: StartupCase[] = [
+}[] = [
     {
         name: "fresh light",
         scheme: "light",
-        saved: null,
+        saved: {},
         color: "rgb(251, 246, 233)",
     },
     {
         name: "fresh dark",
         scheme: "dark",
-        saved: null,
+        saved: {},
         color: "rgb(17, 14, 10)",
     },
     {
-        name: "saved dark over system light",
+        name: "saved palette on a light system",
         scheme: "light",
-        saved: "#110E0A",
-        color: "rgb(17, 14, 10)",
+        saved: { colors: primer },
+        color: "rgb(255, 255, 255)",
     },
     {
-        name: "invalid saved color in light mode",
+        name: "saved palette on a dark system",
+        scheme: "dark",
+        saved: { colors: primer },
+        color: "rgb(13, 17, 23)",
+    },
+    {
+        name: "dark picked by hand over system light",
         scheme: "light",
-        saved: "#invalid",
+        saved: { colors: primer, mode: "dark" },
+        color: "rgb(13, 17, 23)",
+    },
+    {
+        name: "light picked by hand over system dark",
+        scheme: "dark",
+        saved: { colors: primer, mode: "light" },
+        color: "rgb(255, 255, 255)",
+    },
+    {
+        name: "invalid saved colors in light mode",
+        scheme: "light",
+        saved: { colors: "#invalid #0d1117" },
         color: "rgb(251, 246, 233)",
     },
 ];
@@ -54,6 +73,29 @@ for (const scenario of startupCases) {
         await prepareStartupBackground(page, scenario.saved);
         await page.goto("/", { waitUntil: "domcontentloaded" });
         await expectStartupBackground(page, scenario.color);
+    });
+}
+
+for (const { before, now, color } of [
+    { before: "dark", now: "light", color: "rgb(251, 246, 233)" },
+    { before: "light", now: "dark", color: "rgb(17, 14, 10)" },
+] as const) {
+    test(`first frame follows a system that turned ${now} since the last visit`, async ({
+        page,
+    }) => {
+        await page.emulateMedia({ colorScheme: before });
+        await page.goto("/");
+        await expect
+            .poll(() =>
+                page.evaluate(() => localStorage.getItem("cinexplorer-bg")),
+            )
+            .not.toBeNull();
+        // the system changes while the site is closed
+        await page.goto("about:blank");
+        await page.emulateMedia({ colorScheme: now });
+        await captureStartupFrame(page);
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+        await expectStartupBackground(page, color);
     });
 }
 
@@ -86,8 +128,8 @@ test("mode and palette changes update every page background without reloading", 
         .getByRole("button", { name: "Toggle color mode", exact: true })
         .click();
     await expect
-        .poll(() => page.evaluate(() => localStorage.getItem("cinexplorer-bg")))
-        .toBe("#FBF6E9");
+        .poll(() => page.evaluate(() => localStorage.getItem("theme")))
+        .toBe("light");
     await expectPageBackground(page, "rgb(251, 246, 233)");
     await page.getByRole("button", { name: "Marquee", exact: true }).click();
     await page
@@ -95,7 +137,7 @@ test("mode and palette changes update every page background without reloading", 
         .click();
     await expect
         .poll(() => page.evaluate(() => localStorage.getItem("cinexplorer-bg")))
-        .toBe("#ffffff");
+        .toBe(primer);
     await expectPageBackground(page, "rgb(255, 255, 255)");
 });
 
@@ -147,7 +189,7 @@ for (const scenario of colorModeCases) {
             ({ saved }) => {
                 if (saved && localStorage.getItem("theme") === null) {
                     localStorage.setItem("theme", saved);
-                    localStorage.setItem("cinexplorer-bg", "#FBF6E9");
+                    localStorage.setItem("cinexplorer-bg", "#FBF6E9 #110E0A");
                 }
             },
             { saved: scenario.saved },

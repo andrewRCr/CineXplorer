@@ -61,7 +61,7 @@ export function FilmFacts({ movie }: FilmFactsProps) {
         path={`/movie/${movie.tmdb_id}`}
         alignSelf="start"
         textStyle="sm"
-        minH="6"
+        minH="max({sizes.6}, 24px)"
         css={touchTarget}
       >
         More on TMDB

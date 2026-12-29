@@ -10,24 +10,32 @@ import {
 import {
   Box,
   Button,
+  defineStyle,
   Dialog,
   Drawer,
   IconButton,
-  Image,
   Portal,
   Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { useMutation } from "@tanstack/react-query";
 import { LuGripHorizontal, LuX } from "react-icons/lu";
+import { toaster } from "@/components/core/chakra/toaster";
+import {
+  noticeNext,
+  noticeOrigin,
+  useNoticeFocus,
+} from "@/components/core/useNoticeFocus";
 import {
   useListMove,
   type useOrderedMovieList,
 } from "@/hooks/movie/useListMove";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
-import { getChangeCount } from "@/lib/session";
+import { createSaveToastId, getChangeCount } from "@/lib/session";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
+import { pressArea, pressRoom } from "@/theme/touch-target";
 import type { MovieListItem } from "@/types/movie";
 import { MoviePlaceInput, RankedMoviePlaceStyles } from "./MoviePlaceInput";
 import {
@@ -42,7 +50,30 @@ const listNames = {
   favorites: "Favorites",
 } satisfies Record<OrderedMovieList, string>;
 
+// in a list this narrow the controls would leave a title 3.5rem or less beside them, so it goes above them with its
+// poster, which has no room among the controls at the largest text. The list's own width decides, so every row
+// changes together and keeps one height for a drag to measure.
+const narrowList = "@container (max-width: 15rem)";
+
+// the remove button and the drag handle are each 2rem wide and stand 0.5rem apart. where that puts their centers under
+// 40px apart the handle keeps further off, and each one's press reaches halfway to the other.
+const handleOffset = "max(0px, calc(40px - {sizes.10}))";
+const halfway = "max(20px, {sizes.5})";
+const rowControlPress = pressArea({ left: halfway, right: halfway });
+
+// at small text a field's press reaches past the gap beside it, so what follows keeps further off
+const besideField = "max(0px, calc(24px - {sizes.11} / 2 - {spacing.2}))";
+
+/** the press area around a place's field, which stays on top so a tap inside it can still move the caret */
+const placePress = defineStyle({
+  ...pressArea(),
+  isolation: "isolate",
+  "& > input": { position: "relative", zIndex: "1" },
+});
+
 type ListRead = ReturnType<typeof useOrderedMovieList>;
+/** hears a removal as it is pressed, with its notice's id where the keyboard pressed it */
+type NoteRemoval = (id: number, keyboardNoticeId: string | null) => void;
 type RevealPlace = (field: HTMLElement, focus: MoviePlaceReveal) => void;
 
 interface ArrangeMovieListDialogProps {
@@ -53,6 +84,8 @@ interface ArrangeMovieListDialogProps {
   finalFocusEl: () => HTMLElement | null;
 }
 
+const retryRoom = `max({spacing.2}, ${pressRoom("{sizes.9}")})`;
+
 export function OrderedMovieListError({
   list,
   read,
@@ -62,11 +95,19 @@ export function OrderedMovieListError({
 }) {
   if (!read.isError) return null;
   return (
-    <Box display="flex" alignItems="center" flexWrap="wrap" gap="2" py="2">
+    <Box
+      display="flex"
+      alignItems="center"
+      flexWrap="wrap"
+      columnGap="2"
+      rowGap={retryRoom}
+      py={retryRoom}
+    >
       <Text role="status">Couldn't load {listNames[list]}.</Text>
       <Button
         variant="outline"
         size="sm"
+        css={pressArea()}
         disabled={read.isFetching}
         onClick={() => void read.retry()}
       >
@@ -89,6 +130,7 @@ const ArrangeFilm = memo(function ArrangeFilm({
   handleProps,
   rankedClassName,
   reveal,
+  noteRemoval,
 }: {
   movie: MovieListItem;
   list: OrderedMovieList;
@@ -102,6 +144,7 @@ const ArrangeFilm = memo(function ArrangeFilm({
   handleProps: ReturnType<typeof useDragOrder>["handleProps"];
   rankedClassName: string;
   reveal: RevealPlace;
+  noteRemoval: NoteRemoval;
 }) {
   const id = movie.tmdb_id;
   const [removalStarted, setRemovalStarted] = useState(false);
@@ -133,33 +176,57 @@ const ArrangeFilm = memo(function ArrangeFilm({
     <li {...itemProps(index, moveFilm)} {...focusProps(id)}>
       {measured && (
         <>
-          <MoviePlaceInput
-            ref={field}
-            title={movie.title}
-            listName={listNames[list]}
-            position={index + 1}
-            maxPosition={count}
-            rankedClassName={rankedClassName}
-            onPlace={onPlace}
-          />
+          {/* a field draws no layer of its own, so its label carries the press area and passes a press on to it */}
+          <Box as="label" display="flex" me={besideField} css={placePress}>
+            <MoviePlaceInput
+              ref={field}
+              title={movie.title}
+              listName={listNames[list]}
+              position={index + 1}
+              maxPosition={count}
+              rankedClassName={rankedClassName}
+              onPlace={onPlace}
+            />
+          </Box>
           {movie.poster_path && (
-            <Image
+            <TmdbPicture
               src={`https://image.tmdb.org/t/p/w92${movie.poster_path}`}
               alt=""
-              draggable={false}
-              loading="lazy"
-              w="7"
-              h="10"
-              flexShrink="0"
-              objectFit="cover"
-              borderRadius="sm"
+              imageProps={{ draggable: false, loading: "lazy" }}
+              boxProps={{
+                w: "7",
+                h: "10",
+                flexShrink: "0",
+                borderRadius: "sm",
+                css: { [narrowList]: { order: "-1" } },
+              }}
             />
           )}
-          <Box flex="1" minW="0">
-            <Text fontWeight="semibold" lineClamp={2} title={movie.title}>
+          <Box
+            flex="1"
+            minW="0"
+            css={{
+              [narrowList]: {
+                order: "-1",
+                flexBasis: "100%",
+                // leaves room for the poster, and none for a control
+                "span + &": { flexBasis: "calc(100% - {sizes.10})" },
+              },
+            }}
+          >
+            <Text
+              as="div"
+              fontWeight="semibold"
+              lineClamp={2}
+              title={movie.title}
+            >
               {movie.title}
             </Text>
-            {whole && year && <Text color="on-muted">{year}</Text>}
+            {whole && year && (
+              <Text as="div" color="on-muted">
+                {year}
+              </Text>
+            )}
           </Box>
           {/* keep a started removal's pending state if the row scrolls away */}
           {(whole || removalStarted) && (
@@ -167,11 +234,21 @@ const ArrangeFilm = memo(function ArrangeFilm({
               movie={movie}
               list={list}
               visible={whole}
-              onStart={() => setRemovalStarted(true)}
+              onStart={(keyboardNoticeId) => {
+                setRemovalStarted(true);
+                noteRemoval(id, keyboardNoticeId);
+              }}
             />
           )}
           {whole && (
-            <Box as="span" {...handleProps} tabIndex={undefined} flexShrink="0">
+            <Box
+              as="span"
+              {...handleProps}
+              tabIndex={undefined}
+              flexShrink="0"
+              ms={handleOffset}
+              css={rowControlPress}
+            >
               <LuGripHorizontal />
             </Box>
           )}
@@ -190,7 +267,7 @@ function ArrangeRemoval({
   movie: MovieListItem;
   list: OrderedMovieList;
   visible: boolean;
-  onStart: () => void;
+  onStart: (keyboardNoticeId: string | null) => void;
 }) {
   const removal = useMutation(saveMutationOptions(movie.tmdb_id));
   if (!visible) return null;
@@ -203,6 +280,7 @@ function ArrangeRemoval({
       size="sm"
       minW="8"
       minH="8"
+      css={{ ...rowControlPress, [narrowList]: { marginInlineStart: "auto" } }}
       aria-label={
         nextUp
           ? `Move ${movie.title} out of Next Up`
@@ -211,13 +289,17 @@ function ArrangeRemoval({
       disabled={!record}
       aria-disabled={removal.isPending || undefined}
       tabIndex={removal.isPending ? -1 : undefined}
-      onClick={() => {
+      onClick={(event) => {
         if (!record || removal.isPending) return;
-        onStart();
+        const noticeId = createSaveToastId();
+        // a click made by a key counts no presses
+        onStart(event.detail === 0 ? noticeId : null);
         removal.mutate({
           kind: "save",
           changes: nextUp ? { user_next_up: false } : { user_favorite: false },
           ...(nextUp ? {} : { press: true }),
+          noticeId,
+          title: movie.title,
           change: getChangeCount(),
         });
       }}
@@ -228,6 +310,7 @@ function ArrangeRemoval({
 }
 
 const arrangeListStyles = {
+  containerType: "inline-size",
   "& > li": {
     display: "flex",
     alignItems: "center",
@@ -238,6 +321,13 @@ const arrangeListStyles = {
     position: "relative",
     bg: "layer-01",
     borderRadius: "md",
+    [narrowList]: {
+      flexWrap: "wrap",
+      alignContent: "space-between",
+      rowGap: "0",
+      h: "28",
+      py: "1",
+    },
   },
   "& > li[data-dragging]": { zIndex: "docked", bg: "drag-active" },
 } as const;
@@ -256,25 +346,30 @@ export function ArrangeMovieListDialog({
   useEffect(() => {
     if (open && !visible) onOpenChange(false);
   }, [onOpenChange, open, visible]);
+  const [dialog, setDialog] = useState<HTMLDivElement | null>(null);
+  useNoticeFocus(dialog, visible, finalFocusEl);
 
   const rootProps = {
     open: visible,
     onOpenChange: ({ open }: { open: boolean }) => onOpenChange(open),
-    finalFocusEl,
+    trapFocus: false,
+    restoreFocus: false,
     onEscapeKeyDown: keepOverlayOpenForPlaceDraft,
     unmountOnExit: true,
   };
 
   const frame = (
     <Portal>
-      <Overlay.Backdrop />
+      {/* a phone's drawers leave the page sharp, but this one covers it as a dialog does */}
+      <Overlay.Backdrop backdropFilter="blur(4px)" />
       <Overlay.Positioner>
-        <Overlay.Content bg="layer-02" color="foreground">
+        <Overlay.Content ref={setDialog} bg="layer-02" color="foreground">
           <Overlay.Header alignItems="center" justifyContent="space-between">
             <Overlay.Title>Arrange {listNames[list]}</Overlay.Title>
             <Button
               variant="solid"
               size="sm"
+              css={pressArea()}
               onClick={() => onOpenChange(false)}
             >
               Done
@@ -354,10 +449,33 @@ function ArrangeFilmList({
     (control: HTMLElement) => reveal(control, "focused"),
     [reveal],
   );
+  // the notices of films removed by keyboard, one for each press, newest first. the newest with a button is one Tab from
+  // the control that takes over from its film's: a failed removal's has none, nor has one for a film already removed.
+  const removalNotices = useRef(new Map<number, string[]>());
+  const noteRemoval = useCallback<NoteRemoval>((id, keyboardNoticeId) => {
+    // the control pressed was next to an earlier removal's notice, and now has a removal of its own
+    noticeNext.current = null;
+    const notices = removalNotices.current;
+    if (keyboardNoticeId)
+      notices.set(id, [keyboardNoticeId, ...(notices.get(id) ?? [])]);
+    else notices.delete(id);
+  }, []);
+  const putNoticeNext = useCallback((leftId: number, control: HTMLElement) => {
+    const ids = removalNotices.current.get(leftId) ?? [];
+    const withButton = toaster
+      .getVisibleToasts()
+      .filter(({ action }) => action)
+      .map(({ id }) => id);
+    const id = ids.find((id) => withButton.includes(id)) ?? ids[0];
+    noticeNext.current = id ? { control, id } : null;
+  }, []);
   const { measured, isWhole, focusProps } = useMovieListVisibility(
     films,
     listRef,
     keepFocusVisible,
+    undefined,
+    noticeOrigin,
+    putNoticeNext,
   );
   const move = useListMove();
   const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);
@@ -400,6 +518,7 @@ function ArrangeFilmList({
               move={move}
               rankedClassName={rankedClassName}
               reveal={reveal}
+              noteRemoval={noteRemoval}
             />
           ))
         }

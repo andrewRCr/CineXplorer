@@ -78,8 +78,17 @@ it("titles the sign-in check before redirecting a signed-out visitor", async () 
     startAt("/privacy");
     await expectTitle("Privacy policy");
     openLink("/library");
-    expect(await screen.findByText("Checking your sign-in...")).toBeVisible();
     await expectTitle("Checking your sign-in");
+    expect(
+      screen.queryByText("Checking your sign-in..."),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Checking your sign-in...",
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeVisible();
   } finally {
     session.release();
   }

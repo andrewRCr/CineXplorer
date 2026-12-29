@@ -190,7 +190,7 @@ it.each([403, 500])(
       expect(window.location.href).toBe("http://localhost:3000/browse");
       if (status === 500)
         await waitFor(() =>
-          expect(screen.getByText("Server error")).toBeVisible(),
+          expect(screen.getByText("Something went wrong.")).toBeVisible(),
         );
     } finally {
       fallback.release();
@@ -764,9 +764,12 @@ it.each([
       expect(renewals).toBe(1);
       if (firstReports)
         await waitFor(() =>
-          expect(screen.getByText("Server error")).toBeVisible(),
+          expect(screen.getByText("Something went wrong.")).toBeVisible(),
         );
-      else expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+      else
+        expect(
+          screen.queryByText("Something went wrong."),
+        ).not.toBeInTheDocument();
     } finally {
       renewal.release();
       provider.release();

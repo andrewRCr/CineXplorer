@@ -15,13 +15,8 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router";
-import {
-  LuChevronDown,
-  LuLockKeyhole,
-  LuPenLine,
-  LuPlus,
-  LuX,
-} from "react-icons/lu";
+import { LuChevronDown, LuPenLine, LuPlus, LuX } from "react-icons/lu";
+import { ActionCircle } from "@/components/movie/MarkFeedback";
 import { markIcons } from "@/components/movie/markIcons";
 import { RatingStars } from "@/components/movie/RatingStars";
 import type { MovieDetail } from "@/types/movie";
@@ -38,6 +33,7 @@ import {
 
 import { FilmControlsPopup } from "./FilmControlsPopup";
 import { keepFocusInView } from "@/components/core/keepFocusInView";
+import { noticeOrigin } from "@/components/core/useNoticeFocus";
 import { FilmRating } from "./FilmRating";
 
 const marks = [
@@ -74,6 +70,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   const { state, press, save } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
+    movie.title,
   );
   const { open: openEntry } = useEntryDialog();
   const location = useLocation();
@@ -96,7 +93,8 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   useLayoutEffect(() => {
     if (form === nextForm) return;
     flushRating.current?.();
-    const focused = document.activeElement;
+    // focus in a notice counts as on the pop-up's control it came from
+    const focused = noticeOrigin.current ?? document.activeElement;
     restoreFocus.current =
       focused === placeRef.current ||
       !!panel.current?.contains(focused) ||
@@ -145,27 +143,32 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     setOpen(false);
   };
 
-  // each mark is a tile, its icon over a small label; in the pop-up Log is one too, drawn as the marks are.
-  // the pop-up sits over the page and scrolls inside itself, so focus brought into view there needs room for its ring.
-  const tile = {
+  // each mark is one button, its icon on a circle over a small label; in the pop-up Log is one too, drawn as the marks
+  // are. the pop-up sits over the page and scrolls inside itself, so focus brought into view there needs room for its
+  // ring.
+  const circle = desktop ? "36px" : "44px";
+  const plain = { bg: "transparent", color: "foreground" };
+  const markButton = {
+    ...plain,
     scrollMarginBlock: desktop ? undefined : ringRoom,
     h: "auto",
     px: "1",
-    py: "2",
+    py: "1",
     gap: "1",
     flexDirection: "column",
     lineHeight: "shorter",
     fontSize: "xs",
-    _icon: { boxSize: "5" },
+    _hover: plain,
+    _active: plain,
   } as const;
 
   const log = (
     <Button
       ref={desktop ? placeRef : undefined}
-      variant={desktop ? "outline" : "subtle"}
+      variant={desktop ? "outline" : "ghost"}
       css={touchTarget}
       w={desktop ? "full" : undefined}
-      {...(desktop ? undefined : tile)}
+      {...(desktop ? undefined : markButton)}
       aria-label={desktop ? undefined : "Review or log"}
       aria-disabled={!authenticated || undefined}
       _disabled={{ opacity: 1 }}
@@ -186,8 +189,19 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         });
       }}
     >
-      <LuPenLine />
-      {desktop ? "Review or log" : "Log"}
+      {desktop ? (
+        <>
+          <LuPenLine />
+          Review or log
+        </>
+      ) : (
+        <>
+          <ActionCircle size={circle}>
+            <LuPenLine />
+          </ActionCircle>
+          <span>Log</span>
+        </>
+      )}
     </Button>
   );
 
@@ -216,10 +230,27 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
 
   const controls = (
     <>
-      <Flex direction="column" gap="2" justify="center" align="center">
+      <Flex
+        direction="column"
+        gap="2"
+        justify="center"
+        align="center"
+        // what it holds is sized by the room inside the panel or the pop-up
+        containerType="inline-size"
+      >
         <Grid
-          // the tiles share the row equally: the panel's three marks, and the pop-up's four with Log
+          // the marks share the row equally: three in the panel, and four with Log in the pop-up. the longest label
+          // is about 3.5rem wide, so in less than 13.75rem four in a row would meet, and they take two rows.
           templateColumns={`repeat(${desktop ? 3 : 4}, minmax(0, 1fr))`}
+          css={
+            desktop
+              ? undefined
+              : {
+                  "@container (max-width: 13.75rem)": {
+                    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                  },
+                }
+          }
           gap={{ base: "2", md: "1" }}
           alignItems="center"
           w="full"
@@ -228,19 +259,14 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
             const watched = field === "user_watched";
             const isLocked = watched && locked;
             const pressed = state[field];
-            const Icon = isLocked
-              ? LuLockKeyhole
-              : pressed
-                ? icons.on
-                : icons.off;
+            const Icon = pressed ? icons.on : icons.off;
             return (
               <Button
                 key={field}
                 ref={watched ? firstMark : undefined}
-                variant="subtle"
+                variant="ghost"
                 css={touchTarget}
-                {...tile}
-                selected={pressed}
+                {...markButton}
                 aria-pressed={pressed}
                 aria-disabled={!authenticated || isLocked || undefined}
                 aria-describedby={isLocked ? lockId : undefined}
@@ -254,8 +280,10 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
                   press(field, !pressed);
                 }}
               >
-                <Icon />
-                {name}
+                <ActionCircle size={circle} isOn={pressed}>
+                  <Icon />
+                </ActionCircle>
+                <span>{name}</span>
               </Button>
             );
           })}
@@ -267,8 +295,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
             tmdbId={movie.tmdb_id}
             rating={state.user_rating}
             status={status}
-            starSize={desktop ? "32px" : "48px"}
-            raised={!desktop}
+            inPopup={!desktop}
             flushRef={flushRating}
             allowAction={allowAction}
             onSave={(rating) => press("user_rating", rating)}
@@ -344,9 +371,11 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         }}
       >
         {summary.length === 0 && invitation}
-        {marked.map(({ field, icons: { on: Icon } }) => (
-          <Icon key={field} aria-hidden="true" />
-        ))}
+        <Box as="span" display="contents" color="imdb-gold">
+          {marked.map(({ field, icons: { on: Icon } }) => (
+            <Icon key={field} aria-hidden="true" />
+          ))}
+        </Box>
         <RatingStars rating={rating} />
         <LuChevronDown aria-hidden="true" />
       </Button>

@@ -15,13 +15,13 @@ export function useEmptyFilmPage(
         grid.isSuccess &&
         list.fetchStatus === "idle" &&
         grid.fetchStatus === "idle";
-    const foundFilms = (listCount ?? 0) > 0 || (gridCount ?? 0) > 0;
     const showEmpty =
         eligible &&
         !list.isError &&
         !grid.isError &&
-        !foundFilms &&
-        (wasEmpty || (bothSettled && listCount === 0 && gridCount === 0));
+        listCount === 0 &&
+        gridCount === 0 &&
+        (wasEmpty || bothSettled);
 
     // keep an established empty page mounted while its empty reads refresh
     if (showEmpty !== wasEmpty) setWasEmpty(showEmpty);

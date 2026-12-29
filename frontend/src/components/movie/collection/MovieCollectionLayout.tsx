@@ -28,8 +28,6 @@ type MovieCollectionLayoutProps = {
   title?: string;
   fetcher?: RouteConfig["fetcher"];
   source?: string;
-  // layout customization
-  size?: "sm" | "md" | "lg" | "xl";
   /** whether to render PageHeader (default: true). set false for grids that handle their own title. */
   renderPageHeader?: boolean;
   // header customization
@@ -37,12 +35,6 @@ type MovieCollectionLayoutProps = {
     size?: "sm" | "md" | "lg" | "xl";
     showAccent?: boolean;
     children?: ReactNode;
-  };
-  // container customization
-  containerProps?: {
-    maxW?: string;
-    pt?: number | string;
-    pb?: number | string;
   };
 } & BrowseControlsConfig;
 
@@ -52,10 +44,8 @@ const MovieCollectionLayout = ({
   source,
   showBrowseControls = false,
   defaultBrowseParams,
-  size = "xl",
   renderPageHeader = true,
   headerProps,
-  containerProps,
 }: MovieCollectionLayoutProps) => {
   const location = useLocation();
   const filterPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
@@ -107,25 +97,10 @@ const MovieCollectionLayout = ({
     browseParams,
   });
 
-  // memoized container configuration for better performance
-  const containerConfig = useMemo(() => {
-    const sizeMap = {
-      sm: { maxW: "600px", pt: 2, pb: 3 },
-      md: { maxW: "800px", pt: 2, pb: 3 },
-      lg: { maxW: "1200px", pt: 3, pb: 4 },
-      xl: { maxW: "1400px", pt: 3, pb: 4 },
-    };
-    const baseConfig = { ...sizeMap[size], ...containerProps };
-
-    // room for the fixed filter bar at its height as drawn, and never less than its closed row's usual height, which
-    // stands until the bar is measured
-    if (showBrowseControls) {
-      baseConfig.pt =
-        "max(var(--chakra-sizes-layout-subnav), var(--filter-bar-height, 0px))";
-    }
-
-    return baseConfig;
-  }, [size, containerProps, showBrowseControls]);
+  // room for the fixed filter bar at its height as drawn, and never less than its closed row's usual height, which
+  // stands until the bar is measured
+  const filterBarRoom =
+    "max(var(--chakra-sizes-layout-subnav), var(--filter-bar-height, 0px))";
 
   // memoized outlet context to prevent unnecessary re-renders
   // note: pagination is handled internally by child components via TanStack Query
@@ -154,12 +129,12 @@ const MovieCollectionLayout = ({
   return (
     <Box
       width="100%"
-      mx="auto"
       minHeight="100vh"
       display="flex"
       flexDirection="column"
       alignItems="flex-start"
-      {...containerConfig}
+      pt={showBrowseControls ? filterBarRoom : 3}
+      pb={4}
     >
       {/* page header - conditionally rendered (grids can handle their own title) */}
       {renderPageHeader && (

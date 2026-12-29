@@ -6,6 +6,11 @@ import {
 } from "react";
 import { Box, Text, useMenuContext } from "@chakra-ui/react";
 import { announce } from "@/lib/announcer";
+import {
+  markOffFill,
+  markOffHoverFill,
+  markOnFill,
+} from "@/theme/color/mark-fills";
 import { markIcons } from "./markIcons";
 
 /** long enough to see the mark fill in, and to press another */
@@ -73,12 +78,17 @@ export function CloseMenuAfterMark({
   return null;
 }
 
-/** the round place an action's icon has in the touch menu, gold behind a mark that is on */
+/** how large an icon is drawn in a circle of each size */
+const iconSizes = { "32px": "18px", "36px": "20px", "44px": "22px" } as const;
+
+/** the round place an action's icon has over its label, gold behind a mark that is on */
 export function ActionCircle({
+  size = "32px",
   isOn = false,
   isPressed = false,
   children,
 }: {
+  size?: keyof typeof iconSizes;
   isOn?: boolean;
   /** just pressed: the icon grows into place */
   isPressed?: boolean;
@@ -88,11 +98,11 @@ export function ActionCircle({
     <Box
       display="grid"
       placeItems="center"
-      boxSize="32px"
+      boxSize={size}
       borderRadius="full"
-      fontSize="18px"
-      bg={isOn ? "imdb-gold/28" : "foreground/6"}
-      color={isOn ? "imdb-gold" : "on-popover"}
+      _icon={{ boxSize: iconSizes[size] }}
+      bg={isOn ? markOnFill : markOffFill}
+      color={isOn ? "imdb-gold" : "inherit"}
       animation={isPressed ? "mark-pop 280ms ease-out" : undefined}
       _motionReduce={{ animation: "none" }}
       css={{
@@ -101,6 +111,14 @@ export function ActionCircle({
           bg: "transparent",
           color: "inherit",
         },
+        // under a mouse, a button's circle deepens while its mark is off
+        ...(!isOn && {
+          "@media (hover: hover)": {
+            "button:hover > &": {
+              bg: markOffHoverFill,
+            },
+          },
+        }),
       }}
     >
       {children}

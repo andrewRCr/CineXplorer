@@ -31,12 +31,12 @@ async function submitForm(
     rememberMe: boolean,
 ) {
     await tab
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(account.username);
     await tab.getByLabel("Password", { exact: true }).fill(account.password);
-    if (rememberMe) await tab.getByText("Remember Me", { exact: true }).click();
+    if (rememberMe) await tab.getByText("Remember me", { exact: true }).click();
     await submitLogin(tab, info, () =>
-        tab.getByRole("button", { name: "Login", exact: true }).click(),
+        tab.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
     await expect(shows(tab, account)).toBeVisible();
 }
@@ -150,7 +150,7 @@ for (const rememberMe of [false, true]) {
             } else {
                 await expect(
                     page.getByRole("status").filter({
-                        hasText: "Session expired. Please log in again.",
+                        hasText: "Session expired. Please sign in again.",
                     }),
                 ).toBeAttached(loaded);
             }
@@ -284,7 +284,13 @@ for (const { theirs, now } of [
             await other.goto("/login");
             await page.goto("/login");
             await enter(page, tracking, theirs);
+            // making the second person's session blocks this process, and a read of the log held up meanwhile would
+            // leave with their cookie
+            const logRead = page.waitForResponse(
+                `**/api/user-movie-data/${tracking.id}/entries`,
+            );
             await page.goto(`/movie/${tracking.id}`);
+            await logRead;
             await expect(shows(page, tracking)).toBeVisible();
             const watchlist = watchlistIn(page);
             await expect(watchlist).toHaveAttribute("aria-pressed", "false");

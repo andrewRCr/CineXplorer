@@ -183,16 +183,20 @@ it.each([false, true])(
     const user = userEvent.setup();
     const view = show(landing("directors", ada.id), cached);
 
+    if (cached) expect(window.scrollY).toBe(1200);
     await waitFor(() =>
       expect(view.router.state.location.state).toEqual({ steps }),
     );
     expect(back()).toHaveAttribute("href", steps[0]?.address);
-    if (!cached)
+    if (!cached) {
       expect(
         screen.queryByRole("heading", { name: movie.title }),
       ).not.toBeInTheDocument();
+      expect(window.scrollY).toBe(0);
+    }
     release?.();
     await heading();
+    await waitFor(() => expect(window.scrollY).toBe(linkTop - savedTop));
     view.unmount();
 
     show({ steps }, cached);
@@ -296,6 +300,7 @@ it.each(["back link", "footer"])(
     const release = holdFilm();
     const user = userEvent.setup();
     show(landing("directors", ada.id));
+    expect(window.scrollY).toBe(0);
     await user.tab();
     if (place === "footer") await user.tab();
     const focused = () =>

@@ -219,7 +219,7 @@ it.each([
     await filmHeading(firstFilm.title);
     if (source === "pop-up") {
       await user.click(
-        screen.getByRole("button", {
+        await screen.findByRole("button", {
           name: /^(Your film:|Mark, rate or log$)/,
         }),
       );

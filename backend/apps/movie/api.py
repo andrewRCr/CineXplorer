@@ -13,11 +13,12 @@ for user-specific data population.
 from __future__ import annotations
 
 from math import ceil
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
 from django.http import HttpRequest
 from ninja import Query, Router
 from ninja.errors import Throttled
+from pydantic import Field
 
 from apps.authentication.auth_ninja import (
     InvalidBearerTokenError,
@@ -71,6 +72,7 @@ _browse_throttle = MovieReadThrottle("movie-browse")
 _now_playing_throttle = MovieReadThrottle("movie-now-playing")
 _upcoming_throttle = MovieReadThrottle("movie-upcoming")
 _detail_throttle = MovieReadThrottle("movie-detail")
+_early_detail_throttle = MovieReadThrottle("movie-detail-early", limit=30)
 _person_detail_throttle = MovieReadThrottle("person-detail")
 _genres_throttle = MovieReadThrottle("movie-genres")
 _popular_keywords_throttle = MovieReadThrottle("keyword-popular")
@@ -399,7 +401,17 @@ def get_movie_suggestions(request: HttpRequest, query: str) -> list[MovieSuggest
 
 
 @movies_router.get("/{tmdb_id}", response=MovieDetailSchema, auth=None)
-def get_movie_detail(request: HttpRequest, tmdb_id: int) -> MovieDetailSchema:
+def get_movie_detail(
+    request: HttpRequest,
+    tmdb_id: int,
+    early: Annotated[
+        bool,
+        Field(
+            description="Whether the film is asked for before a visitor opens it. Early requests "
+            "have a limit of their own, so they never use up the one for films a visitor opens."
+        ),
+    ] = False,
+) -> MovieDetailSchema:
     """Retrieve detailed information for a specific movie by TMDB ID.
 
     This endpoint fetches comprehensive movie details including cast, crew,
@@ -408,6 +420,7 @@ def get_movie_detail(request: HttpRequest, tmdb_id: int) -> MovieDetailSchema:
     Args:
         request: HTTP request object for user context
         tmdb_id: The TMDB ID of the movie to retrieve
+        early: Whether the film is asked for before a visitor opens it
 
     Returns:
         MovieDetailSchema: Complete movie details with user data if authenticated
@@ -416,7 +429,9 @@ def get_movie_detail(request: HttpRequest, tmdb_id: int) -> MovieDetailSchema:
         HttpError: 404 if movie not found, or 502, 503 or 504 when TMDB fails,
             is busy or times out
     """
-    user = _get_throttled_catalog_user(request, _detail_throttle)
+    user = _get_throttled_catalog_user(
+        request, _early_detail_throttle if early else _detail_throttle
+    )
 
     # fetch movie details from TMDB
     movie_data = _movie_service.get_movie_by_id(tmdb_id)

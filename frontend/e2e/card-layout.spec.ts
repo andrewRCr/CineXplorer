@@ -1,12 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
+import { gate } from "../tests/helpers/web-locks";
 import { createMockMoviePage } from "../tests/mocks/movieData";
 import { test, expect } from "./fixtures";
 import { moviePage } from "./catalogue";
 import { scanPage } from "./axe";
 import { id, watchlistFilm } from "./home-watchlist-fixture";
-import { ancestor, boxOf } from "./page-geometry";
+import { ancestor, boxOf, iconOf } from "./page-geometry";
 import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
+import { color } from "./tracking-input";
 import {
     serveWatchlistCards,
     signInForWatchlist,
@@ -82,7 +84,7 @@ test("signed-in cards fit the year, five stars and 10.0 on one line at supported
                 exact: true,
             });
             // the score's chip reads its label to assistive technology before the number
-            const score = card.getByText("TMDB Rating: 10.0", { exact: true });
+            const score = card.getByText("TMDB rating: 10.0", { exact: true });
             const poster = card.getByRole("link");
             await expect(yearLabel).toHaveText(year);
             await expect(
@@ -566,3 +568,135 @@ test.describe("Watchlist cards by keyboard and mouse", () => {
             await expect(placeBadge(page, "Card 2")).toBeFocused();
         });
 });
+
+test("shows a card's marks that are on in gold, under the pointer too", async ({
+    page,
+}, info) => {
+    test.skip(
+        target.name !== "local",
+        "Controlled card geometry uses local catalogue fixtures",
+    );
+    // the film is on the watchlist and logged, so its Watched can't be turned off, and it isn't liked
+    await serveWatchlistCards(page, undefined, true);
+    await signInForWatchlist(page, info);
+    const card = page.getByRole("article", { name: "Pool film", exact: true });
+    const poster = card.getByRole("img", { name: "Pool film", exact: true });
+    // on the card, clear of its controls
+    const restPointer = () => poster.hover({ position: { x: 8, y: 60 } });
+    await restPointer();
+    const bar = card.getByRole("group", {
+        name: "Your actions for Pool film",
+        exact: true,
+    });
+    await expect(bar).toBeVisible();
+    await scanPage(page, info);
+
+    const clear = "rgba(0, 0, 0, 0)";
+    for (const { name, rest, hovered } of [
+        { name: "Watched", rest: "imdb-gold", hovered: "imdb-gold" },
+        { name: "Like", rest: "foreground", hovered: "tertiary" },
+        { name: "Watchlist", rest: "imdb-gold", hovered: "imdb-gold" },
+        { name: "Review or log", rest: "foreground", hovered: "tertiary" },
+    ])
+        await test.step(name, async () => {
+            await restPointer();
+            const button = bar.getByRole("button", { name, exact: true });
+            const icon = iconOf(button);
+            await expect
+                .soft(icon)
+                .toHaveCSS("color", await color(button, rest));
+            await expect.soft(button).toHaveCSS("background-color", clear);
+            await button.hover();
+            // the color fades, so wait until it has before reading what it settles on
+            await button.evaluate((element) =>
+                Promise.allSettled(
+                    element
+                        .getAnimations({ subtree: true })
+                        .map(({ finished }) => finished),
+                ),
+            );
+            await expect
+                .soft(icon, "under the pointer")
+                .toHaveCSS("color", await color(button, hovered));
+            await expect
+                .soft(button, "under the pointer")
+                .toHaveCSS("background-color", clear);
+        });
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`holds the poster box until its image loads with motion ${reducedMotion}`, async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled poster loading uses local catalogue fixtures",
+        );
+        const imageResponse = gate();
+        await page.emulateMedia({ reducedMotion });
+        await page.route("**/api/movies/browse?*", (route) =>
+            route.fulfill({ json: moviePage(1, 1) }),
+        );
+        await page.route(
+            "https://image.tmdb.org/t/p/w342/poster-1.jpg",
+            async (route) => {
+                await imageResponse.wait;
+                await route.fulfill({
+                    contentType: "image/svg+xml",
+                    body: '<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="gray"/></svg>',
+                });
+            },
+        );
+        await page.goto("/browse", { waitUntil: "domcontentloaded" });
+        const poster = page
+            .getByRole("article", { name: "Movie 1", exact: true })
+            .getByRole("img", { name: "Movie 1", exact: true });
+        try {
+            await expect(poster).toHaveCSS("opacity", "0");
+            const box = ancestor(poster);
+            await expect(box).toHaveCSS(
+                "background-color",
+                await color(box, "layer-02"),
+            );
+            const before = await boxOf(box);
+            const atLoad = await poster.evaluateHandle((image) => ({
+                fades: new Promise((resolve) => {
+                    image.addEventListener(
+                        "load",
+                        () =>
+                            resolve(
+                                image
+                                    .getAnimations()
+                                    .flatMap(({ effect }) =>
+                                        effect instanceof KeyframeEffect
+                                            ? [effect.getTiming()]
+                                            : [],
+                                    ),
+                            ),
+                        { once: true },
+                    );
+                }),
+            }));
+            imageResponse.release();
+
+            expect(await atLoad.evaluate(({ fades }) => fades)).toEqual(
+                reducedMotion === "reduce"
+                    ? []
+                    : [
+                          expect.objectContaining({
+                              duration: 400,
+                              easing: "ease-out",
+                          }),
+                      ],
+            );
+            await expect(poster).toHaveCSS("opacity", "1");
+            expect(await boxOf(box)).toEqual(before);
+            expect(
+                await poster.evaluate((image) => image.getAnimations().length),
+            ).toBe(0);
+        } finally {
+            imageResponse.release();
+        }
+        await scanPage(page, info);
+    });
+}

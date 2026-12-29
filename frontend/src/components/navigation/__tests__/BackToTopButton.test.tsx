@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 /**
  * tests for BackToTopButton component
  *
- * a fixed-position button that appears after scrolling down and allows users
+ * a floating button that appears after scrolling down and allows users
  * to smoothly scroll back to the top of the page. integrates with CollapsibleSubNav
  * via callback to expand sub-navigation when scrolling to top.
  *
@@ -13,7 +13,7 @@ import userEvent from "@testing-library/user-event";
  * - click scrolls to top smoothly
  * - click triggers onScrollToTop callback (for sub-nav expand)
  * - proper accessibility (aria-label, keyboard accessible)
- * - fixed positioning with appropriate z-index.
+ * - its place at the window's foot, in from the page's edge.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -297,27 +297,32 @@ describe("BackToTopButton", () => {
   });
 
   describe("Positioning", () => {
-    it("has fixed position", () => {
+    it("sticks to the window's foot until the page's column ends", () => {
       simulateScrollTo(300);
 
       render(<BackToTopButton />);
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
 
-      expect(button).toHaveStyle({ position: "fixed" });
+      expect(button).toHaveStyle({ position: "sticky", order: "1" });
     });
 
-    it("is positioned in bottom-right corner with padding", () => {
+    it("stands up from the window's foot", () => {
       simulateScrollTo(300);
 
       render(<BackToTopButton />);
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
-      const computedStyle = window.getComputedStyle(button);
+      expect(window.getComputedStyle(button).bottom).not.toBe("0px");
+    });
 
-      // should have bottom and right positioning
-      expect(computedStyle.bottom).not.toBe("0px");
-      expect(computedStyle.right).not.toBe("0px");
+    it("stands in from the page's content by a card's 48px menu button and 8px more", () => {
+      simulateScrollTo(300);
+      render(<BackToTopButton />);
+
+      expect(
+        screen.getByRole("button", { name: /scroll to top/i }),
+      ).toHaveStyle({ marginInlineEnd: "56px" });
     });
 
     it("has z-index applied for floating element", () => {
@@ -330,7 +335,7 @@ describe("BackToTopButton", () => {
       // in jsdom, Chakra's semantic z-index tokens (like "docked") are applied
       // via CSS-in-JS but don't resolve to numeric values. verify component
       // structure is correct - actual z-index renders properly in browser.
-      expect(button).toHaveStyle({ position: "fixed" });
+      expect(button).toHaveStyle({ position: "sticky" });
     });
   });
 

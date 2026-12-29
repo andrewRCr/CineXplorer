@@ -1,7 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
-import { fullMovieDetail } from "./catalogue";
+import { createCatalogueResponse, fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
+import { waitForFilmReady } from "./film-ready";
 import { expect, test } from "./fixtures";
 import {
     ancestor,
@@ -9,10 +10,12 @@ import {
     centerInWindow,
     revealGridPoster,
     scrollExtent,
+    underPointer,
 } from "./page-geometry";
 import { expectSecondClickIgnored } from "./row-arrows";
 import { target } from "./target";
-import { controls } from "./tracking-input";
+import { atTextSizes } from "./text-size";
+import { color, controls, tabTo } from "./tracking-input";
 
 const film = fullMovieDetail(1);
 const nextFilm = fullMovieDetail(8);
@@ -69,6 +72,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                         exact: true,
                     }),
                 ).toBeVisible();
+                await waitForFilmReady(page);
                 await scanPage(page, info);
 
                 if (phone)
@@ -141,6 +145,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                         exact: true,
                     }),
                 ).toBeVisible();
+                await waitForFilmReady(page);
                 await scanPage(page, info);
             });
         }
@@ -594,4 +599,149 @@ test("the 200-film grid draws the visible rows and resizes when captions change"
     expectPixels(restored.pitch, expanded.pitch);
     expectPixels(await scrollExtent(page), allExtent);
     await showMiddleRows(page, cards, restored);
+});
+
+for (const { size, test } of atTextSizes(12, 16))
+    test(`"More on TMDB" is at least 24px tall where it stands alone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const link = page.getByRole("link", { name: /^More on TMDB,/ });
+        const height = async () => (await boxOf(link)).height;
+        await openProfile(page, sparse);
+        expect.soft(await height()).toBeGreaterThanOrEqual(24);
+        await scanPage(page, info);
+
+        // with a biography that credits no other source
+        const catalogue = createCatalogueResponse();
+        await page.route(`**/api/people/${complete.id}`, (route) => {
+            const person = catalogue(new URL(route.request().url()));
+            return route.fulfill({ json: { ...person, wikipedia: null } });
+        });
+        await openProfile(page, complete);
+        await expect(
+            page.getByRole("paragraph").filter({ hasText: biography }),
+        ).toBeVisible();
+        expect.soft(await height()).toBeGreaterThanOrEqual(24);
+        await scanPage(page, info);
+    });
+
+test("a person that couldn't be read is read again from Try again", async ({
+    page,
+}, info) => {
+    let reads = 0;
+    await page.route(`**/api/people/${director.id}`, async (route) => {
+        if (++reads > 1) await route.fallback();
+        else
+            await route.fulfill({
+                status: 400,
+                json: { detail: "The catalogue is unavailable." },
+            });
+    });
+    await page.goto(`/person/${director.id}`);
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: "Couldn't load this person.",
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(page.getByText("The catalogue is unavailable.")).toHaveCount(
+        0,
+    );
+    await scanPage(page, info);
+
+    await tabTo(page, page.getByRole("button", { name: "Try again" }));
+    await page.keyboard.press("Enter");
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: director.name,
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole("link", { name: "Back to Results", exact: true }),
+    ).toBeFocused();
+    expect(reads).toBe(2);
+    await scanPage(page, info);
+});
+
+test("a person that isn't there says so, with nothing to try again", async ({
+    page,
+}, info) => {
+    await page.route(`**/api/people/${director.id}`, (route) =>
+        route.fulfill({ status: 404, json: { detail: "No such record." } }),
+    );
+    await page.goto(`/person/${director.id}`);
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: "Person not found",
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(
+        0,
+    );
+    await expect(
+        page.getByRole("link", { name: "Back to Results", exact: true }),
+    ).toBeVisible();
+    await scanPage(page, info);
+});
+
+test("a person's roles turn gold in place, and only one that is off deepens under the pointer", async ({
+    page,
+}, info) => {
+    await openProfile(page, director);
+    const films = section(page, "Films");
+    const roles = films.getByRole("group", { name: "Role", exact: true });
+    const all = roles.getByRole("button", { name: "All", exact: true });
+    const directed = roles.getByRole("button", {
+        name: "Director (200)",
+        exact: true,
+    });
+    const poster = films.getByRole("link", { name: "Movie 2012", exact: true });
+    await expect(poster).toBeVisible();
+
+    const ink = await color(all, "foreground");
+    const off = await color(all, "foreground/6");
+    const deeper = await color(all, "foreground/12");
+    const on = await color(all, "imdb-gold/28");
+    const edge = await color(all, "imdb-gold");
+    // brought into view first, so nothing scrolls between the readings
+    await films.scrollIntoViewIfNeeded();
+    await directed.hover();
+    const places = async () =>
+        Promise.all(
+            [
+                films.getByRole("heading", { name: "Films", exact: true }),
+                ...(await roles.getByRole("button").all()),
+            ].map(boxOf),
+        );
+    const before = await places();
+
+    for (const [pressed, other] of [
+        [directed, all],
+        [all, directed],
+    ]) {
+        await expect(other).toHaveAttribute("aria-pressed", "true");
+        await expect(other).toHaveCSS("background-color", on);
+        await expect(other).toHaveCSS("border-top-color", edge);
+        await pressed.hover();
+        await expect(pressed).toHaveCSS("background-color", deeper);
+
+        await pressed.click();
+        await expect(pressed).toHaveAttribute("aria-pressed", "true");
+        // from the deeper fill to the gold one, with the pointer still on it
+        await expect(pressed).toHaveCSS("background-color", on);
+        await expect(pressed).toHaveCSS("border-top-color", edge);
+        await expect(pressed).toHaveCSS("color", ink);
+        expect(await underPointer(pressed)).toBe(true);
+        await expect(other).toHaveAttribute("aria-pressed", "false");
+        await expect(other).toHaveCSS("background-color", off);
+        await expect(other).toHaveCSS("color", ink);
+        expect(await places()).toEqual(before);
+        await expect(poster).toBeVisible();
+        await scanPage(page, info);
+    }
 });

@@ -1,10 +1,11 @@
 "use client";
 
 import {
+  Box,
   Toaster as ChakraToaster,
+  Flex,
   Portal,
   Spinner,
-  Stack,
   Toast,
   type ToasterProps,
   createToaster,
@@ -16,6 +17,7 @@ import {
   useNoticeObstacle,
 } from "@/components/core/noticePlacement";
 import { bottomBarTop } from "@/components/layout/shell/bottomBarPlace";
+import { pressArea } from "@/theme/touch-target";
 import { tokenPixels } from "@/utilities/tokenPixels";
 
 /**
@@ -46,7 +48,8 @@ type ToastOptions = {
   description?: React.ReactNode;
   duration?: number;
   closable?: boolean;
-  action?: { label: string; onClick: () => void };
+  /** `name` is what a screen reader calls the button, where its label needs more said */
+  action?: { label: string; name?: string; onClick: () => void };
   [key: string]: unknown;
 };
 
@@ -81,13 +84,16 @@ function wrapWithDurationDefaults(baseToaster: typeof rawToaster) {
 }
 
 // create raw toasters (internal use only)
+// `max` would hold the newest back until another leaves, where here the oldest leave to make it room
 const rawToaster = createToaster({
   placement: "bottom-end",
+  max: Infinity,
   pauseOnPageIdle: true,
 });
 
 const rawPriorityToaster = createToaster({
   placement: "top-end",
+  max: Infinity,
   pauseOnPageIdle: true,
 });
 
@@ -122,22 +128,32 @@ const statusStyles: Record<
   loading: { accentColor: "info", titleColor: "info" },
 };
 
+// a press area reaches 24px from its button's center, so at small text the button under the text and the close button
+// each keep further from it than their usual gap
+const aboveAction = "max({spacing.2}, calc(24px - {sizes.4}))";
+const besideClose = "max(0px, calc(12px - {spacing.3}))";
+
 /**
  * shared toast renderer for consistent styling across both toaster instances
  */
 const renderToast = (toast: {
+  id?: string;
   type?: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
-  action?: { label: string; onClick?: () => void };
+  action?: { label: string; name?: string; onClick?: () => void };
   closable?: boolean;
 }) => {
   const status = (toast.type as ToastType) || "info";
   const styles = statusStyles[status];
+  // "Undo" is short enough to share a line with the text; a longer button always stands under it
+  const mayStandBeside = toast.action?.label === "Undo";
 
   return (
     <Toast.Root
-      width={{ md: "sm" }}
+      data-toast={toast.id}
+      // the window less the margins, where it has less than the recipe's most
+      width={{ base: "full", md: "sm" }}
       bg="layer-03"
       borderWidth="1px"
       borderColor="border-subtle-01"
@@ -153,34 +169,62 @@ const renderToast = (toast: {
       ) : (
         <Toast.Indicator color={styles.titleColor} />
       )}
-      <Stack gap="1" flex="1" maxWidth="100%">
-        {toast.title && (
-          <Toast.Title
-            fontWeight="semibold"
-            fontSize="sm"
-            color={styles.titleColor}
-          >
-            {toast.title}
-          </Toast.Title>
-        )}
-        {toast.description && (
-          <Toast.Description fontSize="sm" color="foreground">
-            {toast.description}
-          </Toast.Description>
-        )}
-      </Stack>
-      {toast.action && (
-        <Toast.ActionTrigger
-          color="tertiary"
-          fontWeight="medium"
+      {/* the button drops under the text where it would leave it less than its basis */}
+      <Flex
+        flex="1"
+        minW="0"
+        wrap="wrap"
+        align="center"
+        columnGap="3"
+        rowGap={aboveAction}
+      >
+        {/* the title and the description run on as one line of text */}
+        <Box
+          flexGrow="1"
+          flexBasis={mayStandBeside ? "9rem" : "full"}
+          minW="0"
           fontSize="sm"
-          _hover={{ color: "tertiary-hover" }}
+          lineHeight="short"
         >
-          {toast.action.label}
-        </Toast.ActionTrigger>
-      )}
+          {toast.title && (
+            <Toast.Title asChild color={styles.titleColor}>
+              <span>{toast.title}</span>
+            </Toast.Title>
+          )}
+          {toast.title && toast.description && " "}
+          {toast.description && (
+            <Toast.Description asChild>
+              <span>{toast.description}</span>
+            </Toast.Description>
+          )}
+        </Box>
+        {toast.action && (
+          <Toast.ActionTrigger
+            aria-label={toast.action.name}
+            borderColor="border-subtle-01"
+            color="tertiary"
+            fontWeight="medium"
+            fontSize="sm"
+            _hover={{ color: "tertiary-hover" }}
+            css={pressArea()}
+          >
+            {toast.action.label}
+          </Toast.ActionTrigger>
+        )}
+      </Flex>
       {toast.closable && (
         <Toast.CloseTrigger
+          // in the corner, in a column of its own beside the text
+          top="0"
+          insetEnd="0"
+          mt="-3"
+          me="-3"
+          ms={besideClose}
+          // its press area passes the notice's edge, where the strip that joins two notices would lie over it
+          zIndex="1"
+          css={pressArea()}
+          minW="24px"
+          minH="24px"
           color="on-muted"
           p="1"
           borderRadius="sm"
@@ -191,70 +235,113 @@ const renderToast = (toast: {
   );
 };
 
-/**
- * layout-aware offsets reserve the top bar's place for priority notices and the footer's place for wide routine
- * notices
- */
+/** priority notices keep the top bar's place clear */
 const topOffset =
   "calc(var(--chakra-sizes-layout-navbar) + var(--chakra-spacing-4))";
-const bottomOffset =
-  "calc(var(--chakra-sizes-layout-footer) + var(--chakra-spacing-4))";
 
-/** the gap a narrow window's notices keep from the floating bar, or from back to top above it, in pixels */
-const narrowGap = 12;
-const aboveBottomBar = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${narrowGap}px)`;
-const aboveBackToTop = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${2 * narrowGap}px + var(--chakra-sizes-12))`;
+/** the gap notices keep from a wide window's foot, in pixels */
+const footGap = 24;
+/** the gap they keep from a narrow window's floating bar, and from back to top at every width, in pixels */
+const controlGap = 12;
+const bottomOffset = {
+  base: `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${controlGap}px)`,
+  lg: `${footGap}px`,
+};
+/**
+ * back to top is 3rem tall, 12px above the floating bar; in a wide window 2.75rem tall, 1.5rem above its foot. the
+ * footer can lift it from there, and then its own top edge counts.
+ */
+const aboveBackToTop = {
+  base: `max(var(--chakra-sizes-layout-bottom-bar-clearance) + ${2 * controlGap}px + var(--chakra-sizes-12), var(--back-to-top-reach, 0px) + ${controlGap}px)`,
+  lg: `max(var(--chakra-spacing-6) + var(--chakra-sizes-11) + ${controlGap}px, var(--back-to-top-reach, 0px) + ${controlGap}px)`,
+};
 
 /**
- * the toaster as it is built: Chakra declares it without a ref, but it forwards one to the toasts' group, which the
- * default toaster measures
+ * the toaster as it is built: Chakra declares it without a ref, but it forwards one to the toasts' group, which each
+ * toaster measures
  */
 const GroupToaster = ChakraToaster as React.ForwardRefExoticComponent<
   ToasterProps & React.RefAttributes<HTMLDivElement>
 >;
 
+type ToastStore = typeof rawToaster;
+
+/** the toasts showing in a toaster's group, newest first, leaving out any that the store has told to go */
+function toastsShowing(group: HTMLElement, store: ToastStore) {
+  const elements = Array.from(group.children).filter(
+    (element) => element instanceof HTMLElement,
+  );
+  return store.getVisibleToasts().flatMap((toast) => {
+    const { id, type, duration } = toast;
+    const height = elements.find(
+      ({ dataset }) => dataset.toast === id,
+    )?.offsetHeight;
+    if (!id || !height || "message" in toast) return [];
+    const isTimed = type !== "loading" && duration !== Infinity;
+    return [{ id, height, isTimed }];
+  });
+}
+
+/** the height of toasts laid out one above the other with the store's gap between them */
+const stackHeight = (toasts: { height: number }[], { attrs }: ToastStore) =>
+  toasts.reduce((sum, { height }) => sum + height, 0) +
+  attrs.gap * Math.max(toasts.length - 1, 0);
+
 /**
- * the height of the toasts showing in a toaster's group, stacked and of the newest alone. the group lays them out by
- * position, not by flow, with the newest first.
+ * lets the oldest toasts go until the rest take at most half the window. one that waits to be closed stays, and so does
+ * the newest, however tall.
  */
-function useToastHeights(group: HTMLElement | null) {
+function makeRoom(group: HTMLElement, store: ToastStore) {
+  const staying = toastsShowing(group, store);
+  for (const toast of staying.slice(1).reverse()) {
+    if (stackHeight(staying, store) <= window.innerHeight / 2) return;
+    if (!toast.isTimed) continue;
+    staying.splice(staying.indexOf(toast), 1);
+    store.dismiss(toast.id);
+  }
+}
+
+/**
+ * makes room for each toast that arrives in a toaster's group, and gives the height of those showing, stacked and of
+ * the newest alone. the group lays them out by position, not by flow.
+ */
+function useToastStack(store: ToastStore) {
+  const [group, setGroup] = useState<HTMLDivElement | null>(null);
   const [stacked, setStacked] = useState(0);
   const [newest, setNewest] = useState(0);
   useEffect(() => {
     if (!group) return;
     const measure = () => {
-      const toasts = Array.from(group.children, (toast) =>
-        toast instanceof HTMLElement ? toast.offsetHeight : 0,
-      ).filter((toastHeight) => toastHeight > 0);
-      const gap = parseFloat(getComputedStyle(group).getPropertyValue("--gap"));
-      setNewest(toasts[0] ?? 0);
-      setStacked(
-        toasts.reduce((sum, toastHeight) => sum + toastHeight, 0) +
-          (gap || 0) * Math.max(toasts.length - 1, 0),
-      );
+      const toasts = toastsShowing(group, store);
+      setNewest(toasts[0]?.height ?? 0);
+      setStacked(stackHeight(toasts, store));
     };
+    makeRoom(group, store);
     measure();
     // a toast's arrival, departure and measured height all rewrite the group's children or style
-    const changed = new MutationObserver(measure);
+    const changed = new MutationObserver((changes) => {
+      if (changes.some(({ addedNodes }) => addedNodes.length))
+        makeRoom(group, store);
+      measure();
+    });
     changed.observe(group, {
       childList: true,
       attributes: true,
       attributeFilter: ["style"],
     });
     return () => changed.disconnect();
-  }, [group]);
-  return { stacked, newest };
+  }, [group, store]);
+  return { setGroup, stacked, newest };
 }
 
 /**
- * routine notices sit above the footer's place at wide widths. in a narrow window they clear the open position
- * of the floating bar or, when visible, back to top. an open film pop-up can override this placement.
+ * routine notices sit near the foot of a wide window, and in a narrow one they clear the open position of the floating
+ * bar. at both they clear back to top while it shows. an open film pop-up can override this placement.
  */
 export const Toaster = () => {
   const obstacle = useNoticeObstacle();
   const backToTopShown = useBackToTopShown();
-  const [group, setGroup] = useState<HTMLDivElement | null>(null);
-  const { stacked, newest } = useToastHeights(group);
+  const { setGroup, stacked, newest } = useToastStack(rawToaster);
   // beside an open pop-up, toasts take the place that covers least of it, and of the bars unless the pop-up already
   // holds the page
   const besidePopUp = (popUp: NonNullable<typeof obstacle>) => {
@@ -262,11 +349,7 @@ export const Toaster = () => {
     return `${noticeBottom(popUp, {
       bar: tokenPixels("--chakra-sizes-layout-navbar"),
       pill,
-      foot:
-        pill === null
-          ? tokenPixels("--chakra-sizes-layout-footer") +
-            tokenPixels("--chakra-spacing-4")
-          : popUp.window - pill + narrowGap,
+      foot: pill === null ? footGap : popUp.window - pill + controlGap,
       gap: tokenPixels("--chakra-spacing-4"),
       notices: stacked,
     })}px`;
@@ -278,10 +361,7 @@ export const Toaster = () => {
         toaster={rawToaster}
         insetInline={{ mdDown: "4" }}
         css={{
-          "--usual-bottom": {
-            base: backToTopShown ? aboveBackToTop : aboveBottomBar,
-            lg: bottomOffset,
-          },
+          "--usual-bottom": backToTopShown ? aboveBackToTop : bottomOffset,
         }}
         // override the default bottom: 0. a window too short for the usual gap gives it up before a notice's top, and
         // one too short for every notice keeps the newest.
@@ -302,16 +382,18 @@ export const Toaster = () => {
  * priority notices sit below the top bar's open position, even when it is folded
  */
 export const PriorityToaster = () => {
+  const { setGroup } = useToastStack(rawPriorityToaster);
   return (
     <Portal>
-      <ChakraToaster
+      <GroupToaster
+        ref={setGroup}
         toaster={rawPriorityToaster}
         insetInline={{ mdDown: "4" }}
         // keep the top bar's clearance while the shell folds
         style={{ top: topOffset, bottom: "auto" }}
       >
         {renderToast}
-      </ChakraToaster>
+      </GroupToaster>
     </Portal>
   );
 };

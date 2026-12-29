@@ -8,6 +8,9 @@ export interface FilterBar {
     closeFilters: () => void;
 }
 
+/** opens a bar's search if it isn't open, with focus in its field and these words there */
+export type SearchFor = (words: string) => void;
+
 interface Shell {
     /** the filter bar's height as drawn, its open filters and border included, or zero on a page without one (px) */
     filterBarHeight: number;
@@ -26,9 +29,15 @@ interface Shell {
     open: () => void;
     /** opens them for a press of the folded button, whose focus goes on to the current page's link */
     openFromButton: () => void;
+    /** whether the top bar is holding its controls for the first sign-in read */
+    isTopBarWaiting: boolean;
     /** whether the search field has taken the narrow top bar's row, which keeps the bars open */
     isSearchOpen: boolean;
     setSearchOpen: (open: boolean) => void;
+    /** the wide top bar and the narrow one each hand over their search, and null as they go */
+    setBarSearch: (bar: "wide" | "narrow", search: SearchFor | null) => void;
+    /** puts these words in the search of whichever top bar shows, for the visitor to correct */
+    searchFor: SearchFor;
     /**
      * the narrow top bar's row hands itself over, and null as it goes: its account menu keeps the bars open until a
      * scroll has closed it
@@ -53,8 +62,11 @@ export const ShellContext = createContext<Shell>({
     isButtonShown: false,
     open: () => {},
     openFromButton: () => {},
+    isTopBarWaiting: false,
     isSearchOpen: false,
     setSearchOpen: () => {},
+    setBarSearch: () => {},
+    searchFor: () => {},
     setNarrowRow: () => {},
     setFilterBar: () => {},
     setFiltersOpen: () => {},

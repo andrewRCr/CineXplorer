@@ -22,7 +22,7 @@ it("waits for Down to open the focused field and read the visitor's watchlist", 
   const { libraryRequests, searchRequests } = pickerServer();
   const { user } = renderPicker(undefined, true);
   const input = field();
-  expect(input).toHaveAttribute("placeholder", "Search for a film");
+  expect(input).toHaveAttribute("placeholder", "Find a film");
   await user.tab();
   expect(input).toHaveFocus();
   expect(input).toHaveAttribute("aria-expanded", "false");
@@ -172,7 +172,7 @@ it("opens on typing and shows search progress and the no-match message", async (
   await waitFor(() => expect(searchRequests).toEqual(["Ze"]));
   expect(screen.getByText("Searching…")).toBeVisible();
   search.release();
-  expect(await screen.findByText('No films match "Ze".')).toBeVisible();
+  expect(await screen.findByText("No films match “Ze”.")).toBeVisible();
 });
 
 it("keeps searching without offering the previous choices while offline", async () => {

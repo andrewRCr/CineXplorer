@@ -4,7 +4,9 @@
 
 Accepted (2026-12-15); Supersedes ADR-048 in part (the film page's panel in view when signed out); Superseded in part by
 ADR-064 (the band's default crop); Superseded in part by ADR-069 (people shown as text, and the people lists taking
-focus)
+focus); Superseded in part by ADR-071 (the pop-up's 48px stars and the 48px "Clear rating" below `lg` where the
+pop-up's edge is nearer); Superseded in part by ADR-081 (the shared frame while a page loads, and which still Home's hero
+takes on a phone).
 
 ## Context
 

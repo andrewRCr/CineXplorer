@@ -4,7 +4,8 @@
 
 Accepted (2026-12-07); Superseded in part by
 [ADR-075](adr-075-add-to-next-up-from-any-film-and-hold-each-list-to-ten.md) (each list's limit of 100, and the refusal
-of a save into a full Next Up)
+of a save into a full Next Up) and [ADR-073](adr-073-say-what-a-press-did-in-one-line-and-let-the-keyboard-reach-it.md)
+(naming each list a save takes a film out of when the visitor did not name that list).
 
 Extends [ADR-047](adr-047-track-film-facts-and-viewing-entries.md)'s film record,
 [ADR-051](adr-051-record-private-movie-changes.md)'s fields a save supplies, and

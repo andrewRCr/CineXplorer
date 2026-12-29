@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
+import { renderToStaticMarkup } from "react-dom/server";
+import { RiEyeFill } from "react-icons/ri";
 import {
   act,
   fireEvent,
@@ -124,7 +126,7 @@ it("says nothing of a mark whose save fails while the touch menu shows it, and l
     answer: failedSave,
   });
   await user.click(mark("Like"));
-  await screen.findByText("Failed to save changes");
+  await screen.findByText("Couldn't save your changes.");
   await waitFor(() => expect(mark("Like")).not.toBeChecked());
   await pause(700);
   expect(menu).toBeVisible();
@@ -151,7 +153,7 @@ it("takes a mark off the poster as its save fails", async () => {
     () => expect(within(card).queryByText("Liked")).not.toBeInTheDocument(),
     { timeout: 600 },
   );
-  await screen.findByText("Failed to save changes");
+  await screen.findByText("Couldn't save your changes.");
   // the error speaks for itself. clearing the live region could take a newer message with it
   expect(announced).toEqual(["Liked"]);
 });
@@ -295,3 +297,21 @@ it("keeps the touch menu open to explain a locked Watched pressed just after a m
   await waitFor(() => expect(menu).not.toBeInTheDocument());
   expect(within(card).getByText("On watchlist")).toBeVisible();
 });
+
+it.each([{ user_rating: 7 }, { has_entries: true }])(
+  "shows Watched's filled eye at full strength in the touch menu for %j",
+  async (lock) => {
+    const { mark } = await openTouchMenu({
+      record: createMockUserMovieData({
+        tmdb_id: 550,
+        user_watched: true,
+        ...lock,
+      }),
+    });
+    const watched = mark("Watched");
+    expect(watched).toBeChecked();
+    expect(watched).toHaveAttribute("aria-disabled", "true");
+    expect(watched).toContainHTML(renderToStaticMarkup(<RiEyeFill />));
+    expect(getComputedStyle(watched).opacity).toBe("1");
+  },
+);

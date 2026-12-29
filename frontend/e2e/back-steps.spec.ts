@@ -1,9 +1,15 @@
+import { waitForFilmReady } from "./film-ready";
 import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { expect, test } from "./fixtures";
-import { boxOf, centerInWindow, revealGridPoster } from "./page-geometry";
+import {
+    boxOf,
+    centerInWindow,
+    pageSpinner,
+    revealGridPoster,
+} from "./page-geometry";
 import { expectInRoom, foldedButton, foldShell, pageRoom } from "./phone-shell";
 import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
@@ -53,6 +59,7 @@ function directorLink(page: Page) {
 async function openFirstFilm(page: Page) {
     await page.goto(`/movie/${firstFilm.tmdb_id}`);
     await expect(heading(page, firstFilm.title)).toBeVisible();
+    await waitForFilmReady(page);
 }
 
 function position(page: Page) {
@@ -160,6 +167,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             expect(exploreTop).toBeGreaterThan(bar.y + bar.height);
             await controls(page, mode).activate(explorePoster);
             await expect(heading(page, firstFilm.title)).toBeVisible();
+            await waitForFilmReady(page);
             if (mode !== "keyboard") await scanPage(page, info);
 
             const creditTop = await pressAtHeight(
@@ -177,6 +185,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             if (mode === "keyboard") await link(grid, firstFilm.title).focus();
             const posterTop = await pressAtHeight(page, deepPoster, mode, -60);
             await expect(heading(page, secondFilm.title)).toBeVisible();
+            await waitForFilmReady(page);
             if (mode !== "keyboard") await scanPage(page, info);
 
             const cast = region(page, "Cast");
@@ -193,6 +202,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
 
             await pressBack(page, secondFilm.title, mode);
             await expect(heading(page, secondFilm.title)).toBeVisible();
+            await waitForFilmReady(page);
             await expectLanding(castLink, "cast", castmate.id, castTop);
 
             await pressBack(page, director.name, mode);
@@ -206,6 +216,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
 
             await pressBack(page, firstFilm.title, mode);
             await expect(heading(page, firstFilm.title)).toBeVisible();
+            await waitForFilmReady(page);
             await expectLanding(
                 directorLink(page),
                 "directors",
@@ -234,6 +245,7 @@ test("a refresh after landing opens at the top and keeps earlier steps", async (
     await bringDeepPosterNear(page, deepPoster);
     const top = await pressAtHeight(page, deepPoster, "mouse");
     await expect(heading(page, secondFilm.title)).toBeVisible();
+    await waitForFilmReady(page);
 
     await back(page, director.name).click();
     await expect(heading(page, director.name)).toBeVisible();
@@ -244,6 +256,7 @@ test("a refresh after landing opens at the top and keeps earlier steps", async (
     await expectTop(page);
     await back(page, firstFilm.title).click();
     await expect(heading(page, firstFilm.title)).toBeVisible();
+    await waitForFilmReady(page);
     await expect(directorLink(page)).toBeFocused();
 });
 
@@ -253,6 +266,7 @@ test("a person's address opened in a new tab goes back to the collection", async
     await page.goto(explorePath);
     await link(page, firstFilm.title).click();
     await expect(heading(page, firstFilm.title)).toBeVisible();
+    await waitForFilmReady(page);
     await directorLink(page).click();
     await expect(heading(page, director.name)).toBeVisible();
     await expect(back(page, firstFilm.title)).toBeVisible();
@@ -277,6 +291,7 @@ test("browser Back returns to the top of a film", async ({ page }) => {
     await expect(heading(page, castmate.name)).toBeVisible();
     await page.goBack();
     await expect(heading(page, firstFilm.title)).toBeVisible();
+    await waitForFilmReady(page);
     await expectTop(page);
 });
 
@@ -303,25 +318,22 @@ for (const state of ["loading", "error"] as const) {
             const credit = directorLink(page);
             const top = await pressAtHeight(page, credit, "mouse", -50);
             if (state === "loading") {
-                await expect(
-                    page.getByRole("status", { name: "Loading person" }),
-                ).toBeVisible();
+                await expect(pageSpinner(page)).toBeVisible();
+                await scanPage(page, info, { waiting: true });
             } else {
                 await expect(
-                    heading(page, "Error Loading Person"),
+                    heading(page, "Couldn't load this person."),
                 ).toBeVisible();
                 await expect(
-                    page.getByText(
-                        "External API is busy, please try again later",
-                        { exact: true },
-                    ),
-                ).toBeVisible();
+                    page.getByText("External API is busy"),
+                ).toHaveCount(0);
                 await scanPage(page, info);
             }
             const returnLink = back(page, firstFilm.title);
             await expect(returnLink).toBeVisible();
             await returnLink.click();
             await expect(heading(page, firstFilm.title)).toBeVisible();
+            await waitForFilmReady(page);
             await expectLanding(credit, "directors", director.id, top);
         } finally {
             release();
@@ -340,6 +352,7 @@ test("turning a phone brings the returning poster inside the available room", as
     await bringDeepPosterNear(page, poster);
     const top = await pressAtHeight(page, poster, "mouse");
     await expect(heading(page, secondFilm.title)).toBeVisible();
+    await waitForFilmReady(page);
 
     await page.setViewportSize({ width: 844, height: 390 });
     await back(page, director.name).click();
@@ -373,6 +386,7 @@ for (const edge of ["top", "foot"] as const) {
         await expect(foldedButton(page)).toBeVisible();
         await poster.click();
         await expect(heading(page, secondFilm.title)).toBeVisible();
+        await waitForFilmReady(page);
 
         await back(page, director.name).click();
         await expect(heading(page, director.name)).toBeVisible();
@@ -393,6 +407,7 @@ test("a star hidden on a narrow screen gives way to the same person in Cast", as
     await page.setViewportSize(phone);
     await back(page, firstFilm.title).click();
     await expect(heading(page, firstFilm.title)).toBeVisible();
+    await waitForFilmReady(page);
     await expect(band).toHaveCount(0);
     const castLink = link(region(page, "Cast"), star.name);
     await expect(castLink).toBeFocused();
@@ -440,6 +455,7 @@ test("a long Back label is cut to 320px and keeps its full accessible name", asy
     await page.goto(`/person/${star.id}`);
     await link(region(page, "Films"), title).click();
     await expect(heading(page, title)).toBeVisible();
+    await waitForFilmReady(page);
     await link(region(page, "Cast"), star.name).click();
     await expect(heading(page, star.name)).toBeVisible();
     const backLink = back(page, title);
@@ -468,6 +484,7 @@ test("Back lands on a film beyond the first view in Known for", async ({
     expect((await boxOf(poster)).x).toBeGreaterThan(port.x + port.width);
     const top = await pressAtHeight(page, poster, "mouse");
     await expect(heading(page, "Movie 1002")).toBeVisible();
+    await waitForFilmReady(page);
     await scanPage(page, info);
 
     await back(page, star.name).click();
@@ -485,6 +502,7 @@ test("Back reopens the biography and lands on its film link clear of the bar", a
     const title = link(page.getByRole("paragraph"), firstFilm.title);
     const top = await pressAtHeight(page, title, "mouse");
     await expect(heading(page, firstFilm.title)).toBeVisible();
+    await waitForFilmReady(page);
 
     await back(page, star.name).click();
     await expect(heading(page, star.name)).toBeVisible();
@@ -516,6 +534,7 @@ test("Back preserves the role and lands in the filtered film grid", async ({
     const poster = link(films, "Movie 1005");
     const top = await pressAtHeight(page, poster, "mouse");
     await expect(heading(page, "Movie 1005")).toBeVisible();
+    await waitForFilmReady(page);
     await scanPage(page, info);
     await expect(page).toHaveURL((url) => !url.searchParams.has("role"));
 

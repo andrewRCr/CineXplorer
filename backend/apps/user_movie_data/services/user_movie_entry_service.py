@@ -47,14 +47,14 @@ class UserMovieEntryService:
     @staticmethod
     def _validate(entry: UserMovieEntryWriteSchema) -> None:
         if entry.watched_on is None and entry.review is None:
-            raise InvalidInputError("Provide a viewing date or a review")
+            raise InvalidInputError("Add a date or a review.")
         if entry.rewatch and entry.watched_on is None:
-            raise InvalidInputError("A rewatch requires a viewing date")
+            raise InvalidInputError("A rewatch needs a date.")
 
     @staticmethod
     def _refuse_future(watched_on: date | None, zone: ZoneInfo) -> None:
         if watched_on is not None and watched_on > timezone.now().astimezone(zone).date():
-            raise InvalidInputError("A viewing date cannot be in the future")
+            raise InvalidInputError("The date can't be in the future.")
 
     def _response(
         self, user: AbstractBaseUser, tmdb_id: int, entry: UserMovieEntry

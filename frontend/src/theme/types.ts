@@ -24,10 +24,13 @@ export interface Theme {
     /** human-readable theme name for display (e.g., "GitHub", "IBM Carbon") */
     readonly label: string;
 
+    /** compact display name contained in the full label */
+    readonly shortLabel: string;
+
     /**
      * light mode unified adapter tokens.
      *
-     * provides 74 tokens including layer system, border hierarchy, shadows,
+     * provides 72 tokens including layer system, border hierarchy, shadows,
      * and interaction states following the UnifiedTheme interface contract.
      */
     readonly lightUnified: UnifiedTheme;
@@ -35,7 +38,7 @@ export interface Theme {
     /**
      * dark mode unified adapter tokens.
      *
-     * provides 74 tokens including layer system, border hierarchy, shadows,
+     * provides 72 tokens including layer system, border hierarchy, shadows,
      * and interaction states following the UnifiedTheme interface contract.
      */
     readonly darkUnified: UnifiedTheme;

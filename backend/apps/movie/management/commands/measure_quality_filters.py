@@ -20,8 +20,8 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from ninja.errors import HttpError
 
+from apps.core.exceptions import DomainError
 from apps.movie.models import BlacklistedMovie
 from apps.movie.services.data_quality.measurement import (
     DEFAULT_PAUSE_SECONDS,
@@ -82,7 +82,7 @@ class Command(BaseCommand):
             tallies = measure_sample(
                 MovieService(tmdb_client=client), client, sample, requests=requests
             )
-        except (HttpError, MeasurementMismatchError) as exc:
+        except (DomainError, MeasurementMismatchError) as exc:
             raise CommandError(f"Measurement stopped: {exc}") from exc
 
         table = render_table(

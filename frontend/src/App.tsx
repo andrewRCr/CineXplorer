@@ -20,6 +20,8 @@ import { getRouteTitle, setPageTitle } from "@/utilities/pageTitle";
 import AuthContextProvider from "./components/auth/AuthContextProvider";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import ErrorBoundary from "./components/core/ErrorBoundary";
+// the page most presses open, so its code comes with the app
+import MovieDetail from "./pages/movie/MovieDetail";
 
 // lazy load page components
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
@@ -40,7 +42,6 @@ const ForgotPassword = lazy(() => import("./pages/user/ForgotPassword"));
 const LibraryHistory = lazy(() => import("./pages/user/LibraryHistory"));
 const Library = lazy(() => import("./pages/user/Library"));
 const Watchlist = lazy(() => import("./pages/user/Watchlist"));
-const MovieDetail = lazy(() => import("./pages/movie/MovieDetail"));
 const PersonDetail = lazy(() => import("./pages/person/PersonDetail"));
 const SearchResults = lazy(() => import("./pages/movie/SearchResults"));
 const TypographyDebug = import.meta.env.DEV
@@ -57,7 +58,12 @@ const Forbidden = lazy(() => import("./pages/core/Forbidden"));
 
 function FeaturedRedirect() {
   const { key } = useLocation();
-  return <Navigate to={ROUTES.HOME} {...urlNormalization(key)} />;
+  return (
+    <>
+      <LoadingContent />
+      <Navigate to={ROUTES.HOME} {...urlNormalization(key)} />
+    </>
+  );
 }
 
 function titledPage(page: ReactNode) {
@@ -74,7 +80,7 @@ const App: React.FC = () => {
     >
       <BrowserRouter>
         <AuthContextProvider>
-          <Suspense fallback={titledPage(<LoadingContent mode="layout" />)}>
+          <Suspense fallback={titledPage(<LoadingContent />)}>
             <Routes>
               <Route element={<BaseLayout />}>
                 <Route element={<AuthLayout />}>

@@ -324,9 +324,14 @@ Nothing here starts before 3.1, and Phases 1 and 2 don't wait for it.
 
     **Goal:** Nothing is built on what two unmerged branches were expected to do.
 
-    - [ ] **3.1.a Merge `main` once the responsive finish and then page loading and the footer are in it**
-        - Then `node scripts/worktree.mjs overlap` over the files Phases 3 and 4 name. A fix for pages that ask a
-          failing server again and again edits `apiClient.ts`
+    - [x] **3.1.a Merge `technical/loading-and-footer`, which has the responsive finish from `main` in it**
+        - The Owner allowed building on that branch before it is in `main`. It is merged again as its review's fixes land,
+          and this work's pull request waits until it is in `main`
+        - `test_rate_limiting.py` was the one conflict. Two more places met: the guide's nightly steps now name the cleanup
+          of old images and logs, which runs even after a failed step, and that cleanup's test lists the demo deletion
+        - `overlap` over the files Phases 3 and 4 name: the sign-up, sign-in and reset messages change `useAuth.ts`,
+          `authService.ts`, `Login.tsx` and `Register.tsx`. A fix for pages that ask a failing server again and again
+          will edit `apiClient.ts`
 
     - [ ] **3.1.b Read R13 and R19 to R29 against the merged code, and page loading's PRD**
         - The three places that end a refused sign-in, `isSignInShown`, `retirePage` and `setShownUser` still work as

@@ -1,11 +1,16 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { ChakraProvider } from "@chakra-ui/react";
+import { OrderedListPickerRow } from "@/components/movie/library/OrderedListPickerRow";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import { useRef, useState } from "react";
 import {
   act,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
-} from "@testing-library/react";
+} from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
@@ -28,7 +33,11 @@ import {
 } from "@tests/helpers/list-geometry";
 import { gate } from "@tests/helpers/web-locks";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
-import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
+import {
+  createMockMovieListItem,
+  createMockUserMovieData,
+  mockMovieSave,
+} from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 
 const url = `${apiBaseUrl}/user-movie-data`;
@@ -189,14 +198,21 @@ function FavoritesArrange() {
   );
 }
 
-async function openArrange(list: List, viewport = 800) {
+async function openArrange(
+  list: List,
+  viewport = 800,
+  system?: typeof styleSystem,
+) {
   const geometry = supplyListGeometry({ x: 800, y: viewport });
   mockViewport(list.width, 800);
-  renderLibrary(
+  const page = (
     <>
       {list.kind === "next_up" ? <Watchlist /> : <FavoritesArrange />}
       <Toaster />
-    </>,
+    </>
+  );
+  renderLibrary(
+    system ? <ChakraProvider value={system}>{page}</ChakraProvider> : page,
   );
   const user = userEvent.setup();
   const opener = await screen.findByRole("button", arrange);
@@ -310,7 +326,7 @@ it.each(lists)(
 
     await user.keyboard("{Escape}");
     await waitFor(() => expect(opener).toHaveFocus());
-    expect(dialog).not.toBeVisible();
+    await waitFor(() => expect(dialog).not.toBeVisible());
   },
 );
 
@@ -590,11 +606,18 @@ it("keeps Arrange open after one removal and closes it after the last", async ()
   );
   await waitFor(() => expect(dialog).not.toBeVisible());
   const removalToasts = await screen.findAllByRole("status", {
-    name: "Moved out of Next Up",
+    name: "Moved out of Next Up.",
   });
-  expect(removalToasts).toHaveLength(2);
-  for (const removal of removalToasts)
-    expect(within(removal).getByRole("button", { name: "Undo" })).toBeVisible();
+  // the newest comes first
+  expect(
+    removalToasts.map((removal) =>
+      within(removal).getByRole("button", { name: /^Undo/ }),
+    ),
+  ).toEqual(
+    [2, 1].map((id) =>
+      screen.getByRole("button", { name: `Undo, Film ${id}` }),
+    ),
+  );
   const pool = await screen.findByRole("grid", { name: "Films" });
   expect(
     await within(pool).findByRole("article", { name: "Film 1" }),
@@ -803,7 +826,7 @@ it("moves focus to the next Arrange remove button, or the previous one at the en
   try {
     await user.click(remove(2));
     await waitFor(() => {
-      expect(screen.getByText("Moved out of Next Up")).toBeVisible();
+      expect(screen.getByText("Moved out of Next Up.")).toBeVisible();
       expect(heldRead.started).toBe(true);
     });
     expect(remove(2)).toHaveFocus();
@@ -819,4 +842,37 @@ it("moves focus to the next Arrange remove button, or the previous one at the en
   await user.tab();
   await user.keyboard("{Enter}");
   await waitFor(() => expect(remove(3)).toHaveFocus());
+});
+
+it("leaves the Arrange poster's box alone when its image fails", async () => {
+  answerLibrary(nextUp, 4);
+  const { dialog } = await openArrange(nextUp, 120, styleSystem);
+  const [row] = within(dialog).getAllByRole("listitem");
+  if (!row) throw new Error("Expected a film row");
+  const image = within(row).getByAltText("");
+  const box = expectWaitingPicture(image);
+  expect(image).toHaveAttribute("draggable", "false");
+  expect(image).toHaveAttribute("loading", "lazy");
+  fireEvent.error(image);
+  expect(within(row).queryByAltText("")).not.toBeInTheDocument();
+  expect(box).toBeEmptyDOMElement();
+  expect(within(row).getByText("Film 1")).toBeVisible();
+});
+
+it("keeps the list picker's poster box and shows a decorative placeholder on failure", () => {
+  const film = createMockMovieListItem({
+    poster_path: "/list-picker-poster.jpg",
+  });
+  render(<OrderedListPickerRow film={film} status="On your watchlist" />, {
+    system: styleSystem,
+  });
+  const poster = screen.getByAltText("");
+  const box = expectWaitingPicture(poster);
+  expect(poster).toHaveAttribute("draggable", "false");
+  expect(poster).toHaveAttribute("loading", "lazy");
+  fireEvent.error(poster);
+  expect(screen.queryByAltText("")).not.toBeInTheDocument();
+  const placeholder = within(box).getByRole("img", { hidden: true });
+  expect(placeholder).toHaveAttribute("aria-hidden", "true");
+  expect(placeholder).toBeVisible();
 });

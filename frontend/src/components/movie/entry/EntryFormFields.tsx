@@ -12,7 +12,14 @@ import {
 } from "@chakra-ui/react";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
 import { ratingTranslations } from "@/components/movie/ratingTranslations";
+import { onTouch, pressArea } from "@/theme/touch-target";
 import type { FormValues } from "./entryFormValues";
+
+/** the switch and the checkboxes take a press 36px down, since at small text the next field is nearer than 48px */
+const togglePress = pressArea({ top: "18px", bottom: "18px" });
+
+/** the height of a number of lines of the review, with its box's own padding and border */
+const reviewLines = (lines: number) => `calc(${lines}lh + {spacing.4} + 2px)`;
 
 interface EntryFormFieldsProps {
   form: Pick<
@@ -43,6 +50,7 @@ export function EntryFormFields({
             checked={field.value}
             disabled={inert}
             onCheckedChange={({ checked }) => field.onChange(checked)}
+            css={togglePress}
           >
             <Switch.HiddenInput
               role="switch"
@@ -58,8 +66,8 @@ export function EntryFormFields({
         )}
       />
       {values.dateOn && (
-        <HStack align="start">
-          <Field.Root invalid={!dateValid}>
+        <HStack align="end" wrap="wrap" rowGap="0">
+          <Field.Root invalid={!dateValid} flex="1 1 9rem" minW="max-content">
             <Field.Label>Date watched</Field.Label>
             <Input
               type="date"
@@ -83,6 +91,9 @@ export function EntryFormFields({
                   onRewatchChosen();
                   field.onChange(checked === true);
                 }}
+                // as tall as the date's field, so the two share a center
+                h="10"
+                css={togglePress}
               >
                 <Checkbox.HiddenInput
                   name={field.name}
@@ -103,56 +114,79 @@ export function EntryFormFields({
           Enter a date no later than today, or turn off Watched on.
         </Text>
       )}
-      <HStack>
-        <Controller
-          control={control}
-          name="rating"
-          render={({ field }) => (
-            <RatingGroup.Root
-              allowHalf
-              count={5}
-              translations={ratingTranslations}
-              value={(field.value ?? 0) / 2}
-              disabled={inert}
-              onValueChange={({ value }) =>
-                field.onChange(value > 0 ? value * 2 : null)
-              }
-            >
-              <RatingGroup.Label>Rating</RatingGroup.Label>
-              <RatingGroup.Control>
-                {[1, 2, 3, 4, 5].map((index) => (
-                  <HalfStarRatingItem
-                    key={index}
-                    index={index}
-                    disabled={inert}
-                    onPointerValue={(value) => {
-                      if (!inert) field.onChange(value * 2);
-                    }}
-                  >
-                    <RatingGroup.ItemIndicator />
-                  </HalfStarRatingItem>
-                ))}
-              </RatingGroup.Control>
-              <RatingGroup.HiddenInput name={field.name} />
-            </RatingGroup.Root>
-          )}
-        />
-        {values.rating !== null && (
-          <Button
-            type="button"
-            variant="ghost"
+      <Controller
+        control={control}
+        name="rating"
+        render={({ field }) => (
+          <RatingGroup.Root
+            allowHalf
+            count={5}
+            translations={ratingTranslations}
+            value={(field.value ?? 0) / 2}
             disabled={inert}
-            onClick={() => setValue("rating", null, { shouldDirty: true })}
+            onValueChange={({ value }) =>
+              field.onChange(value > 0 ? value * 2 : null)
+            }
+            display="grid"
+            gridTemplateColumns="auto 1fr"
+            // the first line keeps room for Clear, so the stars stay in place when it comes and goes
+            gridTemplateRows="minmax({sizes.10}, auto) auto"
+            // and for a press over it that ends where the stars begin
+            css={onTouch({
+              gridTemplateRows: "minmax(max({sizes.10}, 48px), auto) auto",
+            })}
+            alignItems="center"
+            columnGap="2"
           >
-            Clear
-          </Button>
+            <RatingGroup.Label>Rating</RatingGroup.Label>
+            {/* each star is drawn 4px inside its place, so the row starts 4px out to bring the first to the labels */}
+            <RatingGroup.Control
+              gridRow="2"
+              gridColumn="1 / -1"
+              justifySelf="start"
+              ms="-4px"
+            >
+              {[1, 2, 3, 4, 5].map((index) => (
+                <HalfStarRatingItem
+                  key={index}
+                  index={index}
+                  disabled={inert}
+                  onPointerValue={(value) => {
+                    if (!inert) field.onChange(value * 2);
+                  }}
+                  boxSize="48px"
+                >
+                  <RatingGroup.ItemIndicator boxSize="40px" />
+                </HalfStarRatingItem>
+              ))}
+            </RatingGroup.Control>
+            {/* Tab still reaches the stars before Clear, which is drawn above them */}
+            {values.rating !== null && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={inert}
+                gridRow="1"
+                gridColumn="2"
+                justifySelf="start"
+                css={pressArea()}
+                onClick={() => setValue("rating", null, { shouldDirty: true })}
+              >
+                Clear
+              </Button>
+            )}
+            <RatingGroup.HiddenInput name={field.name} />
+          </RatingGroup.Root>
         )}
-      </HStack>
+      />
       <Field.Root>
         <Field.Label>Review</Field.Label>
         <Textarea
           disabled={inert}
           maxLength={10000}
+          fieldSizing="content"
+          minH={reviewLines(4)}
+          maxH={reviewLines(10)}
           {...register("review", { maxLength: 10000 })}
         />
         {values.review.length > 9000 && (
@@ -167,6 +201,7 @@ export function EntryFormFields({
             checked={field.value}
             disabled={inert}
             onCheckedChange={({ checked }) => field.onChange(checked === true)}
+            css={togglePress}
           >
             <Checkbox.HiddenInput
               name={field.name}

@@ -77,6 +77,15 @@ export const layoutSemanticTokens = {
 
 **Purpose:** Share structural dimensions across components, using foundation references where appropriate.
 
+The footer is one row from `lg`: the year and the site's name with the two legal links on the left, TMDB's logo and
+notice in the middle, and the palette and mode buttons on the right. Below `lg` TMDB's part takes a second row. At the
+usual text size that is 61px tall, and about 95px at 390px, where the bottom bar's clearance comes on top. The footer
+takes its height from its content, and wraps where it can't fit. Only the layout debug page reads `layout-footer`.
+
+Back to top never covers the footer. It is the last thing in Explore's column and sticks to the window's foot until
+that column ends, so it stands just above the footer once that is in view. `--back-to-top-reach`, set on the document
+while the button shows, is how far its top edge is from the window's foot, for the notices above it.
+
 Catalogue pages reserve at least `layout-subnav` (52px). The filter bar's measured height, including its border
 and any open advanced filters, sets the padding above the list and contributes to its top scroll margin.
 
@@ -160,6 +169,37 @@ floating bottom bar holds the main links. From `lg`, the wide row shows the link
 <Image boxSize="48px" />        // ✅ Direct value
 <Button size="sm" />            // ✅ Chakra component size
 ```
+
+---
+
+### Text Size and Press Areas
+
+Support browser default text sizes from 12px to 24px. Use `rem` for text and let layouts wrap or grow with it.
+Compact poster metadata keeps a fixed height. Where the primary pointer cannot hover, text fields keep a
+16px minimum to avoid focus zoom. Keep links and buttons outside running text at least 24px tall.
+
+Use the helpers in `frontend/src/theme/touch-target.ts` for larger press areas below `lg` or where the primary
+pointer cannot hover:
+
+- `onTouch(style)` applies styles in those conditions.
+- `touchTarget` gives the control a 48px minimum width and height. Pixels keep that minimum at small text sizes.
+- `pressArea()` extends the hit area without resizing the visible control. It reaches 24px from the center on
+  each side by default. Set a side's reach when the edge or a neighbor is closer.
+- `pressRoom(height)` gives the clearance above or below a control needed to keep the expanded area clear of
+  nearby text or controls.
+- `pressAreaUnder(height)` is `pressArea()` for a control with text right above it. Where the area applies, it also
+  moves the control down by `pressRoom(height)`.
+
+Grow menu items and options directly when their container clips the extra area. Film suggestions retain their row
+size. The narrow navigation bars and narrow Back to top use their own 3rem sizing. See
+[ADR-072](../../../adr/adr-072-support-browser-text-sizes-and-enlarge-tap-areas.md) for the sizing decisions.
+
+### Small Dialogs
+
+Use `DialogFrame` for small dialogs. Below `md`, it leaves 16px around the dialog and uses 16px horizontal padding
+inside. On opening it puts two fifths of the spare height above the dialog. If the content grows, the space above
+gives way first, then the body scrolls with the header and footer in view. Footer buttons can wrap. From `md`
+up, the dialog's own size, placement and scroll behavior apply.
 
 ---
 

@@ -102,3 +102,7 @@ first-paint background in `index.html`'s first inline script, so that script's h
 `'sha256-1xGku9OzBDb3ioDmbeJtTdbSYBJ5paWL8wOuf4bLOKQ='` in place of
 `'sha256-fLMBxYEcaNuS7Wy5EQPcWLrkYrgukyHS0akjkZaZ5C0='`. The hashes follow the inline scripts' text, as the
 configuration test checks.
+
+**Amendment (2026-12-26):** The first inline script now chooses between the saved palette's light and dark
+backgrounds, so its hash in the policy is now `'sha256-OJpSTcfWNZSjppbnY5rMte9s3Wuq2nQ5pl9g8sLTiSU='` in place of
+`'sha256-1xGku9OzBDb3ioDmbeJtTdbSYBJ5paWL8wOuf4bLOKQ='`.

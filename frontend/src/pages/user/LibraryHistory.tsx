@@ -18,6 +18,7 @@ import { historyTimeline } from "@/components/movie/library/historyTimeline";
 import HistoryChangesRow from "@/components/movie/library/HistoryChangesRow";
 import HistoryEntryRow from "@/components/movie/library/HistoryEntryRow";
 import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
+import { pressArea, pressAreaUnder, pressRoom } from "@/theme/touch-target";
 import { FilmPageHeading } from "./FilmPageHeading";
 
 export default function LibraryHistory() {
@@ -51,7 +52,7 @@ export default function LibraryHistory() {
   const virtualizer = useMeasuredLibrary({
     source: "history",
     params: {},
-    isLoading: query.isLoading,
+    isLoading: query.isPending,
     hasContent: items.length > 0,
     isError: query.isError && !query.data,
     count: items.length,
@@ -92,7 +93,11 @@ export default function LibraryHistory() {
   const error = (
     <Box>
       <Text>Couldn't load your history.</Text>
-      <Button disabled={query.isFetching} onClick={retry}>
+      <Button
+        css={pressAreaUnder("{sizes.10}")}
+        disabled={query.isFetching}
+        onClick={retry}
+      >
         Retry
       </Button>
     </Box>
@@ -101,19 +106,21 @@ export default function LibraryHistory() {
     <Box py={4}>
       <FilmPageHeading ref={heading}>History</FilmPageHeading>
       <Box as="section" aria-label="History" ref={container}>
-        {query.isLoading && (
-          <Box role="status" aria-label="Loading history">
+        {query.isPending && (
+          <Box role="status" aria-label="Loading history" minH="100svh">
             {Array.from({ length: 5 }, (_, index) => (
               <Skeleton key={index} h="20" mb={3} bg="layer-02" />
             ))}
           </Box>
         )}
         {query.isError && !query.data && error}
-        {!query.isLoading && !query.isError && !items.length && (
+        {query.isSuccess && !items.length && (
           <Box>
             <Text>Your history is empty</Text>
-            <HStack gap={3} mt={2}>
-              <TextLink to="/browse">Explore films</TextLink>
+            <HStack gap={3} mt={`max({spacing.2}, ${pressRoom("{sizes.10}")})`}>
+              <TextLink to="/browse" minH="24px" css={pressArea()}>
+                Explore films
+              </TextLink>
               <LibraryLogButton returnFocus={() => heading.current} />
             </HStack>
           </Box>

@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { Box, Image, Stack, Text } from "@chakra-ui/react";
+import { Box, Stack, Text } from "@chakra-ui/react";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { getInitials } from "@/lib/getInitials";
 import type { FilmCredits, Person } from "./filmCredits";
 import { PersonName } from "./PersonName";
@@ -16,6 +17,11 @@ const portraitStyle = {
   mb: "1",
 };
 
+/** where a narrow card breaks the one job too long for it: a soft hyphen shows only at a line's end */
+function hyphenated(jobs: string) {
+  return jobs.replace("Cinematography", "Cinematog\u00adraphy");
+}
+
 export function PersonCard({ person, detail }: PersonCardProps) {
   const [failedProfilePath, setFailedProfilePath] = useState<string | null>(
     null,
@@ -23,6 +29,7 @@ export function PersonCard({ person, detail }: PersonCardProps) {
   const detailId = useId();
   const { name, profilePath } = person;
   const detailText = detail?.trim();
+  const isCrew = "groups" in person;
 
   return (
     <PersonName
@@ -49,12 +56,10 @@ export function PersonCard({ person, detail }: PersonCardProps) {
       <Stack gap="1" textAlign="center">
         <Box overflowWrap="anywhere" fontSize="sm" fontWeight="semibold">
           {profilePath && profilePath !== failedProfilePath ? (
-            <Image
-              {...portraitStyle}
-              display="block"
+            <TmdbPicture
               src={`https://image.tmdb.org/t/p/w185${profilePath}`}
-              objectFit="cover"
               alt=""
+              boxProps={portraitStyle}
               onError={() => setFailedProfilePath(profilePath)}
             />
           ) : (
@@ -83,9 +88,9 @@ export function PersonCard({ person, detail }: PersonCardProps) {
             color="on-muted"
             fontSize="sm"
             overflowWrap="anywhere"
-            lineClamp={"groups" in person ? undefined : 2}
+            lineClamp={isCrew ? undefined : 2}
           >
-            {detailText}
+            {isCrew ? hyphenated(detailText) : detailText}
           </Text>
         )}
       </Stack>

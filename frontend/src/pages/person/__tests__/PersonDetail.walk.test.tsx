@@ -97,7 +97,7 @@ it("returns from signing in to the role that was chosen, with no steps", async (
   await user.click(await screen.findByRole("link", { name: "Sign in" }));
   await user.type(await screen.findByRole("textbox", signInField), "viewer");
   await user.type(screen.getByLabelText("Password"), "testpass123");
-  await user.click(screen.getByRole("button", { name: "Login" }));
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
 
   await expectActorChosen();
   expect(screen.getByRole("link", { name: "Back to Results" })).toBeVisible();

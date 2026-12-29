@@ -22,11 +22,11 @@ test("a failed sign-out says so and can be tried again", async ({
     test.setTimeout(60000);
     await page.goto("/login");
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(tracking.username);
     await page.getByLabel("Password", { exact: true }).fill(tracking.password);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
     const refreshCookie = async () =>
         (await page.context().cookies()).find(
@@ -62,7 +62,7 @@ test("a failed sign-out says so and can be tried again", async ({
     await page.context().setOffline(false);
     await again.click();
     await expect(
-        page.getByText("You've been logged out.", { exact: true }).first(),
+        page.getByText("You've been signed out.", { exact: true }).first(),
     ).toBeVisible();
     await expect(failed).toHaveCount(0);
     expect(await refreshCookie()).toBeUndefined();
@@ -85,11 +85,17 @@ test("a failed sign-out tells someone still signed in", async ({
     await page.goto("/");
     await page.route("**/api/logout/", (route) => route.abort());
     await signOut(page, tracking.username);
+    const notice = page.getByText(
+        "We couldn't sign you out. You're still signed in.",
+        { exact: true },
+    );
+    await expect(notice).toBeVisible();
     await expect(
-        page.getByText("We couldn't sign you out. You're still signed in.", {
-            exact: true,
-        }),
-    ).toBeVisible();
+        notice.getByText("We couldn't sign you out.", { exact: true }),
+    ).toHaveCSS("font-weight", "600");
+    await expect(
+        notice.getByText("You're still signed in.", { exact: true }),
+    ).toHaveCSS("font-weight", "400");
     await expect(
         page.getByRole("button", { name: tracking.username }),
     ).toBeVisible();

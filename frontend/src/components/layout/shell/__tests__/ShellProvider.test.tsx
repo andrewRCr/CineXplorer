@@ -7,17 +7,24 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { StrictMode, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
 import NavBar from "@/components/layout/navbar/NavBar";
+import PhoneNavBar from "@/components/layout/navbar/PhoneNavBar";
+import WideNavBar from "@/components/layout/navbar/WideNavBar";
 import { BottomBar } from "@/components/layout/shell/BottomBar";
 import { ShellProvider } from "@/components/layout/shell/ShellProvider";
+import { GridEmptyState } from "@/components/movie/collection/shared";
+import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
+import { sessionKey } from "@/lib/session";
 import { http, HttpResponse } from "msw/http";
-import { apiBaseUrl } from "@/config/baseUrls";
+import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
   authHandlers,
@@ -29,6 +36,7 @@ import { createMockMovieSuggestion } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { mockViewport } from "@tests/helpers/viewport";
+import { gate } from "@tests/helpers/web-locks";
 
 const phone = [390, 844] as const;
 const tablet = [800, 1024] as const;
@@ -407,6 +415,7 @@ describe("what keeps the shell open", () => {
   it("phone search, and for 15px more once it closes", async () => {
     const user = userEvent.setup();
     renderShell(phone);
+    await screen.findByRole("link", { name: "Sign in" });
     await user.click(first("button", "Search films"));
     await scrollTo(400);
     expectOpen();
@@ -786,4 +795,238 @@ describe("around a folded shell", () => {
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(foldedButton()).toHaveFocus());
   });
+});
+
+it("Search again puts the words in the wide bar's field, over what was typed there", async () => {
+  const user = userEvent.setup();
+  mockViewport(1280, 800);
+  render(
+    <TestProviders>
+      <MemoryRouter>
+        <AuthContextProvider>
+          <EntryDialogHost>
+            <ShellProvider>
+              <NavBar />
+              <GridEmptyState searchedFor="alein" />
+            </ShellProvider>
+          </EntryDialogHost>
+        </AuthContextProvider>
+      </MemoryRouter>
+    </TestProviders>,
+  );
+  await screen.findByRole("link", { name: "Sign in" });
+  // the narrow bar's own field, if it opened, would be a second one
+  const field = () =>
+    screen.getByRole("combobox", { name: "Search films", hidden: true });
+  await user.type(field(), "star");
+  await user.click(screen.getByRole("button", { name: "Search again" }));
+  expect(field()).toHaveFocus();
+  expect(field()).toHaveValue("alein");
+});
+
+function holdSignIn(signedIn: boolean) {
+  const held = gate();
+  if (signedIn) setAuthTokens(token());
+  server.use(
+    http.get(
+      signedIn
+        ? `${apiBaseUrl}/profile/`
+        : `${siteOrigin}/_allauth/browser/v1/auth/session`,
+      async () => {
+        await held.wait;
+        return signedIn
+          ? HttpResponse.json(profile)
+          : HttpResponse.json({ status: 401 }, { status: 401 });
+      },
+    ),
+  );
+  return held.release;
+}
+
+function renderWaitingBar(narrow: boolean, page?: ReactNode) {
+  const [width, height] = narrow ? phone : ([1280, 800] as const);
+  mockViewport(width, height);
+  return render(
+    <StrictMode>
+      <TestProviders>
+        <MemoryRouter>
+          <AuthContextProvider>
+            <EntryDialogHost>
+              <ShellProvider>
+                {narrow ? <PhoneNavBar /> : <WideNavBar />}
+                <GridEmptyState searchedFor="alein" />
+                {page}
+              </ShellProvider>
+            </EntryDialogHost>
+          </AuthContextProvider>
+        </MemoryRouter>
+      </TestProviders>
+    </StrictMode>,
+  );
+}
+
+const searchName = { name: "Search films" };
+
+it.each([
+  { narrow: false, signedIn: true },
+  { narrow: false, signedIn: false },
+  { narrow: true, signedIn: true },
+  { narrow: true, signedIn: false },
+])(
+  "keeps controls out of reach until sign-in is known (narrow=$narrow, signed in=$signedIn)",
+  async ({ narrow, signedIn }) => {
+    const release = holdSignIn(signedIn);
+    const user = userEvent.setup();
+    const searchRole = narrow ? "button" : "combobox";
+    const logName = { name: narrow ? "Log a film" : "Log", exact: true };
+    renderWaitingBar(narrow);
+    try {
+      const first = screen.getByRole("link", { name: "CineXplorer" });
+      const links = narrow
+        ? []
+        : signedIn
+          ? ["Explore", "Watchlist", "Library", "History"]
+          : ["Explore"];
+      expect(screen.queryByRole(searchRole, searchName)).toBeNull();
+      expect(screen.queryByRole("button", logName)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+      for (const stop of [
+        first,
+        ...links.map((name) => screen.getByRole("link", { name })),
+        screen.getByRole("button", { name: "Search again" }),
+      ]) {
+        await user.tab();
+        expect(stop).toHaveFocus();
+      }
+
+      release();
+      if (signedIn) {
+        await screen.findByRole("button", { name: profile.username });
+        expect(screen.getByRole("button", logName)).toBeVisible();
+      } else {
+        await screen.findByRole("link", { name: "Sign in" });
+        expect(screen.queryByRole("button", logName)).toBeNull();
+      }
+      expect(screen.getByRole(searchRole, searchName)).toBeVisible();
+    } finally {
+      release();
+    }
+  },
+);
+
+it("shows the unresolved controls after one second while a profile read keeps failing", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  const requested = gate();
+  setAuthTokens(token());
+  server.use(
+    http.get(`${apiBaseUrl}/profile/`, () => {
+      requested.release();
+      return HttpResponse.json({}, { status: 503 });
+    }),
+  );
+  const view = renderWaitingBar(false);
+  try {
+    await requested.wait;
+    act(() => vi.advanceTimersByTime(999));
+    expect(screen.queryByRole("combobox", searchName)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Log" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByRole("combobox", searchName)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Log" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Account" })).toBeVisible();
+  } finally {
+    view.unmount();
+    vi.useRealTimers();
+  }
+});
+
+it.each([false, true])(
+  "focuses search inside the Search again press during the wait (narrow=%s)",
+  async (narrow) => {
+    const release = holdSignIn(false);
+    const user = userEvent.setup();
+    renderWaitingBar(narrow);
+    const searchRole = narrow ? "button" : "combobox";
+    const again = screen.getByRole("button", { name: "Search again" });
+    let focusedDuringPress = false;
+    const rememberFocus = (event: MouseEvent) => {
+      if (event.target === again)
+        focusedDuringPress =
+          screen.queryByRole("combobox", searchName)?.matches(":focus") ??
+          false;
+    };
+    window.addEventListener("click", rememberFocus);
+    try {
+      expect(screen.queryByRole(searchRole, searchName)).toBeNull();
+      await user.click(again);
+      const field = screen.getByRole("combobox", searchName);
+      expect(focusedDuringPress).toBe(true);
+      expect(field).toHaveValue("alein");
+      if (narrow) await user.keyboard("{Escape}");
+      expect(screen.getByRole(searchRole, searchName)).toBeVisible();
+    } finally {
+      window.removeEventListener("click", rememberFocus);
+      release();
+    }
+  },
+);
+
+function SessionActions() {
+  const auth = useAuthContext();
+  const client = useQueryClient();
+  return (
+    <>
+      <button
+        onClick={() => void client.resetQueries({ queryKey: sessionKey })}
+      >
+        Read session again
+      </button>
+      <button onClick={() => void auth?.login(profile.username, "test")}>
+        Sign in here
+      </button>
+      <button onClick={() => void auth?.logout({ repeated: true })}>
+        Retry sign-out
+      </button>
+    </>
+  );
+}
+
+it("keeps the search field during a new session read, sign-in and sign-out on the same page", async () => {
+  server.use(
+    http.post(`${apiBaseUrl}/token/`, () =>
+      HttpResponse.json({ user_id: profile.id, access_token: token() }),
+    ),
+    http.post(`${apiBaseUrl}/logout/`, () =>
+      HttpResponse.json({}, { status: 503 }),
+    ),
+  );
+  const user = userEvent.setup();
+  renderWaitingBar(false, <SessionActions />);
+  await screen.findByRole("link", { name: "Sign in" });
+  const search = screen.getByRole("combobox", searchName);
+  await user.type(search, "alien");
+
+  const readAgain = holdSignIn(false);
+  try {
+    await user.click(
+      screen.getByRole("button", { name: "Read session again" }),
+    );
+    expect(screen.getByRole("combobox", searchName)).toBe(search);
+  } finally {
+    readAgain();
+  }
+  await screen.findByRole("link", { name: "Sign in" });
+
+  await user.click(screen.getByRole("button", { name: "Sign in here" }));
+  await screen.findByRole("button", { name: profile.username });
+  expect(screen.getByRole("button", { name: "Log" })).toBeVisible();
+  expect(screen.getByRole("combobox", searchName)).toBe(search);
+
+  await user.click(screen.getByRole("button", { name: "Retry sign-out" }));
+  await screen.findByRole("link", { name: "Sign in" });
+  expect(screen.queryByRole("button", { name: "Log" })).toBeNull();
+  expect(screen.getByRole("combobox", searchName)).toBe(search);
+  expect(search).toHaveValue("alien");
 });

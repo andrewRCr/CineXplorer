@@ -101,7 +101,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # close unused allauth endpoints before checking CSRF on the reachable views
     "apps.authentication.middleware.AllauthEndpointMiddleware",
-    "apps.authentication.middleware.AllauthEmailDeliveryMiddleware",
+    "apps.authentication.middleware.ApiErrorMiddleware",
     "apps.authentication.middleware.CsrfProtectionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

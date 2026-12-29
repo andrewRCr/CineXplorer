@@ -136,12 +136,8 @@ it("shows empty results guidance with pagination controls hidden and inert", asy
     ),
   );
   renderSequentialBrowse();
-  expect(
-    await screen.findByText("No movies found matching your filters."),
-  ).toBeVisible();
-  expect(
-    screen.getByText("Try adjusting your search criteria or filters."),
-  ).toBeVisible();
+  expect(await screen.findByText("No films match your filters.")).toBeVisible();
+  expect(screen.getByText("Try fewer or different filters.")).toBeVisible();
   for (const control of screen.getAllByRole("button", {
     name: "Next page",
     hidden: true,

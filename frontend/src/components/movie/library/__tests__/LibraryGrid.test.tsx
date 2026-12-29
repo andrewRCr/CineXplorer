@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { onlineManager } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
@@ -14,7 +15,11 @@ import {
 } from "@tests/helpers/library";
 import userEvent from "@testing-library/user-event";
 import { gate } from "@tests/helpers/web-locks";
-import { scrollLibrary, storedFilm } from "@tests/helpers/library";
+import {
+  expectLoadingCards,
+  scrollLibrary,
+  storedFilm,
+} from "@tests/helpers/library";
 import LibraryGrid, {
   type LibraryGridProps,
 } from "@/components/movie/library/LibraryGrid";
@@ -24,6 +29,7 @@ const url = `${apiBaseUrl}/user-movie-data/movies`;
 const estimatedPageHeight = 50 * (296.5 + 20);
 beforeEach(prepareLibrary);
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -201,7 +207,7 @@ it("shows placeholders while waiting, then retries a failed first page", async (
     }),
   );
   grid();
-  expect(screen.getByRole("status", { name: "Loading films" })).toBeVisible();
+  expectLoadingCards();
   pending.release();
   expect(
     await screen.findByText("Couldn't load your watchlist."),
@@ -209,6 +215,69 @@ it("shows placeholders while waiting, then retries a failed first page", async (
   failed = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+});
+
+it("waits for the first grid read offline and reads once when online", async () => {
+  const reads: string[] = [];
+  server.use(
+    http.get(url, ({ request }) => {
+      reads.push(request.url);
+      return HttpResponse.json(filmPage([1]));
+    }),
+  );
+  onlineManager.setOnline(false);
+  grid();
+
+  expectLoadingCards();
+  expect(screen.queryByText("Empty collection")).not.toBeInTheDocument();
+  expect(reads).toHaveLength(0);
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+  expect(
+    screen.queryByRole("status", { name: "Loading films" }),
+  ).not.toBeInTheDocument();
+  expect(reads).toHaveLength(1);
+});
+
+it("shows placeholders in place of films it has read until it may draw them", async () => {
+  server.use(http.get(url, () => HttpResponse.json(filmPage([1]))));
+  function HeldGrid() {
+    const params = { watchlist: true };
+    const read = useLibraryGridRead(params);
+    const [isHeld, setHeld] = useState(true);
+    return (
+      <>
+        <output aria-label="Read">
+          {read.isSuccess ? "success" : "waiting"}
+        </output>
+        <button onClick={() => setHeld(false)}>Draw</button>
+        <LibraryGrid
+          params={params}
+          read={read}
+          source="watchlist"
+          errorMessage="Couldn't load your watchlist."
+          waitForFirstLoad={isHeld}
+        />
+      </>
+    );
+  }
+  renderLibrary(<HeldGrid />);
+  const loading = { name: "Loading films" };
+  expectLoadingCards();
+  await waitFor(() =>
+    expect(screen.getByRole("status", { name: "Read" })).toHaveTextContent(
+      "success",
+    ),
+  );
+  expectLoadingCards();
+  expect(
+    screen.queryByRole("link", { name: "Film 1" }),
+  ).not.toBeInTheDocument();
+
+  await userEvent.setup().click(screen.getByRole("button", { name: "Draw" }));
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+  expect(screen.queryByRole("status", loading)).not.toBeInTheDocument();
 });
 
 it("ends an empty collection at the first page", async () => {

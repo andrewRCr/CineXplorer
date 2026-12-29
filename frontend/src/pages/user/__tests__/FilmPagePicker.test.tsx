@@ -164,7 +164,7 @@ for (const page of pages) {
           : await header(page);
       if (location === "empty page") {
         const input = within(target).getByRole("combobox", add(page));
-        expect(input).toHaveAttribute("placeholder", "Search for a film");
+        expect(input).toHaveAttribute("placeholder", "Find a film");
         expect(input).toHaveAttribute("aria-expanded", "false");
         expect(screen.queryByRole("button", add(page))).not.toBeInTheDocument();
       } else {
@@ -359,7 +359,9 @@ for (const page of pages) {
       if (readFirst) {
         expect(queryClient.isMutating()).toBe(1);
       } else {
-        await screen.findByRole("status", { name: "Failed to save changes" });
+        await screen.findByRole("status", {
+          name: "Couldn't save your changes.",
+        });
         await waitFor(() => expect(queryClient.isMutating()).toBe(0));
         await user.keyboard("Film");
         expect(
@@ -651,13 +653,13 @@ it.each([
   {
     film: "Fourth Film",
     from: "already on the watchlist",
-    title: "Next Up is full",
+    title: "Next Up is full.",
     description: "Move a film out to make room.",
   },
   {
     film: "New Film",
     from: "not on the watchlist yet",
-    title: "Added to watchlist",
+    title: "Added to watchlist.",
     description: "Next Up is full.",
   },
 ])(
@@ -690,7 +692,7 @@ it("does not scroll when the saved film has left before the current read", async
   controls.omitId = 4;
   await choose(user, input, "Fourth Film");
   await waitFor(() =>
-    expect(screen.getByText("Added to Next Up")).toBeVisible(),
+    expect(screen.getByText("Added to Next Up.")).toBeVisible(),
   );
   await paint();
   expect(row.scrollLeft).toBe(0);

@@ -10,20 +10,34 @@ import {
   BackStepPlace,
   useBackStepLink,
 } from "@/components/navigation/useBackStepLink";
+import { filmOpeningClick } from "@/components/navigation/filmOpeningNote";
 import { detailLinkQuery } from "@/lib/detailLinkQuery";
+import { onTouch, pressArea } from "@/theme/touch-target";
 import type { PersonDetail } from "@/types/movie";
 import { biographyLinks } from "./biographyLinks";
+
+/** a link on its own, with room for its press area under the text above, which is at least 4px clear of it */
+const linkAlone = [pressArea(), onTouch({ my: "calc(12px - {spacing.1})" })];
 
 interface CreditLinkProps {
   href: string;
   children: string;
   destination: string;
+  /** outside running text, where a link is at least 24px tall */
+  alone?: boolean;
 }
 
-function CreditLink({ href, children, destination }: CreditLinkProps) {
+function CreditLink({
+  href,
+  children,
+  destination,
+  alone = false,
+}: CreditLinkProps) {
   return (
     <Link
-      display="inline"
+      display={alone ? "inline-flex" : "inline"}
+      minH={alone ? "24px" : undefined}
+      css={alone ? linkAlone : undefined}
       variant="underline"
       color="on-muted"
       href={href}
@@ -68,19 +82,24 @@ function WikipediaCredit({
   );
 }
 
-function FilmTitle({ id, title }: { id: number; title: string }) {
+function FilmTitle({ film }: { film: PersonDetail["films"][number] }) {
   const [searchParams] = useSearchParams();
-  const to = `/movie/${id}${detailLinkQuery(searchParams)}`;
-  const stepLink = useBackStepLink(to, id);
+  const to = `/movie/${film.tmdb_id}${detailLinkQuery(searchParams)}`;
+  const stepLink = useBackStepLink(to, film.tmdb_id);
+  const noteOpening = filmOpeningClick(film);
   return (
     <TextLink
       to={to}
       {...stepLink}
+      onClick={(event) => {
+        noteOpening(event);
+        stepLink?.onClick(event);
+      }}
       color="inherit"
       display="inline"
       _hover={{ color: "inherit" }}
     >
-      {title}
+      {film.title}
     </TextLink>
   );
 }
@@ -93,11 +112,7 @@ function LinkedBiography({
     <BackStepPlace value="biography">
       {biographyLinks(biography, films).map((part) =>
         part.type === "film" ? (
-          <FilmTitle
-            key={part.film.tmdb_id}
-            id={part.film.tmdb_id}
-            title={part.text}
-          />
+          <FilmTitle key={part.film.tmdb_id} film={part.film} />
         ) : (
           part.text
         ),
@@ -118,6 +133,7 @@ export function Biography({
     <CreditLink
       href={`https://www.themoviedb.org/person/${id}`}
       destination="TMDB"
+      alone={!biography.trim() || !wikipedia}
     >
       More on TMDB
     </CreditLink>

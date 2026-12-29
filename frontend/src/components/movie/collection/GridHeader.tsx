@@ -16,8 +16,9 @@
  * (with pagination controls)
  */
 
-import { Box, Heading, Text } from "@chakra-ui/react";
+import { Box, Heading, Text, type SystemStyleObject } from "@chakra-ui/react";
 import type { ReactNode } from "react";
+import { pageMotion } from "@/theme/page-motion";
 
 /** shared text styles for result count display */
 const resultTextStyles = {
@@ -27,7 +28,9 @@ const resultTextStyles = {
   fontWeight: "medium",
   lineHeight: "1",
   mb: -1, // nudge toward border separator
-} as const;
+  transition: `opacity ${pageMotion.pageFade.duration}ms ${pageMotion.pageFade.easing}`,
+  _motionReduce: { transition: "none" },
+} satisfies SystemStyleObject;
 
 export interface GridHeaderProps {
   children?: ReactNode;
@@ -102,6 +105,9 @@ export function GridHeader({
           fontFamily="heading"
           color="foreground"
           lineHeight="1"
+          // a search's own words can hold one too long for a phone
+          maxW="full"
+          overflowWrap="break-word"
           mb={-2} // nudge toward border separator
         >
           {title}
@@ -112,7 +118,6 @@ export function GridHeader({
           minWidth="150px"
           opacity={visible ? 1 : 0}
           pointerEvents={visible ? "auto" : "none"}
-          transition="opacity 0.2s ease"
         >
           {resultText}
         </Text>
@@ -124,7 +129,6 @@ export function GridHeader({
           {...resultTextStyles}
           opacity={visible ? 1 : 0}
           pointerEvents={visible ? "auto" : "none"}
-          transition="opacity 0.2s ease"
         >
           {resultText}
         </Text>
@@ -145,7 +149,6 @@ export function GridHeader({
           textAlign="right"
           opacity={visible ? 1 : 0}
           pointerEvents={visible ? "auto" : "none"}
-          transition="opacity 0.2s ease"
         >
           {resultText}
         </Text>

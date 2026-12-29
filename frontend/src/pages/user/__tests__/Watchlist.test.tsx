@@ -4,7 +4,11 @@ import { toaster, Toaster } from "@/components/core/chakra/toaster";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  onlineManager,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -13,7 +17,11 @@ import {
   renderWithRoutes,
   type RenderWithRoutesOptions,
 } from "@tests/helpers/test-renderer-with-routes";
-import { prepareLibrary, storedFilm } from "@tests/helpers/library";
+import {
+  expectLoadingCards,
+  prepareLibrary,
+  storedFilm,
+} from "@tests/helpers/library";
 import { expectResolvedColor, styleSystem } from "@tests/helpers/theme-styles";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
@@ -26,6 +34,7 @@ import Watchlist from "../Watchlist";
 const url = `${apiBaseUrl}/user-movie-data/movies`;
 beforeEach(prepareLibrary);
 afterEach(() => {
+  onlineManager.setOnline(true);
   clearBrowserAuth();
   act(() => toaster.remove());
 });
@@ -224,7 +233,9 @@ it("offers Retry for the pool alone while Next Up shows its film", async () => {
   const nextUp = await screen.findByRole("region", { name: "Next Up" });
   expect(within(nextUp).getByRole("article", { name: "Film 2" })).toBeVisible();
   // the toast mounts hidden and shows a frame later
-  await waitFor(() => expect(screen.getByText("Server error")).toBeVisible());
+  await waitFor(() =>
+    expect(screen.getByText("Something went wrong.")).toBeVisible(),
+  );
   failed = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
@@ -382,17 +393,17 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
     }),
   );
   page();
-  const loading = { name: "Loading films" };
   try {
     await act(async () => {
       await Promise.all([started.nextUp.wait, started.pool.wait]);
     });
-    expect(screen.queryByRole("status", loading)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Watchlist" })).toBeVisible();
+    expectLoadingCards();
 
     held.nextUp.release();
     const row = await screen.findByRole("region", { name: "Next Up" });
     await within(row).findByRole("article", { name: "Film 2" });
-    const skeleton = screen.getByRole("status", loading);
+    const skeleton = expectLoadingCards();
     expect(row.compareDocumentPosition(skeleton)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
@@ -406,7 +417,49 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
   ).toBeVisible();
 });
 
-it("holds an answered pool until the first Next Up read settles", async () => {
+it("waits offline for an unread Watchlist sort and reads it once when online", async () => {
+  const sortedReads: string[] = [];
+  const films = [rankedFilm(2), storedFilm(1)];
+  server.use(
+    http.get(url, ({ request }) => {
+      const sort = new URL(request.url).searchParams.get("sort");
+      if (sort === "title") sortedReads.push(sort);
+      return libraryMoviesResponse(
+        request,
+        sort === "title" ? [storedFilm(3)] : films,
+      );
+    }),
+  );
+  page();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+  const user = userEvent.setup();
+  onlineManager.setOnline(false);
+  await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+  await user.click(await screen.findByRole("option", { name: "Title: A–Z" }));
+  await waitFor(() =>
+    expect(screen.getByLabelText("Location")).toHaveTextContent(
+      "/watchlist?sort=title&direction=asc",
+    ),
+  );
+
+  expect(screen.getByRole("heading", { name: "Later" })).toBeVisible();
+  expectLoadingCards();
+  expect(
+    screen.queryByText(
+      /Your watchlist is empty|Films you add to your watchlist land here|^0 films$/,
+    ),
+  ).not.toBeInTheDocument();
+  expect(sortedReads).toHaveLength(0);
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Film 3" })).toBeVisible();
+  expect(
+    screen.queryByRole("status", { name: "Loading films" }),
+  ).not.toBeInTheDocument();
+  expect(sortedReads).toEqual(["title"]);
+});
+
+it("shows loading cards in place of an answered pool until the first Next Up read settles", async () => {
   const nextUp = gate();
   const movies = [rankedFilm(2), storedFilm(1)];
   server.use(
@@ -425,6 +478,7 @@ it("holds an answered pool until the first Next Up read settles", async () => {
     expect(
       screen.queryByRole("grid", { name: "Films" }),
     ).not.toBeInTheDocument();
+    expectLoadingCards();
   } finally {
     nextUp.release();
   }

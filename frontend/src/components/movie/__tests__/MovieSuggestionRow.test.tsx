@@ -1,5 +1,6 @@
+import { expectWaitingPicture, loadPicture } from "@tests/helpers/picture";
 import { expect, it } from "vitest";
-import { render, screen } from "@tests/helpers/test-renderer";
+import { fireEvent, render, screen } from "@tests/helpers/test-renderer";
 import { resolveTokenStyle, styleSystem } from "@tests/helpers/theme-styles";
 import { MovieSuggestionRow } from "../MovieSuggestionRow";
 
@@ -29,12 +30,14 @@ it("shows the film title, its year in parentheses and a small poster outside a c
   expect(screen.getByText("(1979)")).toBeVisible();
   expect(screen.getByText("Alien")).toHaveTextContent(/^Alien \(1979\)$/);
   const poster = screen.getByRole("presentation");
+  const box = expectWaitingPicture(poster);
+  loadPicture(poster);
   expect(poster).toBeVisible();
   expect(poster).toHaveAttribute(
     "src",
     "https://image.tmdb.org/t/p/w92/alien.jpg",
   );
-  expectThumbnailSize(poster);
+  expectThumbnailSize(box);
 });
 
 it("shows a poster-sized placeholder and the film's text when the poster is missing", () => {
@@ -88,4 +91,13 @@ it("shows only the title when the film has no year", () => {
   );
   expect(screen.getByText("Alien")).toHaveTextContent(/^Alien$/);
   expect(screen.queryByText(/\(/)).not.toBeInTheDocument();
+});
+
+it("keeps the thumbnail size and shows the missing poster when the request fails", () => {
+  render(<MovieSuggestionRow film={film} />, { system: styleSystem });
+  fireEvent.error(screen.getByAltText(""));
+  const placeholder = screen.getByRole("img", { name: "Poster unavailable" });
+  expectThumbnailSize(placeholder);
+  expect(placeholder).toBeVisible();
+  expect(screen.queryByAltText("")).not.toBeInTheDocument();
 });

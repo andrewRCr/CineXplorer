@@ -30,6 +30,7 @@ import {
 } from "@/components/movie/sections/usePosterScroll";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
+import { pressRoom } from "@/theme/touch-target";
 import {
   hideableFocusRing,
   hideFocusRing,
@@ -181,12 +182,13 @@ const OrderedMovie = memo(function OrderedMovie({
             alignItems="center"
             justifyContent="center"
             h="6"
-            minW="6"
+            minH="24px"
+            minW="max({sizes.6}, 24px)"
             px="1"
             rounded="md"
             bg="primary"
             color="on-primary"
-            fontSize="13px"
+            fontSize="0.8125rem"
             fontWeight="semibold"
             fontVariantNumeric="tabular-nums"
           >
@@ -385,7 +387,12 @@ export function OrderedMovieRow({
   );
   return (
     <Box as="section" aria-labelledby={headingId}>
-      <HStack mb={3} minH="8" flexWrap="wrap">
+      <HStack
+        // the row of films reaches up past its first poster, over a press area that comes that far
+        mb={`max({spacing.3}, ${pressRoom("{sizes.9}")} + ${posterFocusSpace})`}
+        minH="8"
+        flexWrap="wrap"
+      >
         <Heading as="h2" size={{ base: "lg", lg: "xl" }} id={headingId}>
           {title}
         </Heading>

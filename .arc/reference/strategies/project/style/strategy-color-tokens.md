@@ -88,7 +88,6 @@ The old names below were removed. They define no runtime tokens; use the canonic
 | `primary-foreground`   | `on-primary`                               | on-* prefix pattern                                   |
 | `success-foreground`   | `on-success`                               | on-* prefix pattern                                   |
 | `text.secondary`       | `on-muted`                                 | Semantic clarity                                      |
-| `border.subtle`        | `border-strong-01` or `border-subtle-01`   | Layer-aware (strong for forms, subtle for dividers)   |
 | `background.subItem`   | `layer-hover-01`                           | Explicit interaction state naming                     |
 | `tertiary.primary`     | `tertiary` or `ring`                       | Simplified naming                                     |
 
@@ -134,7 +133,7 @@ across themes while maintaining its semantic meaning as "highest emphasis action
 
 **Source of truth:** `frontend/src/theme/color/types.ts`
 
-The `UnifiedTheme` interface defines 74 canonical tokens, including six optional roles. It serves as the contract
+The `UnifiedTheme` interface defines 72 canonical tokens, including six optional roles. It serves as the contract
 between themes and components.
 
 **Interface location:** `frontend/src/theme/color/types.ts`
@@ -164,11 +163,10 @@ between themes and components.
     - `tertiary`, `on-tertiary`
     - `muted`, `on-muted`
 
-6. **Button Patterns** (8 tokens)
+6. **Button Patterns** (6 tokens)
     - `button-outline`, `on-button-outline`
     - `button-outline-primary`, `on-button-outline-primary`
     - `button-subtle`, `on-button-subtle`
-    - `button-subtle-selected`, `on-button-subtle-selected`
 
 7. **Status Colors** (8 tokens)
     - `success`, `on-success`
@@ -206,7 +204,7 @@ between themes and components.
 15. **Removed Aliases** (no runtime tokens)
     - Use `tertiary` and the canonical `on-*` roles instead
 
-**Total:** 74 tokens (68 required, six optional: the brand colors and their `on-*` pairs)
+**Total:** 72 tokens (66 required, six optional: the brand colors and their `on-*` pairs)
 
 Each palette and mode sets the opacity of its `layer-01` color for `bar-surface`. Contrast checks cover
 the foreground, icons, focus rings and current-page tint over black and white, with `layer-01` as the solid fallback.
@@ -399,7 +397,13 @@ All semantic tokens must meet WCAG accessibility guidelines for contrast and vis
 
 The card's touch menu dots use white `on-backdrop` over `backdrop`, a 70% black overlay. The contrast check composites
 the overlay over white, the lightest poster backing, and requires 3:1. The pair gives about 8.5:1 in that case. The
-badge a mark shows on its poster has the same colors, and its gold icon is held to 3:1 the same way.
+badge a mark shows on its poster uses the overlay and a gold icon, also held to 3:1.
+
+`frontend/src/theme/color/mark-fills.ts` shares the fills for film mark circles and selectable subtle buttons.
+Active marks use an `imdb-gold` icon on `imdb-gold/28`. Selected filters use that fill with a gold edge.
+Inactive circles and filters use `foreground/6`, deepening to `foreground/12` on hover. Labels use
+`foreground`. Contrast checks use the same fills across palettes and modes. See
+[ADR-071](../../../adr/adr-071-turn-a-films-marks-gold-when-they-are-on.md).
 
 **One exception:** the three `beam-*` stripes in the site's name and mark. They are held to 3:1 on the solid bar, but on
 the narrow bars' see-through surface in dark mode they may fall below it over a near-white page. They are the mark's
@@ -499,20 +503,9 @@ All interactive components use keyboard-only focus rings via recipes or wrapper 
 
 ### Interactive Element Sizing
 
-**Default touch target:** 48×48 pixels
-
-The bottom bar's links and the narrow top bar's buttons use 3rem touch targets at the default text size. The
-bottom bar gives up its side insets before its links narrow. The top bar lets the site's drawn name give way to its
-mark first, and caps control height at the row's height. Where space is tight, the controls can narrow to 24px.
-The search field's own submit button is 36px at the default text size.
-
-```tsx
-// ❌ Too small (24×24px)
-<Button size="xs">Click</Button>
-
-// ✅ Minimum size (48×48px)
-<Button size="sm">Click</Button>
-```
+The default press area is 48×48px below `lg` or where the primary pointer cannot hover. Use `touchTarget` for a control
+whose box can grow, or `pressArea()` when the visible control should keep its size. See
+[Text Size and Press Areas](./strategy-layout-tokens.md#text-size-and-press-areas) for spacing and exceptions.
 
 ---
 
@@ -543,9 +536,10 @@ Fast lookup cheat sheet for common token choices.
 | Card TMDB score (low)    | `destructive` dot, `foreground` number                   | `<MovieUserScore score={4.1} voteCount={10} />` (displayed <5.0)         |
 | Card TMDB score (<10)    | `foreground`                                             | `<MovieUserScore score={6.2} voteCount={4} />` (plain dash)              |
 | Film page TMDB score     | `border-subtle-01` or `badge` / `on-badge`               | `<MovieUserScore score={6.2} voteCount={4} presentation="detailed" />`   |
-| Rating stars, card mark  | `imdb-gold`                                              | `<RatingStars rating={8} />` (four earned gold stars)                    |
+| Stars and active marks   | `imdb-gold`                                              | `<RatingStars rating={8} />` (four earned gold stars)                    |
 | Card touch menu dots     | `on-backdrop` on `backdrop`                              | `<Box bg="backdrop" color="on-backdrop"><LuEllipsis /></Box>`            |
-| Card touch menu actions  | `imdb-gold` on `imdb-gold/28`, or `on-popover`           | `<ActionCircle isOn><RiHeart3Fill /></ActionCircle>`                     |
+| Active mark circle       | `imdb-gold` on `imdb-gold/28`                            | `<ActionCircle isOn><RiHeart3Fill /></ActionCircle>`                     |
+| Selected subtle filter   | `imdb-gold/28` fill, `imdb-gold` edge, `foreground` text | `<Button variant="subtle" selected={true}>Rated</Button>`                |
 | Genre tag                | `badge` / `on-badge`                                     | `<Badge variant="neutral">Action</Badge>`                                |
 | The site's name or mark  | `foreground`, with `beam-red`, `beam-green`, `beam-blue` | `<CineXplorerName />`, `<CineXplorerMark />` (nothing else uses these)   |
 | Secondary text           | `on-muted`                                               | `<Text color="on-muted">`                                                |
@@ -560,7 +554,7 @@ Fast lookup cheat sheet for common token choices.
 
 ### Token Count by Category
 
-**Total canonical tokens:** 74 (68 required, six optional)
+**Total canonical tokens:** 72 (66 required, six optional)
 
 **Breakdown:**
 
@@ -570,7 +564,7 @@ Fast lookup cheat sheet for common token choices.
 - **Shadows:** 3 (shadow-sm/md/lg)
 - **Layer interactions:** 6 (layer-hover/selected/active × 2 layers)
 - **Semantic colors:** 8 (primary, secondary, tertiary, muted with `on-*` pairs)
-- **Button patterns:** 8 (outline/outline-primary/subtle/subtle-selected with `on-*` pairs)
+- **Button patterns:** 6 (outline/outline-primary/subtle with `on-*` pairs)
 - **Status colors:** 8 (success, warning, destructive, info with `on-*` pairs)
 - **Brand colors:** 6 optional (brand/brandSecondary/brandTertiary with `on-*` pairs)
 - **Color interactions:** 6 (primary/secondary/tertiary hover/active)
@@ -627,7 +621,7 @@ Fast lookup cheat sheet for common token choices.
 4. Interactive text? → tertiary + tertiary-hover
 5. TMDB score? → Card: plain dot and number at 10+ votes, plain dash below. Film page: outlined dot chip at 10+ votes,
    filled neutral chip below. Dot tier follows the displayed value (success/foreground/destructive).
-6. User rating or card mark? → imdb-gold (RatingStars gives half a star per rating point)
+6. User rating, active mark or selected subtle filter? → imdb-gold (see shared mark fills)
 7. Neutral badge? → badge + on-badge
 8. Border? → border-strong-01 (or see Border Strategy)
 9. Focus? → ring

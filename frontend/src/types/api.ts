@@ -708,6 +708,7 @@ export interface paths {
          *     Args:
          *         request: HTTP request object for user context
          *         tmdb_id: The TMDB ID of the movie to retrieve
+         *         early: Whether the film is asked for before a visitor opens it
          *
          *     Returns:
          *         MovieDetailSchema: Complete movie details with user data if authenticated
@@ -3315,7 +3316,9 @@ export interface operations {
     };
     apps_movie_api_get_movie_detail: {
         parameters: {
-            query?: never;
+            query?: {
+                early?: boolean;
+            };
             header?: never;
             path: {
                 tmdb_id: number;

@@ -1,3 +1,4 @@
+import { waitForFilmReady } from "./film-ready";
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import {
@@ -53,6 +54,7 @@ async function openVisibleCard(page: Page) {
         exact: true,
     });
     await expect(heading).toBeVisible();
+    await waitForFilmReady(page);
     return heading.innerText();
 }
 
@@ -62,6 +64,7 @@ async function reloadAndReturn(page: Page) {
     await expect(
         page.getByRole("heading", { name: /^Movie \d+$/, exact: true }),
     ).toBeVisible();
+    await waitForFilmReady(page);
     await page
         .getByRole("link", { name: "Back to Results", exact: true })
         .click();
@@ -121,7 +124,7 @@ test("Back to Results restores the position after reloading detail", async ({
         await page.goto("/browse");
         await expect(
             page.getByRole("article", {
-                name: "Loading Movie Title",
+                name: "Loading film title",
                 exact: true,
                 includeHidden: true,
             }),

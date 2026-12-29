@@ -1,6 +1,8 @@
 import { Box, Link, Text } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router";
+import { filmOpeningClick } from "@/components/navigation/filmOpeningNote";
 import type { FeaturedMovie } from "@/services/movieService";
+import { pressArea } from "@/theme/touch-target";
 
 export function HeroCredit({
   film,
@@ -8,7 +10,7 @@ export function HeroCredit({
   href,
   showTagline,
 }: {
-  film: Pick<FeaturedMovie, "title" | "release_date" | "tagline">;
+  film: Pick<FeaturedMovie, "tmdb_id" | "title" | "release_date" | "tagline">;
   directors: readonly string[];
   href?: string;
   showTagline: boolean;
@@ -22,19 +24,29 @@ export function HeroCredit({
         color="foreground"
         fontFamily="heading"
         fontWeight="semibold"
-        fontSize="17px"
+        fontSize="1.0625rem"
+        minH="24px"
+        css={pressArea()}
         lineHeight="1.4"
         textTransform="uppercase"
         letterSpacing="0.08em"
         _hover={{ color: "tertiary-hover" }}
       >
         {/* browsers can name a capitalized link in capitals; keep the title's own case */}
-        <RouterLink to={href ?? "#"} aria-label={film.title}>
+        <RouterLink
+          to={href ?? "#"}
+          aria-label={film.title}
+          onClick={
+            href
+              ? filmOpeningClick({ tmdb_id: film.tmdb_id, title: film.title })
+              : undefined
+          }
+        >
           {film.title}
         </RouterLink>
       </Link>
       {(names || year) && (
-        <Text data-hero-director fontSize="16px" lineHeight="1.5" mt={1}>
+        <Text data-hero-director fontSize="md" lineHeight="1.5" mt={1}>
           {names}
           {names && year && (
             <>
@@ -50,7 +62,7 @@ export function HeroCredit({
       {showTagline && film.tagline && (
         <Text
           data-hero-tagline
-          fontSize="15px"
+          fontSize="0.9375rem"
           color="on-muted"
           lineHeight="1.5"
           lineClamp={2}

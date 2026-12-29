@@ -204,8 +204,10 @@ async function visitHome(
       waitFor(() =>
         expect(screen.getByTestId("last-read").textContent).toBe(text),
       ),
-    undo: async () =>
-      user.click(await screen.findByRole("button", { name: "Undo" })),
+    undo: async (id: number) =>
+      user.click(
+        await screen.findByRole("button", { name: `Undo, Film ${id}` }),
+      ),
     async comeBack() {
       await user.click(screen.getByRole("link", { name: "Leave" }));
       await user.click(screen.getByRole("link", { name: "Return" }));
@@ -230,7 +232,7 @@ it("stays as it was while films further down are marked, Undo included, and has 
   await home.press(furtherDown, 1);
   await home.lastRead("films 3");
   expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
-  await home.undo();
+  await home.undo(1);
   await home.lastRead("films 1 3");
   expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
   await home.press(furtherDown, 2);
@@ -259,7 +261,7 @@ it("lets a film go as it is marked there, and takes it back on Undo", async () =
   const home = await visitHome([1, 3]);
   await home.press(inWatchlist, 1);
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 3"]));
-  await home.undo();
+  await home.undo(1);
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 1", "Film 3"]));
 });
 
@@ -269,7 +271,7 @@ it("takes a film back on Undo after leaving Home and returning", async () => {
   await home.lastRead("films 3");
   await home.comeBack();
   expect(home.watchlist()).toEqual(["Film 3"]);
-  await home.undo();
+  await home.undo(1);
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 1", "Film 3"]));
 });
 
@@ -279,7 +281,7 @@ it("lets a film go on Undo once a later visit has shown it", async () => {
   await home.lastRead("films 2 1");
   await home.comeBack();
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 2", "Film 1"]));
-  await home.undo();
+  await home.undo(2);
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 1"]));
 });
 
@@ -345,8 +347,8 @@ it("keeps out a film added further down that the list shows before its save is a
 });
 
 it.each([
-  { list: "has room", isNextUpFull: false, notice: "Added to Next Up" },
-  { list: "is full", isNextUpFull: true, notice: "Added to watchlist" },
+  { list: "has room", isNextUpFull: false, notice: "Added to Next Up." },
+  { list: "is full", isNextUpFull: true, notice: "Added to watchlist." },
 ])(
   "keeps out a film added to Next Up further down when it $list, until the next visit",
   async ({ isNextUpFull, notice }) => {
@@ -406,7 +408,7 @@ it("keeps Retry through a failed save further down", async () => {
   expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
   home.site.failSaves = true;
   await home.press(furtherDown, 2);
-  await screen.findByText("Failed to update watchlist");
+  await screen.findByText("Couldn't update your watchlist.");
   expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
   expect(home.watchlist()).toEqual([]);
 });
@@ -492,7 +494,7 @@ it("keeps a film taken off further down while putting it back there is unfinishe
   expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
   home.site.failSaves = true;
   release();
-  await screen.findByText("Failed to update watchlist");
+  await screen.findByText("Couldn't update your watchlist.");
   expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
 });
 

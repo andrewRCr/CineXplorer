@@ -1,7 +1,7 @@
 """tests for authentication security infrastructure.
 
 validates security features:
-- security headers (X-Frame-Options, HSTS, cookie security)
+- security headers (X-Frame-Options, HSTS)
 - JWT cookie configuration (SameSite attributes)
 - rate limiting (login, registration, token refresh)
 - token blacklisting (refresh token rotation)
@@ -41,22 +41,6 @@ def test_x_xss_protection_header() -> None:
     # modern browsers ignore X-XSS-Protection header.
     # we validate the setting is enabled, not the header presence.
     assert settings.SECURE_BROWSER_XSS_FILTER is True
-
-
-@pytest.mark.django_db
-@override_settings(ENVIRONMENT="production", DEBUG=False, SESSION_COOKIE_SECURE=True)
-def test_session_cookie_secure_production() -> None:
-    """session cookie has Secure attribute in production environment"""
-    # in production environment, SESSION_COOKIE_SECURE should be True.
-    # this setting controls whether session cookies have the Secure flag.
-    assert settings.SESSION_COOKIE_SECURE is True
-
-
-@pytest.mark.django_db
-@override_settings(ENVIRONMENT="production", DEBUG=False, CSRF_COOKIE_SECURE=True)
-def test_csrf_cookie_secure_production() -> None:
-    """CSRF cookie has Secure attribute in production environment"""
-    assert settings.CSRF_COOKIE_SECURE is True
 
 
 @pytest.mark.django_db

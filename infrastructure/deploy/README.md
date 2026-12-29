@@ -248,9 +248,10 @@ gh secret set DEPLOY_KNOWN_HOSTS --repo andrewRCr/CineXplorer --env staging < "$
 gh variable set DEPLOY_HOST --repo andrewRCr/CineXplorer --env staging --body "$server_ip"
 ```
 
-The CI key has a different role from the server's read-only GitHub key. Bootstrap appends its public half to
-`deploy`'s owner keys with `restrict,command="/usr/local/bin/cinexplorer-deploy --from-ci"`. It authorizes only
-full-SHA deployments reachable from `origin/main`, with stale-target refusal; it provides no shell or forwarding.
+The CI key has a different role from the server's read-only GitHub key. Bootstrap appends each public key in
+`ci-deploy.pub` on its own line with `restrict,command="/usr/local/bin/cinexplorer-deploy --from-ci"`.
+Blank lines and comments are skipped. These keys authorize only full-SHA deployments reachable from `origin/main`,
+with stale-target refusal; they provide no shell or forwarding.
 The maintainer's regular key retains the server shell.
 
 Inspect the environment configuration without reading secret values:
@@ -1306,6 +1307,17 @@ TMDB ID in the maintenance alert.
    can hide those.
 4. If the confirmation shows no user records, delete the obsolete Movie row. Run maintenance again and confirm its
    success heartbeat and journal.
+
+Maintenance removes old CineXplorer deployment images and completed deploy logs even when an earlier task fails.
+It keeps images referenced by running or stopped containers and the tags of the three most recent distinct
+successful deploy versions in `deploy-history.log`. It removes other deployment version tags only in the
+CineXplorer web and backend repositories. Image cleanup skips an empty or missing deployment history and reports
+a failure if it cannot verify the release history or image references.
+
+It removes a deploy log 30 days after its outcome was recorded, deleting the log before its `.status` file. Logs
+without a valid recorded outcome remain available for investigation, and the deployment history is kept. If a
+removal fails, maintenance attempts the other removals and reports failure through its heartbeat. If an earlier
+task failed too, its error goes to the heartbeat and the cleanup error appears in the journal.
 
 ## Logs, restarts and persistent state
 

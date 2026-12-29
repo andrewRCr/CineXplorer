@@ -5,10 +5,7 @@ import type { components } from "@/types/api";
 import type {
     MovieListItem,
     MovieDetail,
-    GenresResponse,
     MovieListResponse,
-    KeywordListResponse,
-    PersonListResponse,
 } from "@/types/movie";
 
 // query parameter types for type-safe API calls
@@ -36,16 +33,6 @@ export interface MovieQueryParams {
     certification_country?: string;
 }
 
-export interface KeywordQueryParams {
-    page?: number;
-    query?: string;
-}
-
-export interface PersonQueryParams {
-    page?: number;
-    query?: string;
-}
-
 // re-export commonly used types for external consumers
 export type { MovieListResponse, MovieListItem };
 
@@ -55,14 +42,10 @@ export const fetchNowPlayingMoviesService = create("/movies/now-playing");
 export const fetchUpcomingMovies = () => create("/movies/upcoming");
 export const fetchMovieDetail = () => create("/movies");
 export const fetchBrowseMoviesService = create("/movies/browse");
-export const fetchMovieGenresService = create("/genres");
 export const fetchSearchMoviesService = create("/movies/search");
 
 // supporting data endpoints from Django Ninja API
-export const fetchKeywordsService = create("/keywords");
-export const fetchSearchKeywordsService = create("/keywords/search");
 export const fetchPeopleService = create("/people");
-export const fetchSearchPeopleService = create("/people/search");
 
 // type-safe wrapper functions for common operations
 
@@ -85,33 +68,6 @@ export const fetchSingleMovie = (
     tmdb_id: string | number,
 ) => {
     return service.get<MovieDetail>(`/${tmdb_id}`);
-};
-
-/**
- * fetch movie genres using auto-generated response types
- */
-export const fetchGenres = (service: ReturnType<typeof create>) => {
-    return service.get<GenresResponse>("");
-};
-
-/**
- * fetch paginated keywords using auto-generated response types
- */
-export const fetchPaginatedKeywords = (
-    service: ReturnType<typeof create>,
-    params?: KeywordQueryParams,
-) => {
-    return service.getPaginated<KeywordListResponse>(params);
-};
-
-/**
- * fetch paginated people using auto-generated response types
- */
-export const fetchPaginatedPeople = (
-    service: ReturnType<typeof create>,
-    params?: PersonQueryParams,
-) => {
-    return service.getPaginated<PersonListResponse>(params);
 };
 
 // convenience functions for common movie operations
@@ -159,27 +115,6 @@ export const getMovieSuggestions = async (
         components["schemas"]["MovieSuggestionSchema"][]
     >("/movies/suggestions", { ...options, params: { query: text }, signal });
     return data;
-};
-
-/**
- * get all available movie genres
- */
-export const getMovieGenres = () => {
-    return fetchGenres(fetchMovieGenresService);
-};
-
-/**
- * search keywords with pagination
- */
-export const searchKeywords = (params?: KeywordQueryParams) => {
-    return fetchPaginatedKeywords(fetchSearchKeywordsService, params);
-};
-
-/**
- * search people with pagination
- */
-export const searchPeople = (params?: PersonQueryParams) => {
-    return fetchPaginatedPeople(fetchSearchPeopleService, params);
 };
 
 // migration notes:

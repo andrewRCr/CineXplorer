@@ -34,11 +34,9 @@ Implementation notes: Create frontend `SearchParams` type (parallel to `BrowsePa
 `SearchServiceParams` backend type. Could reuse existing filter components from browse. Priority: MEDIUM (improves
 search UX, backend support already exists)
 
-- **Global Search Expansion** - When people/keywords features are more fully implemented, revisit navbar search to
-support multiple entity types. Consider: movie/people toggle (radio, movie default), keyword search inclusion, or
-keeping it simple with just movie/people. Letterboxd's global search is bloated (podcasts?); we should be more
-focused. Evaluate when people/keyword implementations clarify how we want these features to work. Priority: LOW
-(dependent on other features being implemented first)
+- **Global Search Expansion** - Explore adding people and keywords to the navbar's film suggestions after launch.
+Compare a film and people toggle with a combined result list. Include keywords only if they support a clear search
+task. Priority: LOW.
 
 - **Browse-Level Quick Movie Finder** - Consider re-adding a movie-specific search/finder to the browse bar IF global
 search becomes multi-entity. Letterboxd has "Find a film" (typeahead → direct to detail) alongside their global
@@ -46,26 +44,20 @@ search. Only makes sense if global search serves different purpose (multi-entity
 this would be redundant. The `ExpandableSearchInput` component (preserved in components/common/) could be reused.
 Evaluate alongside Global Search Expansion decision. Priority: LOW (dependent on Global Search direction)
 
-- **Featured Page Hero Implementation** - Rich hero-style Featured page at `/featured` replacing current stub. Research
-needed: TMDB trending/popular endpoints (`/trending/*`, `/movie/popular`), industry patterns (TMDB, Letterboxd, Netflix
-hero sections, horizontal scrolling). Content strategy: trending movies, popular this week, featured collections, new
-releases. Layout patterns: hero sections, horizontal scrolls, grid layouts. Should complement Browse/Now Playing/Upcoming
-pages. Currently has functional stub with navigation links. See ADR-002 for architectural context. Priority: MEDIUM
-(enhances landing experience, but stub is functional)
+- **Consider full-screen search on phones** - Compare the in-place top-bar field with a full-screen search sheet
+that puts the field above its suggestions. Preserve the current keyboard, touch and pointer behavior described in
+ADR-053. First agree which layout gives the field and the results enough room on a phone.
 
-- **Person Detail Pages (Actors/Crew)** - Actor and key crew profile pages with biography, filmography, and wiki-style
-interlinking between movies and people. TMDB API supports this. URL pattern: `/person/{tmdb_person_id}`.
-Mirror MovieDetail page structure. Priority: MEDIUM (enhances discovery)
+- **Show a film's title and image when its link is shared** - The server sends the same static entry page for every
+film address. After launch, consider serving film-specific preview tags in the initial HTML for clients that read
+the metadata before JavaScript runs. Read the film from the cache, escape film text and keep the existing
+content-security-policy script hashes valid.
 
 ## Notifications & Alerts
 
 <!-- Feature ideas for user notifications, email, push -->
 
 ## User Movie Data
-
-- **Movie Detail Page Polish** - Current page is functional but rough draft. Needs: polished layout and design, user
-action controls integration (watchlist/rating/review/liked features), cast/crew member links, related movies section.
-Priority: HIGH (core feature, gateway to user actions)
 
 - **"For You" Recommendations Page** - Personalized movie recommendations using metadata-based recommendation engine.
 Algorithms: genre matching, director/actor preferences, rating similarity. Display with explanations

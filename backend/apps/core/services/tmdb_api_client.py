@@ -490,29 +490,3 @@ class TMDBApiClient(BaseApiClient):
         """
         params = {"page": page, **kwargs}
         return self.get("movie/popular", params)
-
-    def get_top_rated_movies(self, page: int = 1, **kwargs: object) -> ApiResponse:
-        """get top rated movies from TMDB
-
-        Args:
-            page: page number for pagination
-            **kwargs: additional parameters
-
-        Returns:
-            ApiResponse with top rated movies
-        """
-        params = {"page": page, **kwargs}
-        return self.get("movie/top_rated", params)
-
-    def get_now_playing_movies(self, page: int = 1, **kwargs: object) -> ApiResponse:
-        """get now playing movies from TMDB
-
-        Args:
-            page: page number for pagination
-            **kwargs: additional parameters
-
-        Returns:
-            ApiResponse with now playing movies
-        """
-        params = {"page": page, **kwargs}
-        return self.get("movie/now_playing", params)

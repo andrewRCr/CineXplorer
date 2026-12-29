@@ -458,7 +458,7 @@ at every width, with a phone's bars open or folded.
 
 - It goes up and down with the footer as the page scrolls, with no motion of its own.
 - Routine notices stand 12px above the button in its open place (ADR-068), in the same corner. They rise with it, so
-  neither covers the other. In a window too short for that, they keep the place they have today.
+  neither covers the other. In a window too short for that, they stand as high as the window lets them, over the button.
 - The button's size, its place across the page and when it shows stay as the responsive finish leaves them.
 - **The limit:** in a window about 360px wide or narrower, or with large text, it can lie over the end of "No more
   results", the line above the footer.
@@ -836,3 +836,7 @@ None.
   notice on a phone with its bars open, and the page can't scroll further to clear them. R43 has the button stand above
   the footer and the notices rise with it (Owner, 2026-12-29). D12, criterion 24, R40's `footer.spec.ts`, R42's
   documents and § 6 follow from it. ADR disposition: ADR-082, with ADR-068's status line.
+- **2026-12-29, a notice in a short window at the end of Explore:** R43 had a notice keep its ordinary place where the
+  window is too short for it above the raised button. As built it stands as high as the window allows, 34px higher in a
+  window 275px tall. It lies over the button in either place, so R43 now says what is built (Owner, 2026-12-29). Nothing
+  built changes. ADR disposition: covered by ADR-082.

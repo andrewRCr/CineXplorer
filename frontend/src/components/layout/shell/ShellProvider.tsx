@@ -9,8 +9,10 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { Box, useMediaQuery } from "@chakra-ui/react";
 import { useBackToTopShown } from "@/components/core/noticePlacement";
+import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 import { tokenPixels } from "@/utilities/tokenPixels";
 import {
@@ -58,6 +60,19 @@ function subscribeToWindow(changed: () => void) {
  * narrow window's back to top takes above the bottom bar while it shows, the 12px between them included.
  */
 export function ShellProvider({ children }: { children: ReactNode }) {
+  const auth = useAuthContext();
+  const signInKnown =
+    !auth ||
+    auth.status === "anonymous" ||
+    (auth.status === "authenticated" && Boolean(auth.user?.username));
+  const [topBarSettled, setTopBarSettled] = useState(signInKnown);
+  if (!topBarSettled && signInKnown) setTopBarSettled(true);
+  useEffect(() => {
+    if (topBarSettled) return;
+    const timer = window.setTimeout(() => setTopBarSettled(true), 1000);
+    return () => window.clearTimeout(timer);
+  }, [topBarSettled]);
+
   const [filterBarHeight, setFilterBarHeight] = useState(0);
   const isPhone = useIsPhone();
   const isBackToTopShown = useBackToTopShown();
@@ -100,7 +115,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   );
   const searchFor = useCallback((words: string) => {
     const isWide = window.matchMedia("(min-width: 64rem)").matches;
-    barSearches.current[isWide ? "wide" : "narrow"]?.(words);
+    flushSync(() => {
+      setTopBarSettled(true);
+      barSearches.current[isWide ? "wide" : "narrow"]?.(words);
+    });
   }, []);
   useEffect(() => {
     if (!isPhone) return;
@@ -193,6 +211,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       isButtonShown: folded || settled,
       open,
       openFromButton,
+      isTopBarWaiting: !topBarSettled,
       isSearchOpen,
       setSearchOpen,
       setBarSearch,
@@ -210,6 +229,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       settled,
       open,
       openFromButton,
+      topBarSettled,
       isSearchOpen,
       setSearchOpen,
       setBarSearch,

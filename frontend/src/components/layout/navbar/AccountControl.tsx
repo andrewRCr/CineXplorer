@@ -16,7 +16,11 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { signInPathFor } from "@/utilities/returnPath";
 import { barControl, barIconControl, wideBarPress } from "./barControl";
 
-export default function AccountControl() {
+export default function AccountControl({
+  hidden = false,
+}: {
+  hidden?: boolean;
+}) {
   const layout = useBreakpointValue(
     { base: "phone", lg: "wide" },
     { ssr: false },
@@ -25,6 +29,7 @@ export default function AccountControl() {
   const location = useLocation();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const visibility = hidden ? "hidden" : undefined;
   if (status === "resolving") return <Box h="8" w="16" aria-hidden="true" />;
   if (status !== "authenticated")
     return (
@@ -36,6 +41,7 @@ export default function AccountControl() {
         px={{ base: "3", lg: "0" }}
         justifyContent="center"
         css={[barControl, wideBarPress]}
+        visibility={visibility}
         _focusVisible={{
           outlineWidth: "2px",
           outlineStyle: "solid",
@@ -61,6 +67,8 @@ export default function AccountControl() {
           size="sm"
           bg={{ base: "transparent", lg: "layer-01" }}
           css={[barIconControl, wideBarPress]}
+          transitionProperty={{ lgDown: "common" }}
+          visibility={visibility}
           color="foreground"
           aria-label={user?.username ?? "Account"}
           _hover={{ bg: "layer-hover-01" }}

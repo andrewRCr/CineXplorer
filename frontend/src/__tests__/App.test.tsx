@@ -483,7 +483,7 @@ it.each(authSearchJourneys)(
     startAt(path);
     await screen.findByRole("textbox", { name: authField });
     const field = { name: "Search films" };
-    const original = screen.getByRole("combobox", field);
+    const original = await screen.findByRole("combobox", field);
     await user.type(original, "al");
     const list = await screen.findByRole("listbox");
     expect(original).toHaveFocus();

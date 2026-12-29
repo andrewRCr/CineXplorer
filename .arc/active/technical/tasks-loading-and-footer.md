@@ -650,42 +650,31 @@ once shown, and criterion 18's layout shift holds.
         - It chooses its set while drawing, so a return with nothing to read should need nothing. If every case passes
           on the code of Phase 2, record that and change nothing
 
-- [ ] **5.5 The top bar shows its parts once, in their places — R33, R34, R39, R40, R41**
+- [x] **5.5 The top bar shows its parts once, in their places — R33, R34, R39, R40, R41**
 
     **Goal:** Nobody reaches for search or Log and finds it has moved.
 
-    - [ ] **5.5.a Measure on staging how long search will be missing**
-        - Signed in, with the browser specs' staging account, on a wide window: from the bar's first frame to the
-          sign-in known with its name. It only reads the site, so it needs no hold on staging
-        - Record it here. R33 holds whatever it shows, since a second is the most search can be missing
+    - [x] **5.5.a Measure on staging how long search will be missing**
+        - Signed in at 1280px, medians of eight loads: the name is in 0.13 s after the bar's first frame, and 0.28 s
+          after it when the stored sign-in has to be renewed first
 
-    - [ ] **5.5.b Write the tests**
-        - `WideNavBar.test.tsx`, `NavBar.test.tsx` and `PhoneNavBar.test.tsx` draw the bar without `ShellProvider`,
-          which holds the wait. The cases below draw it inside one. Without one the bar counts as settled, so the tests
-          that draw it alone keep what they expect
-        - With the sign-in held: the site's name, and Explore in the wide bar (the phone's top bar has no page links),
-          and no search, Log or account for the keyboard or a screen reader. Then all of them at once, with the name
-          when signed in
-        - With a stored sign-in and its answer held: the wide bar's links to the Watchlist, the Library and History are
-          there from the start, and the rest wait for the name
-        - After a second: what today's bar shows while it waits. "Search again" before that puts the visitor in the
-          search inside the press (`ShellProvider.test.tsx`)
-        - That file's phone search case presses search as soon as the bar is drawn. It waits for "Sign in" first
-        - Signing in or out later changes the parts at once, with no new wait
-        - `BottomBar.test.tsx` renders the account control beside the bottom bar. The bar itself shows the same five
-          pages in every state, so a case there changes only if that control does
-        - `page-opening.spec.ts`: each part's place frame by frame, signed in and out, wide and narrow
-        - Expect tests to FAIL initially
+    - [x] **5.5.b Write the tests**
+        - `ShellProvider.test.tsx` draws both bars inside the provider: what is there and what is out of reach while the
+          sign-in is held, with and without a stored one, then all of it at once, by the name's arrival, by the second's
+          end or by "Search again", which puts the visitor in the search inside the press. Reading the session again,
+          signing in and signing out keep the same search field
+        - `page-opening.spec.ts` reads each part's place frame by frame, signed in and out, at 1280px and 390px, and
+          past the second. The page helper that samples frames now reports the first drawn one, so an answer can be let
+          go in it
+        - The bar's own tests draw it without a provider and are unchanged. `App.test.tsx` waits for the search field
 
-    - [ ] **5.5.c Build the bar's wait**
-        - The contract is under "The bar's wait" in the Implementation Notes. `status` reads "authenticated" from a
-          stored token before the visitor's name is in, so it can't stand for a known sign-in. The wide bar's links to
-          the Watchlist, the Library and History go on following it, as today: they stand to the right of Explore and
-          move nothing
-        - The phone's bar keeps the room for search and the account. `openSearch` grows its field from the search
-          button's place, which must be there to measure when "Search again" ends the wait
-        - Run `phone-top-bar.spec.ts`, `phone-width.spec.ts`, `search-suggestions.spec.ts` and `sign-in.spec.ts`
-        - Tests should now PASS
+    - [x] **5.5.c Build the bar's wait**
+        - `ShellProvider` holds it, and `useShell` gives it as `isTopBarWaiting`. It ends as "The bar's wait" in the
+          Implementation Notes says
+        - The wide bar leaves out search, Log and the account until then. The phone's bar hides search and the account
+          in their places, and leaves out Log. Their buttons animate their colors alone, since with the recipe's `all`
+          they would come out of hiding a moment late
+        - The search box keeps the 10.5rem the responsive finish gave it
 
 - [ ] **5.6 Check nothing moves on a first load or a return — R1, R2, R11, R13, R15, R33** (`page-opening.spec.ts`,
   criterion 18's layout shift)

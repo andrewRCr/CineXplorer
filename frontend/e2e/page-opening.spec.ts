@@ -37,6 +37,7 @@ import {
     pageLink,
     readScroll,
     scrollPageBy,
+    topBar,
 } from "./phone-shell";
 import { expect as baseExpect, test } from "./fixtures";
 import { target } from "./target";
@@ -2239,8 +2240,8 @@ for (const press of ["mouse", "touch", "Enter"]) {
                             'main section[aria-label="Your film"], main button[aria-haspopup="dialog"]',
                     },
                     press === "touch"
-                        ? { front: "top", behind: "poster" }
-                        : undefined,
+                        ? { overlap: { front: "top", behind: "poster" } }
+                        : {},
                 );
                 const readFades = await samplePartFades(page, {
                     title: "main h1",
@@ -2527,3 +2528,168 @@ test("Home asks for its featured film while the session answer is held", async (
         filmAnswer.release();
     }
 });
+
+for (const { width, height, signedIn, timeout } of [
+    { width: 1280, height: 800, signedIn: false, timeout: false },
+    { width: 1280, height: 800, signedIn: true, timeout: false },
+    { width: 390, height: 844, signedIn: false, timeout: false },
+    { width: 390, height: 844, signedIn: true, timeout: false },
+    { width: 1280, height: 800, signedIn: true, timeout: true },
+]) {
+    const phone = width === 390;
+    test.describe(() => {
+        test.use({ viewport: { width, height }, hasTouch: phone });
+        test(`the top bar at ${width}px ${timeout ? "releases its wait after a second" : `settles when ${signedIn ? "the profile" : "the signed-out session"} arrives`}`, async ({
+            page,
+        }, info) => {
+            // load the bar's font before the entry module draws its first frame
+            await page.route("**/src/main.tsx", async (route) => {
+                const entry = await route.fetch();
+                await route.fulfill({
+                    response: entry,
+                    body: `await document.fonts.load('16px "Work Sans"');\n${await entry.text()}`,
+                });
+            });
+            if (signedIn) {
+                await page.addInitScript((userId) => {
+                    const claims = btoa(
+                        JSON.stringify({
+                            user_id: userId,
+                            exp: Math.floor(Date.now() / 1000) + 300,
+                            token_type: "access",
+                        }),
+                    );
+                    sessionStorage.setItem(
+                        "access_token",
+                        `e30.${claims}.fixture`,
+                    );
+                    sessionStorage.setItem("isAuthenticated", "true");
+                }, viewer.id);
+            }
+            const release = await holdRead(
+                page,
+                signedIn ? "/api/profile/" : sessionPath,
+                signedIn ? { json: viewer } : anonymous,
+            );
+            const banner = topBar(page);
+            const wordmark = banner.getByRole("link", { name: "CineXplorer" });
+            const search = banner.getByRole(phone ? "button" : "combobox", {
+                name: "Search films",
+            });
+            const log = banner.getByRole("button", {
+                name: phone ? "Log a film" : "Log",
+                exact: true,
+            });
+            const account = signedIn
+                ? banner.getByRole("button", {
+                      name: viewer.username,
+                      exact: true,
+                  })
+                : banner.getByRole("link", { name: "Sign in", exact: true });
+            const pages = phone
+                ? []
+                : signedIn
+                  ? ["explore", "watchlist", "library", "history"]
+                  : ["explore"];
+            const parts = {
+                wordmark: 'header a[aria-label="CineXplorer"]',
+                ...Object.fromEntries(
+                    pages.map((name) => [
+                        name,
+                        `header a[href="/${name === "explore" ? "browse" : name}"]`,
+                    ]),
+                ),
+                search: 'header [role="combobox"], header button[aria-label="Search films"]',
+                log: 'header button[id$="-nav-log"]',
+                account: signedIn
+                    ? `header button[aria-label="${viewer.username}"]`
+                    : 'header a[href^="/login"]',
+                pendingAccount: 'header button[aria-label="Account"]',
+            };
+            const readFrames = await samplePageFrames(
+                page,
+                parts,
+                timeout
+                    ? {}
+                    : { onFirstDraw: { part: "wordmark", report: release } },
+            );
+            try {
+                await page.goto("/privacy", { waitUntil: "commit" });
+                await expect(wordmark).toBeVisible();
+                if (timeout) {
+                    await expect(search).toBeVisible();
+                    await expect(log).toBeVisible();
+                    await expect(
+                        banner.getByRole("button", {
+                            name: "Account",
+                            exact: true,
+                        }),
+                    ).toBeVisible();
+                    await expect(account).toHaveCount(0);
+                    await page.evaluate(
+                        () => new Promise(requestAnimationFrame),
+                    );
+                    release();
+                }
+                await expect(async () => {
+                    await expect(search).toBeVisible({ timeout: 100 });
+                    await expect(account).toBeVisible({ timeout: 100 });
+                    if (signedIn)
+                        await expect(log).toBeVisible({ timeout: 100 });
+                }).toPass();
+
+                await page.evaluate(() => new Promise(requestAnimationFrame));
+                const frames = (await readFrames()).filter(
+                    ({ parts }) => parts.wordmark,
+                );
+                const first = (name: string) =>
+                    frames.findIndex(({ parts }) => parts[name] !== null);
+                const expectStill = (
+                    names: string[],
+                    from: number,
+                    to?: number,
+                ) => {
+                    const drawn = frames.slice(from, to);
+                    expect(drawn.length).toBeGreaterThan(1);
+                    for (const name of names) {
+                        const left = drawn[0]?.parts[name]?.left;
+                        expect(left, name).toBeDefined();
+                        for (const { parts } of drawn)
+                            expect(parts[name]?.left, name).toBe(left);
+                    }
+                };
+                const firstSearch = first("search");
+                expect(
+                    firstSearch,
+                    "the bar draws before its controls",
+                ).toBeGreaterThan(0);
+                const together = [
+                    "search",
+                    timeout ? "pendingAccount" : "account",
+                ];
+                if (signedIn) together.push("log");
+                for (const name of together)
+                    expect(first(name), name).toBe(firstSearch);
+                expectStill(["wordmark", ...pages], 0);
+                if (timeout) {
+                    const named = first("account");
+                    expect(named).toBeGreaterThan(firstSearch);
+                    expectStill(together, firstSearch, named);
+                    expectStill(["search", "log", "account"], named);
+                } else {
+                    expect(first("pendingAccount")).toBe(-1);
+                    expectStill(together, firstSearch);
+                }
+                await expect(
+                    page.getByRole("heading", {
+                        name: "CineXplorer Privacy Policy",
+                        level: 1,
+                    }),
+                ).toBeVisible();
+                await scanPage(page, info);
+            } finally {
+                release();
+            }
+        });
+    });
+}

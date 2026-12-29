@@ -548,6 +548,7 @@ interface PageFrame {
 declare global {
     interface Window {
         pageGeometrySample?: { stop: () => PageFrame[] };
+        reportFirstGeometryDraw?: () => Promise<void>;
     }
 }
 
@@ -555,35 +556,51 @@ declare global {
 export async function samplePageFrames(
     page: Page,
     selectors: Record<string, string>,
-    overlap?: { front: string; behind: string },
+    {
+        overlap,
+        onFirstDraw,
+    }: {
+        overlap?: { front: string; behind: string };
+        onFirstDraw?: { part: string; report: () => void };
+    } = {},
 ) {
     function sample({
         selectors,
         overlap,
+        notifyPart,
     }: {
         selectors: Record<string, string>;
         overlap?: { front: string; behind: string };
+        notifyPart?: string;
     }) {
         const frames: PageFrame[] = [];
         const parts = Object.entries(selectors);
-        const box = (element: Element | null) => {
-            if (!element || !element.getClientRects().length) return null;
+        let firstPart = notifyPart;
+        const box = (element: Element) => {
+            if (
+                !element.getClientRects().length ||
+                getComputedStyle(element).visibility !== "visible"
+            )
+                return null;
             const { left, top, right, bottom } =
                 element.getBoundingClientRect();
             return { left, top, right, bottom };
         };
         const look = () => {
-            const footer = box(document.querySelector("footer"));
+            const footer = document.querySelector("footer");
+            const footerBox = footer && box(footer);
             const elements = Object.fromEntries(
                 parts.map(([name, selector]) => [
                     name,
-                    document.querySelector(selector),
+                    Array.from(document.querySelectorAll(selector)).find(
+                        (element) => box(element) !== null,
+                    ),
                 ]),
             );
             const boxes = Object.fromEntries(
                 Object.entries(elements).map(([name, element]) => [
                     name,
-                    box(element),
+                    element ? box(element) : null,
                 ]),
             );
             let frontAtOverlap: boolean | undefined;
@@ -609,10 +626,14 @@ export async function samplePageFrames(
             frames.push({
                 path: location.pathname,
                 scrollY: window.scrollY,
-                footerGap: footer ? footer.top - innerHeight : null,
+                footerGap: footerBox ? footerBox.top - innerHeight : null,
                 parts: boxes,
                 frontAtOverlap,
             });
+            if (firstPart && boxes[firstPart]) {
+                firstPart = undefined;
+                void window.reportFirstGeometryDraw?.();
+            }
             frame = requestAnimationFrame(look);
         };
         let frame = requestAnimationFrame(look);
@@ -624,8 +645,14 @@ export async function samplePageFrames(
         };
     }
 
-    await page.addInitScript(sample, { selectors, overlap });
-    await page.evaluate(sample, { selectors, overlap });
+    if (onFirstDraw)
+        await page.exposeFunction(
+            "reportFirstGeometryDraw",
+            onFirstDraw.report,
+        );
+    const options = { selectors, overlap, notifyPart: onFirstDraw?.part };
+    await page.addInitScript(sample, options);
+    await page.evaluate(sample, options);
     return () =>
         page.evaluate(async () => {
             await new Promise(requestAnimationFrame);

@@ -516,19 +516,24 @@ back after it has ended.
           so
         - Checks: the page's case in `text-size.spec.ts`; `sign-in`, `sign-in-log-redirect` and `sign-up`
 
-- [ ] **4.5 The account menu says how long the demo lasts — R27**
+- [x] **4.5 The account menu says how long the demo lasts — R27**
 
     **Goal:** From any page, a visitor can find out how long they have, and leave or stay for good.
 
-    - [ ] **4.5.a Write tests**
+    - [x] **4.5.a Write tests**
         - `AccountControl.test.tsx`: "Demo", "D" and the name "Demo account" at both widths; the line as the menu's
-          description, with 4.2's day; "Create account" and then "Sign out"; another account's menu unchanged
-        - A menu case in `text-size.spec.ts`, with the profile answered by the test: the line wraps and the menu stays
-          in the window at 320px
-        - Expect tests to FAIL initially
+          description, with 4.2's day worked out at each opening; "Create account" and then "Sign out", by key and by
+          press; another account's menu unchanged
+        - `text-size.spec.ts`, with the profile answered by the test: the line wraps and the menu stays in the window at
+          320px
 
-    - [ ] **4.5.b Build it - tests should now PASS**
-        - Run `phone-top-bar` and `phone-fold-holds`, which open the menu
+    - [x] **4.5.b Build it**
+        - "Create account" is a link, the first in a menu here. Two things keep it right by keyboard: the menu's own click
+          on a link reloads the page, so `navigate` sends one the router sees; and Tab stays on the menu, since Enter acts
+          on the highlighted item and not on the focused link
+        - Seen in Chromium and Firefox: by mouse, by Enter and by touch, focus lands in the form's first field and nothing
+          reloads
+        - Checks: `phone-top-bar` and `phone-fold-holds`, which open the menu
 
 - [ ] **4.6 Making an account keeps the demo, and signing in ends it — R13, R28**
 

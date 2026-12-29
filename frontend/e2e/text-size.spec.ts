@@ -2073,6 +2073,54 @@ for (const { size, test: sized } of atTextSizes(16)) {
     });
 }
 
+// a demo's account menu, whose line has to wrap
+
+for (const { size, test } of atTextSizes(12, 24)) {
+    test(`a demo's account menu stays in a phone's window at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const demo = {
+            id: 123,
+            username: "demo-0123456789abcdef",
+            email_verified: false,
+            demo_ends_at: new Date(Date.now() + 36 * 3_600_000).toISOString(),
+        };
+        await page.route("**/_allauth/browser/v1/auth/session", (route) =>
+            route.fulfill({
+                json: {
+                    status: 200,
+                    data: { user: demo },
+                    meta: { is_authenticated: true },
+                },
+            }),
+        );
+        await page.route("**/api/profile/", (route) =>
+            route.fulfill({ json: demo }),
+        );
+        await page.setViewportSize({ width: 320, height: 844 });
+        await page.goto("/privacy");
+        await page.getByRole("button", { name: "Demo account" }).click();
+        const menu = page.getByRole("menu");
+        await menuOpened(menu);
+        await scanPage(page, info);
+
+        const across = await windowAcross(page);
+        const box = await edgesOf(menu);
+        expectInside(box, across, "the menu");
+        const line = menu.getByText(/^Your demo lasts until /);
+        const lines = await textLines(line);
+        expect(
+            new Set(lines.map(({ top }) => Math.round(top))).size,
+        ).toBeGreaterThan(1);
+        for (const words of lines) expectInside(words, box, "the demo's line");
+        for (const name of ["Create account", "Sign out"]) {
+            const item = menu.getByRole("menuitem", { name, exact: true });
+            for (const words of await textLines(item))
+                expectInside(words, box, name);
+        }
+    });
+}
+
 // the demo offered as words in a sentence
 
 for (const { size, test } of atTextSizes(12, 24)) {

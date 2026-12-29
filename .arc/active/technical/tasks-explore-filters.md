@@ -364,6 +364,13 @@ pinned, and the sheet has had its first look on an iPhone.
     - The Owner looks, well down a list, in Safari: the films behind the open sheet; a genre chosen there, then the
       sheet closed; and the sheet's foot as Safari's own bar comes and goes. Each result is recorded here
     - If the page can't be held as R23 says, D9 reopens: the work stops for the Owner
+    - The specs pass in Chromium, and `filter-sheet.spec.ts` in WebKit and Firefox too
+    - On an iPhone, in Safari: the films stay behind the open sheet, and where they were as it closes; a genre chosen
+      there shows its first films behind the sheet and once it has closed; and the sheet's foot is whole with Safari's
+      bar full size and shrunk
+    - Found there, and changed: the top bar could flicker as the sheet opened, and is now fixed in place of sticky; the
+      solid filter bar stood out under it, and is see-through as the page scrolls; and Safari's fill behind its bottom
+      bar outlasted the sheet, which now leaves in half the time
 
 ### **Phase 3:** Wider windows show every filter
 

@@ -462,8 +462,9 @@ alone without leaving two sets of filters on the site.
 
 - **Colors, type and spacing** come from semantic tokens in both color modes. The sizes named here are the design's
   own.
-- **Motion.** The sheet slides up as the film pop-up's does, and the pop-ups open as the site's do. With reduced
-  motion both come and go at once.
+- **Motion.** The sheet slides up as the film pop-up's does, and the pop-ups open as the site's do. Every sheet leaves
+  in 200ms, gathering speed: Safari fills the area behind its bottom bar with a sheet's color until the sheet has left
+  the page, so a slow end shows there. With reduced motion both come and go at once.
 - **Accessibility.** WCAG 2.2 AA throughout. 48px for a press is this project's own floor. Year, Rating and
   Certification's pop-ups end above the first posters at the usual text size; Genre's and Language's cover the top
   44px of some, and more with touch.
@@ -599,3 +600,6 @@ None.
   surface in place of a solid one, since the two looked like separate bars once the page had scrolled. It was kept solid
   while it held menus and typed fields with thin edges. The two controls it holds now keep a solid base, without which
   text on the gold fill falls to 3.3 to 1 over a white page in dark mode. No decision or criterion changes.
+- **2026-12-28, from the same look.** § 7: every sheet leaves in 200ms, in place of 400ms with a slow end, since Safari's
+  fill behind its bottom bar outlasted the sheet. Its own short fade after that stays. No requirement, decision or
+  criterion changes.

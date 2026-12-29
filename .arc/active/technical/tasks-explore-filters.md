@@ -376,18 +376,18 @@ pinned, and the sheet has had its first look on an iPhone.
 
 _Mode:_ `slice` — closes on every width using the new filters alone, with the count spoken.
 
-- [ ] **3.1 A pop-up joins the control that opens it, and closes as it should — R8, R13, R14**
+- [x] **3.1 A pop-up joins the control that opens it, and closes as it should — R8, R13, R14**
 
     **Goal:** A pop-up reads as part of its control, and nothing pressed by accident closes it or gets pressed under it.
 
-    - [ ] **3.1.a Write the component tests**
+    - [x] **3.1.a Write the component tests**
         - Its name; focus on the first choice as it opens, back on its control for Escape, and on what took it for a
           press or a Tab that leaves
         - One open at a time: pressing another control closes the first and opens the second
         - A list of From's or To's inside it: a choice, Escape and a press in the list leave the pop-up open
         - Expect tests to FAIL initially
 
-    - [ ] **3.1.b Build the pop-up**
+    - [x] **3.1.b Build the pop-up**
         - Chakra's `Popover`, anchored to its control, with R13's grid and widths given by the form. Its own way in and
           out goes with reduced motion, since neither Chakra nor the theme stops it
         - The listener in `CloseMenuOnTapOutside.tsx` becomes a hook that takes what is open, how to close it, and what
@@ -395,8 +395,11 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
         - Run `card-touch.spec.ts` and `card-menu-scroll.spec.ts`, which drive the menus' use of it
         - No page draws a pop-up until 3.2, so what needs a browser is tested there and in 3.3
         - Tests should now PASS
-        - `RangeMenu` keeps its list inside the dialog it finds round it, as the sheet needs. A pop-up is shorter than a
-          list, so there it has to be held to the window alone
+        - `RangeMenu` keeps its list inside the dialog it finds round it. Only a modal one, the sheet, bounds where the
+          list goes; in a pop-up, which is shorter than a list, the window alone does
+        - The pop-up (`FilterPopover`) is drawn inside the bar, beside its control, and not in a portal. The bar is its
+          own layer, so a pop-up outside it would lie over the control and couldn't join it. It also moves with the bar,
+          and Tab goes on to the next control by itself
 
 - [ ] **3.2 A wide window has every filter in its row — R1, R2, R7, R8, R12, R13, R14, R18**
 

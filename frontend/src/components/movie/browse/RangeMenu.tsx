@@ -40,6 +40,7 @@ export default function RangeMenu({
     trigger.current = button;
     setDialog(button?.closest<HTMLElement>('[role="dialog"]') ?? null);
   }, []);
+  const modal = dialog?.getAttribute("aria-modal") === "true" ? dialog : null;
   const content = useRef<HTMLDivElement>(null);
   const markedOnOpening = useRef<string | null>(null);
   const typed = useRef({ text: "", at: 0 });
@@ -77,7 +78,7 @@ export default function RangeMenu({
     positioning: {
       placement: placement ?? "bottom-start",
       strategy: "fixed",
-      boundary: dialog ? [dialog] : [],
+      boundary: modal ? [modal] : [],
       flip: false,
       sameWidth: true,
       gutter: 2,
@@ -95,7 +96,7 @@ export default function RangeMenu({
       const viewportBottom =
         viewportTop +
         (viewport?.height ?? button.ownerDocument.documentElement.clientHeight);
-      const dialogBounds = dialog?.getBoundingClientRect();
+      const dialogBounds = modal?.getBoundingClientRect();
       const above =
         top - Math.max(viewportTop, dialogBounds?.top ?? viewportTop);
       const below =
@@ -207,7 +208,7 @@ export default function RangeMenu({
         <Select.ValueText />
         <Select.Indicator />
       </Select.Trigger>
-      {/* keep the list in the focus trap and outside the scrolling rows */}
+      {/* keep the list inside its dialog and outside the scrolling rows */}
       {dialog ? createPortal(list, dialog) : list}
     </Select.RootProvider>
   );

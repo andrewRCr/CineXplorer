@@ -111,6 +111,8 @@ export function BottomBar() {
       bottom="calc(12px + env(safe-area-inset-bottom, 0px))"
       w={isFolded ? "layout-bottom-bar" : openWidth}
       h="layout-bottom-bar"
+      // filters that cover it are drawn under it while their page fades in, and presses there are theirs
+      pointerEvents={areLinksOutOfReach && !isFolded ? "none" : undefined}
       borderWidth="1px"
       borderColor="border-strong-01"
       borderRadius="full"

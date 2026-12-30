@@ -41,6 +41,7 @@ import {
 } from "./page-geometry";
 import {
     bottomBar,
+    filterDrawer,
     foldShell,
     pageLink,
     readScroll,
@@ -907,6 +908,63 @@ for (const viewport of [
         }
     });
 }
+
+test.describe("Explore's filters over the bottom bar", () => {
+    test.use({
+        viewport: { width: 390, height: 480 },
+        hasTouch: true,
+        reducedMotion: "no-preference",
+    });
+
+    test("a filter takes a tap while the page fades in", async ({
+        page,
+    }, info) => {
+        await serveFilmImages(page);
+        await page.route(`**${sessionPath}`, (route) =>
+            route.fulfill(anonymous),
+        );
+        // stops the page's fade partway
+        await page.addInitScript(() => {
+            const animate = Element.prototype.animate;
+            Element.prototype.animate = function (keyframes, options) {
+                const animation = animate.call(this, keyframes, options);
+                if (this.querySelector('nav[aria-label="Film filters"]')) {
+                    animation.pause();
+                    animation.currentTime = 80;
+                }
+                return animation;
+            };
+        });
+        await page.goto(
+            "/browse?minYear=1980&maxYear=2010&minRating=6&maxRating=9",
+        );
+        const year = filterDrawer(page).getByRole("spinbutton").first();
+        await expect(year).toBeVisible();
+        const held = () =>
+            page.evaluate(
+                () =>
+                    document
+                        .getAnimations()
+                        .filter(({ playState }) => playState === "paused")
+                        .length,
+            );
+        await expect.poll(held).toBe(1);
+        const field = await boxOf(year);
+        const x = field.x + field.width / 2;
+        const y = field.y + field.height / 2;
+        const bar = await boxOf(bottomBar(page));
+        expect(y, "the field is at the bar").toBeGreaterThan(bar.y);
+        expect(y).toBeLessThan(bar.y + bar.height);
+        await page.touchscreen.tap(x, y);
+        await expect(year).toBeFocused();
+        expect(await held()).toBe(1);
+        await page.evaluate(() => {
+            for (const animation of document.getAnimations())
+                if (animation.playState === "paused") animation.play();
+        });
+        await scanPage(page, info);
+    });
+});
 
 test("Explore waits offline for an unread sort and reads it once when online", async ({
     context,

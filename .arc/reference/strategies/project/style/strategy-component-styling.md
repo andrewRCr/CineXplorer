@@ -1256,7 +1256,7 @@ the query's `isPending`. Its `isLoading` turns false when the browser is offline
 
 - **A page with no placeholders** draws `LoadingContent`. It keeps `100svh` below the top bar, so the footer stays out of
   view, and stands at the top of the page. It is empty for a second. Then a spinner fades in and its `message` is said
-  once through the live region
+  once through the live region. The spinner stands in the middle, or higher where the bottom bar would lie over it
 - **A list** draws placeholders the size of what is coming, inside a wrapper at least `100svh` tall, with no spinner
 - **An empty message** shows only once the read has succeeded (`isSuccess`)
 

@@ -204,6 +204,7 @@ fade.
           commit's own effects
         - `LoadingContent` has one form and is what draws both. `DetailPageState` uses it for a film and a person, below
           the Back link, with a spinner alone and the words announced. Their errors keep `40vh`
+        - The spinner keeps above the bottom bar, which on a phone held sideways would lie over the area's middle
         - The words on screen are ordinary text, so a screen reader can still find them. The live region alone speaks by
           itself. The spinner has one color everywhere; a film's and a person's had the text's
         - One rule in `index.html`'s styles hides the overlay from screen readers whenever it isn't on screen
@@ -462,6 +463,7 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
         - The still downloads unseen and shows once its aim is known. `TmdbPicture`'s `reveal` says whether it waits,
           comes in with the page, or fades by itself
         - The page opens itself. What pages share for that is in `components/layout/usePageFade.ts`
+        - With no title to show, its spinner stands in the middle of the room between the bars
         - The note is read once as the page opens and goes when the details are in. A failed refresh leaves the film on
           screen, and an answer that TMDB has no such film still shows "Film not found"
 
@@ -868,7 +870,8 @@ is in § 6.
    back from Google or GitHub still shows its logo at once. (R3, R6)
     - _Met:_ `LoadingContent.test.tsx` (nothing for a second, then shown and said once across handovers, and the
       provider's logo at once), with the quiet waits in `MovieDetail.headings.test.tsx` and `PersonDetail.test.tsx`.
-      `page-opening.spec.ts` finds no loading status in the unused overlay.
+      `page-opening.spec.ts` finds no loading status in the unused overlay, and keeps the spinner between the bars on
+      a phone held sideways, but for the limit R15 states.
 - [x] 3. **Offline waits.** With the browser offline before the first read, History, Explore, the Watchlist and the
    Library keep their placeholders and say nothing is empty, and fill in once it is back online. (R5)
     - _Met:_ The offline cases of `LibraryHistory.test.tsx`, `VirtualizedMovieGrid.test.tsx`, `Watchlist.test.tsx` and

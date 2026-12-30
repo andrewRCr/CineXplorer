@@ -246,7 +246,8 @@ poster and still if it has them. Every link to a film page in the site makes one
    (`backdrop_aim`), so it isn't shown sooner.
 
 - The fade waits for the details and nothing else. If they are already in the browser, the page is whole from the start.
-- If they are late, R3's spinner shows in the text's place after 1 second.
+- If they are late, R3's spinner shows in the text's place after 1 second. **The limit:** on a phone held sideways and
+  narrower than 768px, that place is under the bottom bar or below the window. The poster and the title still show.
 - The controls act once the sign-in is known, as today. **The limit:** below `lg` their button reads "Mark, rate or log"
   until then, so on a film opened from an address it can change width after the text is in.
 - "Your log" is a read of its own (`FilmLog`) at the end of the page, so it keeps today's placeholders there. Only the
@@ -270,7 +271,8 @@ maintenance refreshes (`refresh_movie_cards`), so TMDB can have changed a film's
 **R18.** Without a note, and when a read fails:
 
 - **From an address,** a reload or a new tab, the page draws the Back link, the still's room and the poster's empty box,
-  with no title. Everything else comes in one fade, as in R15. The tab reads "Film" until then, as today.
+  with no title. Everything else comes in one fade, as in R15. The tab reads "Film" until then, as today. R3's spinner
+  stands in the middle of the room between the bars, since nothing else yet says that a film is coming.
 - **A failed first read** shows today's error page and "Try again". The note stays for that film until a read brings its
   details. A film TMDB doesn't have shows today's "Film not found" instead, which has no button.
 - **A failed refresh** of a film already on screen leaves the film there. One of § 6's two fixes brings that rule, for a
@@ -861,3 +863,8 @@ None.
   window's height without the footer. Criterion 26 replaces it and names a one-film result at both widths, and R40's
   `footer.spec.ts` says the same (Owner, 2026-12-30). No requirement and nothing built changes. ADR disposition: covered
   by ADR-082.
+- **2026-12-30, a film's spinner on a phone held sideways:** R15 put the spinner in the text's place for a film opened
+  from an address too. On a phone held sideways that place is under the bottom bar or below the window, so a long wait
+  showed no sign of itself. R18 now has it in the middle of the room between the bars there. R15 states the limit that
+  stays for a film opened from a link, whose poster and title show meanwhile (Owner, 2026-12-30). ADR disposition:
+  covered by ADR-081.

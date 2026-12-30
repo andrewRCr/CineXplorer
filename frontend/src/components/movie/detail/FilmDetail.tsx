@@ -8,11 +8,13 @@ import {
 import { useSearchParams } from "react-router";
 import {
   Box,
+  Center,
   Container,
   Grid,
   Spinner,
   Stack,
   useBreakpointValue,
+  type BoxProps,
 } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import {
@@ -399,8 +401,17 @@ export function FilmDetail({
             </>
           ) : (
             <FilmWaiting
-              column={overviewColumn}
-              row={overviewRow}
+              place={
+                title === undefined
+                  ? {
+                      // with nothing else to show yet, the middle of the room between the bars
+                      position: "absolute",
+                      top: `calc(0px - ${stillHeight})`,
+                      insetX: 0,
+                      h: "calc(100svh - var(--chakra-sizes-layout-navbar) - var(--chakra-sizes-layout-bottom-bar-clearance))",
+                    }
+                  : { gridColumn: overviewColumn, gridRow: overviewRow, pb: 4 }
+              }
               fadeDetails={fadeDetails}
             />
           )}
@@ -457,12 +468,10 @@ function describeFilm(movie: MovieDetail) {
 }
 
 function FilmWaiting({
-  column,
-  row,
+  place,
   fadeDetails,
 }: {
-  column: number | string;
-  row: number;
+  place: BoxProps;
   fadeDetails: () => void;
 }) {
   const fallbackFade = useFadeAfterWait();
@@ -484,14 +493,8 @@ function FilmWaiting({
 
   if (visibility === "hidden") return null;
   return (
-    <Box
-      ref={spinner}
-      gridColumn={column}
-      gridRow={row}
-      justifySelf="center"
-      pb={4}
-    >
+    <Center ref={spinner} {...place}>
       <Spinner size="xl" color="tertiary" />
-    </Box>
+    </Center>
   );
 }

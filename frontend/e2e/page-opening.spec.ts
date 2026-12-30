@@ -649,6 +649,52 @@ for (const viewport of [
     });
 }
 
+test.describe("a waiting page on a phone held sideways", () => {
+    test.use({ hasTouch: true, reducedMotion: "reduce" });
+
+    // signed-in Home's words stand over its spinner, so it needs the most room
+    for (const name of ["signed-in Home", "a film", "a person"])
+        test(`${name} keeps its spinner between the bars`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width: 568, height: 320 });
+            await serveFilmImages(page);
+            const release = await holdPage(page, name);
+            const path = waits.find((wait) => wait.name === name)?.path ?? "/";
+            try {
+                await page.goto(path);
+                const spinner = pageSpinner(page);
+                await expect(spinner).toBeVisible();
+                await scanPage(page, info, { waiting: true });
+                for (const [width, height] of [
+                    [568, 320],
+                    [667, 375],
+                    [740, 360],
+                    [812, 375],
+                    [844, 390],
+                    [932, 430],
+                    [1024, 600],
+                ] as const) {
+                    await page.setViewportSize({ width, height });
+                    await expect(async () => {
+                        const [top, ring] = await boxesAtOnce(page, [
+                            page.getByRole("banner"),
+                            spinner,
+                        ]);
+                        const foot =
+                            width < 1024
+                                ? await topOf(bottomBar(page))
+                                : height;
+                        expect(ring.top).toBeGreaterThan(top.bottom);
+                        expect(ring.bottom).toBeLessThan(foot);
+                    }, `${width}×${height}`).toPass({ timeout: 3000 });
+                }
+            } finally {
+                release();
+            }
+        });
+});
+
 /** two watched films with no rating or review, whose rows are shorter than their posters */
 const watchedFilms = [2, 3].map((id) => ({
     id,

@@ -811,6 +811,26 @@ export async function samplePartAnimations(
     };
 }
 
+/** the frames from the first that shows any of these parts. from there on, every frame has to show each of them. */
+export function framesFrom<Frame extends Pick<PageFrame, "parts">>(
+    frames: Frame[],
+    ...parts: string[]
+) {
+    const first = frames.findIndex((frame) =>
+        parts.some((part) => frame.parts[part]),
+    );
+    expect(first, `a frame with ${parts.join(" or ")}`).toBeGreaterThanOrEqual(
+        0,
+    );
+    const shown = frames.slice(first);
+    for (const part of parts)
+        expect(
+            shown.filter((frame) => !frame.parts[part]),
+            `later frames without ${part}`,
+        ).toHaveLength(0);
+    return shown;
+}
+
 /**
  * taps the link's current box 60 ms after the first frame with the film title, and gives whether the part of the page
  * at `moving` was still in motion as the finger came down. a slow machine can bring the finger later than that

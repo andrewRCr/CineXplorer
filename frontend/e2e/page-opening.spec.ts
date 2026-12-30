@@ -26,6 +26,7 @@ import {
     centerInWindow,
     focused,
     footOf,
+    framesFrom,
     overlaps,
     pageSpinner,
     revealGridPoster,
@@ -569,12 +570,22 @@ for (const viewport of [
                         ({ parts }) => parts.ready,
                     );
                     expect(firstReady).toBeGreaterThan(0);
-                    const waiting = frames
-                        .slice(0, firstReady)
-                        .filter(({ parts }) => parts.main);
-                    expect(waiting.some(({ parts }) => parts.spinner)).toBe(
-                        true,
+                    const waiting = framesFrom(
+                        frames.slice(0, firstReady),
+                        "main",
                     );
+                    const spinners = waiting.map(({ parts }) =>
+                        Boolean(parts.spinner),
+                    );
+                    // it comes in once and stays. a new address starts the wait, and its quiet second, afresh.
+                    expect(
+                        spinners.filter(
+                            (shown, frame) => shown && !spinners[frame - 1],
+                        ),
+                    ).toHaveLength(redirect ? 2 : 1);
+                    expect(spinners.at(-1)).toBe(true);
+                    if (waiting.some(({ parts }) => parts.back))
+                        framesFrom(waiting, "back");
                     expect(
                         Math.min(
                             ...waiting.map(
@@ -694,16 +705,14 @@ function savedFilm(ordered: string, url: URL) {
     };
 }
 
-/** once a list's placeholders show, each frame before its first result has them */
-function expectPlaceholdersStay(
-    waiting: { parts: { placeholder?: unknown } }[],
-) {
-    const first = waiting.findIndex(({ parts }) => parts.placeholder);
-    expect(first, "a frame with placeholders").toBeGreaterThanOrEqual(0);
-    expect(
-        waiting.slice(first).filter(({ parts }) => !parts.placeholder),
-        "frames that lost them before the first result",
-    ).toHaveLength(0);
+/** a waiting list's first placeholder. its box is as tall as the window with nothing in it, so the box isn't enough. */
+function listPlaceholder(list: { title: string; ordered?: string }) {
+    if (list.title === "History")
+        return 'main [aria-label="Loading history"] > *';
+    const film = 'div:has(> article[aria-label="Loading film title"])';
+    return list.ordered
+        ? `main [aria-label="Loading films"] ${film}`
+        : `main ${film}`;
 }
 
 function filmPlaceholder(page: Page) {
@@ -780,15 +789,10 @@ for (const viewport of [
                 const statusName = history
                     ? "Loading history"
                     : "Loading films";
-                const placeholder = privateList
-                    ? page.getByRole("status", { name: statusName })
-                    : filmPlaceholder(page);
-                const wrapper = privateList
-                    ? placeholder
-                    : heading.locator("../..");
-                const placeholderSelector = privateList
-                    ? `main [aria-label="${statusName}"]`
-                    : 'main div:has(> article[aria-label="Loading film title"])';
+                const status = page.getByRole("status", { name: statusName });
+                const placeholderSelector = listPlaceholder({ title, ordered });
+                const placeholder = page.locator(placeholderSelector).first();
+                const wrapper = privateList ? status : heading.locator("../..");
                 const ready = page.getByRole("link", {
                     name: history ? "Entry 1" : "Movie 1",
                     exact: true,
@@ -840,14 +844,11 @@ for (const viewport of [
                         ({ parts }) => parts.ready,
                     );
                     expect(firstReady).toBeGreaterThan(0);
-                    const unready = frames
-                        .slice(0, firstReady)
-                        .filter(({ parts }) => parts.main);
-                    const waiting = unready.filter(
-                        ({ parts }) => parts.placeholder,
+                    const unready = framesFrom(
+                        frames.slice(0, firstReady),
+                        "main",
                     );
-                    expect(waiting.length).toBeGreaterThan(0);
-                    expectPlaceholdersStay(unready);
+                    const waiting = framesFrom(unready, "placeholder");
                     // a frame with neither the placeholders nor the films counts too
                     expect(
                         Math.min(
@@ -1049,19 +1050,17 @@ for (const viewport of [
                     await scrollPageBy(page, 3000);
                     expect(await readScroll(page)).toBeGreaterThan(200);
 
-                    const statusName = history
-                        ? "Loading history"
-                        : "Loading films";
-                    const placeholder = privateList
-                        ? page.getByRole("status", { name: statusName })
-                        : filmPlaceholder(page);
+                    const placeholderSelector = listPlaceholder(
+                        list ?? { title: "" },
+                    );
+                    const placeholder = page
+                        .locator(placeholderSelector)
+                        .first();
                     const readFrames = await samplePageFrames(page, {
                         main: "main",
                         bar: "header",
                         heading: "main h1",
-                        placeholder: privateList
-                            ? `main [aria-label="${statusName}"]`
-                            : 'main div:has(> article[aria-label="Loading film title"])',
+                        placeholder: placeholderSelector,
                         ready: !list
                             ? "main h1"
                             : history
@@ -1105,11 +1104,11 @@ for (const viewport of [
                         ({ parts }) => parts.ready,
                     );
                     expect(firstReady).toBeGreaterThan(0);
-                    const waiting = frames
-                        .slice(0, firstReady)
-                        .filter(({ parts }) => parts.main);
-                    expect(waiting.length).toBeGreaterThan(0);
-                    if (list) expectPlaceholdersStay(waiting);
+                    const waiting = framesFrom(
+                        frames.slice(0, firstReady),
+                        "main",
+                    );
+                    if (list) framesFrom(waiting, "heading", "placeholder");
                     const first = waiting[0]?.parts;
                     const loadingHeading = waiting.find(
                         ({ parts }) => parts.heading,
@@ -1656,9 +1655,12 @@ for (const width of [390, 1280]) {
                     new Set([200]),
                 );
                 // the address can change while Explore is still in view
-                const frames = (await readFrames()).filter(
-                    ({ path, parts }) =>
-                        path === "/movie/1" && (parts.back || parts.poster),
+                const frames = framesFrom(
+                    (await readFrames()).filter(
+                        ({ path }) => path === "/movie/1",
+                    ),
+                    "back",
+                    "poster",
                 );
                 const posterAtRest = JSON.stringify(places[1]);
                 let settled = false;
@@ -2418,6 +2420,7 @@ for (const press of ["mouse", "touch", "Enter"]) {
                     page,
                     {
                         card: 'main a[data-card-title]:has(img[alt="Movie 1"])',
+                        back: 'main a[aria-label="Back to Results"]',
                         poster: travelPosterBox,
                         top: "header",
                         bottom: '#bottom-bar[aria-label="Main"]',
@@ -2477,8 +2480,10 @@ for (const press of ["mouse", "touch", "Enter"]) {
                 const frames = await readFrames();
                 const source = frames.filter(({ parts }) => parts.card).at(-1)
                     ?.parts.card;
-                const arrived = frames.filter(
-                    ({ path, parts }) => path === "/movie/1" && parts.poster,
+                const arrived = framesFrom(
+                    frames.filter(({ path }) => path === "/movie/1"),
+                    "back",
+                    "poster",
                 );
                 const first = arrived[0]?.parts.poster;
                 const last = arrived.at(-1)?.parts.poster;
@@ -2552,10 +2557,11 @@ async function expectStationaryPoster(
     page: Page,
     readFrames: Awaited<ReturnType<typeof samplePageFrames>>,
 ) {
-    const frames = (await readFrames())
-        .filter(({ path }) => path === new URL(page.url()).pathname)
-        .flatMap(({ parts }) => (parts.poster ? [parts.poster] : []));
-    expect(frames.length).toBeGreaterThan(0);
+    const { pathname } = new URL(page.url());
+    const frames = framesFrom(
+        (await readFrames()).filter(({ path }) => path === pathname),
+        "poster",
+    ).map(({ parts }) => parts.poster);
     expect(
         frames.every(
             (box) => JSON.stringify(box) === JSON.stringify(frames[0]),
@@ -2824,9 +2830,7 @@ for (const { width, height, signedIn, timeout } of [
                 }).toPass();
 
                 await page.evaluate(() => new Promise(requestAnimationFrame));
-                const frames = (await readFrames()).filter(
-                    ({ parts }) => parts.wordmark,
-                );
+                const frames = framesFrom(await readFrames(), "wordmark");
                 const first = (name: string) =>
                     frames.findIndex(({ parts }) => parts[name] !== null);
                 const expectStill = (
@@ -3052,8 +3056,9 @@ for (const [width, height] of [
                         400, 400,
                     ]);
                     expect(new Set(fades.map(({ time }) => time)).size).toBe(1);
-                    const frames = (await readFrames()).filter(
-                        ({ path, parts }) => path === "/" && parts.headline,
+                    const frames = framesFrom(
+                        (await readFrames()).filter(({ path }) => path === "/"),
+                        "headline",
                     );
                     const places = await boxesAtOnce(page, [
                         headline,

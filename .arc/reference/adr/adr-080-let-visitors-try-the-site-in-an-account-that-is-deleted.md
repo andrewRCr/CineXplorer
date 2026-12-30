@@ -2,8 +2,8 @@
 
 ## Status
 
-Proposed; Supersedes ADR-052 in part (the notice where a visitor can create an account, beside the button that starts a
-demo) and ADR-067 in part (Sign out as the menu's only action, in a demo's menu)
+Accepted (2026-12-30); Supersedes ADR-052 in part (the notice where a visitor can create an account, beside the button
+that starts a demo) and ADR-067 in part (Sign out as the menu's only action, in a demo's menu)
 
 ## Context
 

@@ -594,7 +594,8 @@ None.
   before that is in `main`, so that it needn't wait for that branch's review (§ 6). And sign-up answers 503 while Redis
   is unavailable, since a fix in `main`, where it answered a plain 500 (R7). A start still answers 429 then.
 - **2026-12-30: one line in R23, no change of design.** On Sign in, the demo's button waits while a password sign-in is
-  under way. Without that, a second press would replace the sign-in its visitor had just asked for.
+  under way. Without that, a second press would replace the sign-in its visitor had just asked for. It needs no ADR,
+  being tactical.
 
 ## Appendix: The Sample
 

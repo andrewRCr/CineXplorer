@@ -644,8 +644,9 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
 
 - [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criteria 19 and 20 are proven after the merge)
     - ADR-080 is set `Accepted` with its date, and the effective date of both texts is the merge's
-    - Check whether a screen reader repeats the film page's whole note when a start changes its button's words: the note
-      is a `status`, and only the button's words change
+    - The film page's note is a `status`, which Chromium exposes as one to read out whole at any change, so each start
+      and refusal would have had a screen reader repeat all of it. `aria-atomic="false"` limits that to the words that
+      changed. No screen reader has been tried
     - `node scripts/worktree.mjs overlap` runs before the merge on `frontend/src/services/apiClient.ts`,
       `frontend/src/hooks/auth/useAuth.ts`, `infrastructure/deploy/maintenance.sh` and `infrastructure/deploy/README.md`
 
@@ -708,64 +709,100 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
 
 ### Implemented
 
-- [ ] 1. **One press.** `demo.spec.ts` passes: at 390px and 1280px wide, a signed-out visitor presses "Try the demo" on
+- [x] 1. **One press.** `demo.spec.ts` passes: at 390px and 1280px wide, a signed-out visitor presses "Try the demo" on
   Home and, with no form between, sees "Welcome to the demo" over a Watchlist led by a Next Up film; rates a film, and
   moves another in Next Up; opens a film in a second tab and is signed in there; and after a reload finds both changes
   kept. (R4, R5, R21, R25, R26)
-- [ ] 2. **From the other two places.** A start on a film page stays on it, with Watched in focus and the marks ready to
+    - _Evidence:_ `demo.spec.ts`, "a visitor starts a demo on Home and makes it their own", at both widths and in all
+      three browsers
+- [x] 2. **From the other two places.** A start on a film page stays on it, with Watched in focus and the marks ready to
   use, in the panel and in the pop-up, which stays open. A start on Sign in, reached from the Library's link, opens the
   Library. (R22, R23, R25)
-- [ ] 3. **The sample.** In a zone ahead of UTC and in one behind it, a new demo's Watchlist, Next Up, Favorites,
+    - _Evidence:_ `demo.spec.ts` (a film's controls at both widths; the Library through Sign in); `FilmPanel.test.tsx`,
+      in the panel, the menu and the sheet
+- [x] 3. **The sample.** In a zone ahead of UTC and in one behind it, a new demo's Watchlist, Next Up, Favorites,
   Library, recent viewings and History match the Appendix, film by film, in its order and with its days. With the card
   of a film outside Next Up missing, the rest match and that film is absent. (R9, R10)
-- [ ] 4. **Its own sign-in.** After five minutes and a renewal, a demo is still known as one and still remembered.
+    - _Evidence:_ `test_sample.py`, in a zone on each side of UTC, against `expected_sample.py`;
+      `test_a_film_with_no_card_is_left_out_and_the_rest_keep_their_order`
+- [x] 4. **Its own sign-in.** After five minutes and a renewal, a demo is still known as one and still remembered.
   Started over a password sign-in, a provider's session or another demo, that sign-in no longer works, and its tab shows
   the new demo once it next makes a signed-in request. A start that is refused leaves the earlier sign-in working. (R5,
   R6, R20)
-- [ ] 5. **The limits.** The 21st start from an address within 24 hours, and a start with `DEMO_LIMIT` demos in the
+    - _Evidence:_ `test_token_refresh_scenarios.py` (renewed twice), `test_start.py` (over each kind of sign-in, and
+      starts that fail), `demo.spec.ts` (a sign-in kept for its own tab). `two-sign-ins.spec.ts` shows a provider's tab,
+      and a remembered one, showing whoever signed in after them; a demo is signed in as a remembered account is
+- [x] 5. **The limits.** The 21st start from an address within 24 hours, and a start with `DEMO_LIMIT` demos in the
   database or with it set to 0, answer 429, and each of the three places says "The demo is busy. Try again later." once,
   with no second notice. A start without a Next Up card answers 503 and leaves no account behind. A start while Redis is
   down answers 429 too, in the API's shape, and ends no one's sign-in. When the new demo's profile can't be read, the
   page says that the demo couldn't start, once, and nobody is left signed in, unless someone signed in from another tab
   meanwhile. (R4, R7, R24)
-- [ ] 6. **Deleted on time.** With the clock one second before a demo's end, `delete_demos` leaves it; at its end, the
+    - _Evidence:_ `test_rate_limiting.py` (the 21st start, Redis down), `test_limits.py` (the site's limit and 0, no
+      Next Up card), `useDemoStart.test.tsx` (a profile that can't be read, and someone signed in meanwhile), and the
+      refusal's tests for `HomeHero`, `FilmPanel` and `Login`
+- [x] 6. **Deleted on time.** With the clock one second before a demo's end, `delete_demos` leaves it; at its end, the
   user, its films, entries and changes are gone, and other accounts' are untouched. Until the command runs, a demo past
   its end still works. A demo that can't be deleted doesn't stop the rest, and the command fails, with that user's ID in
   neither its output nor its logs. `--all` leaves no demo. (R14, R15, R16)
-- [ ] 7. **The nightly job.** `test_nightly.py` shows the deletion between the session cleanup and the card refresh, and
+    - _Evidence:_ `test_delete_demos.py`
+- [x] 7. **The nightly job.** `test_nightly.py` shows the deletion between the session cleanup and the card refresh, and
   its failure sending the alert. (R17)
-- [ ] 8. **When it has ended.** With its demo deleted, a tab left on the Library opens Home with "Your demo has ended.
+    - _Evidence:_ `test_nightly.py`
+- [x] 8. **When it has ended.** With its demo deleted, a tab left on the Library opens Home with "Your demo has ended.
   You can start a new one.", and a reload no longer shows it. So does a film page opened after the deletion, in a
   browser with no other tab open. With two tabs on one deleted demo, the first refused shows the message, and the other
   then loads afresh signed out, without it. On Sign in with a verification link, on Create account and on the privacy
   policy, the visitor stays and can go on. After Sign out, no tab shows the message. (R13, R19)
-- [ ] 9. **No tab left behind.** With two tabs on one remembered account, and with two on one demo, once the first tab's
+    - _Evidence:_ `demo.spec.ts` (two tabs, a film page opened later, both sign-out cases);
+      `useAuth.ended-demo.test.tsx` (the pages whose visitor stays)
+- [x] 9. **No tab left behind.** With two tabs on one remembered account, and with two on one demo, once the first tab's
   sign-in is cleared, the second sends nothing more as that person and loads afresh at its next request. Resting the
   pointer on a poster there neither sends a request nor reloads the page; pressing one the browser holds no details of
   does reload it. (R20)
-- [ ] 10. **The words for the day.** On each day of a demo that starts just before 10:30 UTC, and one that starts just
+    - _Evidence:_ `useAuth.two-people.test.tsx` and `two-sign-ins.spec.ts` (a remembered account), `demo.spec.ts` (two
+      tabs on one demo), `earlyMovieDetail.test.tsx` (the rest and the press)
+- [x] 10. **The words for the day.** On each day of a demo that starts just before 10:30 UTC, and one that starts just
   after, in three time zones, Home and the menu name the day R15 gives, and "later today" on that day and after it.
   (R15, R26, R27)
-- [ ] 11. **Making an account.** From the menu, a visitor makes an account and is on Home, still in the demo, with the
+    - _Evidence:_ `demoEnd.test.ts`, in three zones; `Home.test.tsx` and `AccountControl.test.tsx` for the two places
+      that use it
+- [x] 11. **Making an account.** From the menu, a visitor makes an account and is on Home, still in the demo, with the
   form's message. The verification link's notice says to sign out of the demo. The form's "Sign in" link ends the demo
   and opens Sign in. When someone has signed in from another tab since, that link and the menu's "Sign out" each load
   the page afresh and leave them signed in. (R13, R20, R27, R28)
-- [ ] 12. **By keyboard and screen reader.** Each start and refusal can be made and heard without a mouse. A refusal
+    - _Evidence:_ `demo.spec.ts` (from the menu to an account, then out by the form's link); `Register.test.tsx` and
+      `useAuth.test.tsx` (someone signed in since); `LoginEmailLinkDialogs.integration.test.tsx` (the notice)
+- [x] 12. **By keyboard and screen reader.** Each start and refusal can be made and heard without a mouse. A refusal
   leaves focus on the button, a start on Home or a film page moves it as R25 says, and the menu's line is read as it
   opens. The scans pass with no new baseline entry. At 12px and 24px text, at 320px wide, the hero, the note, the Sign
   in page and the menu keep their words inside the window. (R21 to R27)
-- [ ] 13. **TMDB down.** With TMDB failing, `store_demo_films` names the films it missed and exits with success, and a
+    - _Evidence:_ `demo.spec.ts` by keyboard at 1280px, with each page scanned; `HomeHero`, `FilmPanel`, `Login` and
+      `AccountControl` tests for focus and what is announced; `text-size.spec.ts` at 320px. `axe-baseline.ts` is
+      unchanged. What is announced was checked in the markup and in Chromium's accessibility tree, and not heard in a
+      screen reader
+- [x] 13. **TMDB down.** With TMDB failing, `store_demo_films` names the films it missed and exits with success, and a
   demo starts on a seeded development database. (R11, R12)
-- [ ] 14. **The texts.** The privacy policy and terms carry each statement of R29, and each is checked against the code
+    - _Evidence:_ `test_store_demo_films.py` with TMDB down; `test_start.py` on a database that was only seeded
+- [x] 14. **The texts.** The privacy policy and terms carry each statement of R29, and each is checked against the code
   or setting behind it. (R29)
-- [ ] 15. **Operating it.** The admin's list filters demos out. The admin's list shows when each was made. The rollback
+    - _Evidence:_ 5.1.b pairs each statement with its code; `PrivacyPolicy.test.tsx` and `TermsOfService.test.tsx`
+- [x] 15. **Operating it.** The admin's list filters demos out. The admin's list shows when each was made. The rollback
   steps are run on a local stack: with demos in it, the flag's migration reverses, no demo is left, and the version
   before this one signs in and saves. The guide skips the deletion where the migration never ran. (R18, R30)
-- [ ] 16. **Documents.** R31's are up to date, and ADR-080 is accepted. (R31)
-- [ ] 17. **Closed to anyone else.** `/api/token/` refuses a demo's username with any password. A password reset, and a
+    - _Evidence:_ `test_user_admin.py`; 2.7 records the rehearsed rollback, the case where the migration never ran
+      included
+- [x] 16. **Documents.** R31's are up to date, and ADR-080 is accepted. (R31)
+    - _Evidence:_ 4.8, 5.2 and 2.5 list the documents. ADR-080 is accepted, ADR-040 has its amendments, and ADR-052 and
+      ADR-067 name ADR-080
+- [x] 17. **Closed to anyone else.** `/api/token/` refuses a demo's username with any password. A password reset, and a
   first Google or GitHub sign-in, never reach one. An account named `demo-` something, made with the form, is no demo to
   the pages, the deletion or the admin's filter. (R1, R2, R3)
-- [ ] 18. **The tests of R32** exist and pass, the browser spec once each in WebKit and Firefox too. (R32)
+    - _Evidence:_ `test_start.py` (a password, a reset, a first provider sign-in, a `demo-` name),
+      `test_delete_demos.py` and `test_user_admin.py` (such a name again)
+- [x] 18. **The tests of R32** exist and pass, the browser spec once each in WebKit and Firefox too. (R32)
+    - _Evidence:_ Each test R32 names is in the change. The backend, frontend and deploy suites pass, and `demo.spec.ts`
+      passes 14 of 14 in Chromium, Firefox and WebKit
 
 ### Proven live
 

@@ -25,6 +25,7 @@ import {
     centerInWindow,
     focused,
     footOf,
+    overlaps,
     pageSpinner,
     revealGridPoster,
     samplePageFades,
@@ -2201,6 +2202,61 @@ async function holdTravel(page: Page, bars: Record<string, string>) {
         },
     };
 }
+
+test.describe("poster travel to a film with no still", () => {
+    test.use({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        reducedMotion: "no-preference",
+    });
+
+    test("passes under Back, which takes its press on the way", async ({
+        page,
+    }, info) => {
+        await serveFilmImages(page);
+        const film = { ...fullMovieDetail(1), backdrop_path: null };
+        const list = moviePage(1, 20);
+        list.results[0] = film;
+        await page.route("**/api/movies/browse*", (route) =>
+            route.fulfill({ json: list }),
+        );
+        await page.route(`**${sessionPath}`, (route) =>
+            route.fulfill(anonymous),
+        );
+        await page.route("**/api/movies/1", (route) =>
+            route.fulfill({ json: film }),
+        );
+        await page.goto("/browse");
+        const opener = filmLink(page);
+        await expect(opener.getByRole("img", { name: "Movie 1" })).toHaveCSS(
+            "opacity",
+            "1",
+        );
+        // the card's top is off the window, so its poster comes down past Back
+        await scrollPageBy(page, (await boxOf(opener)).y + 100);
+        const card = await boxOf(opener);
+        const travel = await holdTravel(page, {});
+        await page.touchscreen.tap(
+            card.x + card.width / 2,
+            card.y + card.height - 40,
+        );
+        await expect
+            .poll(async () => Object.keys(await travel.began()))
+            .toEqual(["poster"]);
+        await travel.moveTo(20);
+        const back = filmBack(page);
+        const [link, poster] = await boxesAtOnce(page, [
+            back,
+            page.locator(travelPosterBox),
+        ]);
+        expect(overlaps(link, poster), "the poster is at Back").toBe(true);
+        await back.click({ trial: true, timeout: 3000 });
+        await travel.release();
+        await waitForPosterToSettle(page);
+        await waitForFilmReady(page);
+        await scanPage(page, info);
+    });
+});
 
 for (const press of ["mouse", "touch", "Enter"]) {
     test.describe(`poster travel by ${press}`, () => {

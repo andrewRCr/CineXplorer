@@ -272,50 +272,57 @@ for (const { mode, width } of [
             expect(after?.y).toBeCloseTo(place?.y ?? 0, 0);
             await scanPage(page, info);
         });
+
+        test("a visitor asked to sign in for the Library starts a demo and is in its Library", async ({
+            page,
+        }, info) => {
+            const input = controls(page, mode);
+            await page.goto("/");
+            await expectLoaded(tryTheDemo(page)).toBeVisible();
+            // a wide window has no link to it for someone signed out
+            if (mode === "touch")
+                await input.activate(pageLink(page, "Library"));
+            else await page.goto("/library");
+            await expect(page).toHaveURL(/\/login\?next=%2Flibrary$/);
+            await expectLoaded(tryTheDemo(page)).toBeVisible();
+            await scanPage(page, info);
+            await input.activate(tryTheDemo(page));
+            await expectLoaded(
+                page.getByRole("heading", { name: "Library", level: 1 }),
+            ).toBeVisible();
+            await expect(
+                page
+                    .getByRole("article", { name: "Paddington 2", exact: true })
+                    .first(),
+            ).toBeVisible();
+            // the sign-in page has nothing more to offer, so Back passes it by
+            await page.goBack();
+            await expect(page).toHaveURL(new URL("/", target.baseURL).href);
+        });
+
+        test.describe("in a short window", () => {
+            test.use({ viewport: { width, height: 600 } });
+
+            test("a start refused on the sign-in page is told above the form, and focus stays on its button", async ({
+                page,
+            }, info) => {
+                await page.route("**/api/demo/", (route) =>
+                    route.fulfill({ status: 503, json: { detail: "" } }),
+                );
+                const input = controls(page, mode);
+                await page.goto("/login");
+                await input.activate(tryTheDemo(page));
+                const alert = page.getByRole("alert").filter({
+                    hasText: "The demo couldn't start. Try again later.",
+                });
+                await expect(alert).toBeVisible();
+                await expect(alert).toBeInViewport({ ratio: 1 });
+                await expect(tryTheDemo(page)).toBeFocused();
+                await scanPage(page, info);
+            });
+        });
     });
 }
-
-test("a visitor asked to sign in for the Library starts a demo and is in its Library", async ({
-    page,
-}, info) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-    await expectLoaded(tryTheDemo(page)).toBeVisible();
-    await pageLink(page, "Library").click();
-    await expect(page).toHaveURL(/\/login\?next=%2Flibrary$/);
-    await expectLoaded(tryTheDemo(page)).toBeVisible();
-    await scanPage(page, info);
-    await tryTheDemo(page).click();
-    await expectLoaded(
-        page.getByRole("heading", { name: "Library", level: 1 }),
-    ).toBeVisible();
-    await expect(
-        page
-            .getByRole("article", { name: "Paddington 2", exact: true })
-            .first(),
-    ).toBeVisible();
-    // the sign-in page has nothing more to offer, so Back passes it by
-    await page.goBack();
-    await expect(page).toHaveURL(new URL("/", target.baseURL).href);
-});
-
-test("a start refused on the sign-in page is told above the form, and focus stays on its button", async ({
-    page,
-}, info) => {
-    await page.setViewportSize({ width: 390, height: 600 });
-    await page.route("**/api/demo/", (route) =>
-        route.fulfill({ status: 503, json: { detail: "" } }),
-    );
-    await page.goto("/login");
-    await tryTheDemo(page).click();
-    const alert = page
-        .getByRole("alert")
-        .filter({ hasText: "The demo couldn't start. Try again later." });
-    await expect(alert).toBeVisible();
-    await expect(alert).toBeInViewport({ ratio: 1 });
-    await expect(tryTheDemo(page)).toBeFocused();
-    await scanPage(page, info);
-});
 
 const account = (page: Page) =>
     page.getByRole("banner").getByRole("button", { name: "Demo account" });
@@ -379,18 +386,19 @@ test("a visitor makes an account beside the demo, then leaves the demo to sign i
     await page
         .getByRole("button", { name: "Create account", exact: true })
         .click();
-    await expect(
-        page
-            .getByRole("region", { name: /^Notifications/ })
-            .getByText(
-                "Account created! Check your email to verify your account before signing in.",
-            ),
-    ).toBeVisible();
+    const notice = page
+        .getByRole("region", { name: /^Notifications/ })
+        .getByText(
+            "Account created! Check your email to verify your account before signing in.",
+        );
+    await expect(notice).toBeVisible();
     await expect(page).toHaveURL(new URL("/", target.baseURL).href);
     // Home draws the bar anew, which would close a menu opened in the old one
     await expect(
         page.getByRole("heading", { name: "Your watchlist", exact: true }),
     ).toBeVisible();
+    // over the menu, it would have Playwright scroll the page to press what it covers, and a scroll closes the menu
+    await expectLoaded(notice).toHaveCount(0);
 
     await (
         await openMenu(page)
@@ -425,6 +433,7 @@ test("a deleted demo's first tab to ask says so on Home, and its other tab loads
         .getByRole("main")
         .getByRole("link", { name: "Movie 1", exact: true });
     await expect(poster).toBeVisible();
+    await scanPage(other, info);
     await markLoad(other);
 
     deleteDemos();
@@ -461,6 +470,7 @@ test("a deleted demo's first tab to ask says so on Home, and its other tab loads
     await expect.poll(() => isSameLoad(other)).toBe(false);
     await expect(other).toHaveURL(/\/movie\/1\?from=browse$/);
     await expect(ended(other)).toHaveCount(0);
+    await scanPage(other, info);
 });
 
 test("a film page opened after its demo was deleted goes to Home, which says so", async ({

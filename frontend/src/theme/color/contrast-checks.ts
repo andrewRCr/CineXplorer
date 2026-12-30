@@ -429,6 +429,12 @@ const statusTextOnSurfaces: TokenPair[] = STATUS_COLORS.flatMap((status) =>
     SURFACES.map((surface) => ({ fg: status, bg: surface })),
 );
 
+/** a toast button's label on its fill, at rest and under the pointer */
+const toastActions: TokenPair[] = ["tertiary", "tertiary-hover"].map((fg) => ({
+    fg,
+    bg: "muted",
+}));
+
 /** status-colored controls and technical details with their actual backing layers */
 const statusInteractions: TokenPair[] = [
     { fg: "destructive", bg: "destructive/12", backdrop: ["layer-01"] },
@@ -495,6 +501,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...semanticPairs,
     ...textOnSurfaces,
     ...statusTextOnSurfaces,
+    ...toastActions,
     ...statusInteractions,
     ...interactiveOnSurfaces,
     ...bordersOnSurfaces,

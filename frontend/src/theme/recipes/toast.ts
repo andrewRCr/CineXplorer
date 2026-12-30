@@ -80,6 +80,9 @@ export const toastRecipe = defineSlotRecipe({
         actionTrigger: {
             // action button (e.g., "Undo")
             flexShrink: 0,
+            // the fill it has under the pointer, at rest too: in some dark palettes its label is too dim on the toast's
+            // own surface
+            bg: "muted",
             color: "tertiary",
             fontWeight: "medium",
             fontSize: "sm",

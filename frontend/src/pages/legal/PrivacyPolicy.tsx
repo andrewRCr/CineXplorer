@@ -449,13 +449,13 @@ export default function PrivacyPolicy() {
         </List.Item>
         <List.Item>
           <strong>A demo, and everything in it:</strong> until the first nightly
-          cleanup at least a day after it started, so for one to two days. If
-          the cleanup fails, the demo stays until the next one that works. If we
-          restore the site from a backup, a demo in it can come back, until the
-          first cleanup after its time is up. Backups keep a copy for 30 days
-          and lose it within about a day after that. Records of its sign-in,
-          which hold IDs and dates, stay until they expire, and server logs can
-          keep its user ID until they're overwritten.
+          cleanup at least a day after it started, so for one to two days. If a
+          cleanup can't delete it, it stays until one that can. If we restore
+          the site from a backup, a demo in it can come back, until the first
+          cleanup after its time is up. Backups keep a copy for 30 days and lose
+          it within about a day after that. Records of its sign-in, which hold
+          IDs and dates, stay until they expire, and server logs can keep its
+          user ID until they're overwritten.
         </List.Item>
         <List.Item>
           <strong>Accounts whose email address is never verified:</strong> kept

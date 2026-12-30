@@ -273,7 +273,7 @@ it("says when a demo is deleted, and what can delay or undo that", () => {
     "until the first nightly cleanup at least a day after it started, so for one to two days.",
   );
   expect(demo).toHaveTextContent(
-    "If the cleanup fails, the demo stays until the next one that works.",
+    "If a cleanup can't delete it, it stays until one that can.",
   );
   expect(demo).toHaveTextContent(
     "If we restore the site from a backup, a demo in it can come back, until the first cleanup after its time is up.",

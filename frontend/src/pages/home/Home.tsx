@@ -32,6 +32,8 @@ export default function Home() {
       { replace: true },
     );
   }, [marked, setParams]);
+  // word of a demo that ended is nothing to say to whoever has signed in since, when they sign out
+  if (demoEnded && status === "authenticated") setDemoEnded(false);
   const [startedHere, setStartedHere] = useState(false);
   if (status === "resolving") return <LoadingContent />;
   if (status === "authenticated")
@@ -46,10 +48,7 @@ export default function Home() {
     <>
       <HomeHero
         notice={demoEnded ? DEMO_ENDED : undefined}
-        onStart={() => {
-          setDemoEnded(false);
-          setStartedHere(true);
-        }}
+        onStart={() => setStartedHere(true)}
       />
       <Container {...pageContainerProps}>
         <WhatsOn />

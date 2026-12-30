@@ -259,8 +259,9 @@ is being sent again, as the page's other ways to sign in do (`isSigningOut`), si
 newer sign-in; and they wait while a start runs. The button also waits while a password sign-in is under way, which a
 start would replace.
 
-**R24.** While a start runs, the button that was pressed reads "Making your demo…" ("making your demo…" within R22's
-sentence), keeps its focus and ignores another press.
+**R24.** While a start runs, the button that was pressed keeps its focus and ignores another press, and the page says
+"Making your demo…". On Home the hero's line says it (R21), so nothing moves, and the button keeps its words. On Sign in
+the button itself reads it, as it does within R22's sentence, there in lower case. A screen reader hears it.
 
 - **A limit (429)** says "The demo is busy. Try again later."
 - **Anything else** says "The demo couldn't start. Try again later." That includes a demo that was made but whose
@@ -596,6 +597,9 @@ None.
 - **2026-12-30: one line in R23, no change of design.** On Sign in, the demo's button waits while a password sign-in is
   under way. Without that, a second press would replace the sign-in its visitor had just asked for. It needs no ADR,
   being tactical.
+- **2026-12-30: where Home says that a demo is being made (R24).** The longer words in the button pushed "Sign in" to a
+  row of its own on most phones, and the page moved while the demo was made. The hero's line has room for them, so it
+  says them there. It needs no ADR of its own: ADR-080 describes the three places.
 
 ## Appendix: The Sample
 

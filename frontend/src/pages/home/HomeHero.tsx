@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams, Link as RouterLink } from "react-router";
 import { Box, Button, Flex, Grid, Heading, Link, Text } from "@chakra-ui/react";
-import { useDemoStart } from "@/hooks/auth/useDemoStart";
+import { MAKING_DEMO, useDemoStart } from "@/hooks/auth/useDemoStart";
 import { announce } from "@/lib/announcer";
 import { featuredFilmIdFrom, featuredFilmQuery } from "@/lib/queries";
 import { FilmHero } from "@/components/movie/FilmHero";
@@ -13,8 +13,9 @@ import { signInPathFor } from "@/utilities/returnPath";
 export const DEMO_ENDED = "Your demo has ended. You can start a new one.";
 
 /**
- * the signed-out pitch. the line under its actions says that the demo needs no sign-up, or why there is none: `notice` as
- * the page opens, then what a press on "Try the demo" was refused with. screen readers are told those too
+ * the signed-out pitch. the line under its actions says that the demo needs no sign-up, that one is being made, or why
+ * there is none: `notice` as the page opens, then what a press on "Try the demo" was refused with. screen readers are
+ * told all but the first.
  */
 export function HomeHero({
   notice,
@@ -30,6 +31,7 @@ export function HomeHero({
     if (message) announce(message);
   }, [message]);
   const { startDemo, isStarting } = useDemoStart(setMessage);
+  const news = isStarting ? MAKING_DEMO : message;
   const { data: film } = useQuery(
     featuredFilmQuery(featuredFilmIdFrom(params)),
   );
@@ -66,14 +68,16 @@ export function HomeHero({
               css={pressArea()}
               aria-disabled={isStarting || undefined}
               _disabled={{ opacity: 0.75, cursor: "progress" }}
-              onClick={() => {
+              onClick={(event) => {
+                // Safari leaves focus where it was when a button is pressed
+                event.currentTarget.focus();
                 if (isStarting) return;
                 setMessage(undefined);
                 onStart?.();
                 void startDemo();
               }}
             >
-              {isStarting ? "Making your demo…" : "Try the demo"}
+              Try the demo
             </Button>
             <Button asChild variant="outline" css={pressArea()}>
               <RouterLink to="/register">Create account</RouterLink>
@@ -95,10 +99,10 @@ export function HomeHero({
             }}
           >
             <Text
-              color={message ? "foreground" : "on-muted"}
-              fontWeight={message ? "semibold" : "normal"}
+              color={news ? "foreground" : "on-muted"}
+              fontWeight={news ? "semibold" : "normal"}
             >
-              {message ?? "The demo needs no sign-up."}
+              {news ?? "The demo needs no sign-up."}
             </Text>
           </Grid>
         </>

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
@@ -11,6 +11,7 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useDemoStart } from "@/hooks/auth/useDemoStart";
 import { signOutChannel } from "@/hooks/auth/useSharedSignOut";
+import { connectAnnouncer } from "@/lib/announcer";
 import { clearSession, sessionKey } from "@/lib/session";
 import apiClient, { invalidateAuthSession } from "@/services/apiClient";
 import { setAuthTokens } from "@/utilities/tokenUtils";
@@ -152,8 +153,11 @@ describe("starting a demo", () => {
       }),
     );
     await open();
+    const announced: string[] = [];
+    onTestFinished(connectAnnouncer((message) => announced.push(message)));
     await press();
     expect(button("Starting")).toBeInTheDocument();
+    expect(announced).toEqual(["Making your demo…"]);
     answer.release();
 
     await showsDemo();
@@ -166,6 +170,8 @@ describe("starting a demo", () => {
     expect(sessionStorage.getItem("access_token")).toBeNull();
     await screen.findByText("Try the demo");
     expect(messages()).toEqual([]);
+    // taken back, in case the start ended before it was read out
+    expect(announced).toEqual(["Making your demo…", ""]);
     expect(window.location.href).toBe(`${origin}/movie/1`);
   });
 

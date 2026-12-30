@@ -160,7 +160,12 @@ function Address() {
 /** open Home at an address, and collect what screen readers are told */
 function openHome(address: string) {
   const announced: string[] = [];
-  onTestFinished(connectAnnouncer((message) => announced.push(message)));
+  onTestFinished(
+    connectAnnouncer((message) => {
+      // an empty one takes back the last
+      if (message) announced.push(message);
+    }),
+  );
   const { unmount } = renderWithRoute(
     "/",
     <AuthContextProvider>
@@ -207,6 +212,11 @@ it("drops the word of an ended demo for someone signed in, without saying it", a
   await screen.findByRole("heading", { level: 1, name: "Welcome, Movie" });
   await waitFor(() => expect(address()).toBe("/"));
   expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
+
+  // nor when they are signed out later, on the same page
+  await signOutElsewhere(profile.id);
+  expect(screen.getByText("The demo needs no sign-up.")).toBeVisible();
+  expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
   expect(announced).toEqual([]);
 });
 it("doesn't say it again when a demo started from there is signed out in another tab", async () => {
@@ -224,7 +234,7 @@ it("doesn't say it again when a demo started from there is signed out in another
   await signOutElsewhere(demoProfile.id);
   expect(screen.getByText("The demo needs no sign-up.")).toBeVisible();
   expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
-  expect(announced).toEqual([demoEnded]);
+  expect(announced).toEqual([demoEnded, "Making your demo…"]);
 });
 
 const savedFilm = {

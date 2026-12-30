@@ -2087,17 +2087,23 @@ for (const { size, test } of atTextSizes(12, 24)) {
         const demo = {
             id: 123,
             username: "demo-0123456789abcdef",
+            email: "",
+            first_name: "",
+            last_name: "",
             email_verified: false,
+            full_name: null,
             demo_ends_at: new Date(Date.now() + 36 * 3_600_000).toISOString(),
         };
-        await page.route("**/_allauth/browser/v1/auth/session", (route) =>
-            route.fulfill({
-                json: {
-                    status: 200,
-                    data: { user: demo },
-                    meta: { is_authenticated: true },
-                },
+        const claims = Buffer.from(
+            JSON.stringify({
+                exp: Math.floor(Date.now() / 1000) + 3600,
+                user_id: demo.id,
+                demo: true,
             }),
+        ).toString("base64url");
+        await page.addInitScript(
+            (token) => localStorage.setItem("access_token", token),
+            `e30.${claims}.fixture`,
         );
         await page.route("**/api/profile/", (route) =>
             route.fulfill({ json: demo }),
@@ -2160,7 +2166,9 @@ for (const { size, test } of atTextSizes(12, 24)) {
         await expect(watched).toBeFocused();
         await expect(watched).toBeInViewport({ ratio: 1 });
         await watched.click({ force: true });
-        const note = page.getByText(/^Sign in to mark films watched/);
+        const note = page
+            .getByRole("dialog", { name: "Your film" })
+            .getByText(/^Sign in to mark films watched/);
         await expectFits(note);
         await scanPage(page, info);
         await note.getByRole("button", { name: "try the demo" }).click();
@@ -2181,7 +2189,7 @@ for (const { size, test } of atTextSizes(12, 24)) {
 
 // signed-out Home's actions, and the line under them
 
-// at 16px the longest message takes a line more than the resting words, and at the others it takes as many
+// at 16px and 320px wide the longest message takes a line more than the resting words, and at the others it takes as many
 for (const { size, test } of atTextSizes(12, 16, 24)) {
     test(`Home's actions fit, and its line changes without moving the page, at ${size}px default text`, async ({
         page,
@@ -2193,9 +2201,11 @@ for (const { size, test } of atTextSizes(12, 16, 24)) {
             { status: 503, says: "The demo couldn't start. Try again later." },
         ];
         let answer = 429;
-        await page.route("**/api/demo/", (route) =>
-            route.fulfill({ status: answer, json: { detail: "" } }),
-        );
+        let answered = gate();
+        await page.route("**/api/demo/", async (route) => {
+            await answered.wait;
+            await route.fulfill({ status: answer, json: { detail: "" } });
+        });
         const main = page.getByRole("main");
         const start = main.getByRole("button", {
             name: "Try the demo",
@@ -2227,7 +2237,11 @@ for (const { size, test } of atTextSizes(12, 16, 24)) {
 
         for (const { status, says } of refusals) {
             answer = status;
+            answered = gate();
             await start.click();
+            await fits(main.getByText("Making your demo…", { exact: true }));
+            expect(await nextSection()).toBeCloseTo(place, 0);
+            answered.release();
             await fits(main.getByText(says, { exact: true }));
             expect(await nextSection()).toBeCloseTo(place, 0);
         }
@@ -2237,6 +2251,73 @@ for (const { size, test } of atTextSizes(12, 16, 24)) {
             main.getByText("Your demo has ended. You can start a new one."),
         );
         expect(await nextSection()).toBeCloseTo(place, 0);
+        await scanPage(page, info);
+    });
+}
+
+for (const { test } of atTextSizes(16)) {
+    test("nothing on Home moves while a demo is made, on a phone whose row of actions is full", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await useHomeCatalogue(page, target.baseURL);
+        const answered = gate();
+        await page.route("**/api/demo/", async (route) => {
+            await answered.wait;
+            await route.fulfill({ status: 429, json: { detail: "" } });
+        });
+        await page.goto("/");
+        const main = page.getByRole("main");
+        const start = main.getByRole("button", {
+            name: "Try the demo",
+            exact: true,
+        });
+        const places = () =>
+            boxesAtOnce(page, [
+                start,
+                main.getByRole("link", { name: "Create account", exact: true }),
+                main.getByRole("link", { name: "Sign in", exact: true }),
+                main.getByRole("heading", {
+                    name: "Popular in theaters",
+                    exact: true,
+                }),
+            ]);
+        await expect(start).toBeVisible();
+        const before = await places();
+        await start.click();
+        await expect(main.getByText("Making your demo…")).toBeVisible();
+        expect(await places()).toEqual(before);
+        answered.release();
+        await expect(
+            main.getByText("The demo is busy. Try again later."),
+        ).toBeVisible();
+        expect(await places()).toEqual(before);
+    });
+}
+
+for (const { test } of atTextSizes(24)) {
+    test("Home's opening keeps its film's name in view on a phone held sideways at 24px default text", async ({
+        page,
+    }, info) => {
+        await useHomeCatalogue(page, target.baseURL);
+        await serveTopFilm(page);
+        for (const viewport of [
+            { width: 667, height: 375 },
+            { width: 844, height: 390 },
+        ]) {
+            await page.setViewportSize(viewport);
+            await page.goto("/");
+            const main = page.getByRole("main");
+            const name = main.getByRole("link", { name: topFilm, exact: true });
+            await expect(name).toBeVisible();
+            const [hero, credit, line] = await boxesAtOnce(page, [
+                main.locator('[data-hero-presentation="full"]'),
+                name,
+                main.getByText("The demo needs no sign-up."),
+            ]);
+            expect(credit.top).toBeGreaterThanOrEqual(hero.top);
+            expect(line.bottom).toBeLessThanOrEqual(hero.bottom);
+        }
         await scanPage(page, info);
     });
 }

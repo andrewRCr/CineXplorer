@@ -274,6 +274,7 @@ describe("starting a demo", () => {
   const ended = "Your demo has ended. You can start a new one.";
   const busy = "The demo is busy. Try again later.";
   const failed = "The demo couldn't start. Try again later.";
+  const making = "Making your demo…";
 
   /** open the hero to someone signed out, whose starts are answered one status after another */
   async function openHero(answers: number[], notice?: string) {
@@ -291,7 +292,12 @@ describe("starting a demo", () => {
       }),
     );
     const announced: string[] = [];
-    onTestFinished(connectAnnouncer((message) => announced.push(message)));
+    onTestFinished(
+      connectAnnouncer((message) => {
+        // an empty one takes back the last
+        if (message) announced.push(message);
+      }),
+    );
     render(
       <AuthContextProvider>
         <HomeHero notice={notice} />
@@ -307,21 +313,33 @@ describe("starting a demo", () => {
     };
   }
 
-  it("says so on the button, which keeps its focus and ignores another press", async () => {
-    const { button, answer, starts, user } = await openHero([503]);
+  it("says so in the line, while the button keeps its words and focus and ignores another press", async () => {
+    const { button, announced, answer, starts, user } = await openHero([503]);
     await user.click(button);
 
-    expect(button).toHaveAccessibleName("Making your demo…");
+    expect(screen.getByText(making)).toBeVisible();
+    expect(screen.queryByText(rests)).not.toBeInTheDocument();
+    expect(announced).toEqual([making]);
+    expect(button).toHaveAccessibleName("Try the demo");
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveFocus();
     await user.click(button);
     await user.keyboard("{Enter}");
     answer();
 
-    await waitFor(() => expect(button).toHaveAccessibleName("Try the demo"));
-    expect(button).not.toHaveAttribute("aria-disabled");
+    await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"));
+    expect(screen.queryByText(making)).not.toBeInTheDocument();
     expect(button).toHaveFocus();
     expect(starts()).toBe(1);
+  });
+
+  it("gives the button focus after a press that doesn't, as in Safari", async () => {
+    const { button, answer } = await openHero([503]);
+    fireEvent.click(button);
+    expect(button).toHaveFocus();
+    answer();
+    expect(await screen.findByText(failed)).toBeVisible();
+    expect(button).toHaveFocus();
   });
 
   it.each([
@@ -339,10 +357,12 @@ describe("starting a demo", () => {
 
       expect(await screen.findByText(says)).toBeVisible();
       expect(screen.queryByText(rests)).not.toBeInTheDocument();
-      expect(announced).toEqual([says]);
+      expect(announced).toEqual([making, says]);
 
       await user.click(button);
-      await waitFor(() => expect(announced).toEqual([says, says]));
+      await waitFor(() =>
+        expect(announced).toEqual([making, says, making, says]),
+      );
       expect(screen.getAllByText(says)).toHaveLength(1);
     },
   );
@@ -352,9 +372,9 @@ describe("starting a demo", () => {
     expect(screen.getByText(ended)).toBeVisible();
     await user.click(button);
     expect(screen.queryByText(ended)).not.toBeInTheDocument();
-    expect(screen.getByText(rests)).toBeVisible();
+    expect(screen.getByText(making)).toBeVisible();
     answer();
     expect(await screen.findByText(busy)).toBeVisible();
-    expect(announced).toEqual([ended, busy]);
+    expect(announced).toEqual([ended, making, busy]);
   });
 });

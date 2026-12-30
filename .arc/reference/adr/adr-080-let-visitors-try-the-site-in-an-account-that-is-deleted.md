@@ -102,12 +102,12 @@ account, since it is sent to the monitoring service.
 **A rollback to a version without demos deletes every demo first.** That version has no way to delete them, so they
 would stay for good.
 
-**It is offered in three places.** "Try the demo" is signed-out Home's one solid button, ahead of "Create account". A film
-page offers it in the note that a signed-out visitor's press on a mark brings up, and Sign in under its link to create an
-account. The button that was pressed says that the demo is being made, and a refusal is said once, in the place the
-visitor pressed. No agreement notice stands beside it, as one does where an account is created: a demo asks for no
-personal details, and the terms, which cover any use of the site, are linked with the privacy policy from every page's
-footer.
+**It is offered in three places.** "Try the demo" is signed-out Home's one solid button, ahead of "Create account". A
+film page offers it in the note that a signed-out visitor's press on a mark brings up, and Sign in under its link to
+create an account. While the demo is made, the place that was pressed says so: the button itself, or on Home the line
+under it. A refusal is said once, in the same place. No agreement notice stands beside it, as one does where an account
+is created: a demo asks for no personal details, and the terms, which cover any use of the site, are linked with the
+privacy policy from every page's footer.
 
 **Its visitor is told the day it ends, twice.** Home greets a demo as one, with the day, on arrival only. From any page,
 the account menu opens with the same day and says that signing out ends the demo now. The menu then has two actions,

@@ -7,7 +7,7 @@ type Deliver = (message: string) => void;
 
 let deliver: Deliver | null = null;
 
-/** announces a message politely to screen readers, through the app's live region */
+/** announces a message politely to screen readers, through the app's live region. an empty one takes back the last */
 export function announce(message: string) {
     deliver?.(message);
 }

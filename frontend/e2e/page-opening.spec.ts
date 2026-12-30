@@ -453,6 +453,9 @@ const waits = [
     { name: "the Watchlist redirect", path: "/watchlist", title: "Sign in" },
 ];
 
+/** signed-in Home's one saved film, with the record that puts it there */
+const watchlisted = () => savedMoviePage(1, 1, { user_on_watchlist: true });
+
 async function holdPage(page: Page, name: string) {
     if (name === "signed-in Home") {
         await page.route(`**${sessionPath}`, (route) =>
@@ -486,7 +489,7 @@ async function holdPage(page: Page, name: string) {
             }),
         );
         return holdRead(page, "/api/user-movie-data/movies", {
-            json: moviePage(1, 1),
+            json: watchlisted(),
         });
     }
     if (name === "signed-out Home" || name === "the Watchlist redirect")
@@ -685,23 +688,31 @@ const waitingLists = [
 ];
 
 /**
- * one film of the visitor's Watchlist or Library, with the record that puts it there. the list they arrange, Next Up or
- * Favorites, holds a film of its own
+ * the visitor's Watchlist or Library, with the records that put its films there. the list they arrange, Next Up or
+ * Favorites, holds a film of its own.
  */
 function savedFilm(ordered: string, url: URL) {
     const arranged = url.searchParams.get("sort") === "place";
+    if (ordered === "Next Up")
+        return {
+            json: savedMoviePage(arranged ? 2 : 1, 1, {
+                user_on_watchlist: true,
+                user_next_up: arranged,
+            }),
+        };
+    const favorites = savedMoviePage(2, 1, {
+        user_watched: true,
+        user_liked: true,
+        user_favorite: true,
+    });
+    if (arranged) return { json: favorites };
+    // the watched films include the favorite, where Later leaves Next Up's out
+    const watched = savedMoviePage(1, 2, { user_watched: true });
     return {
-        json: savedMoviePage(
-            arranged ? 2 : 1,
-            1,
-            ordered === "Next Up"
-                ? { user_on_watchlist: true, user_next_up: arranged }
-                : {
-                      user_watched: true,
-                      user_liked: arranged,
-                      user_favorite: arranged,
-                  },
-        ),
+        json: {
+            ...watched,
+            results: [...watched.results.slice(0, 1), ...favorites.results],
+        },
     };
 }
 
@@ -1570,13 +1581,26 @@ const filmPoster = (page: Page) =>
 const filmLink = (page: Page) =>
     page.getByRole("main").getByRole("link", { name: "Movie 1", exact: true });
 
-async function browseWithMatchingStill(page: Page) {
-    const film = fullMovieDetail(1);
+/** serves Explore's first page, with the same still for its first film as that film's details have */
+async function serveBrowse(
+    page: Page,
+    still = fullMovieDetail(1).backdrop_path,
+) {
     const list = moviePage(1, 20);
-    list.results[0] = film;
+    const [first, ...rest] = list.results;
+    if (!first) throw new Error("Expected a film");
     await page.route("**/api/movies/browse*", (route) =>
-        route.fulfill({ json: list }),
+        route.fulfill({
+            json: {
+                ...list,
+                results: [{ ...first, backdrop_path: still }, ...rest],
+            },
+        }),
     );
+}
+
+async function browseWithMatchingStill(page: Page) {
+    await serveBrowse(page);
     await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
     await page.goto("/browse");
     await expect(filmLink(page)).toBeVisible();
@@ -2332,11 +2356,7 @@ test.describe("poster travel to a film with no still", () => {
     }, info) => {
         await serveFilmImages(page);
         const film = { ...fullMovieDetail(1), backdrop_path: null };
-        const list = moviePage(1, 20);
-        list.results[0] = film;
-        await page.route("**/api/movies/browse*", (route) =>
-            route.fulfill({ json: list }),
-        );
+        await serveBrowse(page, null);
         await page.route(`**${sessionPath}`, (route) =>
             route.fulfill(anonymous),
         );
@@ -3312,6 +3332,15 @@ test("cached signed-in Home returns without drawing a held frame or fading", asy
 }, info) => {
     await serveFilmImages(page);
     (await holdPage(page, "signed-in Home"))();
+    const [saved] = watchlisted().results;
+    await page.route("**/api/movies/1", (route) =>
+        route.fulfill({
+            json: {
+                ...fullMovieDetail(1),
+                user_movie_data: saved?.user_movie_data,
+            },
+        }),
+    );
     const watchlist = page.getByRole("region", { name: "Your watchlist" });
     const savedFilm = watchlist.getByRole("link", {
         name: "Movie 1",
@@ -3331,8 +3360,11 @@ test("cached signed-in Home returns without drawing a held frame or fading", asy
     const readFades = await samplePageFades(page);
     await page.goBack();
     await expect(savedFilm).toBeVisible();
+    await expect(
+        watchlist.getByRole("button", { name: "Watchlist", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     const frames = (await readFrames()).filter(({ path }) => path === "/");
-    expect(frames.some(({ parts }) => parts.watchlist)).toBe(true);
+    framesFrom(frames, "watchlist");
     // the film and settled Home both have headings, so a frame without one shows a held area
     expect(frames.filter(({ parts }) => !parts.heading)).toEqual([]);
     expect(await readFades()).toEqual([]);

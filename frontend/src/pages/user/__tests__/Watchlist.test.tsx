@@ -419,15 +419,12 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
 
 it("waits offline for an unread Watchlist sort and reads it once when online", async () => {
   const sortedReads: string[] = [];
-  const films = [rankedFilm(2), storedFilm(1)];
+  const films = [rankedFilm(2), storedFilm(1), storedFilm(3)];
   server.use(
     http.get(url, ({ request }) => {
       const sort = new URL(request.url).searchParams.get("sort");
       if (sort === "title") sortedReads.push(sort);
-      return libraryMoviesResponse(
-        request,
-        sort === "title" ? [storedFilm(3)] : films,
-      );
+      return libraryMoviesResponse(request, films);
     }),
   );
   page();

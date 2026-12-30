@@ -1925,7 +1925,7 @@ test.describe("tapping a film while its title fades in", () => {
                               url: /\/$/,
                           };
                 let inMotion = false;
-                // every tap has to land. one that comes after the motion shows nothing about it, so another is tried
+                // every tap has to land. one that comes after the motion shows nothing about it, so another is tried.
                 for (let tries = 0; !inMotion && tries < 3; tries++) {
                     await browseWithMatchingStill(page);
                     if (destination === "bottom bar") {
@@ -2416,7 +2416,7 @@ async function waitForPosterToSettle(page: Page) {
 
 /**
  * stops the poster's travel, and each named bar's slide, as they begin, then moves them all on by the same time. so what
- * they look like on the way doesn't depend on how many frames the browser draws. `began` is the frame each started in
+ * they look like on the way doesn't depend on how many frames the browser draws. `began` is the frame each started in.
  */
 async function holdTravel(page: Page, bars: Record<string, string>) {
     const travel = await page.evaluateHandle((bars) => {
@@ -2765,7 +2765,7 @@ for (const press of ["mouse", "touch", "Enter"]) {
                     expect(overlap.length).toBeGreaterThan(0);
                     expect(overlap).not.toContain(false);
                     expect(arrived.at(-1)?.parts.top?.top).toBe(0);
-                    // held at the same moment, each has come the same share of its way. the bottom bar grows from its left end
+                    // held at the same moment, each has come the same share of its way. the bottom bar grows from its left end.
                     const held = between[0];
                     const share = (part: string, edge: "top" | "right") => {
                         const [from, now, to] = [

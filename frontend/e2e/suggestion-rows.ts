@@ -18,7 +18,7 @@ export async function servePosters(page: Page) {
 
 /**
  * the long credit ends inside its list, which doesn't scroll sideways, and is clipped with an ellipsis. the film's poster
- * keeps its size beside it
+ * keeps its size beside it.
  */
 export async function expectLongCreditInside(
     list: Locator,

@@ -412,7 +412,7 @@ export const useScrollPersistence = ({
     // --------------------------------------------------------------------------
 
     // get initial offset for virtualizer.
-    // seed a return at its saved position only when its results are already there
+    // seed a return at its saved position only when its results are already there.
     const [initialRestoration, setInitialRestoration] = useState(() => ({
         key: scrollStorageKey,
         offset:

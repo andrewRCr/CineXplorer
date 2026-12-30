@@ -24,7 +24,7 @@ function posterBox() {
   return screen.getByRole("group", { name: "Poster box" });
 }
 
-/** the pictures that fade in, by address, with a way to end the fades that run. jsdom animates nothing itself */
+/** the pictures that fade in, by address, with a way to end the fades that run. jsdom animates nothing itself. */
 function watchFades() {
   const faded: string[] = [];
   const running = new Set<EventTarget>();

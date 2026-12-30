@@ -239,8 +239,13 @@ for (const [what, under] of [
         const wasOn = await mark("Watchlist").isChecked();
         const box = await boxOf(target);
         const session = await page.context().newCDPSession(page);
+        // keep automation delays out of the menu's close timer
+        await page.clock.install();
+        const now = await page.evaluate(() => Date.now());
+        await page.clock.pauseAt(new Date(now + 1000));
         await mark("Like").tap();
-        await page.waitForTimeout(380);
+        await expect(mark("Like")).toHaveAttribute("data-pressed", "");
+        await page.clock.runFor(380);
         await session.send("Input.dispatchTouchEvent", {
             type: "touchStart",
             touchPoints: [
@@ -248,11 +253,12 @@ for (const [what, under] of [
             ],
         });
         await page.keyboard.press("Shift");
-        await page.waitForTimeout(250);
+        await page.clock.runFor(250);
         await session.send("Input.dispatchTouchEvent", {
             type: "touchEnd",
             touchPoints: [],
         });
+        await page.clock.resume();
         if (under === "Watchlist") {
             await expect(mark("Watchlist")).toBeChecked({ checked: !wasOn });
             await expect(menu).toBeHidden();

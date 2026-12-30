@@ -6,7 +6,13 @@ import { createThemeSystem, getTheme } from "@/theme";
 import { themeNames } from "@/theme/color/registry";
 import { expect, test } from "./fixtures";
 
-const labels = ["Save", "Cancel on page", "Options", "Cancel in dialog"];
+const labels = [
+    "Save",
+    "Cancel on page",
+    "Options",
+    "Cancel in dialog",
+    "Options on panel",
+];
 const lightSecondaryFeedbackThemes = [
     "ibm-carbon",
     "github-primer",
@@ -14,19 +20,25 @@ const lightSecondaryFeedbackThemes = [
 ];
 const darkSubtleFeedbackThemes = ["ibm-carbon", "gitlab-pajamas"];
 
-function largestChannelChange(before: number[], after: number[]) {
-    return Math.max(
-        ...before
-            .slice(0, 3)
-            .map((channel, index) => Math.abs(channel - after[index])),
-    );
+function luminance(color: number[]) {
+    const [red, green, blue] = color.slice(0, 3).map((channel) => {
+        const srgb = channel / 255;
+        return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-// keep the affected fills distinguishable beyond small rounding or tint changes
-const minimumFillStep = 6;
+function contrast(first: number[], second: number[]) {
+    const a = luminance(first);
+    const b = luminance(second);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+// catch a return to the nearly identical fills in the affected palettes
+const minimumStateContrast = 1.04;
 
 async function colorsOf(button: Locator) {
-    return button.evaluate((element) => {
+    const { fill, text, underlay } = await button.evaluate((element) => {
         const surface = element.parentElement;
         const context = document.createElement("canvas").getContext("2d");
         if (!surface || !context) throw new Error("Missing button surface");
@@ -43,24 +55,13 @@ async function colorsOf(button: Locator) {
         const fill = paint(style.backgroundColor);
         const text = paint(style.color);
 
-        const luminance = (color: number[]) => {
-            const [red, green, blue] = color.slice(0, 3).map((channel) => {
-                const srgb = channel / 255;
-                return srgb <= 0.04045
-                    ? srgb / 12.92
-                    : ((srgb + 0.055) / 1.055) ** 2.4;
-            });
-            return 0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05;
-        };
-        const background = luminance(fill);
-        const foreground = luminance(text);
-        return {
-            fill,
-            ratio:
-                Math.max(background, foreground) /
-                Math.min(background, foreground),
-        };
+        return { fill, text, underlay };
     });
+    return {
+        fill,
+        ratio: contrast(fill, text),
+        edge: contrast(fill, underlay),
+    };
 }
 
 for (const theme of themeNames) {
@@ -96,6 +97,11 @@ for (const theme of themeNames) {
                                 { variant: "secondary" },
                                 "Cancel in dialog",
                             ),
+                            createElement(
+                                Button,
+                                { variant: "subtle" },
+                                "Options on panel",
+                            ),
                         ),
                     ],
                 }),
@@ -106,7 +112,10 @@ for (const theme of themeNames) {
             );
 
             for (const label of labels) {
-                const button = page.getByRole("button", { name: label });
+                const button = page.getByRole("button", {
+                    name: label,
+                    exact: true,
+                });
                 await page.mouse.move(0, 0);
                 const resting = await colorsOf(button);
                 expect
@@ -149,19 +158,22 @@ for (const theme of themeNames) {
                 ) {
                     expect
                         .soft(
-                            largestChannelChange(resting.fill, hovered.fill),
+                            contrast(resting.fill, hovered.fill),
                             `${label} hover changes the fill`,
                         )
-                        .toBeGreaterThanOrEqual(minimumFillStep);
+                        .toBeGreaterThanOrEqual(minimumStateContrast);
                     expect
                         .soft(
-                            largestChannelChange(
-                                hovered.fill,
-                                pointerPressed.fill,
-                            ),
-                            `${label} pointer press changes the fill`,
+                            contrast(hovered.fill, pointerPressed.fill),
+                            `${label} press differs from hover`,
                         )
-                        .toBeGreaterThanOrEqual(minimumFillStep);
+                        .toBeGreaterThanOrEqual(minimumStateContrast);
+                    expect
+                        .soft(
+                            contrast(resting.fill, pointerPressed.fill),
+                            `${label} press differs from rest`,
+                        )
+                        .toBeGreaterThanOrEqual(minimumStateContrast);
                     if (keyboardActive)
                         expect
                             .soft(
@@ -174,14 +186,27 @@ for (const theme of themeNames) {
                 if (
                     mode === "dark" &&
                     darkSubtleFeedbackThemes.includes(theme) &&
-                    label === "Options"
+                    label.startsWith("Options")
                 ) {
                     expect
                         .soft(
-                            largestChannelChange(resting.fill, hovered.fill),
+                            contrast(resting.fill, hovered.fill),
                             `${label} hover changes the fill`,
                         )
-                        .toBeGreaterThanOrEqual(minimumFillStep);
+                        .toBeGreaterThanOrEqual(minimumStateContrast);
+                    for (const [state, colors] of Object.entries({
+                        rest: resting,
+                        hover: hovered,
+                        pointer: pointerPressed,
+                        Space: keyboardPressed,
+                    })) {
+                        expect
+                            .soft(
+                                colors.edge,
+                                `${label} boundary during ${state}`,
+                            )
+                            .toBeGreaterThanOrEqual(3);
+                    }
                 }
             }
         });

@@ -280,7 +280,7 @@ export function createCarbonAdapter(mode: "light" | "dark"): UnifiedTheme {
             text: mode === "light" ? palette.fg_info : primary,
         }),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
-        "on-button-subtle": onSecondary, // ADR-012
+        "on-button-subtle": mode === "dark" ? "#ffffff" : onSecondary,
         primary,
         "on-primary": onPrimary, // ADR-011: canonical naming
         secondary,
@@ -299,10 +299,8 @@ export function createCarbonAdapter(mode: "light" | "dark"): UnifiedTheme {
             mode === "light"
                 ? blendColors(primary, onPrimary, 0.065)
                 : primaryStates.active,
-        "secondary-hover":
-            mode === "dark"
-                ? blendColors(secondary, background, 0.18)
-                : secondaryStates.hover,
+        // a lighter hover fill keeps the dark button edge visible with a white label
+        "secondary-hover": mode === "dark" ? "#767676" : secondaryStates.hover,
         "secondary-active": secondaryStates.active,
         "tertiary-hover": tertiaryHover,
         "tertiary-active": tertiaryActive,

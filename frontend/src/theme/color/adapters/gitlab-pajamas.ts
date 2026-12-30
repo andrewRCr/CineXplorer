@@ -320,8 +320,9 @@ export function createPajamasAdapter(mode: "light" | "dark"): UnifiedTheme {
             text:
                 mode === "light" ? pajamasStatusColorSteps.orange700 : primary,
         }),
-        "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
-        "on-button-subtle": onSecondary, // ADR-012
+        // carry the dark subtle button edge over both the page and layer-01
+        "button-subtle": mode === "dark" ? "#717171" : secondary,
+        "on-button-subtle": mode === "dark" ? "#ffffff" : onSecondary,
         primary,
         "on-primary": onPrimary, // ADR-011: canonical naming
         secondary,
@@ -340,10 +341,7 @@ export function createPajamasAdapter(mode: "light" | "dark"): UnifiedTheme {
             mode === "light"
                 ? blendColors(primary, onPrimary, 0.113)
                 : primaryStates.active,
-        "secondary-hover":
-            mode === "dark"
-                ? blendColors(secondary, background, 0.18)
-                : secondaryStates.hover,
+        "secondary-hover": mode === "dark" ? "#767676" : secondaryStates.hover,
         "secondary-active": secondaryStates.active,
         "tertiary-hover": tertiaryHover,
         "tertiary-active": tertiaryActive,

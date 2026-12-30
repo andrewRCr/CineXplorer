@@ -301,7 +301,7 @@ export function createCarbonAdapter(mode: "light" | "dark"): UnifiedTheme {
                 : primaryStates.active,
         "secondary-hover":
             mode === "dark"
-                ? blendColors(secondary, background, 0.04)
+                ? blendColors(secondary, background, 0.18)
                 : secondaryStates.hover,
         "secondary-active": secondaryStates.active,
         "tertiary-hover": tertiaryHover,

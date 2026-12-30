@@ -399,7 +399,7 @@ to `foreground/12` on hover. Both states use `foreground` for text. See
    └─ Yes → solid
 
 2. Is this paired with a primary button in a form/dialog?
-   └─ Yes → secondary (primary text creates visual tie)
+   └─ Yes → secondary (the on-button-secondary label ties it to the primary action)
 
 3. Is this a standalone utility/navigation action?
    └─ Yes → outline (grey text for standalone context)
@@ -416,7 +416,7 @@ to `foreground/12` on hover. Both states use `foreground` for text. See
 The difference between `secondary` and `outline` is **context-based**, not just visual preference:
 
 - **Use secondary when:** Button appears next to a primary solid button (Save + Cancel, Submit + Back)
-    - Primary text color creates visual relationship between the pair
+    - The `on-button-secondary` accent label ties the pair together
     - Signals "these two buttons are related choices"
 
 - **Use outline when:** Button appears standalone or in groups of similar actions (Back, OAuth, filters)

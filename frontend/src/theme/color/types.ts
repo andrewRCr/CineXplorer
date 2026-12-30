@@ -577,7 +577,7 @@ export interface UnifiedTheme {
      *
      * **example:**
      * ```tsx
-     * <Button bg="button-subtle" _hover={{ bg: "secondary-hover" }}>Options</Button>
+     * <Button variant="subtle">Options</Button>
      * ```
      *
      * @see ADR-009 for Material Design opacity overlay rationale
@@ -589,12 +589,7 @@ export interface UnifiedTheme {
      * precomputed pressed color for a secondary fill (ADR-009)
      *
      * **default derivation:** 16% of the contrasting foreground blended into the secondary fill
-     * **usage:** explicit pressed fills on a secondary-colored surface
-     *
-     * **example:**
-     * ```tsx
-     * <Button bg="button-subtle" _active={{ bg: "secondary-active" }}>Options</Button>
-     * ```
+     * **usage:** custom pressed states on a secondary-colored surface, with label contrast verified there
      *
      * @see ADR-009 for Material Design opacity overlay rationale
      */

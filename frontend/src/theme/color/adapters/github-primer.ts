@@ -285,7 +285,9 @@ export function createGithubAdapter(mode: "light" | "dark"): UnifiedTheme {
         "button-outline": borderStrong01, // ADR-012: neutral outline (DEFAULT) uses border
         "on-button-outline": foreground, // ADR-012: neutral outline text
         ...(mode === "light"
-            ? secondaryButtonColors(primary, { hover: 0.017, pressed: 0.021 })
+            ? secondaryButtonColors(primary, {
+                  text: githubStatusColorSteps.light.green6,
+              })
             : secondaryButtonColors(primary, { pressed: 0.1 })),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012

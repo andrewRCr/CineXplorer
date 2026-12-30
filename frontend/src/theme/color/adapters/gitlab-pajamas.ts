@@ -316,9 +316,10 @@ export function createPajamasAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-brandTertiary": onPrimary, // ADR-011: white text on tanuki red background
         "button-outline": borderStrong01, // ADR-012: neutral outline (DEFAULT) uses border
         "on-button-outline": foreground, // ADR-012: neutral outline text
-        ...(mode === "light"
-            ? secondaryButtonColors(primary, { hover: 0.021, pressed: 0.028 })
-            : secondaryButtonColors(primary)),
+        ...secondaryButtonColors(primary, {
+            text:
+                mode === "light" ? pajamasStatusColorSteps.orange700 : primary,
+        }),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012
         primary,
@@ -341,7 +342,7 @@ export function createPajamasAdapter(mode: "light" | "dark"): UnifiedTheme {
                 : primaryStates.active,
         "secondary-hover":
             mode === "dark"
-                ? blendColors(secondary, background, 0.04)
+                ? blendColors(secondary, background, 0.18)
                 : secondaryStates.hover,
         "secondary-active": secondaryStates.active,
         "tertiary-hover": tertiaryHover,

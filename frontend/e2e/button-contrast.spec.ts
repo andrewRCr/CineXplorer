@@ -7,6 +7,23 @@ import { themeNames } from "@/theme/color/registry";
 import { expect, test } from "./fixtures";
 
 const labels = ["Save", "Cancel on page", "Options", "Cancel in dialog"];
+const lightSecondaryFeedbackThemes = [
+    "ibm-carbon",
+    "github-primer",
+    "gitlab-pajamas",
+];
+const darkSubtleFeedbackThemes = ["ibm-carbon", "gitlab-pajamas"];
+
+function largestChannelChange(before: number[], after: number[]) {
+    return Math.max(
+        ...before
+            .slice(0, 3)
+            .map((channel, index) => Math.abs(channel - after[index])),
+    );
+}
+
+// keep the affected fills distinguishable beyond small rounding or tint changes
+const minimumFillStep = 6;
 
 async function colorsOf(button: Locator) {
     return button.evaluate((element) => {
@@ -126,19 +143,25 @@ for (const theme of themeNames) {
                     .toBeGreaterThanOrEqual(4.5);
 
                 if (
-                    theme === "ibm-carbon" &&
                     mode === "light" &&
+                    lightSecondaryFeedbackThemes.includes(theme) &&
                     label.startsWith("Cancel")
                 ) {
                     expect
-                        .soft(hovered.fill, `${label} hover changes the fill`)
-                        .not.toEqual(resting.fill);
+                        .soft(
+                            largestChannelChange(resting.fill, hovered.fill),
+                            `${label} hover changes the fill`,
+                        )
+                        .toBeGreaterThanOrEqual(minimumFillStep);
                     expect
                         .soft(
-                            pointerPressed.fill,
+                            largestChannelChange(
+                                hovered.fill,
+                                pointerPressed.fill,
+                            ),
                             `${label} pointer press changes the fill`,
                         )
-                        .not.toEqual(hovered.fill);
+                        .toBeGreaterThanOrEqual(minimumFillStep);
                     if (keyboardActive)
                         expect
                             .soft(
@@ -146,6 +169,19 @@ for (const theme of themeNames) {
                                 `${label} Space uses the same fill as pointer press`,
                             )
                             .toEqual(pointerPressed.fill);
+                }
+
+                if (
+                    mode === "dark" &&
+                    darkSubtleFeedbackThemes.includes(theme) &&
+                    label === "Options"
+                ) {
+                    expect
+                        .soft(
+                            largestChannelChange(resting.fill, hovered.fill),
+                            `${label} hover changes the fill`,
+                        )
+                        .toBeGreaterThanOrEqual(minimumFillStep);
                 }
             }
         });

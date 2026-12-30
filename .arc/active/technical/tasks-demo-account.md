@@ -4,7 +4,8 @@
 **Created:** 2026-12-26
 **Branch:** `technical/demo-account`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
+**Completed:** 2026-12-30
 
 ## Overview
 
@@ -637,13 +638,14 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
       star there, as other specs do for such buttons, so no run here taps a star in WebKit
     - Also run on the merged code, as CI will: the sign-in renewal check in a real browser, formatting, contrast, the
       production build, and the whole backend and frontend suites
-    - The code can still change before it merges: fixes from the review of page loading and the footer come in through
-      its branch. Run the three again if one touches sign-in, Home, a film page or the account menu
 
 ### **Phase 6:** Verification
 
-- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criteria 19 and 20 are proven after the merge)
-    - ADR-080 is set `Accepted` with its date, and the effective date of both texts is the merge's
+- [x] **6.1 Verify the work** (load `archive-completed.md` § 1; criteria 19 and 20 are proven after the merge)
+    - Each criterion that can be shown before the merge has its evidence under it. ADR-080 is `Accepted`
+    - The full run, on the tree before the fixes below: the backend, frontend and deploy suites, the build, lint, types,
+      format and contrast passed. Of 941 browser tests in Chromium, 938 passed, one is skipped in local runs, and two ran
+      past a time limit on one faulty runner. Both limits are deferred to later work on tests alone
     - The film page's note is a `status`, which Chromium exposes as one to read out whole at any change, so each start
       and refusal would have had a screen reader repeat all of it. `aria-atomic="false"` limits that to the words that
       changed. No screen reader has been tried
@@ -655,8 +657,14 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
     - Two cases it found stay as they are. A start whose own profile read fails while another tab's sign-out has the
       page read the same profile successfully loads the page afresh without a message. A form used in a fresh tab before
       the profile arrives doesn't know yet that it is in a demo
-    - `node scripts/worktree.mjs overlap` runs before the merge on `frontend/src/services/apiClient.ts`,
-      `frontend/src/hooks/auth/useAuth.ts`, `infrastructure/deploy/maintenance.sh` and `infrastructure/deploy/README.md`
+    - A check of those fixes found two small faults in them, both fixed. A sign-out that reached the page before it drew
+      the new demo left Sign in and the demo's buttons off until a reload; the step that held them wasn't needed once the
+      state sat beside the session. And the scan of the film page left after a demo now waits for the film
+    - On the final code, `demo.spec.ts` passes in Chromium, Firefox and WebKit, as do the frontend suite and the browser
+      specs for signing in and out
+    - Left for the day of the merge: both legal texts take its date, and `node scripts/worktree.mjs overlap` runs on
+      `frontend/src/services/apiClient.ts`, `frontend/src/hooks/auth/useAuth.ts`, `infrastructure/deploy/maintenance.sh`
+      and `infrastructure/deploy/README.md`
 
 - [ ] **6.2 Prove criteria 19 and 20 on staging** (after the merge; load `archive-completed.md` § 9)
     - Reading the request log and the job's journal is work on staging by hand, so declare it first. Criterion 20 needs
@@ -666,11 +674,11 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
 
 ## Implementation Notes
 
-**Interfaces the tasks share.** The names can change as the code is written; what each side can rely on can't.
+**Interfaces the tasks share.**
 
 - **The end of a demo** comes from one function in `backend/apps/users/`, given an account: a time, or none for an
   account that isn't a demo. The profile (1.1) and the deletion (2.1) both call it
-- **`AuthenticationService` gains two methods.** One signs a user in on a response, given the choice to be remembered
+- **`AuthenticationService` has two new methods.** One signs a user in on a response, given the choice to be remembered
   and perhaps an earlier sign-in's ID (1.2). The other ends whatever the browser is signed in with and leaves the cookie
   alone (1.5). `obtain_token`, `logout` and the start are their callers
 - **`backend/apps/demo/`** holds the route, the start, the sample and both commands. It imports from `authentication`,
@@ -683,8 +691,8 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
 
 **Pitfalls**
 
-- **`logout` clears the refresh cookie on the response it is given.** Called at the end of a start as it stands, it
-  would remove the cookie the demo was just given
+- **`logout` clears the refresh cookie on the response it is given.** Called at the end of a start, it would
+  remove the cookie the demo was just given
 - **The limiter runs before the body is checked,** so a start with a bad time zone counts too. That is what R7 says
 - **Limits are off in tests** until one sets `TESTING=False`. The `enable_throttling` marker and `clear_throttle_cache`
   only swap the cache, so with those alone the 21st start is let through
@@ -692,24 +700,15 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
   calls it directly, which is why it makes the check itself
 - **A page has no person until its first session read ends,** and `isSignInShown` answers true until then. That is the
   save that still reaches the server's 412
-- **A second read that fails after a start** replaces a film page with its error page today. The inbox entry on keeping
-  a page through a failed refresh owns that; 3.1 looks at whether it has landed
 - **The development and CI databases have cards without posters** (`seed_dev_data`), so a spec can't wait for a picture
 
 **Running the checks**
 
 - `demo.spec.ts` makes real starts, and one address has 20 a day. `stack-check` begins each run with an empty count, so
-  one run of the spec has to stay under 20. The cases planned here make about 12, with refusals answered by the test. On
-  a stack that stays up, clear the limiter's keys as the testing strategy does for sign-up
+  one run of the spec has to stay under 20. It makes 12, with refusals answered by the test. On a stack that stays up,
+  clear the limiter's keys as the testing strategy does for sign-up
 - Sign-up allows 10 an hour from one address (`RegistrationThrottle`). `sign-up.spec.ts` uses one in CI's stack, so 4.6's
   case makes one account
-- A test that fails because its module or export doesn't exist hasn't failed on behavior. Add an empty stub first, so
-  that each test is seen failing on what it asserts: the end's function, the demo app, both commands and `startDemo`
-- CI runs the deploy scripts' tests on each pull request. 2.2 and 2.3 also run theirs by hand, to see them fail and pass
-- One backend test run at a time across this machine's stacks, and one Playwright run at a time in this checkout
-- In each task the browser cases are written before the code they cover, and the sub-task that lands the code ends with
-  them passing
-- Comments, test names and documents outside `.arc/` say what the code does: no requirement, decision or task numbers
 
 ---
 

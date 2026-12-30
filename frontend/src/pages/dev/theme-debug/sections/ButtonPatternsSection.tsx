@@ -80,9 +80,8 @@ export function ButtonPatternsSection() {
                 </Button>
               </HStack>
               <Text fontSize="xs" color="foreground/60">
-                Border: button-outline | Text: on-button-secondary | Hover and
-                press: primary tint + border-strong-01 | Use when paired with
-                solid
+                Resting border: button-outline | Text: on-button-secondary |
+                Hover and press: primary tint with an on-muted border
               </Text>
             </VStack>
           </Box>

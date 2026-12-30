@@ -38,29 +38,40 @@ function contrast(first: number[], second: number[]) {
 const minimumStateContrast = 1.04;
 
 async function colorsOf(button: Locator) {
-    const { fill, text, underlay } = await button.evaluate((element) => {
-        const surface = element.parentElement;
-        const context = document.createElement("canvas").getContext("2d");
-        if (!surface || !context) throw new Error("Missing button surface");
+    const { fill, text, border, underlay } = await button.evaluate(
+        (element) => {
+            const surface = element.parentElement;
+            const context = document.createElement("canvas").getContext("2d");
+            if (!surface || !context) throw new Error("Missing button surface");
 
-        const paint = (color: string) => {
-            context.fillStyle = color;
-            context.fillRect(0, 0, 1, 1);
-            return [...context.getImageData(0, 0, 1, 1).data];
-        };
-        const underlay = paint(getComputedStyle(surface).backgroundColor);
-        if (underlay[3] !== 255)
-            throw new Error("Button surface is translucent");
-        const style = getComputedStyle(element);
-        const fill = paint(style.backgroundColor);
-        const text = paint(style.color);
+            const paint = (color: string) => {
+                context.fillStyle = color;
+                context.fillRect(0, 0, 1, 1);
+                return [...context.getImageData(0, 0, 1, 1).data];
+            };
+            const underlay = paint(getComputedStyle(surface).backgroundColor);
+            if (underlay[3] !== 255)
+                throw new Error("Button surface is translucent");
+            const style = getComputedStyle(element);
+            const fill = paint(style.backgroundColor);
+            const fillPixels = context.getImageData(0, 0, 1, 1);
+            const text = paint(style.color);
+            context.putImageData(fillPixels, 0, 0);
+            const border =
+                style.borderTopStyle === "none" ||
+                !parseFloat(style.borderTopWidth)
+                    ? fill
+                    : paint(style.borderTopColor);
 
-        return { fill, text, underlay };
-    });
+            return { fill, text, border, underlay };
+        },
+    );
     return {
         fill,
         ratio: contrast(fill, text),
         edge: contrast(fill, underlay),
+        innerBorder: contrast(border, fill),
+        outerBorder: contrast(border, underlay),
     };
 }
 
@@ -151,6 +162,29 @@ for (const theme of themeNames) {
                     .soft(keyboardPressed.ratio, `${label} on Space`)
                     .toBeGreaterThanOrEqual(4.5);
 
+                const states = {
+                    rest: resting,
+                    hover: hovered,
+                    pointer: pointerPressed,
+                    Space: keyboardPressed,
+                };
+                if (label.startsWith("Cancel")) {
+                    for (const [state, colors] of Object.entries(states)) {
+                        expect
+                            .soft(
+                                colors.innerBorder,
+                                `${label} border against fill during ${state}`,
+                            )
+                            .toBeGreaterThanOrEqual(3);
+                        expect
+                            .soft(
+                                colors.outerBorder,
+                                `${label} border against surface during ${state}`,
+                            )
+                            .toBeGreaterThanOrEqual(3);
+                    }
+                }
+
                 if (
                     mode === "light" &&
                     lightSecondaryFeedbackThemes.includes(theme) &&
@@ -194,12 +228,7 @@ for (const theme of themeNames) {
                             `${label} hover changes the fill`,
                         )
                         .toBeGreaterThanOrEqual(minimumStateContrast);
-                    for (const [state, colors] of Object.entries({
-                        rest: resting,
-                        hover: hovered,
-                        pointer: pointerPressed,
-                        Space: keyboardPressed,
-                    })) {
+                    for (const [state, colors] of Object.entries(states)) {
                         expect
                             .soft(
                                 colors.edge,

@@ -832,7 +832,7 @@ export interface UnifiedTheme {
      * background color for subtle filled buttons (ADR-012).
      *
      * **pattern:** filled background with muted color
-     * **mapping:** always maps to `secondary` color across all themes
+     * **mapping:** palettes can adjust the fill to keep the button boundary visible
      *
      * **usage:**
      * - medium-emphasis actions (between primary and ghost)
@@ -840,13 +840,10 @@ export interface UnifiedTheme {
      *
      * **example:**
      * ```tsx
-     * <Button variant="subtle" bg="button-subtle" color="on-button-subtle">
-     *   Options
-     * </Button>
+     * <Button variant="subtle">Options</Button>
      * ```
      *
-     * **rationale:** subtle buttons use the secondary (gray-ish) color for
-     * medium emphasis without competing with primary action buttons.
+     * **rationale:** use the paired `on-button-subtle` label for contrast on this fill
      *
      * @see ADR-012 for button pattern semantics rationale
      */
@@ -855,7 +852,7 @@ export interface UnifiedTheme {
     /**
      * text color on subtle button backgrounds (ADR-012)
      *
-     * **mapping:** always maps to `on-secondary` across all themes
+     * **mapping:** palettes can adjust this label for contrast against the subtle fills
      *
      * @see ADR-012 for button pattern semantics rationale
      */

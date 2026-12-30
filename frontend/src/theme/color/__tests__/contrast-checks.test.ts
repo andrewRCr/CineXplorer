@@ -49,6 +49,16 @@ const required: RequiredPair[] = [
     { fg: "on-button-subtle", bg: "secondary-hover" },
     ...["background", "layer-01"].flatMap((surface): TokenPair[] => [
         { fg: "on-button-secondary", bg: surface },
+        { fg: "button-outline", bg: surface, threshold: "ui" },
+        { fg: "on-muted", bg: surface, threshold: "ui" },
+        ...["button-secondary-hover", "button-secondary-pressed"].map(
+            (bg): TokenPair => ({
+                fg: "on-muted",
+                bg,
+                backdrop: [surface],
+                threshold: "ui",
+            }),
+        ),
         {
             fg: "on-button-secondary",
             bg: "button-secondary-hover",

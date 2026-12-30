@@ -344,6 +344,8 @@ fade.
         - Each place keeps its size, corners, sources and alternative text, now on the picture's box. `EntryForm`'s box
           has the poster's 2:3, and `ArrangeMovieListDialog`'s title makes room for the box beside it
         - `HeroArtwork` always draws a `picture`, so an image isn't built again where its sources come and go.
+        - `HistoryEntryRow` and `RecentlyWatched` named a height that the theme doesn't have, so a row without a rating
+          or a review grew as its poster came. Their boxes have the poster's 2:3 too
           `TmdbPicture` takes an empty list of sources for that
         - A failed poster in a suggestion now shows the placeholder, whose lettering the accessibility scan read as text
           of the option that its name doesn't hold. `MovieSuggestionRow` draws the placeholder by reference, which also
@@ -927,8 +929,9 @@ is in § 6.
     One already shown in the tab appears at once. One that fails leaves what R30 says, and a film's larger poster that
     fails leaves the smaller one if it was there. (R19, R30, R31)
     - _Met:_ `TmdbPicture.test.tsx` for the box, the fade, a picture already shown and a failure. All 13 places in R31
-      draw through it. `page-opening.spec.ts` keeps the smaller poster under the larger in every frame. One case is
-      left as it is: a zoom or a sharper screen can call for the larger poster later, and if that fails then, both go.
+      draw through it. `page-opening.spec.ts` keeps the smaller poster under the larger in every frame, and measures the
+      boxes of films watched with no rating or review, whose rows are shorter than a poster. One case is left as it is:
+      a zoom or a sharper screen can call for the larger poster later, and if that fails then, both go.
 - [x] 14. **Accessibility scans.** The browser specs' scans pass on the new states, with no new baseline entry.
     - _Met:_ The full browser run's scans pass, and the branch adds no entry to the baseline.
 - [x] 15. **The footer says what it must.** It holds the year and the site's name, Privacy, Terms, TMDB's logo and its
@@ -989,7 +992,9 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
     has its content, or its error, and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
     - _Met:_ 0 at 1280px on every case, and at most 0.0074 at 390px, where the bottom bar slides back in, signed in and
       out. A sign-in and the visitor's lists were stood in for. Back to a History of two films leaves 0 and 0.0072 once
-      the footer's arrival is taken off.
+      the footer's arrival is taken off. The browser reports no shift under a page that is still fading in, so it was
+      measured again with every picture half a second late and films watched with no rating: at most 0.0075, and 0 on
+      opening Home, which had been 0.0152 before those films' posters kept their room.
 
 ### Proven live
 

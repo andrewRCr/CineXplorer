@@ -649,6 +649,99 @@ for (const viewport of [
     });
 }
 
+/** two watched films with no rating or review, whose rows are shorter than their posters */
+const watchedFilms = [2, 3].map((id) => ({
+    id,
+    tmdb_id: id,
+    title: `Movie ${id}`,
+    watched_on: `2026-12-1${id}`,
+    release_date: "1981-01-01",
+    poster_path: `/watched-${id}.jpg`,
+    rating: null,
+    review: null,
+    rewatch: false,
+}));
+
+for (const { width, height } of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+])
+    for (const list of ["Recently watched", "History"])
+        test(`${list} keeps its place as posters load or fail at ${width}px`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width, height });
+            await serveFilmImages(page);
+            (await holdPage(page, "signed-in Home"))();
+            const answer = {
+                page: 1,
+                total_pages: 1,
+                total_results: watchedFilms.length,
+            };
+            await page.route("**/api/user-movie-data/entries?*", (route) =>
+                route.fulfill({
+                    json: {
+                        ...answer,
+                        results: watchedFilms,
+                    } satisfies components["schemas"]["PaginatedResponse_ActivityEntrySchema_"],
+                }),
+            );
+            await page.route("**/api/user-movie-data/history?*", (route) =>
+                route.fulfill({
+                    json: {
+                        ...answer,
+                        results: watchedFilms.map((film) => ({
+                            ...film,
+                            kind: "viewing" as const,
+                            day: film.watched_on,
+                        })),
+                    } satisfies components["schemas"]["PaginatedResponse_Union_HistoryEntrySchema__HistoryChangesSchema__"],
+                }),
+            );
+            const pictures = gate();
+            await page.route("**/w92/watched-*.jpg", async (route) => {
+                await pictures.wait;
+                await route.fulfill(
+                    route.request().url().endsWith("-3.jpg")
+                        ? { status: 404 }
+                        : {
+                              contentType: "image/svg+xml",
+                              body: '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="138"/>',
+                          },
+                );
+            });
+            try {
+                await page.goto(list === "History" ? "/history" : "/");
+                const main = page.getByRole("main");
+                const links = watchedFilms.map(({ title }) =>
+                    main.getByRole("link", { name: title, exact: true }).last(),
+                );
+                const posters = main.locator('span:has(> img[src*="/w92/"])');
+                await expect(posters).toHaveCount(2);
+                const boxes = await posters.evaluateAll((found) =>
+                    found.map((box) => {
+                        const { width, height } = box.getBoundingClientRect();
+                        return { width, height };
+                    }),
+                );
+                expect(boxes).toEqual([
+                    { width: 48, height: 72 },
+                    { width: 48, height: 72 },
+                ]);
+                const places = await boxesAtOnce(page, links);
+                pictures.release();
+                await expect(posters).toHaveCount(1);
+                await expect(posters.getByRole("presentation")).toHaveCSS(
+                    "opacity",
+                    "1",
+                );
+                expect(await boxesAtOnce(page, links)).toEqual(places);
+                await scanPage(page, info);
+            } finally {
+                pictures.release();
+            }
+        });
+
 test("the unused OAuth overlay has no loading status in the accessibility tree", async ({
     page,
 }, info) => {

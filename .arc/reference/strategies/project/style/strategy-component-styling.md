@@ -1304,13 +1304,13 @@ fade in.
 <TmdbPicture
   src={film.poster_path ? `https://image.tmdb.org/t/p/w92${film.poster_path}` : undefined}
   alt=""
-  boxProps={{ w: "12", h: "18", borderRadius: "sm" }}
+  boxProps={{ w: "12", aspectRatio: "2 / 3", borderRadius: "sm" }}
   fallback={<PosterPlaceholder w="full" h="full" aria-hidden="true" />}
 />
 ```
 
-- **Size and corners go on the box** (`boxProps`), so nothing moves when the picture comes. Its color is `layer-02` unless
-  the owner gives another
+- **Size and corners go on the box** (`boxProps`), so nothing moves when the picture comes. Give it a width and the
+  picture's `aspectRatio`, or two sizes the theme has. Its color is `layer-02` unless the owner gives another
 - **`fallback` is what a missing or failed picture leaves.** Without one the box stays, empty
 - **`onShow` and `onError`** tell the owner, for a caption that comes with the picture or a layout that does without it
 - **In a component test,** jsdom loads no picture: call `loadPicture` from `tests/helpers/picture.ts` first

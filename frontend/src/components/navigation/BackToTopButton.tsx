@@ -113,7 +113,7 @@ export function BackToTopButton({
             ...shellMotion,
           },
         }}
-        zIndex="docked"
+        zIndex="back-to-top"
         size="lg"
         variant="solid"
         rounded="full"

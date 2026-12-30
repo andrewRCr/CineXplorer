@@ -7,7 +7,7 @@ import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
-import { apiBaseUrl } from "@/config/baseUrls";
+import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useDemoStart } from "@/hooks/auth/useDemoStart";
 import { signOutChannel } from "@/hooks/auth/useSharedSignOut";
@@ -198,6 +198,41 @@ describe("starting a demo", () => {
     expect(asked.filter((what) => what === "films")).toHaveLength(1);
   });
 
+  it("reads as the demo what was first asked for as nobody and is still unanswered", async () => {
+    const answers = { nobody: gate(), demo: gate() };
+    onTestFinished(answers.nobody.release);
+    const readBy: string[] = [];
+    server.use(
+      http.get(`${apiBaseUrl}/other-films`, async ({ request }) => {
+        const who = request.headers.get("Authorization") ? "demo" : "nobody";
+        readBy.push(who);
+        await answers[who].wait;
+        return HttpResponse.json(`the ${who}'s`);
+      }),
+    );
+    function OtherFilms() {
+      const films = useQuery({
+        queryKey: ["library", "opened"],
+        queryFn: ({ signal }) =>
+          apiClient
+            .get<string>("/other-films", { signal })
+            .then((answer) => answer.data),
+      });
+      return <p>Opened {films.data ?? "nothing yet"}</p>;
+    }
+    await open(<OtherFilms />);
+    await waitFor(() => expect(readBy).toEqual(["nobody"]));
+    await press();
+    await showsDemo();
+    answers.nobody.release();
+    await act(settle);
+    expect(screen.getByText("Opened nothing yet")).toBeInTheDocument();
+
+    answers.demo.release();
+    expect(await screen.findByText("Opened the demo's")).toBeInTheDocument();
+    expect(readBy).toEqual(["nobody", "demo"]);
+  });
+
   it("ignores a second press while it runs", async () => {
     const answer = gate();
     server.use(
@@ -297,6 +332,24 @@ describe("a demo that can't start", () => {
       expect(window.location.reload).not.toHaveBeenCalled();
     },
   );
+
+  it("leaves a page that hadn't found out who is here showing nobody", async () => {
+    const session = gate();
+    onTestFinished(session.release);
+    server.use(
+      http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, async () => {
+        await session.wait;
+        return HttpResponse.json({ status: 401 }, { status: 401 });
+      }),
+      http.get(`${apiBaseUrl}/profile/`, () => status(500)),
+    );
+    draw();
+    await screen.findByText("Shows resolving");
+    await press();
+
+    await screen.findByText(failed);
+    expect(await screen.findByText("Shows anonymous")).toBeInTheDocument();
+  });
 
   it("leaves someone who has signed in meanwhile alone", async () => {
     const newcomer = token(undefined, demo.id + 1);

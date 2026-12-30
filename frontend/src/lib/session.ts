@@ -163,26 +163,42 @@ export function isSignInShown(client: QueryClient): boolean {
 
 /**
  * read and show the demo this tab has just started, whose token is already stored. its refusal comes back to the start,
- * and no other request ends the sign-in meanwhile. nobody was signed in before, so what is on screen is anyone's: it
- * stays drawn while it is read again, and the rest is dropped
+ * and no other request ends the sign-in meanwhile. the page showed nobody before, so what is on screen stays drawn while
+ * it is read again, and the rest is dropped.
  */
 export async function showStartedDemo(client: QueryClient): Promise<void> {
     const version = getAuthSessionVersion();
     const release = beginSessionResolution();
     try {
         await client.cancelQueries({ queryKey: sessionKey });
-        const user = await authService.getUserProfile(undefined, {
-            skipAuthRefresh: true,
-            shouldReportServerError: () => false,
+        await client.fetchQuery({
+            queryKey: sessionKey,
+            queryFn: async ({ signal }) => {
+                const user = await authService.getUserProfile(signal, {
+                    skipAuthRefresh: true,
+                    shouldReportServerError: () => false,
+                });
+                if (version !== getAuthSessionVersion())
+                    throw new CanceledError(
+                        "Authentication session read changed",
+                    );
+                signedInByPassword = true;
+                return user;
+            },
+            staleTime: 0,
+            // as after a password sign-in, the visitor is answered at once and can try again
+            networkMode: "always",
+            retry: false,
         });
-        if (version !== getAuthSessionVersion())
-            throw new CanceledError("Authentication session read changed");
-        signedInByPassword = true;
-        client.setQueryData(sessionKey, user);
     } finally {
         release();
     }
     client.removeQueries({ type: "inactive", predicate: belongsToUser });
+    // a first read still under way was asked before the demo, and invalidation alone would keep its answer
+    void client.cancelQueries({
+        predicate: (query) =>
+            belongsToUser(query) && query.state.data === undefined,
+    });
     void client.invalidateQueries({ predicate: belongsToUser });
 }
 

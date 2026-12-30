@@ -389,7 +389,7 @@ test("a visitor makes an account beside the demo, then leaves the demo to sign i
     const notice = page
         .getByRole("region", { name: /^Notifications/ })
         .getByText(
-            "Account created! Check your email to verify your account before signing in.",
+            "Account created! Check your email to verify your account before signing in. We delete accounts that aren't verified within 14 days.",
         );
     await expect(notice).toBeVisible();
     await expect(page).toHaveURL(new URL("/", target.baseURL).href);

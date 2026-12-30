@@ -22,6 +22,11 @@ def demo_ends_at(account: User) -> datetime | None:
     """
     if not account.is_demo:
         return None
-    earliest = account.date_joined.astimezone(UTC) + SHORTEST_DEMO
+    return first_nightly_run(account.date_joined + SHORTEST_DEMO)
+
+
+def first_nightly_run(earliest: datetime) -> datetime:
+    """the nightly job's first run at this moment or after it"""
+    earliest = earliest.astimezone(UTC)
     run = datetime.combine(earliest.date(), NIGHTLY_JOB_TIME)
     return run if run >= earliest else run + timedelta(days=1)

@@ -7,7 +7,7 @@ export default function TermsOfService() {
   return (
     <LegalDocument
       title="CineXplorer Terms of Service"
-      effectiveDate="December 29, 2026"
+      effectiveDate="January 3, 2027"
     >
       <Text>
         These terms cover your use of CineXplorer, a free movie-discovery
@@ -41,6 +41,13 @@ export default function TermsOfService() {
           responsible for what happens under your account.
         </List.Item>
         <List.Item>An account is for one person.</List.Item>
+        <List.Item>
+          If you sign up with an email address and password, verify the address
+          within 14 days. We delete an account whose address is still unverified
+          after that, without a request, and someone else can then use its
+          username. The Privacy Policy says which accounts this covers and when
+          it can take longer.
+        </List.Item>
         <List.Item>
           If you sign in with Google or GitHub, their terms also apply to that
           sign-in.

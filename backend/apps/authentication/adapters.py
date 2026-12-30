@@ -19,6 +19,10 @@ from django.conf import settings
 from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import PermissionDenied
 from django.http import HttpRequest, HttpResponseRedirect
+from django.utils import timezone
+
+from apps.users.models import User
+from apps.users.unverified_accounts import next_deletion
 
 if TYPE_CHECKING:
     from allauth.account.models import EmailConfirmation
@@ -70,7 +74,8 @@ class CustomAccountAdapter(DefaultAccountAdapter):
         EmailDeliveryError if the email backend reports failure.
 
         also injects expiry_days into context for email templates that display
-        the verification link expiration period.
+        the verification link expiration period, and deletion_date for those that say when
+        an account that stays unverified is deleted.
 
         Raises:
             EmailDeliveryError: if email backend returns 0 (not sent)
@@ -83,6 +88,11 @@ class CustomAccountAdapter(DefaultAccountAdapter):
             **context,
             "expiry_days": getattr(settings, "EMAIL_VERIFICATION_EXPIRY_DAYS", 3),
         }
+        user = context.get("user")
+        if template_prefix.startswith("account/email/email_confirmation") and isinstance(
+            user, User
+        ):
+            mail_context["deletion_date"] = next_deletion(user, timezone.now())
 
         msg = self.render_mail(template_prefix, email, mail_context)
         sent_count = msg.send()

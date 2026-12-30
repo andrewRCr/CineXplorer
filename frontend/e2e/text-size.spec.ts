@@ -1088,7 +1088,7 @@ for (const { size, test } of atTextSizes(20, 24)) {
         const message = page
             .locator("#root")
             .getByText(
-                "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below.",
+                "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below. We delete accounts that aren't verified within 14 days of signing up.",
                 { exact: true },
             );
         const alert = ancestor(message, 2);

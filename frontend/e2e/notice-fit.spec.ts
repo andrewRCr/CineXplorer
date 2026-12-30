@@ -577,27 +577,29 @@ for (const { size, test } of atTextSizes(16, 24)) {
         [844, 390],
         [1280, 720],
     ])
-        test(`a failed save's notice leaves Save free to press again in ${width}×${height} at ${size}px text`, async ({
-            page,
-        }) => {
-            await page.setViewportSize({ width, height });
-            await openLoggedFilm(page);
-            for (const [name, open, path, status, words] of [
-                [
-                    "Edit entry",
-                    "Edit entry 1, May 4, 2024",
-                    "**/api/user-movie-data/1/entries/*",
-                    409,
-                    "This review was changed elsewhere.",
-                ],
-                [
-                    "Review or log",
-                    "Review or log",
-                    "**/api/user-movie-data/1/entries",
-                    502,
-                    "Couldn't confirm the save.",
-                ],
-            ] as const) {
+        for (const [what, name, open, path, status, words] of [
+            [
+                "edit",
+                "Edit entry",
+                "Edit entry 1, May 4, 2024",
+                "**/api/user-movie-data/1/entries/*",
+                409,
+                "This review was changed elsewhere.",
+            ],
+            [
+                "new log",
+                "Review or log",
+                "Review or log",
+                "**/api/user-movie-data/1/entries",
+                502,
+                "Couldn't confirm the save.",
+            ],
+        ] as const)
+            test(`a failed ${what}'s notice leaves Save free to press again in ${width}×${height} at ${size}px text`, async ({
+                page,
+            }) => {
+                await page.setViewportSize({ width, height });
+                await openLoggedFilm(page);
                 let saves = 0;
                 await page.route(path, (route) => {
                     if (route.request().method() === "GET")
@@ -608,16 +610,14 @@ for (const { size, test } of atTextSizes(16, 24)) {
                         json: { detail: "This review was changed elsewhere." },
                     });
                 });
-                const opener = page.getByRole("button", {
-                    name: open,
-                    exact: true,
-                });
                 // below `lg`, 64 times the text size, a new log opens from the film's pop-up
-                if (status === 502 && width < 64 * size)
+                if (what === "new log" && width < 64 * size)
                     await page
                         .getByRole("button", { name: /^Your film: / })
                         .click();
-                await opener.click();
+                await page
+                    .getByRole("button", { name: open, exact: true })
+                    .click();
                 const dialog = page.getByRole("dialog", { name, exact: true });
                 const review = dialog.getByRole("textbox", { name: "Review" });
                 await expect(review).toBeEnabled();
@@ -634,20 +634,15 @@ for (const { size, test } of atTextSizes(16, 24)) {
                 await save.click();
                 await expect.poll(() => saves).toBe(2);
                 await expect(save).toBeEnabled();
-                await dialog
-                    .getByRole("button", { name: "Cancel", exact: true })
-                    .click();
-                await page
-                    .getByRole("alertdialog")
-                    .getByRole("button", { name: "Discard", exact: true })
-                    .click();
-                await expect(dialog).toBeHidden();
-            }
-        });
+            });
 }
 
-/** follows an email's link while signed in, whose notice shows at the top of the page */
+/** follows an email's link while signed in, whose notice shows at the top of the page. Home opens soon after. */
 async function raisePriorityNotice(page: Page) {
+    // a refusal of what Home reads would sign this made-up visitor out and load the page again
+    await page.route(/\/api\/user-movie-data\/(movies|entries)\?/, (route) =>
+        route.fulfill({ json: createMockMoviePage([]) }),
+    );
     await page.route("**/api/verify-email/", (route) =>
         route.fulfill({ json: { email: "reader@example.com" } }),
     );
@@ -738,5 +733,6 @@ test("a priority notice rests at the top of a wide window", async ({
     await openFilm(page);
     const verified = await raisePriorityNotice(page);
     await expect.poll(() => topOf(verified)).toBe(65 + 16);
+    await expect(page).toHaveURL("/");
     await scanPage(page, info);
 });

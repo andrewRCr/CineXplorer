@@ -26,7 +26,8 @@ export default function TermsOfService() {
         You can also try it in a demo: a temporary account that is already
         filled with sample films. We delete a demo and everything in it one to
         two days after it starts, without a request, so don't keep anything in
-        it that you'd miss. The Privacy Policy says when that can take longer.
+        it that you'd miss. The Privacy Policy says when that can be sooner or
+        take longer.
       </Text>
       <LegalHeading as="h2">2. Who can use it</LegalHeading>
       <Text>

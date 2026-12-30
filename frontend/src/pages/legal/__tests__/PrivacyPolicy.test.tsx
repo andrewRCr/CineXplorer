@@ -265,12 +265,15 @@ it("says what a demo stores, and that it asks for no personal details", () => {
   );
 });
 
-it("says when a demo is deleted, and what can delay or undo that", () => {
+it("says when a demo is deleted, and what can hasten, delay or undo that", () => {
   renderPolicy();
 
   const demo = policyItem("A demo, and everything in it:");
   expect(demo).toHaveTextContent(
     "until the first nightly cleanup at least a day after it started, so for one to two days.",
+  );
+  expect(demo).toHaveTextContent(
+    "It goes sooner if we have to take demos off the site.",
   );
   expect(demo).toHaveTextContent(
     "If a cleanup can't delete it, it stays until one that can.",

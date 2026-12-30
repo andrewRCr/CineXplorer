@@ -347,10 +347,13 @@ apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
         config.headers.Authorization = `Bearer ${access_token}`;
     }
 
-    // attach CSRF token from cookie for unsafe methods (required for both auth patterns)
+    const url = config.url ?? "";
+    const method = config.method?.toLowerCase();
     const unsafeMethods = ["post", "put", "patch", "delete"];
-    if (config.method && unsafeMethods.includes(config.method.toLowerCase())) {
-        await ensureCsrfTokenCookie(BASE_URL);
+    // the server accepts log posts without a CSRF cookie, including reports of a failed cookie read
+    const isLogPost = method === "post" && url === "/logs/";
+    if (method && unsafeMethods.includes(method)) {
+        if (!isLogPost) await ensureCsrfTokenCookie(BASE_URL);
         const csrfToken = getCsrfToken();
         if (csrfToken) {
             config.headers["X-CSRFToken"] = csrfToken;
@@ -366,7 +369,6 @@ apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
         "/movies/upcoming",
         "/movies/search",
     ];
-    const url = config.url ?? "";
     if (
         movieEndpoints.some((endpoint) => url.includes(endpoint)) &&
         !config.headers.has("X-Pagination-Context")

@@ -333,7 +333,8 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         </Text>
       )}
       {note === "sign-in" && (
-        <Text ref={signInNote} role="status" mt="2">
+        // read out whole as it appears, and after that only the button's words as they change
+        <Text ref={signInNote} role="status" aria-atomic={false} mt="2">
           Sign in to mark films watched, rate and log them, and keep a
           watchlist.{" "}
           <TextLink to={signInPathFor(location.pathname, location.search)}>

@@ -591,6 +591,8 @@ describe.each([
     await user.click(button);
     expect(note).toHaveTextContent(/ Sign in or making your demo…$/);
     expect(button).toHaveAccessibleName("making your demo…");
+    // a status is read out whole at any change in it, unless told otherwise
+    expect(note).toHaveAttribute("aria-atomic", "false");
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveFocus();
     // an answer left for later would reach the next test

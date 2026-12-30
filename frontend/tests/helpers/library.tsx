@@ -83,8 +83,7 @@ export async function scrollLibrary(position: number) {
 export function expectLoadingCards() {
   const status = screen.getByRole("status", { name: "Loading films" });
   expect(status).toBeVisible();
-  expect(
-    within(status).getAllByTestId(/^skeleton-loader-/).length,
-  ).toBeGreaterThan(0);
+  for (const card of within(status).getAllByTestId(/^skeleton-loader-/))
+    expect(card).toBeVisible();
   return status;
 }

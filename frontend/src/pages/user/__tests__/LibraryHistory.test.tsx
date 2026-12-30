@@ -138,7 +138,8 @@ it("draws month headings, dates, viewing fields and undated reviews as plain tex
 function expectLoadingRows() {
   const status = screen.getByRole("status", { name: "Loading history" });
   expect(status).toBeVisible();
-  expect(status).not.toBeEmptyDOMElement();
+  expect(status.children.length).toBeGreaterThan(0);
+  for (const row of status.children) expect(row).toBeVisible();
 }
 it("shows placeholders then retries a failed first read", async () => {
   const pending = gate();

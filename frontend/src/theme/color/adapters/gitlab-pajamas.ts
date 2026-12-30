@@ -31,7 +31,7 @@
  * related: ADR-005 (Unified Theme Adapter Layer), ADR-006 (Layer-Based Elevation Standard).
  */
 
-import { secondaryButtonFills } from "../button-fills";
+import { secondaryButtonColors } from "../button-fills";
 import type { UnifiedTheme } from "../types";
 import {
     pajamasStatusColorSteps,
@@ -317,8 +317,8 @@ export function createPajamasAdapter(mode: "light" | "dark"): UnifiedTheme {
         "button-outline": borderStrong01, // ADR-012: neutral outline (DEFAULT) uses border
         "on-button-outline": foreground, // ADR-012: neutral outline text
         ...(mode === "light"
-            ? secondaryButtonFills(primary, 0.021, 0.028)
-            : secondaryButtonFills(primary)),
+            ? secondaryButtonColors(primary, { hover: 0.021, pressed: 0.028 })
+            : secondaryButtonColors(primary)),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012
         primary,

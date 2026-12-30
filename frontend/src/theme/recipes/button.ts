@@ -12,7 +12,7 @@ import {
  *
  * variants:
  * - solid: primary action button
- * - secondary: form pair secondary action (primary text + grey border)
+ * - secondary: form pair secondary action (accent text + grey border)
  * - outline: standalone utility action (grey text + primary hover)
  * - subtle: low-emphasis button with optional selection state
  * - ghost: minimal button for tertiary actions
@@ -67,21 +67,22 @@ export const buttonRecipe = defineRecipe({
 
             /**
              * secondary variant: secondary action when paired with primary
-             * - neutral border (button-outline) with PRIMARY text color
+             * - neutral border (button-outline) with accent text
              * - hover and press use contrast-checked primary tints and a stronger grey border
              *
              * use when button is PAIRED with a primary action (e.g., Save + Cancel forms)
              * for standalone utility buttons, use 'outline' variant instead
              *
-             * key difference from 'outline': primary TEXT creates visual tie to primary button
+             * key difference from 'outline': accent text ties it to the primary button
              */
             secondary: {
                 borderWidth: "1px",
                 borderColor: "button-outline",
-                color: "primary", // primary text creates visual tie to primary button
+                color: "on-button-secondary",
                 bg: "transparent",
                 _hover: {
                     bg: "button-secondary-hover",
+                    _active: { bg: "button-secondary-pressed" },
                     borderColor: "border-strong-01", // stronger grey border (NOT primary)
                     _disabled: {
                         bg: "transparent",

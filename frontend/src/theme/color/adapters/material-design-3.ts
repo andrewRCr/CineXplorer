@@ -24,7 +24,7 @@
  * related: ADR-010 (Primary/Secondary/Tertiary hierarchy).
  */
 
-import { secondaryButtonFills } from "../button-fills";
+import { secondaryButtonColors } from "../button-fills";
 import type { UnifiedTheme } from "../types";
 import {
     materialStatusColorSteps,
@@ -306,7 +306,9 @@ export function createMaterialAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-brandSecondary": undefined, // no brandSecondary token
         "button-outline": borderStrong01, // ADR-012: neutral outline (DEFAULT) uses border
         "on-button-outline": foreground, // ADR-012: neutral outline text
-        ...secondaryButtonFills(primary, 0.08, mode === "light" ? 0.11 : 0.12),
+        ...secondaryButtonColors(primary, {
+            pressed: mode === "light" ? 0.11 : 0.12,
+        }),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012
         primary,

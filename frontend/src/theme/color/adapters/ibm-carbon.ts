@@ -38,7 +38,7 @@
  * related: ADR-005 (Unified Theme Adapter Layer), ADR-006 (Layer-Based Elevation Standard).
  */
 
-import { secondaryButtonFills } from "../button-fills";
+import { secondaryButtonColors } from "../button-fills";
 import type { UnifiedTheme } from "../types";
 import {
     carbonStatusColorSteps,
@@ -275,9 +275,10 @@ export function createCarbonAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-brand": onPrimary, // ADR-011: maps to on-primary (brand IS primary blue)
         "button-outline": borderStrong01, // ADR-012: neutral outline (DEFAULT) uses border
         "on-button-outline": foreground, // ADR-012: neutral outline text
-        ...(mode === "light"
-            ? secondaryButtonFills(primary, 0.003, 0.005)
-            : secondaryButtonFills(primary)),
+        // Carbon's deeper blue keeps the label readable over the hover and press fills
+        ...secondaryButtonColors(primary, {
+            text: mode === "light" ? palette.fg_info : primary,
+        }),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012
         primary,

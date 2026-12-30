@@ -2,7 +2,7 @@
  * Marquee: antique brass on warm black, with a light mode of deep-cream panels on a pale-cream page.
  * uses Carbon's surface and button mapping with its own palette and border bases.
  */
-import { secondaryButtonFills } from "../button-fills";
+import { secondaryButtonColors } from "../button-fills";
 import type { UnifiedTheme } from "../types";
 import { carbonShadows } from "../shadows";
 import { createExtensions } from "../extensions";
@@ -139,7 +139,7 @@ export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-brand": palette.onPrimary,
         "button-outline": borders.strong01,
         "on-button-outline": palette.foreground,
-        ...secondaryButtonFills(palette.primary),
+        ...secondaryButtonColors(palette.primary),
         "button-subtle": palette.secondary,
         "on-button-subtle": palette.foreground,
         primary: palette.primary,

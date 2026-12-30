@@ -319,7 +319,7 @@ All interaction states (hover, active, focus) are handled automatically by the r
 | Variant       | Emphasis   | Visual            | Use Cases                                          |
 |---------------|------------|-------------------|----------------------------------------------------|
 | **solid**     | Highest    | Filled background | Primary actions: "Save", "Submit", "Browse Movies" |
-| **secondary** | High       | Primary text      | Secondary action in form pairs with primary        |
+| **secondary** | High       | Accent text       | Secondary action in form pairs with primary        |
 | **outline**   | Medium     | Grey border/text  | Standalone utility: "Back", OAuth, filters         |
 | **subtle**    | Medium-Low | Muted fill        | Embedded in panels: theme selectors, sort controls |
 | **ghost**     | Lowest     | Text only         | Dismissive: "Skip", "Close", "Dismiss"             |
@@ -344,8 +344,9 @@ Uses primary semantic tokens with improved interaction states for better visibil
 <Button variant="secondary">Cancel</Button>
 ```
 
-**Key distinction:** Uses **primary text color** to create visual relationship with paired primary button.
-Hover uses stronger grey border (not primary border) to avoid too much color while maintaining the visual tie.
+The `on-button-secondary` label uses the palette's accent color to tie the action to the primary button.
+The hover and pressed fills tint the page or dialog surface, with a neutral border. Each palette sets the tint
+strength and label shade to keep text readable.
 
 **Examples:** "Cancel" next to "Save", "Back" next to "Continue"
 
@@ -913,11 +914,9 @@ import { StyledInput, StyledTextarea } from "@/components/common";
 | The page (`background`)  | `field-01`      | `layer-01`               | `background`   |
 | `layer-01` (the default) | `field-02`      | `layer-02`               | `layer-01`     |
 | `layer-02`               | `field-03`      | `layer-03`               | `layer-02`     |
-| `popover`                | `field-popover` | `layer-01` or `layer-03` | `background`   |
 
-In light mode a field takes the layer one step above its surface (for a pop-up, `layer-01` where the pop-up uses the
-page color, otherwise `layer-03`). In dark mode it takes its surface's color, so it reads as see-through, and a
-pop-up's field takes the page color. The fill doesn't change a field's border, which follows Layer-Aware Border
+In light mode a field takes the layer one step above its surface. In dark mode it takes its surface's color.
+The fill doesn't change a field's border, which follows Layer-Aware Border
 Tokens below: on `layer-01`, `border-strong-01` at rest and `border-strong-02` on hover. A field that has
 a hover replaces its fill with the `tertiary/8` tint over the surface; a disabled field keeps its fill.
 
@@ -1240,24 +1239,13 @@ Reusable patterns for interaction states, opacity overlays, and responsive desig
 
 ### Interaction State Philosophy
 
-CineXplorer uses **Material Design 3's opacity overlay approach** for all interaction states (ADR-009, improved in ADR-016).
+The recipes use opacity overlays from Material Design 3 (ADR-009, ADR-016). Solid and subtle buttons use
+interaction colors derived for each palette. The secondary button uses `button-secondary-hover` and
+`button-secondary-pressed`, with the label checked over the page background and `layer-01`. A palette
+can adjust these fills and the label shade to keep text readable and differentiate hover from press.
 
-**Key principle:** Use opacity overlays, not color changes.
-
-**Opacity values:**
-
-- **MD3 baseline**: 8% hover / 10% focus / 10% press (still used for secondary, outline, ghost buttons as 8%/12%)
-- **Improved for solids**: 12% hover / 16% selected / 16% active (solid buttons, layer surfaces - better UX per ADR-016)
-
-**Note:** MD3 treats focus and press identically (both 10%). We maintain this equivalence - selected and active both
-use 16%.
-
-**Benefits:**
-
-- Consistent across themes
-- Maintains contrast ratios
-- Simpler than color calculations
-- Works with alternating layer pattern (ADR-008)
+The outline recipe uses an 8% primary tint on hover and 12% on press. The ghost recipe uses an 8% tertiary tint
+on hover and signals press through the text color. Focus indicators use the `ring` token.
 
 ### Surface Hover Pattern
 

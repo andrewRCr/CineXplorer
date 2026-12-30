@@ -174,9 +174,17 @@ const interactiveOnSurfaces: TokenPair[] = [
 
     // secondary buttons on a page or a dialog surface
     ...["background", "layer-01"].flatMap((surface): TokenPair[] => [
-        { fg: "primary", bg: surface },
-        { fg: "primary", bg: "button-secondary-hover", backdrop: [surface] },
-        { fg: "primary", bg: "button-secondary-pressed", backdrop: [surface] },
+        { fg: "on-button-secondary", bg: surface },
+        {
+            fg: "on-button-secondary",
+            bg: "button-secondary-hover",
+            backdrop: [surface],
+        },
+        {
+            fg: "on-button-secondary",
+            bg: "button-secondary-pressed",
+            backdrop: [surface],
+        },
     ]),
 
     // outline buttons (transparent background - text on actual surface)

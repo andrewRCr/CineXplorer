@@ -22,7 +22,7 @@
  * related: ADR-005 (Unified Theme Adapter Layer).
  */
 
-import { secondaryButtonFills } from "../button-fills";
+import { secondaryButtonColors } from "../button-fills";
 import type { UnifiedTheme } from "../types";
 import {
     githubStatusColorSteps,
@@ -285,8 +285,8 @@ export function createGithubAdapter(mode: "light" | "dark"): UnifiedTheme {
         "button-outline": borderStrong01, // ADR-012: neutral outline (DEFAULT) uses border
         "on-button-outline": foreground, // ADR-012: neutral outline text
         ...(mode === "light"
-            ? secondaryButtonFills(primary, 0.017, 0.021)
-            : secondaryButtonFills(primary, 0.08, 0.1)),
+            ? secondaryButtonColors(primary, { hover: 0.017, pressed: 0.021 })
+            : secondaryButtonColors(primary, { pressed: 0.1 })),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012
         primary,

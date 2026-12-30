@@ -80,8 +80,9 @@ export function ButtonPatternsSection() {
                 </Button>
               </HStack>
               <Text fontSize="xs" color="foreground/60">
-                Border: button-outline | Text: primary | Hover and press:
-                primary tint + border-strong-01 | Use when paired with solid
+                Border: button-outline | Text: on-button-secondary | Hover and
+                press: primary tint + border-strong-01 | Use when paired with
+                solid
               </Text>
             </VStack>
           </Box>
@@ -196,13 +197,9 @@ export function ButtonPatternsSection() {
           borderColor="border-subtle-01"
         >
           <Text fontSize="xs" color="foreground/70">
-            <strong>Implementation:</strong> Reduced from 7 experimental
-            variants to 5 finalized patterns. Interaction state tokens for{" "}
-            <em>solid surfaces</em> (solid/subtle variants) improved from
-            Material Design 3 defaults (8%/12%) to (12%/16%) for better contrast
-            (ADR-016). Outline/ghost/secondary variants use MD3 baseline
-            (8%/12%). Secondary/Outline distinction based on usage context
-            (paired vs standalone).
+            Solid and subtle buttons use palette-specific interaction colors.
+            Secondary buttons use translucent fills checked over the page and
+            dialog surfaces. Use outline for standalone utility actions.
           </Text>
         </Box>
       </VStack>

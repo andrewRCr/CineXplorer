@@ -534,13 +534,13 @@ export interface UnifiedTheme {
     // ===================================================================
     // INTERACTION STATE TOKENS (color-based)
     // ===================================================================
-    // per ADR-009: Material Design opacity overlays (8% hover, 12% active)
+    // palettes can adjust the default Material Design overlays to preserve contrast
     // these tokens provide pre-calculated interaction states for semantic colors
 
     /**
      * hover state for primary action buttons (ADR-009)
      *
-     * **implementation:** primary color + 8% foreground opacity overlay
+     * **default:** primary color + 8% foreground opacity overlay
      * **usage:** solid button hover effects
      *
      * **example:**
@@ -557,7 +557,7 @@ export interface UnifiedTheme {
     /**
      * active/pressed state for primary action buttons (ADR-009)
      *
-     * **implementation:** primary color + 12% foreground opacity overlay
+     * **default:** primary color + 12% foreground opacity overlay
      * **usage:** solid button active/pressed effects
      *
      * **example:**
@@ -570,9 +570,9 @@ export interface UnifiedTheme {
     "primary-active": string;
 
     /**
-     * hover state for secondary/subtle buttons (ADR-009)
+     * hover state for subtle buttons (ADR-009)
      *
-     * **implementation:** secondary color + 8% foreground opacity overlay
+     * **default:** secondary color + 8% foreground opacity overlay
      * **usage:** subtle button hover effects (via button-subtle token)
      *
      * **example:**
@@ -586,9 +586,9 @@ export interface UnifiedTheme {
     "secondary-hover": string;
 
     /**
-     * active/pressed state for secondary/subtle buttons (ADR-009)
+     * active/pressed state for subtle buttons (ADR-009)
      *
-     * **implementation:** secondary color + 12% foreground opacity overlay
+     * **default:** secondary color + 12% foreground opacity overlay
      * **usage:** subtle button active/pressed effects
      *
      * **example:**
@@ -826,7 +826,10 @@ export interface UnifiedTheme {
      */
     "on-button-outline": string;
 
-    /** translucent fills for secondary actions with primary-colored text */
+    /** accent label for secondary actions, readable against the resting and interaction fills */
+    "on-button-secondary": string;
+
+    /** translucent fills for secondary actions on a page or dialog surface */
     "button-secondary-hover": string;
     "button-secondary-pressed": string;
 

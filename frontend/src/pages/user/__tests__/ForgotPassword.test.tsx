@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw/http";
 import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
+import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import { siteOrigin } from "@/config/baseUrls";
 import {
@@ -166,4 +167,33 @@ it("leaves a visitor where they are when an answer comes back to a form they've 
   answer?.();
   expect(await screen.findByRole("alert")).toHaveTextContent(failureMessage);
   expect(signIn).toHaveFocus();
+});
+
+it("shows the site's notice when a request fails after its visitor has left the form", async () => {
+  const held = gate();
+  server.use(
+    http.post(
+      `${siteOrigin}/_allauth/browser/v1/auth/password/request`,
+      async () => {
+        await held.wait;
+        return HttpResponse.json({}, { status: 503 });
+      },
+    ),
+  );
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <>
+      <ForgotPassword />
+      <Toaster />
+    </>,
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: "Email address" }),
+    "viewer@example.com{Enter}",
+  );
+  rerender(<Toaster />);
+  held.release();
+  await waitFor(() =>
+    expect(screen.getByText("Something went wrong.")).toBeVisible(),
+  );
 });

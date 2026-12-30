@@ -376,7 +376,7 @@ describe("email failures and the global server-error toast", () => {
             await act(async () => {
                 const request =
                     endpoint === "reset"
-                        ? requestPasswordReset("viewer@example.com")
+                        ? requestPasswordReset("viewer@example.com", () => true)
                         : endpoint === "resend"
                           ? resendVerificationEmail("x".repeat(64))
                           : apiClient.post("/other");

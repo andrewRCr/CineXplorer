@@ -33,7 +33,10 @@ const ForgotPassword = () => {
     onSubmit: async (values) => {
       setSendError("");
       try {
-        await authService.requestPasswordReset(values.email);
+        await authService.requestPasswordReset(
+          values.email,
+          () => form.current !== null,
+        );
         setSuccess(true);
       } catch (error) {
         // no answer, a server's failure and too many tries say nothing about whether an account exists. any other

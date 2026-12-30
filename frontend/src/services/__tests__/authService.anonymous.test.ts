@@ -60,7 +60,7 @@ const operations: AnonymousOperation[] = [
     {
         name: "password reset request",
         url: `${siteOrigin}/_allauth/browser/v1/auth/password/request`,
-        invoke: () => requestPasswordReset("viewer@example.com"),
+        invoke: () => requestPasswordReset("viewer@example.com", () => true),
         successBody: { status: 200 },
         expected: undefined,
         successStatus: 200,

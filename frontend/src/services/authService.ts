@@ -222,9 +222,13 @@ export async function resendVerificationEmail(
  * uses allauth headless API for password reset flow.
  *
  * @param email - user's email address
+ * @param isFormShown - whether the form that asked is still there to show a failure
  * @returns success status (allauth returns 200 OK on success)
  */
-export async function requestPasswordReset(email: string): Promise<void> {
+export async function requestPasswordReset(
+    email: string,
+    isFormShown: () => boolean,
+): Promise<void> {
     await ensureCsrfTokenCookie(BASE_URL);
     const csrfToken = getCsrfToken();
 
@@ -237,8 +241,8 @@ export async function requestPasswordReset(email: string): Promise<void> {
         { email },
         {
             skipAuthRefresh: true,
-            // the form shows every failure itself
-            shouldReportServerError: () => false,
+            // the form shows every failure itself, unless the visitor has left it
+            shouldReportServerError: () => !isFormShown(),
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRFToken": csrfToken || "",

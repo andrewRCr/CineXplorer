@@ -1447,7 +1447,7 @@ test.describe("returning to a saved place after a held read", () => {
             const answer = {
                 json: measured
                     ? savedMoviePage(1, 39, { user_on_watchlist: true })
-                    : moviePage(1, 39, null, 39),
+                    : moviePage(1, 39),
             };
             const ordered = (url: URL) =>
                 url.searchParams.get("sort") === "place";
@@ -2834,13 +2834,20 @@ for (const press of ["mouse", "touch", "Enter"]) {
                 }
 
                 const card = await boxOf(opener);
-                if (press === "touch") expect(card.y).toBeLessThan(0);
+                if (press === "touch") {
+                    expect(card.y).toBeLessThan(0);
+                    // what is in front is read by where a press lands, and a poster on its way leaves presses alone
+                    await page.addStyleTag({
+                        content: `:is(${travelPosterBox}) { pointer-events: auto !important; }`,
+                    });
+                }
                 const readFrames = await samplePageFrames(
                     page,
                     {
                         card: 'main a[data-card-title]:has(img[alt="Movie 1"])',
                         back: 'main a[aria-label="Back to Results"]',
                         poster: travelPosterBox,
+                        title: "main h1",
                         top: "header",
                         bottom: '#bottom-bar[aria-label="Main"]',
                         details:
@@ -2886,10 +2893,16 @@ for (const press of ["mouse", "touch", "Enter"]) {
                 expect(Math.max(...began) - Math.min(...began)).toBeLessThan(2);
                 await travel.moveTo(40);
                 if (press === "mouse") {
-                    // the details neither restart the travel nor stop it
+                    // the details neither restart the travel nor stop it, and move nothing that shows
+                    const shown = [
+                        page.locator(travelPosterBox),
+                        filmTitle(page),
+                    ];
+                    const places = await boxesAtOnce(page, shown);
                     answer();
                     await waitForFilmReady(page);
                     expect(Object.keys(await travel.began())).toEqual(parts);
+                    expect(await boxesAtOnce(page, shown)).toEqual(places);
                 }
                 await travel.release();
                 await waitForPosterToSettle(page);
@@ -2922,6 +2935,8 @@ for (const press of ["mouse", "touch", "Enter"]) {
                         2,
                     );
                 expect(last).not.toEqual(source);
+                for (const { parts } of framesFrom(arrived, "title"))
+                    expect(parts.title).toEqual(arrived.at(-1)?.parts.title);
                 const between = arrived.filter(
                     ({ parts }) =>
                         parts.poster &&
@@ -3260,10 +3275,10 @@ for (const { width, height, signedIn, timeout } of [
                     const drawn = frames.slice(from, to);
                     expect(drawn.length).toBeGreaterThan(1);
                     for (const name of names) {
-                        const left = drawn[0]?.parts[name]?.left;
-                        expect(left, name).toBeDefined();
+                        const place = drawn[0]?.parts[name];
+                        expect(place, name).toBeTruthy();
                         for (const { parts } of drawn)
-                            expect(parts[name]?.left, name).toBe(left);
+                            expect(parts[name], name).toEqual(place);
                     }
                 };
                 const firstSearch = first("search");
@@ -3642,7 +3657,6 @@ for (const arrival of ["Back", "the Home link"]) {
             user_on_watchlist: true,
         });
         const film = { ...fullMovieDetail(1), user_movie_data: record };
-        await supplyWatchlist(page, () => [{ ...film, backdrop_path: null }]);
         await page.route(
             (url) => url.pathname === "/api/movies/1",
             (route) => route.fulfill({ json: film }),

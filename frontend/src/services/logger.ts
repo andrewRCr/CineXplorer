@@ -570,6 +570,7 @@ class Logger {
             adapter: "fetch",
             fetchOptions: { referrerPolicy: "no-referrer" },
             skipAuthRefresh: true,
+            shouldReportServerError: () => false,
             signal,
             timeout: 5000,
         });

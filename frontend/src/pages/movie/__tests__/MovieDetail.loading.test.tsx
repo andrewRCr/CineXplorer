@@ -312,6 +312,62 @@ it("uses the note again during retry and keeps the film through a failed refresh
   expect(screen.getByRole("region", { name: "Your film" })).toBeVisible();
 });
 
+it("opens a film as new when it is pressed again after a read that failed", async () => {
+  mockViewport(1280, 900);
+  const second = gate();
+  let reads = 0;
+  server.use(
+    http.get(`${apiBaseUrl}/movies/550`, async () => {
+      if (++reads === 1)
+        return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+      await second.wait;
+      return HttpResponse.json(film);
+    }),
+  );
+  onTestFinished(() => {
+    second.release();
+    clearFilmOpening(film.tmdb_id);
+  });
+  const faded: Element[] = [];
+  Object.defineProperty(HTMLElement.prototype, "animate", {
+    configurable: true,
+    value(this: HTMLElement) {
+      faded.push(this);
+      return Object.assign(new EventTarget(), { cancel: () => undefined });
+    },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  });
+  const title = { level: 1, name: film.title };
+  const titleFades = () => {
+    const heading = screen.getByRole("heading", title);
+    return faded.filter((part) => part.contains(heading)).length;
+  };
+  const user = userEvent.setup();
+  renderWithRoutes(
+    [
+      {
+        path: "/browse",
+        element: (
+          <Link to="/movie/550?from=browse" onClick={filmOpeningClick(film)}>
+            Open the film
+          </Link>
+        ),
+      },
+      { path: "/movie/:id", element: <MovieDetail /> },
+    ],
+    { initialRoute: "/browse" },
+  );
+  await user.click(screen.getByRole("link", { name: "Open the film" }));
+  await screen.findByRole("button", { name: "Try again" });
+
+  await user.click(screen.getByRole("link", { name: "Back to Results" }));
+  await user.click(await screen.findByRole("link", { name: "Open the film" }));
+  expect(titleFades()).toBe(1);
+  await waitFor(() => expect(reads).toBe(2));
+});
+
 function RefreshFilm() {
   const client = useQueryClient();
   const [finished, setFinished] = useState(false);

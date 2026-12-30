@@ -359,7 +359,7 @@ describe("BackToTopButton", () => {
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
 
-      // in jsdom, Chakra's semantic z-index tokens (like "docked") are applied
+      // in jsdom, Chakra's semantic z-index tokens (like "back-to-top") are applied
       // via CSS-in-JS but don't resolve to numeric values. verify component
       // structure is correct - actual z-index renders properly in browser.
       expect(button).toHaveStyle({ position: "sticky" });

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
-import { moviePage } from "./catalogue";
+import { moviePage, savedMoviePage } from "./catalogue";
 import { test as base, expect } from "./fixtures";
 import { signInToHome } from "./login";
 import {
@@ -387,6 +387,91 @@ for (const { width, height, bars } of [
             await expect(page.getByRole("menu")).toBeVisible();
             await page.keyboard.press("Escape");
             await expect(page.getByRole("menu")).toBeHidden();
+            await scanPage(page, info);
+        },
+    );
+
+const library = { place: "the Library", path: "/library", films: 39 };
+const oneFilm = { place: "a short Explore result", path: "/browse", films: 1 };
+for (const { place, path, films, width, height, gap } of [
+    { ...library, width: 390, height: 844, gap: 12 },
+    { ...library, width: 1280, height: 800, gap: 12 },
+    // a phone's footer is tall enough that the page's end always shows back to top, 16px above it and 48px tall
+    { ...oneFilm, width: 390, height: 844, gap: 12 + 48 + 16 },
+    { ...oneFilm, width: 1280, height: 800, gap: 12 },
+])
+    base(
+        `a notice leaves the footer clear at the end of ${place} in ${width}×${height}`,
+        async ({ page }, info) => {
+            base.skip(target.name !== "local", "the films are served locally");
+            await signInToHome(page, info);
+            await page.setViewportSize({ width, height });
+            await page.route("**/api/movies/browse?*", (route) =>
+                route.fulfill({ json: moviePage(1, films) }),
+            );
+            await page.route("**/api/user-movie-data/**", (route) => {
+                const { pathname, searchParams } = new URL(
+                    route.request().url(),
+                );
+                if (route.request().method() === "PATCH")
+                    return route.fulfill({
+                        status: 500,
+                        json: { detail: "Failed" },
+                    });
+                if (!pathname.endsWith("/movies")) return route.fallback();
+                const favorites = searchParams.get("sort") === "place";
+                return route.fulfill({
+                    json: savedMoviePage(1, favorites ? 0 : films, {
+                        user_watched: true,
+                    }),
+                });
+            });
+            await page.goto(path);
+            const last = page.getByRole("article").last();
+            const { footer, privacy, terms, theme, mode } = footerParts(page);
+            await expect(last).toBeVisible();
+            const toEnd = () =>
+                expect(async () => {
+                    await scrollPageBy(page, 6000);
+                    expect(
+                        (await scrollExtent(page)) - (await readScroll(page)),
+                    ).toBeLessThan(1);
+                    await expect(footer).toBeInViewport();
+                }).toPass();
+            await toEnd();
+            await last
+                .getByRole("button", { name: "Watchlist", exact: true })
+                .press("Enter");
+            const notice = page.getByRole("status", {
+                name: /^Couldn't update your watchlist/,
+            });
+            await expect(notice).toBeVisible();
+            await toEnd();
+            await expect(
+                page.getByRole("button", {
+                    name: "Scroll to top",
+                    exact: true,
+                }),
+            ).toHaveCount(gap === 12 ? 0 : 1);
+
+            await expect(async () => {
+                const [foot, message] = await boxesAtOnce(page, [
+                    footer,
+                    notice,
+                ]);
+                expect(foot.top).toBeLessThan(height);
+                // the notice stands on a whole pixel, where the footer can end on part of one
+                const clear = foot.top - message.bottom;
+                expect(clear).toBeGreaterThan(gap - 0.1);
+                expect(clear).toBeLessThan(gap + 1);
+                expect(message.bottom).toBeCloseTo(
+                    Math.round(message.bottom),
+                    2,
+                );
+            }).toPass({ timeout: 3000 });
+            for (const control of [privacy, terms, theme, mode])
+                await control.click({ trial: true, timeout: 3000 });
+            await expect(notice).toBeVisible();
             await scanPage(page, info);
         },
     );

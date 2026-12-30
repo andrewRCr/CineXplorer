@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import type { components } from "@/types/api";
-import { mockReleaseDate } from "../tests/mocks/movieData";
+import {
+    createMockUserMovieData,
+    mockReleaseDate,
+} from "../tests/mocks/movieData";
 import { createPersonCatalogue } from "./person-catalogue";
 
 export type MoviePage = components["schemas"]["MovieListResponseSchema"];
@@ -41,6 +44,26 @@ export function moviePage(
             movie(start + index),
         ),
         next_tmdb_page_start: next,
+    } satisfies MoviePage;
+}
+
+/** films as a visitor's own lists give them: each with its saved record, all on one page */
+export function savedMoviePage(
+    start: number,
+    count: number,
+    marks: Partial<components["schemas"]["UserMovieDataSchema"]>,
+) {
+    const page = moviePage(start, count, null, count);
+    return {
+        ...page,
+        total_pages: 1,
+        results: page.results.map((film) => ({
+            ...film,
+            user_movie_data: createMockUserMovieData({
+                ...marks,
+                tmdb_id: film.tmdb_id,
+            }),
+        })),
     } satisfies MoviePage;
 }
 

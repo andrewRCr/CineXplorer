@@ -2,6 +2,7 @@ import tmdbLogo from "../../assets/tmdb_logo_alt_short.svg";
 import { Box, Flex, HStack, Text } from "@chakra-ui/react";
 import { TextLink, ThemeSelector } from "@/components/common";
 import { ROUTES } from "@/constants/routes";
+import { useReachForNotices } from "@/components/core/noticePlacement";
 import { clearOfTheBars } from "@/theme/scroll-margin";
 import { ColorModeButton } from "../core/chakra/color-mode";
 import { onTouch, pressArea } from "@/theme/touch-target";
@@ -15,9 +16,11 @@ const footerLink = {
 };
 
 const Footer = () => {
+  const ref = useReachForNotices<HTMLDivElement>("footer");
   return (
     <Box
       as="footer"
+      ref={ref}
       w="100%"
       bg="layer-01"
       color="on-muted"

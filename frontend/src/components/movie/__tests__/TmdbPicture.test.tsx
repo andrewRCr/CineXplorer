@@ -1,6 +1,7 @@
 import { StrictMode, useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -21,6 +22,32 @@ function poster() {
 
 function posterBox() {
   return screen.getByRole("group", { name: "Poster box" });
+}
+
+/** the pictures that fade in, by address, with a way to end the fades that run. jsdom animates nothing itself */
+function watchFades() {
+  const faded: string[] = [];
+  const running = new Set<EventTarget>();
+  Object.defineProperty(HTMLImageElement.prototype, "animate", {
+    configurable: true,
+    value(this: HTMLImageElement) {
+      faded.push(this.currentSrc || this.src);
+      const fade = new EventTarget();
+      running.add(fade);
+      return Object.assign(fade, { cancel: () => running.delete(fade) });
+    },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(HTMLImageElement.prototype, "animate");
+  });
+  return {
+    faded,
+    finish: () =>
+      act(() => {
+        for (const fade of running) fade.dispatchEvent(new Event("finish"));
+        running.clear();
+      }),
+  };
 }
 
 describe("TmdbPicture", () => {
@@ -294,4 +321,103 @@ describe("TmdbPicture", () => {
       else expect(box).toBeEmptyDOMElement();
     },
   );
+
+  it("fades every copy that loads while the first still fades in, and shows a later one at once", () => {
+    const src = address("w185", "several");
+    const { faded, finish } = watchFades();
+    const copies = (...names: string[]) => (
+      <>
+        {names.map((name) => (
+          <TmdbPicture key={name} src={src} alt={name} />
+        ))}
+      </>
+    );
+    const { rerender } = render(copies("Cast", "Crew", "Below"));
+    const copy = (name: string) => screen.getByRole("img", { name });
+    loadPicture(copy("Cast"));
+    loadPicture(copy("Crew"));
+    expect(faded).toEqual([src, src]);
+    finish();
+    // one that was put off until it came into view finds the picture already shown
+    loadPicture(copy("Below"));
+    expect(copy("Below")).toBeVisible();
+    expect(faded).toHaveLength(2);
+
+    rerender(<></>);
+    rerender(copies("Cast", "Crew"));
+    for (const image of screen.getAllByRole("img")) {
+      expect(image).toBeVisible();
+      loadPicture(image);
+    }
+    expect(faded).toHaveLength(2);
+  });
+
+  it("shows a picture at once again when its page left in the middle of its fade", () => {
+    const src = address("w185", "left-early");
+    const { faded } = watchFades();
+    const { rerender } = render(<TmdbPicture src={src} alt="A poster" />);
+    loadPicture(poster());
+    rerender(<></>);
+    rerender(<TmdbPicture src={src} alt="A poster" />);
+    expect(poster()).toBeVisible();
+    loadPicture(poster());
+    expect(faded).toEqual([src]);
+  });
+
+  it("remembers each size a window that changes has the browser pick", async () => {
+    const small = address("w1280", "resized");
+    const large = address("original", "resized");
+    const { faded } = watchFades();
+    const still = (
+      <TmdbPicture
+        src={small}
+        sources={[{ media: "(min-width: 80rem)", srcSet: large }]}
+        alt="A poster"
+      />
+    );
+    const { rerender } = render(still);
+    loadPicture(poster(), small);
+    loadPicture(poster(), large);
+    expect(faded).toEqual([small]);
+
+    rerender(<></>);
+    rerender(still);
+    loadPicture(poster(), large);
+    await Promise.resolve();
+    expect(poster()).toBeVisible();
+    expect(faded).toEqual([small]);
+  });
+
+  it("keeps the smaller copy until a larger one shown before has loaded again", async () => {
+    const small = address("w342", "dropped");
+    const large = address("w500", "dropped");
+    const film = (
+      <TmdbPicture
+        src={small}
+        sources={[{ media: "(min-resolution: 2dppx)", srcSet: large }]}
+        alt="A poster"
+        keepPrevious
+        initialPreviousSrc={small}
+        fallback={<span>Poster unavailable</span>}
+        boxProps={boxLabel}
+      />
+    );
+    const { rerender } = render(<TmdbPicture src={small} alt="A poster" />);
+    loadPicture(poster());
+    rerender(film);
+    loadPicture(poster(), large);
+    rerender(<></>);
+
+    rerender(film);
+    const larger = poster();
+    const smaller = within(posterBox()).getByAltText("");
+    // the browser has picked the larger copy, and let go of what it had downloaded
+    Object.defineProperty(larger, "currentSrc", { value: large });
+    await act(() => Promise.resolve());
+    expect(smaller).toBeVisible();
+    fireEvent.error(larger);
+    expect(poster()).toBe(smaller);
+    expect(smaller).toBeVisible();
+    expect(screen.queryByText("Poster unavailable")).not.toBeInTheDocument();
+  });
 });

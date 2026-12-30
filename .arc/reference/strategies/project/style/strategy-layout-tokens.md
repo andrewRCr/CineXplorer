@@ -83,9 +83,13 @@ usual text size that is 61px tall, and about 95px at 390px, where the bottom bar
 takes its height from its content, and wraps where it can't fit. Only the layout debug page reads `layout-footer`.
 
 Back to top never covers the footer. It is the last thing in Explore's column and sticks to the window's foot until
-that column ends, so it stands just above the footer once that is in view. `--back-to-top-reach`, set on the notices'
-own group, is how far its top edge is from the window's foot. It can change with every frame of a scroll, so it never
-goes on the document, where each change would restyle the whole page.
+that column ends, so it stands just above the footer once that is in view.
+
+Notices share the corner of both, on every page, and stand 12px above whichever reaches higher. The button and the
+footer each measure how far their top edge is from the window's foot (`useReachForNotices` in `noticePlacement.ts`),
+and `--back-to-top-reach` and `--footer-reach`, set on the notices' own group, hold it, up to a whole pixel so that
+notices never stand between two. They can change with every frame of a scroll, so they never go on the document, where
+each change would restyle the whole page.
 
 Catalogue pages reserve at least `layout-subnav` (52px). The filter bar's measured height, including its border
 and any open advanced filters, sets the padding above the list and contributes to its top scroll margin.
@@ -381,8 +385,9 @@ base (1)          ← Content and cards
 theme-debug (5)   ← Theme debug tools
 layout-debug (5)  ← Layout debug tools
 footer (6)        ← Footer
-bottom-bar (8)    ← Floating navigation
-filter bar (9)    ← Filters can cover the floating bar in a short window
+bottom-bar (7)    ← Floating navigation
+back-to-top (8)   ← Back to top
+filter bar (9)    ← Filters can cover the floating controls in a short window
 navbar (10)       ← Top bar and search suggestions
 dropdown (9999)   ← Overlays above the structural layout
 ```
@@ -401,8 +406,8 @@ dropdown (9999)   ← Overlays above the structural layout
 
 **Structural layers (cross-component stacking):**
 
-- **Use semantic tokens:** footer, bottom-bar, navbar, dropdown
-- The filter bar sits between bottom-bar and navbar. Back to top uses `docked`, above the floating bar.
+- **Use semantic tokens:** footer, bottom-bar, back-to-top, navbar, dropdown
+- The filter bar sits at 9, between back-to-top and navbar.
 - Examples: NavBar above Footer, Modal above content, Tooltip above everything
 
 ```tsx
@@ -633,7 +638,8 @@ getComputedStyle(document.documentElement)
 ```tsx
 zIndex="base"      // 1 - Content
 zIndex="footer"    // 6 - Footer
-zIndex="bottom-bar" // 8 - Floating navigation
+zIndex="bottom-bar" // 7 - Floating navigation
+zIndex="back-to-top" // 8 - Back to top
 zIndex="navbar"    // 10 - NavBar
 zIndex="dropdown"  // 9999 - Menus, tooltips, modals
 ```

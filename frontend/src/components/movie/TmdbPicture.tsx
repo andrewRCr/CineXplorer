@@ -14,7 +14,12 @@ import {
   useState,
 } from "react";
 import { pageMotion, prefersReducedMotion } from "@/theme/page-motion";
-import { hasShownPicture, rememberShownPicture } from "./shownPictures";
+import {
+  hasShownPicture,
+  isFirstShowing,
+  rememberShownPicture,
+  startFirstFade,
+} from "./shownPictures";
 
 type PictureSource = Pick<
   ComponentProps<"source">,
@@ -199,6 +204,7 @@ function PictureRequest({
     let loaded = false;
     let shown = false;
     let fade: Animation | undefined;
+    let endFirstFade: (() => void) | undefined;
     const address = () => (responsive ? image.currentSrc : src);
 
     const show = (withPage: boolean) => {
@@ -212,12 +218,16 @@ function PictureRequest({
           fade = image.animate?.([{ opacity: 0 }, {}], pageMotion.pageFade);
         } else if (
           (replacing || !(withPage && mode === "immediate")) &&
-          !hasShownPicture(picked)
+          isFirstShowing(picked)
         ) {
           fade = image.animate?.([{ opacity: 0 }, { opacity: 1 }], {
             ...pageMotion.pictureFade,
             fill: "backwards",
           });
+          if (fade) {
+            endFirstFade = startFirstFade(picked);
+            fade.addEventListener("finish", endFirstFade, { once: true });
+          }
         }
       }
       // React writes only the styles that change, so a later render doesn't hide it again
@@ -234,8 +244,10 @@ function PictureRequest({
       }
     };
 
+    // one shown before can go in its box at once. over another picture it waits until the browser has it again
     const isReady = () =>
-      hasShownPicture(address()) || (image.complete && image.naturalWidth > 0);
+      (!isReplacing() && hasShownPicture(address())) ||
+      (image.complete && image.naturalWidth > 0);
     const revealWithPage = () => {
       loaded ||= isReady();
       show(true);
@@ -245,6 +257,8 @@ function PictureRequest({
       "load",
       () => {
         loaded = true;
+        // a window that changes can have the browser pick another size of what is on screen
+        if (shown && address()) rememberShownPicture(address());
         show(false);
       },
       { signal },
@@ -266,6 +280,7 @@ function PictureRequest({
     return () => {
       listeners.abort();
       revealLoaded.current = null;
+      endFirstFade?.();
       fade?.cancel();
     };
   }, [failed, responsive, src]);

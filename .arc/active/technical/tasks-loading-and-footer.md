@@ -17,7 +17,7 @@ footer.
 ### Will Do
 
 - Put the footer on one line, or two short rows below `lg`, with quiet controls and TMDB's logo and notice
-- Keep the back-to-top button and the notices clear of the footer at the end of Explore
+- Keep the back-to-top button clear of the footer at the end of Explore, and notices clear of it on every page
 - Hold a waiting page at the window's height and at its top, empty for a second, offline included
 - Fade a new page in, show a return at once, and draw every TMDB picture through one component
 - Ship the three fonts as smaller files that never leave text invisible
@@ -127,6 +127,27 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
         - ADR-082 gains the decision and ADR-068's status line names it. `strategy-layout-tokens.md` and
           `strategy-component-styling.md` say where the button and the notices stand at the page's end, and the lists of
           browser specs name the new cases
+
+- [x] **1.5 Notices stand clear of the footer on every page — R43** (added by the PRD amendment of 2026-12-29, from code
+  review)
+
+    **Goal:** A notice never takes the footer's buttons from a visitor, whatever page they are at the end of.
+
+    - [x] **1.5.a Write the tests**
+        - `footer.spec.ts`: a notice at the end of the Library and of an Explore result with one film, at 390px and
+          1280px, with each of the footer's controls pressed. All four fail without the change. No page is shorter than
+          the window, and at 390px even one film's page scrolls far enough for back to top, so the notice stands above
+          both there
+
+    - [x] **1.5.b Build it**
+        - The footer reports how far it reaches up the window, as back to top does, and a notice keeps 12px from the higher
+          of the two. Both report through `useReachForNotices` in `noticePlacement.ts`, and what they report stays on the
+          notices' own group (1.4.b)
+        - A scroll costs what it did, with the processor slowed four times: 4.3 ms a frame to style at the end of Explore
+          with a notice up, against 3.4 ms before, and no more late frames. With no notice it is unchanged
+
+    - [x] **1.5.c Write it down**
+        - ADR-082 holds the decision, and the two style strategies say where notices stand and how the footer tells them
 
 ### **Phase 2:** What every page shares
 
@@ -271,7 +292,8 @@ fade.
         - `PageFade.tsx` is the page's wrapper, inside `main` and around the outlet. `BaseLayout` keeps the last page
           above the shell's `key`, so opening or leaving the sign-in pages fades too
         - The wait's clock (2.2) runs the fade as the last held area goes, before the frame is drawn. `HeldPageContent`
-          narrows that to a part of the page, which `PersonPage` uses to leave its Back link out
+          narrows that to a part of the page, which `PersonPage` uses to leave its Back link out. That link fades in as
+          the page opens instead (`ShownWhileWaiting`)
         - `useOpensPage` lets a page say it opens itself, for the film page (3.3)
         - `DetailPageState` is split into its frame and its notice, so a person's Back link is one element through every
           state
@@ -921,6 +943,11 @@ is in § 6.
     pressed. A notice showing there covers neither the button nor any of the footer's controls. (R43)
     - _Met:_ `footer.spec.ts`, "back to top and a notice leave the footer clear at the end of Explore", in Chromium,
       WebKit and Firefox. All four cases fail without the change.
+- [x] 25. **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the
+    back-to-top button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
+    - _Met:_ `footer.spec.ts`, "a notice leaves the footer clear", at the end of the Library and of a one-film Explore
+      result, in Chromium, WebKit and Firefox. All four cases fail without the change. At 390px no result is too short
+      for the button, so there the notice clears both.
 
 ### Proven before merge
 

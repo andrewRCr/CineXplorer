@@ -1474,7 +1474,8 @@ for (const { size, test } of atTextSizes(12, 14, 16)) {
                     .toBe(12);
                 await expect(
                     footer.getByRole("link").filter({
-                        has: footer.getByRole("img", {
+                        // looked for inside each link, so it can't start from the footer
+                        has: page.getByRole("img", {
                             name: "TMDB logo",
                             exact: true,
                         }),

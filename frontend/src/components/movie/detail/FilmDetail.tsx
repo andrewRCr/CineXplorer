@@ -92,13 +92,15 @@ function travelPoster(poster: HTMLElement, from: DOMRectReadOnly) {
   // add the scroll offset because this layout effect can run before the film scrolls to its top
   const y = from.top - (to.top + window.scrollY);
   const x = from.left - to.left;
+  // on its way it takes no presses, which belong to the links it passes over
+  const onTheWay = { transformOrigin: "top left", pointerEvents: "none" };
   return poster.animate?.(
     [
       {
-        transformOrigin: "top left",
+        ...onTheWay,
         transform: `translate(${x}px, ${y}px) scale(${from.width / to.width}, ${from.height / to.height})`,
       },
-      { transformOrigin: "top left", transform: "none" },
+      { ...onTheWay, transform: "none" },
     ],
     { ...pageMotion.posterTravel, fill: "backwards" },
   );

@@ -34,6 +34,7 @@ import {
     samplePageFrames,
     samplePartAnimations,
     samplePartFades,
+    takesPresses,
     tapAfterFilmTitle,
     textLines,
     topOf,
@@ -1758,11 +1759,86 @@ for (const width of [390, 1280]) {
     });
 }
 
+/**
+ * Explore's films whose poster crosses a credit of theirs on its way: on a phone the second name, which starts a line of
+ * its own beside the poster, from about 30 to 100 ms, and in a wide window the only one, from about 60 to 90 ms
+ */
+const creditedFilms = {
+    phone: { id: 2, names: ["Maximiliano Fernández de la Fuente", "Bo Li"] },
+    wide: { id: 6, names: ["Ada Long"] },
+};
+type CreditedFilm = (typeof creditedFilms)["phone"];
+
+const creditedCard = (page: Page, { id }: CreditedFilm) =>
+    page
+        .getByRole("main")
+        .getByRole("link", { name: `Movie ${id}`, exact: true });
+const crossedCredit = (page: Page, { names }: CreditedFilm) =>
+    page
+        .getByRole("main")
+        .getByRole("link", { name: names.at(-1), exact: true })
+        .first();
+
+async function serveCreditedFilm(page: Page, { id, names }: CreditedFilm) {
+    await serveBrowse(page);
+    await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
+    const film = fullMovieDetail(id);
+    const crew = names.map((name, index) => ({
+        id: index + 101,
+        name,
+        job: "Director",
+        profile_path: null,
+    }));
+    await page.route(`**/api/movies/${id}`, (route) =>
+        route.fulfill({ json: { ...film, crew } }),
+    );
+}
+
+/** leaves the browser holding the film's details, so that its credits are there as it opens again */
+async function openCreditedFilmOnce(page: Page, film: CreditedFilm) {
+    const card = creditedCard(page, film);
+    await page.goto("/browse");
+    await card.click();
+    await waitForFilmReady(page);
+    await page.goBack();
+    await expect(card.getByRole("img")).toHaveCSS("opacity", "1");
+}
+
 test.describe("tapping a film while its title fades in", () => {
     test.use({
         viewport: { width: 390, height: 844 },
         hasTouch: true,
         reducedMotion: "no-preference",
+    });
+
+    test("a tap reaches a credit the poster is crossing 60 ms after the title shows", async ({
+        page,
+    }, info) => {
+        await serveFilmImages(page);
+        const film = creditedFilms.phone;
+        await serveCreditedFilm(page, film);
+        const opener = creditedCard(page, film);
+        const credit = crossedCredit(page, film);
+        let isCrossed = false;
+        // every tap has to land. one with the poster elsewhere by then shows nothing about it, so another is tried.
+        for (let tries = 0; !isCrossed && tries < 3; tries++) {
+            await openCreditedFilmOnce(page, film);
+            isCrossed = await tapAfterFilmTitle(
+                page,
+                `Movie ${film.id}`,
+                credit,
+                travelPosterBox,
+                () =>
+                    opener.evaluate((element) => {
+                        if (element instanceof HTMLElement) element.click();
+                    }),
+                { over: true },
+            );
+            await expect(page).toHaveURL(/\/person\/102\b/);
+        }
+        expect(isCrossed, "a tap with the poster under the finger").toBe(true);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await scanPage(page, info);
     });
 
     for (const destination of ["page", "bottom bar"]) {
@@ -2394,6 +2470,58 @@ test.describe("poster travel to a film with no still", () => {
         await scanPage(page, info);
     });
 });
+
+for (const { width, film } of [
+    { width: 390, film: creditedFilms.phone },
+    { width: 1280, film: creditedFilms.wide },
+]) {
+    test.describe(`poster travel over credits at ${width}px`, () => {
+        test.use({
+            viewport: { width, height: 844 },
+            hasTouch: width === 390,
+            reducedMotion: "no-preference",
+        });
+
+        test("leaves a press to the credit it crosses", async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            await serveCreditedFilm(page, film);
+            await openCreditedFilmOnce(page, film);
+            const travel = await holdTravel(page, {});
+            const card = creditedCard(page, film);
+            if (width === 390) await card.tap();
+            else await card.click();
+            await expect
+                .poll(async () => Object.keys(await travel.began()))
+                .toEqual(["poster"]);
+            const credit = crossedCredit(page, film);
+            const poster = page.locator(travelPosterBox);
+            let crossed = 0;
+            for (let time = 0; time < 240; time += 20) {
+                await travel.moveTo(time);
+                const [link, box] = await boxesAtOnce(page, [credit, poster]);
+                const x = (link.left + link.right) / 2;
+                const y = (link.top + link.bottom) / 2;
+                if (
+                    x < box.left ||
+                    x > box.right ||
+                    y < box.top ||
+                    y > box.bottom
+                )
+                    continue;
+                crossed++;
+                expect(await takesPresses(credit), `at ${time} ms`).toBe(true);
+            }
+            expect(crossed, "places where the poster is at it").toBeGreaterThan(
+                0,
+            );
+            await travel.release();
+            await waitForPosterToSettle(page);
+            await scanPage(page, info);
+        });
+    });
+}
 
 for (const press of ["mouse", "touch", "Enter"]) {
     test.describe(`poster travel by ${press}`, () => {

@@ -833,7 +833,8 @@ export function framesFrom<Frame extends Pick<PageFrame, "parts">>(
 
 /**
  * taps the link's current box 60 ms after the first frame with the film title, and gives whether the part of the page
- * at `moving` was still in motion as the finger came down. a slow machine can bring the finger later than that
+ * at `moving` was still in motion as the finger came down, and with `over`, whether it lay under the finger too. a slow
+ * machine can bring the finger later than that.
  */
 export async function tapAfterFilmTitle(
     page: Page,
@@ -841,23 +842,33 @@ export async function tapAfterFilmTitle(
     link: Locator,
     moving: string,
     open: () => Promise<void>,
+    { over = false }: { over?: boolean } = {},
 ) {
     const timing = await page.evaluateHandle(
-        ({ title, moving }) => ({
+        ({ title, moving, over }) => ({
             inMotion: new Promise<boolean>((resolve) => {
                 document.addEventListener(
                     "touchstart",
-                    () => {
+                    ({ touches: [finger] }) => {
                         const part = document.querySelector(moving);
+                        const box = part?.getBoundingClientRect();
+                        const isUnder =
+                            box &&
+                            finger &&
+                            finger.clientX > box.left &&
+                            finger.clientX < box.right &&
+                            finger.clientY > box.top &&
+                            finger.clientY < box.bottom;
                         resolve(
-                            document
-                                .getAnimations()
-                                .some(
-                                    ({ effect, playState }) =>
-                                        playState === "running" &&
-                                        effect instanceof KeyframeEffect &&
-                                        effect.target?.contains(part),
-                                ),
+                            (!over || Boolean(isUnder)) &&
+                                document
+                                    .getAnimations()
+                                    .some(
+                                        ({ effect, playState }) =>
+                                            playState === "running" &&
+                                            effect instanceof KeyframeEffect &&
+                                            effect.target?.contains(part),
+                                    ),
                         );
                     },
                     { capture: true, once: true },
@@ -880,7 +891,7 @@ export async function tapAfterFilmTitle(
                 }, 5000);
             }),
         }),
-        { title, moving },
+        { title, moving, over },
     );
     try {
         await open();

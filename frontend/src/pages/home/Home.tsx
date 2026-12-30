@@ -20,7 +20,7 @@ export default function Home() {
   const [params, setParams] = useSearchParams();
   const marked = params.has(DEMO_ENDED_PARAM);
   // the marker leaves the address at once, so that a reload or a shared link doesn't say it again
-  const [demoEnded] = useState(marked);
+  const [demoEnded, setDemoEnded] = useState(marked);
   useEffect(() => {
     if (!marked) return;
     setParams(
@@ -46,7 +46,10 @@ export default function Home() {
     <>
       <HomeHero
         notice={demoEnded ? DEMO_ENDED : undefined}
-        onStart={() => setStartedHere(true)}
+        onStart={() => {
+          setDemoEnded(false);
+          setStartedHere(true);
+        }}
       />
       <Container {...pageContainerProps}>
         <WhatsOn />

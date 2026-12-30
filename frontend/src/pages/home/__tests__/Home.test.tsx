@@ -19,6 +19,7 @@ import {
 } from "@tests/mocks/movieData";
 import { homeFilm } from "./homeFixtures";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { signOutChannel } from "@/hooks/auth/useSharedSignOut";
 import { beforeEach, describe, it, expect, onTestFinished, vi } from "vitest";
 import { render, screen, within } from "@tests/helpers/test-renderer";
 import { http, HttpResponse } from "msw/http";
@@ -196,6 +197,33 @@ it("drops the word of an ended demo for someone signed in, without saying it", a
   await waitFor(() => expect(address()).toBe("/"));
   expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
   expect(announced).toEqual([]);
+});
+it("doesn't say it again when a demo started from there is signed out in another tab", async () => {
+  document.cookie = "csrftoken=csrf-test-token; path=/";
+  server.use(
+    http.post(`${apiBaseUrl}/demo/`, () =>
+      HttpResponse.json({ access_token: demoToken(), user_id: profile.id }),
+    ),
+    http.get(`${apiBaseUrl}/profile/`, () =>
+      HttpResponse.json({ ...profile, demo_ends_at: "2030-01-02T10:30:00Z" }),
+    ),
+  );
+  const { announced } = openHome("/?demo_ended=true");
+  expect(await screen.findByText(demoEnded)).toBeVisible();
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Try the demo" }));
+  await screen.findByRole("heading", { level: 1, name: "Welcome to the demo" });
+
+  clearBrowserAuth();
+  const otherTab = new BroadcastChannel(signOutChannel);
+  otherTab.postMessage({ type: "signed-out", user: profile.id });
+  otherTab.postMessage({ type: "settled" });
+  await screen.findByRole("button", { name: "Try the demo" });
+  otherTab.close();
+  expect(screen.getByText("The demo needs no sign-up.")).toBeVisible();
+  expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
+  expect(announced).toEqual([demoEnded]);
 });
 
 const savedFilm = {

@@ -4,7 +4,14 @@ import { TextLink, FloatingAlert } from "@/components/common";
 import { AuthFormCard, FormField } from "@/components/auth";
 import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
-import { type MouseEvent, useLayoutEffect, useRef, useState } from "react";
+import { useFirstErrorFocus } from "@/hooks/auth/useFirstErrorFocus";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type SubmitEvent,
+} from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
 import { ROUTES } from "@/constants/routes";
@@ -22,6 +29,8 @@ const Register = () => {
   const loginPath = loginPathFor(searchParams.get("next"));
   const [registrationError, setRegistrationError] = useState("");
   const currentVisit = useRef<typeof location | null>(null);
+  const isRefusedShort = useRef(false);
+  const { form, leadToError } = useFirstErrorFocus();
 
   useLayoutEffect(() => {
     currentVisit.current = location;
@@ -46,6 +55,9 @@ const Register = () => {
       }
       if (!values.password) {
         errors.password = "Required";
+      } else if (isRefusedShort.current) {
+        // every field is checked again as focus leaves one, and the error stays until the password changes
+        errors.password = PASSWORD_TOO_SHORT;
       }
       return errors;
     },
@@ -54,8 +66,9 @@ const Register = () => {
       setRegistrationError("");
       // checked here, not in validate, so nobody is corrected while still typing
       if (isPasswordTooShort(password)) {
+        isRefusedShort.current = true;
         setFieldError("password", PASSWORD_TOO_SHORT);
-        return;
+        return undefined;
       }
       if (register) {
         const submittedAddress = window.location.href;
@@ -74,7 +87,7 @@ const Register = () => {
             priorityToaster.success({ title: message });
             // the demo goes on. the sign-in page would send its visitor away with the next step unread
             if (!hasLeft) void navigate(ROUTES.HOME);
-            return;
+            return true;
           }
 
           setRegistrationError("");
@@ -90,9 +103,17 @@ const Register = () => {
         } else {
           setRegistrationError(response.error.message);
         }
+        return true;
       }
+      return undefined;
     },
   });
+
+  const send = async (event: SubmitEvent) => {
+    event.preventDefault();
+    // formik gives nothing back when a mistake kept the form from being sent
+    if ((await formik.submitForm()) === undefined) leadToError();
+  };
 
   return (
     <Box
@@ -114,7 +135,7 @@ const Register = () => {
             </FloatingAlert>
           </Box>
         )}
-        <form onSubmit={formik.handleSubmit}>
+        <form ref={form} onSubmit={(event) => void send(event)}>
           <VStack gap="24px" align="flex-start">
             <Text as="h1" fontSize="xl" fontWeight="semibold">
               Create an account
@@ -155,6 +176,7 @@ const Register = () => {
               error={formik.errors.password}
               touched={formik.touched.password}
               onChange={(e) => {
+                isRefusedShort.current = false;
                 formik.handleChange(e);
                 setRegistrationError("");
               }}

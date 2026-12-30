@@ -7,7 +7,10 @@ import {
   Portal,
 } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
-import { usePlaceForNotices } from "@/components/core/noticePlacement";
+import {
+  menuPlace,
+  usePlaceForNotices,
+} from "@/components/core/noticePlacement";
 import { useNoticeFocus } from "@/components/core/useNoticeFocus";
 import { pressArea } from "@/theme/touch-target";
 
@@ -18,17 +21,6 @@ function sheetPlace(sheet: HTMLElement) {
     bottom: window.innerHeight,
   };
   return { controls, opener: null, modal: true };
-}
-
-/** the open menu's place and the button that opened it, which notices clear with it where they can */
-function menuPlace(menu: HTMLElement, button: HTMLElement | null) {
-  const { top, bottom } = menu.getBoundingClientRect();
-  const opener = button?.getBoundingClientRect();
-  return {
-    controls: { top, bottom },
-    opener: opener ? { top: opener.top, bottom: opener.bottom } : null,
-    modal: false,
-  };
 }
 
 /**

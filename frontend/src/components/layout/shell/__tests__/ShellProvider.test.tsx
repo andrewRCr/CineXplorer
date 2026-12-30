@@ -738,12 +738,21 @@ describe("the bottom bar's links under open filters", () => {
     const user = userEvent.setup();
     renderShell([width, height]);
     expect(links()).not.toHaveAttribute("inert");
+    const bar = screen
+      .getAllByRole("navigation", { name: "Main", hidden: true })
+      .find((each) => each.contains(links()));
     await user.click(advanced());
-    if (covered) expect(links()).toHaveAttribute("inert");
-    else expect(links()).not.toHaveAttribute("inert");
-    // the filters' height takes a moment to follow, and the links don't wait for it
+    if (covered) {
+      expect(links()).toHaveAttribute("inert");
+      expect(bar).toHaveStyle({ pointerEvents: "none" });
+    } else {
+      expect(links()).not.toHaveAttribute("inert");
+      expect(bar).not.toHaveStyle({ pointerEvents: "none" });
+    }
+    // the filters' height takes a moment to follow, and the bar doesn't wait for it
     await user.click(advanced());
     expect(links()).not.toHaveAttribute("inert");
+    expect(bar).not.toHaveStyle({ pointerEvents: "none" });
   });
 
   it("come back as the window grows", async () => {

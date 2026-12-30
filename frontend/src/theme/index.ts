@@ -17,14 +17,7 @@
 
 import { createSystem, defaultConfig, defineConfig } from "@chakra-ui/react";
 
-// import all theme definitions
-import {
-    marqueeTheme,
-    githubTheme,
-    ibmCarbonTheme,
-    gitlabPajamasTheme,
-    materialDesign3Theme,
-} from "./color/definitions";
+import { themeRegistry, type ThemeName } from "./color/registry";
 import type { Theme } from "./types";
 import { chakraColorRoles, chakraShadowRoles } from "./color/chakra-roles";
 
@@ -56,25 +49,8 @@ import {
     drawerRecipe,
 } from "./recipes";
 
-/**
- * theme registry
- *
- * production themes optimized for accessibility and visual consistency.
- * Marquee is the default. Carbon's layer-based elevation philosophy guides
- * CineXplorer's unified theme system architecture.
- *
- * Material Design 3 added to validate unified adapter pattern across multiple design systems.
- */
-export const themeRegistry = {
-    marquee: marqueeTheme,
-    "ibm-carbon": ibmCarbonTheme,
-    "github-primer": githubTheme,
-    "gitlab-pajamas": gitlabPajamasTheme,
-    "material-design-3": materialDesign3Theme,
-} as const;
-
+export { themeRegistry, type ThemeName };
 export const defaultThemeName = "marquee";
-export type ThemeName = keyof typeof themeRegistry;
 
 export function getTheme(name: string): Theme {
     return themeRegistry[name as ThemeName] || themeRegistry[defaultThemeName];

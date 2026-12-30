@@ -396,9 +396,9 @@ async function passwordDialogs(page: Page): Promise<DialogState[]> {
                 await send();
                 await expect(refused).toBeVisible();
                 await expect(password).toBeFocused();
-                await expect(
-                    page.getByRole("status").filter({ hasText: "too common" }),
-                ).toHaveCount(1);
+                await expect(password).toHaveAccessibleDescription(
+                    "This password is too common. This password is entirely numeric.",
+                );
             },
             check: keepsClear([refused]),
         },

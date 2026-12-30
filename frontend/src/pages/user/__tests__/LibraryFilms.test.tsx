@@ -305,7 +305,7 @@ it("shows loading cards from the first moment, then Favorites above them, then t
       const isFavorites =
         new URL(request.url).searchParams.get("favorite") === "true";
       await (isFavorites ? favorites : films).wait;
-      return HttpResponse.json(filmPage([isFavorites ? 2 : 1]));
+      return HttpResponse.json(filmPage(isFavorites ? [2] : [1, 2]));
     }),
   );
   page();
@@ -339,7 +339,16 @@ it("waits offline for an unread Library filter and reads it once when online", a
   const filteredReads: string[] = [];
   server.use(
     readGrid((params) => {
-      if (!params.has("liked")) return HttpResponse.json(filmPage([1]));
+      if (!params.has("liked")) {
+        const watched = filmPage([1, 2]);
+        const unliked = watched.results?.[0];
+        if (unliked)
+          unliked.user_movie_data = createMockUserMovieData({
+            tmdb_id: 1,
+            user_watched: true,
+          });
+        return HttpResponse.json(watched);
+      }
       filteredReads.push(params.get("liked") ?? "");
       return HttpResponse.json(filmPage([2]));
     }),

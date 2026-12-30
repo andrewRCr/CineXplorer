@@ -366,7 +366,69 @@ it("opens a film as new when it is pressed again after a read that failed", asyn
   await user.click(await screen.findByRole("link", { name: "Open the film" }));
   expect(titleFades()).toBe(1);
   await waitFor(() => expect(reads).toBe(2));
+  second.release();
+  // a read left on its way can fail the next test's
+  await screen.findByRole("region", { name: "Your film" });
 });
+
+it.each(["a held read", "details already in the browser"])(
+  "brings a missing poster's placeholder in with the rest of the page after %s",
+  async (start) => {
+    const read = gate();
+    const posterless = { ...film, poster_path: null };
+    let isWaiting = start === "a held read";
+    server.use(
+      http.get(`${apiBaseUrl}/movies/550`, async () => {
+        if (isWaiting) await read.wait;
+        return HttpResponse.json(posterless);
+      }),
+    );
+    onTestFinished(() => read.release());
+    const user = userEvent.setup();
+    renderWithRoutes(
+      [
+        {
+          path: "/browse",
+          element: <Link to="/movie/550?from=browse">Open the film</Link>,
+        },
+        { path: "/movie/:id", element: <MovieDetail /> },
+      ],
+      { initialRoute: "/browse" },
+    );
+    const open = () =>
+      user.click(screen.getByRole("link", { name: "Open the film" }));
+    const heading = { level: 1, name: film.title };
+    if (!isWaiting) {
+      await open();
+      await screen.findByRole("heading", heading);
+      await user.click(screen.getByRole("link", { name: "Back to Results" }));
+    }
+    const faded: Element[] = [];
+    const placeholder = () =>
+      screen.getByRole("img", { name: `Poster for ${film.title}` });
+    Object.defineProperty(HTMLElement.prototype, "animate", {
+      configurable: true,
+      value(this: HTMLElement) {
+        faded.push(this);
+        return Object.assign(new EventTarget(), { cancel: () => undefined });
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "animate");
+    });
+    await open();
+    if (isWaiting) {
+      faded.length = 0;
+      isWaiting = false;
+      act(() => read.release());
+    }
+    await screen.findByRole("heading", heading);
+    // once, so that two fades don't lie over each other
+    expect(faded.filter((part) => part.contains(placeholder()))).toHaveLength(
+      1,
+    );
+  },
+);
 
 function RefreshFilm() {
   const client = useQueryClient();

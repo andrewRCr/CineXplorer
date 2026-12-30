@@ -12,7 +12,8 @@ const layers =
 const leftOut = `[data-shell], [data-shell] *, ${layers}, :is(${layers}) *`;
 
 const gap = "var(--chakra-spacing-2)";
-const topRoom = `calc(var(--chakra-sizes-layout-navbar) + var(--filter-bar-height, 0px) + ${gap})`;
+/** what the bars at the window's top take of it, and a gap */
+export const topRoom = `calc(var(--chakra-sizes-layout-navbar) + var(--filter-bar-height, 0px) + ${gap})`;
 const bottomRoom = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${gap})`;
 // a window with no height to spare keeps 3rem between the bars for a control. with less, the browser can leave one
 // behind them.

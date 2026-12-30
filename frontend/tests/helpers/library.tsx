@@ -54,7 +54,8 @@ export const storedFilm = (id: number) =>
 export function filmPage(
   ids: number[],
   page = 1,
-  totalPages = 1,
+  // the server counts no page for an empty list
+  totalPages = ids.length ? 1 : 0,
 ): MovieListResponseSchema {
   return {
     page,

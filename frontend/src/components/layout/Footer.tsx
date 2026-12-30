@@ -33,7 +33,7 @@ const Footer = () => {
       position="relative"
       zIndex="footer"
     >
-      {/* one row from lg, two below it. the order here is the order Tab follows */}
+      {/* one row from lg, two below it. the order here is the order Tab follows. */}
       <Flex
         {...pageContainerProps}
         mx="auto"

@@ -26,6 +26,7 @@ import {
     centerInWindow,
     focused,
     footOf,
+    framesFrom,
     overlaps,
     pageSpinner,
     revealGridPoster,
@@ -33,12 +34,14 @@ import {
     samplePageFrames,
     samplePartAnimations,
     samplePartFades,
+    takesPresses,
     tapAfterFilmTitle,
     textLines,
     topOf,
 } from "./page-geometry";
 import {
     bottomBar,
+    filterDrawer,
     foldShell,
     pageLink,
     readScroll,
@@ -452,6 +455,9 @@ const waits = [
     { name: "the Watchlist redirect", path: "/watchlist", title: "Sign in" },
 ];
 
+/** signed-in Home's one saved film, with the record that puts it there */
+const watchlisted = () => savedMoviePage(1, 1, { user_on_watchlist: true });
+
 async function holdPage(page: Page, name: string) {
     if (name === "signed-in Home") {
         await page.route(`**${sessionPath}`, (route) =>
@@ -485,7 +491,7 @@ async function holdPage(page: Page, name: string) {
             }),
         );
         return holdRead(page, "/api/user-movie-data/movies", {
-            json: moviePage(1, 1),
+            json: watchlisted(),
         });
     }
     if (name === "signed-out Home" || name === "the Watchlist redirect")
@@ -556,6 +562,8 @@ for (const viewport of [
 
                     if (redirect) {
                         await expect(page).toHaveURL(/\/login\?next=/);
+                        // the last page's spinner is still up as the address changes
+                        await expect(spinner).toBeHidden();
                         await expect(spinner).toBeVisible();
                         await scanPage(page, info, { waiting: true });
                         login.release();
@@ -569,12 +577,22 @@ for (const viewport of [
                         ({ parts }) => parts.ready,
                     );
                     expect(firstReady).toBeGreaterThan(0);
-                    const waiting = frames
-                        .slice(0, firstReady)
-                        .filter(({ parts }) => parts.main);
-                    expect(waiting.some(({ parts }) => parts.spinner)).toBe(
-                        true,
+                    const waiting = framesFrom(
+                        frames.slice(0, firstReady),
+                        "main",
                     );
+                    const spinners = waiting.map(({ parts }) =>
+                        Boolean(parts.spinner),
+                    );
+                    // it comes in once and stays. a new address starts the wait, and its quiet second, afresh.
+                    expect(
+                        spinners.filter(
+                            (shown, frame) => shown && !spinners[frame - 1],
+                        ),
+                    ).toHaveLength(redirect ? 2 : 1);
+                    expect(spinners.at(-1)).toBe(true);
+                    if (waiting.some(({ parts }) => parts.back))
+                        framesFrom(waiting, "back");
                     expect(
                         Math.min(
                             ...waiting.map(
@@ -674,36 +692,42 @@ const waitingLists = [
 ];
 
 /**
- * one film of the visitor's Watchlist or Library, with the record that puts it there. the list they arrange, Next Up or
- * Favorites, holds a film of its own
+ * the visitor's Watchlist or Library, with the records that put its films there. the list they arrange, Next Up or
+ * Favorites, holds a film of its own.
  */
 function savedFilm(ordered: string, url: URL) {
     const arranged = url.searchParams.get("sort") === "place";
+    if (ordered === "Next Up")
+        return {
+            json: savedMoviePage(arranged ? 2 : 1, 1, {
+                user_on_watchlist: true,
+                user_next_up: arranged,
+            }),
+        };
+    const favorites = savedMoviePage(2, 1, {
+        user_watched: true,
+        user_liked: true,
+        user_favorite: true,
+    });
+    if (arranged) return { json: favorites };
+    // the watched films include the favorite, where Later leaves Next Up's out
+    const watched = savedMoviePage(1, 2, { user_watched: true });
     return {
-        json: savedMoviePage(
-            arranged ? 2 : 1,
-            1,
-            ordered === "Next Up"
-                ? { user_on_watchlist: true, user_next_up: arranged }
-                : {
-                      user_watched: true,
-                      user_liked: arranged,
-                      user_favorite: arranged,
-                  },
-        ),
+        json: {
+            ...watched,
+            results: [...watched.results.slice(0, 1), ...favorites.results],
+        },
     };
 }
 
-/** once a list's placeholders show, each frame before its first result has them */
-function expectPlaceholdersStay(
-    waiting: { parts: { placeholder?: unknown } }[],
-) {
-    const first = waiting.findIndex(({ parts }) => parts.placeholder);
-    expect(first, "a frame with placeholders").toBeGreaterThanOrEqual(0);
-    expect(
-        waiting.slice(first).filter(({ parts }) => !parts.placeholder),
-        "frames that lost them before the first result",
-    ).toHaveLength(0);
+/** a waiting list's first placeholder. its box is as tall as the window with nothing in it, so the box isn't enough. */
+function listPlaceholder(list: { title: string; ordered?: string }) {
+    if (list.title === "History")
+        return 'main [aria-label="Loading history"] > *';
+    const film = 'div:has(> article[aria-label="Loading film title"])';
+    return list.ordered
+        ? `main [aria-label="Loading films"] ${film}`
+        : `main ${film}`;
 }
 
 function filmPlaceholder(page: Page) {
@@ -780,15 +804,10 @@ for (const viewport of [
                 const statusName = history
                     ? "Loading history"
                     : "Loading films";
-                const placeholder = privateList
-                    ? page.getByRole("status", { name: statusName })
-                    : filmPlaceholder(page);
-                const wrapper = privateList
-                    ? placeholder
-                    : heading.locator("../..");
-                const placeholderSelector = privateList
-                    ? `main [aria-label="${statusName}"]`
-                    : 'main div:has(> article[aria-label="Loading film title"])';
+                const status = page.getByRole("status", { name: statusName });
+                const placeholderSelector = listPlaceholder({ title, ordered });
+                const placeholder = page.locator(placeholderSelector).first();
+                const wrapper = privateList ? status : heading.locator("../..");
                 const ready = page.getByRole("link", {
                     name: history ? "Entry 1" : "Movie 1",
                     exact: true,
@@ -840,14 +859,11 @@ for (const viewport of [
                         ({ parts }) => parts.ready,
                     );
                     expect(firstReady).toBeGreaterThan(0);
-                    const unready = frames
-                        .slice(0, firstReady)
-                        .filter(({ parts }) => parts.main);
-                    const waiting = unready.filter(
-                        ({ parts }) => parts.placeholder,
+                    const unready = framesFrom(
+                        frames.slice(0, firstReady),
+                        "main",
                     );
-                    expect(waiting.length).toBeGreaterThan(0);
-                    expectPlaceholdersStay(unready);
+                    const waiting = framesFrom(unready, "placeholder");
                     // a frame with neither the placeholders nor the films counts too
                     expect(
                         Math.min(
@@ -894,6 +910,63 @@ for (const viewport of [
         }
     });
 }
+
+test.describe("Explore's filters over the bottom bar", () => {
+    test.use({
+        viewport: { width: 390, height: 480 },
+        hasTouch: true,
+        reducedMotion: "no-preference",
+    });
+
+    test("a filter takes a tap while the page fades in", async ({
+        page,
+    }, info) => {
+        await serveFilmImages(page);
+        await page.route(`**${sessionPath}`, (route) =>
+            route.fulfill(anonymous),
+        );
+        // stops the page's fade partway
+        await page.addInitScript(() => {
+            const animate = Element.prototype.animate;
+            Element.prototype.animate = function (keyframes, options) {
+                const animation = animate.call(this, keyframes, options);
+                if (this.querySelector('nav[aria-label="Film filters"]')) {
+                    animation.pause();
+                    animation.currentTime = 80;
+                }
+                return animation;
+            };
+        });
+        await page.goto(
+            "/browse?minYear=1980&maxYear=2010&minRating=6&maxRating=9",
+        );
+        const year = filterDrawer(page).getByRole("spinbutton").first();
+        await expect(year).toBeVisible();
+        const held = () =>
+            page.evaluate(
+                () =>
+                    document
+                        .getAnimations()
+                        .filter(({ playState }) => playState === "paused")
+                        .length,
+            );
+        await expect.poll(held).toBe(1);
+        const field = await boxOf(year);
+        const x = field.x + field.width / 2;
+        const y = field.y + field.height / 2;
+        const bar = await boxOf(bottomBar(page));
+        expect(y, "the field is at the bar").toBeGreaterThan(bar.y);
+        expect(y).toBeLessThan(bar.y + bar.height);
+        await page.touchscreen.tap(x, y);
+        await expect(year).toBeFocused();
+        expect(await held()).toBe(1);
+        await page.evaluate(() => {
+            for (const animation of document.getAnimations())
+                if (animation.playState === "paused") animation.play();
+        });
+        await scanPage(page, info);
+    });
+});
 
 test("Explore waits offline for an unread sort and reads it once when online", async ({
     context,
@@ -1049,19 +1122,17 @@ for (const viewport of [
                     await scrollPageBy(page, 3000);
                     expect(await readScroll(page)).toBeGreaterThan(200);
 
-                    const statusName = history
-                        ? "Loading history"
-                        : "Loading films";
-                    const placeholder = privateList
-                        ? page.getByRole("status", { name: statusName })
-                        : filmPlaceholder(page);
+                    const placeholderSelector = listPlaceholder(
+                        list ?? { title: "" },
+                    );
+                    const placeholder = page
+                        .locator(placeholderSelector)
+                        .first();
                     const readFrames = await samplePageFrames(page, {
                         main: "main",
                         bar: "header",
                         heading: "main h1",
-                        placeholder: privateList
-                            ? `main [aria-label="${statusName}"]`
-                            : 'main div:has(> article[aria-label="Loading film title"])',
+                        placeholder: placeholderSelector,
                         ready: !list
                             ? "main h1"
                             : history
@@ -1105,11 +1176,11 @@ for (const viewport of [
                         ({ parts }) => parts.ready,
                     );
                     expect(firstReady).toBeGreaterThan(0);
-                    const waiting = frames
-                        .slice(0, firstReady)
-                        .filter(({ parts }) => parts.main);
-                    expect(waiting.length).toBeGreaterThan(0);
-                    if (list) expectPlaceholdersStay(waiting);
+                    const waiting = framesFrom(
+                        frames.slice(0, firstReady),
+                        "main",
+                    );
+                    if (list) framesFrom(waiting, "heading", "placeholder");
                     const first = waiting[0]?.parts;
                     const loadingHeading = waiting.find(
                         ({ parts }) => parts.heading,
@@ -1571,13 +1642,26 @@ const filmPoster = (page: Page) =>
 const filmLink = (page: Page) =>
     page.getByRole("main").getByRole("link", { name: "Movie 1", exact: true });
 
-async function browseWithMatchingStill(page: Page) {
-    const film = fullMovieDetail(1);
+/** serves Explore's first page, with the same still for its first film as that film's details have */
+async function serveBrowse(
+    page: Page,
+    still = fullMovieDetail(1).backdrop_path,
+) {
     const list = moviePage(1, 20);
-    list.results[0] = film;
+    const [first, ...rest] = list.results;
+    if (!first) throw new Error("Expected a film");
     await page.route("**/api/movies/browse*", (route) =>
-        route.fulfill({ json: list }),
+        route.fulfill({
+            json: {
+                ...list,
+                results: [{ ...first, backdrop_path: still }, ...rest],
+            },
+        }),
     );
+}
+
+async function browseWithMatchingStill(page: Page) {
+    await serveBrowse(page);
     await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
     await page.goto("/browse");
     await expect(filmLink(page)).toBeVisible();
@@ -1656,9 +1740,12 @@ for (const width of [390, 1280]) {
                     new Set([200]),
                 );
                 // the address can change while Explore is still in view
-                const frames = (await readFrames()).filter(
-                    ({ path, parts }) =>
-                        path === "/movie/1" && (parts.back || parts.poster),
+                const frames = framesFrom(
+                    (await readFrames()).filter(
+                        ({ path }) => path === "/movie/1",
+                    ),
+                    "back",
+                    "poster",
                 );
                 const posterAtRest = JSON.stringify(places[1]);
                 let settled = false;
@@ -1732,11 +1819,86 @@ for (const width of [390, 1280]) {
     });
 }
 
+/**
+ * Explore's films whose poster crosses a credit of theirs on its way: on a phone the second name, which starts a line of
+ * its own beside the poster, from about 30 to 100 ms, and in a wide window the only one, from about 60 to 90 ms
+ */
+const creditedFilms = {
+    phone: { id: 2, names: ["Maximiliano Fernández de la Fuente", "Bo Li"] },
+    wide: { id: 6, names: ["Ada Long"] },
+};
+type CreditedFilm = (typeof creditedFilms)["phone"];
+
+const creditedCard = (page: Page, { id }: CreditedFilm) =>
+    page
+        .getByRole("main")
+        .getByRole("link", { name: `Movie ${id}`, exact: true });
+const crossedCredit = (page: Page, { names }: CreditedFilm) =>
+    page
+        .getByRole("main")
+        .getByRole("link", { name: names.at(-1), exact: true })
+        .first();
+
+async function serveCreditedFilm(page: Page, { id, names }: CreditedFilm) {
+    await serveBrowse(page);
+    await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
+    const film = fullMovieDetail(id);
+    const crew = names.map((name, index) => ({
+        id: index + 101,
+        name,
+        job: "Director",
+        profile_path: null,
+    }));
+    await page.route(`**/api/movies/${id}`, (route) =>
+        route.fulfill({ json: { ...film, crew } }),
+    );
+}
+
+/** leaves the browser holding the film's details, so that its credits are there as it opens again */
+async function openCreditedFilmOnce(page: Page, film: CreditedFilm) {
+    const card = creditedCard(page, film);
+    await page.goto("/browse");
+    await card.click();
+    await waitForFilmReady(page);
+    await page.goBack();
+    await expect(card.getByRole("img")).toHaveCSS("opacity", "1");
+}
+
 test.describe("tapping a film while its title fades in", () => {
     test.use({
         viewport: { width: 390, height: 844 },
         hasTouch: true,
         reducedMotion: "no-preference",
+    });
+
+    test("a tap reaches a credit the poster is crossing 60 ms after the title shows", async ({
+        page,
+    }, info) => {
+        await serveFilmImages(page);
+        const film = creditedFilms.phone;
+        await serveCreditedFilm(page, film);
+        const opener = creditedCard(page, film);
+        const credit = crossedCredit(page, film);
+        let isCrossed = false;
+        // every tap has to land. one with the poster elsewhere by then shows nothing about it, so another is tried.
+        for (let tries = 0; !isCrossed && tries < 3; tries++) {
+            await openCreditedFilmOnce(page, film);
+            isCrossed = await tapAfterFilmTitle(
+                page,
+                `Movie ${film.id}`,
+                credit,
+                travelPosterBox,
+                () =>
+                    opener.evaluate((element) => {
+                        if (element instanceof HTMLElement) element.click();
+                    }),
+                { over: true },
+            );
+            await expect(page).toHaveURL(/\/person\/102\b/);
+        }
+        expect(isCrossed, "a tap with the poster under the finger").toBe(true);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await scanPage(page, info);
     });
 
     for (const destination of ["page", "bottom bar"]) {
@@ -1763,7 +1925,7 @@ test.describe("tapping a film while its title fades in", () => {
                               url: /\/$/,
                           };
                 let inMotion = false;
-                // every tap has to land. one that comes after the motion shows nothing about it, so another is tried
+                // every tap has to land. one that comes after the motion shows nothing about it, so another is tried.
                 for (let tries = 0; !inMotion && tries < 3; tries++) {
                     await browseWithMatchingStill(page);
                     if (destination === "bottom bar") {
@@ -2254,7 +2416,7 @@ async function waitForPosterToSettle(page: Page) {
 
 /**
  * stops the poster's travel, and each named bar's slide, as they begin, then moves them all on by the same time. so what
- * they look like on the way doesn't depend on how many frames the browser draws. `began` is the frame each started in
+ * they look like on the way doesn't depend on how many frames the browser draws. `began` is the frame each started in.
  */
 async function holdTravel(page: Page, bars: Record<string, string>) {
     const travel = await page.evaluateHandle((bars) => {
@@ -2318,6 +2480,36 @@ async function holdTravel(page: Page, bars: Record<string, string>) {
     };
 }
 
+test("a film with no poster brings its placeholder in with its details", async ({
+    page,
+}, info) => {
+    await serveFilmImages(page);
+    await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
+    const answer = await holdRead(page, "/api/movies/1", {
+        json: { ...fullMovieDetail(1), poster_path: null },
+    });
+    try {
+        await page.goto("/movie/1");
+        await expect(filmBack(page)).toBeVisible();
+        const readFades = await samplePartFades(page, {
+            placeholder: 'main svg[aria-label="Poster for Movie 1"]',
+            title: "main h1",
+        });
+        answer();
+        await waitForFilmReady(page);
+        await expect(filmPoster(page)).toBeVisible();
+        const fades = await readFades();
+        expect(fades.map(({ part }) => part).sort()).toEqual([
+            "placeholder",
+            "title",
+        ]);
+        expect(new Set(fades.map(({ time }) => time)).size).toBe(1);
+        await scanPage(page, info);
+    } finally {
+        answer();
+    }
+});
+
 test.describe("poster travel to a film with no still", () => {
     test.use({
         viewport: { width: 390, height: 844 },
@@ -2330,11 +2522,7 @@ test.describe("poster travel to a film with no still", () => {
     }, info) => {
         await serveFilmImages(page);
         const film = { ...fullMovieDetail(1), backdrop_path: null };
-        const list = moviePage(1, 20);
-        list.results[0] = film;
-        await page.route("**/api/movies/browse*", (route) =>
-            route.fulfill({ json: list }),
-        );
+        await serveBrowse(page, null);
         await page.route(`**${sessionPath}`, (route) =>
             route.fulfill(anonymous),
         );
@@ -2372,6 +2560,58 @@ test.describe("poster travel to a film with no still", () => {
         await scanPage(page, info);
     });
 });
+
+for (const { width, film } of [
+    { width: 390, film: creditedFilms.phone },
+    { width: 1280, film: creditedFilms.wide },
+]) {
+    test.describe(`poster travel over credits at ${width}px`, () => {
+        test.use({
+            viewport: { width, height: 844 },
+            hasTouch: width === 390,
+            reducedMotion: "no-preference",
+        });
+
+        test("leaves a press to the credit it crosses", async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            await serveCreditedFilm(page, film);
+            await openCreditedFilmOnce(page, film);
+            const travel = await holdTravel(page, {});
+            const card = creditedCard(page, film);
+            if (width === 390) await card.tap();
+            else await card.click();
+            await expect
+                .poll(async () => Object.keys(await travel.began()))
+                .toEqual(["poster"]);
+            const credit = crossedCredit(page, film);
+            const poster = page.locator(travelPosterBox);
+            let crossed = 0;
+            for (let time = 0; time < 240; time += 20) {
+                await travel.moveTo(time);
+                const [link, box] = await boxesAtOnce(page, [credit, poster]);
+                const x = (link.left + link.right) / 2;
+                const y = (link.top + link.bottom) / 2;
+                if (
+                    x < box.left ||
+                    x > box.right ||
+                    y < box.top ||
+                    y > box.bottom
+                )
+                    continue;
+                crossed++;
+                expect(await takesPresses(credit), `at ${time} ms`).toBe(true);
+            }
+            expect(crossed, "places where the poster is at it").toBeGreaterThan(
+                0,
+            );
+            await travel.release();
+            await waitForPosterToSettle(page);
+            await scanPage(page, info);
+        });
+    });
+}
 
 for (const press of ["mouse", "touch", "Enter"]) {
     test.describe(`poster travel by ${press}`, () => {
@@ -2418,6 +2658,7 @@ for (const press of ["mouse", "touch", "Enter"]) {
                     page,
                     {
                         card: 'main a[data-card-title]:has(img[alt="Movie 1"])',
+                        back: 'main a[aria-label="Back to Results"]',
                         poster: travelPosterBox,
                         top: "header",
                         bottom: '#bottom-bar[aria-label="Main"]',
@@ -2477,8 +2718,10 @@ for (const press of ["mouse", "touch", "Enter"]) {
                 const frames = await readFrames();
                 const source = frames.filter(({ parts }) => parts.card).at(-1)
                     ?.parts.card;
-                const arrived = frames.filter(
-                    ({ path, parts }) => path === "/movie/1" && parts.poster,
+                const arrived = framesFrom(
+                    frames.filter(({ path }) => path === "/movie/1"),
+                    "back",
+                    "poster",
                 );
                 const first = arrived[0]?.parts.poster;
                 const last = arrived.at(-1)?.parts.poster;
@@ -2522,7 +2765,7 @@ for (const press of ["mouse", "touch", "Enter"]) {
                     expect(overlap.length).toBeGreaterThan(0);
                     expect(overlap).not.toContain(false);
                     expect(arrived.at(-1)?.parts.top?.top).toBe(0);
-                    // held at the same moment, each has come the same share of its way. the bottom bar grows from its left end
+                    // held at the same moment, each has come the same share of its way. the bottom bar grows from its left end.
                     const held = between[0];
                     const share = (part: string, edge: "top" | "right") => {
                         const [from, now, to] = [
@@ -2552,10 +2795,11 @@ async function expectStationaryPoster(
     page: Page,
     readFrames: Awaited<ReturnType<typeof samplePageFrames>>,
 ) {
-    const frames = (await readFrames())
-        .filter(({ path }) => path === new URL(page.url()).pathname)
-        .flatMap(({ parts }) => (parts.poster ? [parts.poster] : []));
-    expect(frames.length).toBeGreaterThan(0);
+    const { pathname } = new URL(page.url());
+    const frames = framesFrom(
+        (await readFrames()).filter(({ path }) => path === pathname),
+        "poster",
+    ).map(({ parts }) => parts.poster);
     expect(
         frames.every(
             (box) => JSON.stringify(box) === JSON.stringify(frames[0]),
@@ -2824,9 +3068,7 @@ for (const { width, height, signedIn, timeout } of [
                 }).toPass();
 
                 await page.evaluate(() => new Promise(requestAnimationFrame));
-                const frames = (await readFrames()).filter(
-                    ({ parts }) => parts.wordmark,
-                );
+                const frames = framesFrom(await readFrames(), "wordmark");
                 const first = (name: string) =>
                     frames.findIndex(({ parts }) => parts[name] !== null);
                 const expectStill = (
@@ -3052,8 +3294,9 @@ for (const [width, height] of [
                         400, 400,
                     ]);
                     expect(new Set(fades.map(({ time }) => time)).size).toBe(1);
-                    const frames = (await readFrames()).filter(
-                        ({ path, parts }) => path === "/" && parts.headline,
+                    const frames = framesFrom(
+                        (await readFrames()).filter(({ path }) => path === "/"),
+                        "headline",
                     );
                     const places = await boxesAtOnce(page, [
                         headline,
@@ -3307,6 +3550,15 @@ test("cached signed-in Home returns without drawing a held frame or fading", asy
 }, info) => {
     await serveFilmImages(page);
     (await holdPage(page, "signed-in Home"))();
+    const [saved] = watchlisted().results;
+    await page.route("**/api/movies/1", (route) =>
+        route.fulfill({
+            json: {
+                ...fullMovieDetail(1),
+                user_movie_data: saved?.user_movie_data,
+            },
+        }),
+    );
     const watchlist = page.getByRole("region", { name: "Your watchlist" });
     const savedFilm = watchlist.getByRole("link", {
         name: "Movie 1",
@@ -3326,8 +3578,11 @@ test("cached signed-in Home returns without drawing a held frame or fading", asy
     const readFades = await samplePageFades(page);
     await page.goBack();
     await expect(savedFilm).toBeVisible();
+    await expect(
+        watchlist.getByRole("button", { name: "Watchlist", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     const frames = (await readFrames()).filter(({ path }) => path === "/");
-    expect(frames.some(({ parts }) => parts.watchlist)).toBe(true);
+    framesFrom(frames, "watchlist");
     // the film and settled Home both have headings, so a frame without one shows a held area
     expect(frames.filter(({ parts }) => !parts.heading)).toEqual([]);
     expect(await readFades()).toEqual([]);

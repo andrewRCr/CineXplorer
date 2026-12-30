@@ -517,6 +517,8 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
           place once, in a way that survives development's second run of each effect, and moves its own poster from
           there in 240 ms (`pageMotion.posterTravel`)
         - The page opens the folded bars in the same step, so they slide back in with the poster
+        - On its way the poster takes no presses. Where the browser holds the details already, the film's credits are there
+          for it to cross
 
 - [x] **3.7 Check a film opens on what was pressed — R15, R20, R26, R27** (`page-opening.spec.ts` in three browsers,
   criterion 19's times)
@@ -815,8 +817,8 @@ names are given short where only one file has the name.
   by then, if it is another
 - **The bar's wait** (5.5) belongs to `ShellProvider`, since both bars are drawn at once with one hidden. It ends for
   good when the sign-in is known (the session read has answered or failed, with the visitor's name if signed in), after
-  a second, or on "Search again". It never comes back while the provider lives, and a provider made when the sign-in is
-  already known, as after the sign-in pages, has none. Without a provider, `useShell`'s own values say the wait is over
+  a second, or on "Search again". It never comes back while the provider lives, which is the whole visit: the sign-in
+  pages draw the bars afresh below it. Without a provider, `useShell`'s own values say the wait is over
 
 **`index.html` has two inline scripts, named by their hashes in `Caddyfile.prod`.** 2.1, 2.2 and 2.8 change its styles
 and links only.
@@ -912,9 +914,10 @@ is in § 6.
 - [x] 11. **A press is never lost.** A link tapped 60 ms after a film's title shows, at a phone's size, opens its page
     20 times in 20 on the page and 20 in 20 on a bottom bar still sliding in, in Chromium, Firefox and WebKit. (R26,
     R27)
-    - _Met:_ `page-opening.spec.ts`, "tapping a film while its title fades in", run with `--repeat-each=20` in Chromium,
-      WebKit and Firefox: 20 of 20 on the page and 20 of 20 on the bottom bar in each. A tap counts only if the title was
-      still fading, or the bar still sliding, as it landed. A late one is tried again, and has to open its page too.
+    - _Met:_ `page-opening.spec.ts`, "tapping a film while its title fades in", run with `--repeat-each=20` in
+      Chromium, WebKit and Firefox: 20 of 20 on the page, on the bottom bar and on a credit under the poster on its
+      way, in each. A tap counts only if the title was still fading, the bar still sliding or the poster over the
+      credit as it landed. A late one is tried again, and has to open its page too.
 - [x] 12. **Less motion means none.** With reduced motion on, no page, poster or picture is animated, no placeholder
     pulses, and a spinner still turns. (R29)
     - _Met:_ `page-opening.spec.ts`'s reduced-motion cases for pages, posters, pictures, placeholders and the overlay,

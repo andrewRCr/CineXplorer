@@ -6,9 +6,7 @@ import { Box, Text, VStack, HStack } from "@chakra-ui/react";
  * demonstrates the opacity modifier system that allows any semantic token
  * to use transparency with `/opacity` syntax (e.g., `primary/80` = 80% opacity).
  *
- * per ADR-009 and ADR-016, interaction states use a dual opacity system:
- * - MD3 baseline (8%/12%): outline/ghost/secondary buttons
- * - improved (12%/16%): solid buttons, layer surfaces for better visibility.
+ * button recipes use dedicated roles for palette-specific interaction colors
  */
 export function OpacitySystemSection() {
   return (
@@ -29,15 +27,12 @@ export function OpacitySystemSection() {
           <Text fontSize="sm" color="on-muted">
             The opacity system allows any semantic token to use transparency
             with <code>/opacity</code> syntax (e.g., <code>primary/80</code> =
-            80% opacity). Per <strong>ADR-009</strong> and{" "}
-            <strong>ADR-016</strong>, interaction states use a dual opacity
-            system: MD3 baseline (8%/12%) for outline/ghost/secondary buttons,
-            and improved (12%/16%) for solid buttons and layer surfaces to
-            ensure better visibility across themes.
+            80% opacity). Use dedicated colors for button and layer states.
+            Palettes can adjust those colors to keep labels readable.
           </Text>
         </Box>
 
-        {/* standard interaction values */}
+        {/* recipe and layer opacity examples */}
         <Box
           bg="muted"
           p={4}
@@ -46,54 +41,54 @@ export function OpacitySystemSection() {
           borderColor="border-subtle-02"
         >
           <Text fontSize="sm" fontWeight="semibold" mb={3} color="foreground">
-            Interaction Opacity Values (ADR-009 + ADR-016)
+            Interaction Fill Examples
           </Text>
           <VStack align="stretch" gap={3}>
-            {/* MD3 baseline (outline/ghost/secondary buttons) */}
+            {/* outline button fills */}
             <Box>
               <Text fontSize="xs" fontWeight="bold" color="foreground" mb={1}>
-                MD3 Baseline (outline/ghost/secondary):
+                Outline button fills
               </Text>
               <VStack align="stretch" gap={1} pl={2}>
                 <HStack justify="space-between">
                   <Text fontSize="xs" color="on-muted">
-                    <strong>8%</strong> - Hover
+                    Hover
                   </Text>
                   <Text fontSize="xs" color="on-muted" fontFamily="mono">
-                    tertiary/8
+                    primary/8
                   </Text>
                 </HStack>
                 <HStack justify="space-between">
                   <Text fontSize="xs" color="on-muted">
-                    <strong>12%</strong> - Active/pressed
+                    Active
                   </Text>
                   <Text fontSize="xs" color="on-muted" fontFamily="mono">
-                    tertiary/12
+                    primary/12
                   </Text>
                 </HStack>
               </VStack>
             </Box>
 
-            {/* improved for solids (ADR-016) */}
+            {/* default layer derivation */}
             <Box>
               <Text fontSize="xs" fontWeight="bold" color="foreground" mb={1}>
-                Improved (solid buttons/layer surfaces):
+                Default layer derivation
               </Text>
               <VStack align="stretch" gap={1} pl={2}>
                 <HStack justify="space-between">
                   <Text fontSize="xs" color="on-muted">
-                    <strong>12%</strong> - Hover/selected
+                    12% overlay on hover
                   </Text>
                   <Text fontSize="xs" color="on-muted" fontFamily="mono">
-                    layer-hover-01, layer-selected-01
+                    layer-hover-01
                   </Text>
                 </HStack>
                 <HStack justify="space-between">
                   <Text fontSize="xs" color="on-muted">
-                    <strong>16%</strong> - Active/drag
+                    16% overlay on selection or press
                   </Text>
                   <Text fontSize="xs" color="on-muted" fontFamily="mono">
-                    layer-active-01, drag-active
+                    layer-selected-01, layer-active-01
                   </Text>
                 </HStack>
               </VStack>
@@ -102,12 +97,12 @@ export function OpacitySystemSection() {
             {/* other values */}
             <Box>
               <Text fontSize="xs" fontWeight="bold" color="foreground" mb={1}>
-                Other values:
+                Other opacity examples
               </Text>
               <VStack align="stretch" gap={1} pl={2}>
                 <HStack justify="space-between">
                   <Text fontSize="xs" color="on-muted">
-                    <strong>30%</strong> - Backdrop overlays
+                    30% foreground tint
                   </Text>
                   <Text fontSize="xs" color="on-muted" fontFamily="mono">
                     foreground/30
@@ -115,7 +110,7 @@ export function OpacitySystemSection() {
                 </HStack>
                 <HStack justify="space-between">
                   <Text fontSize="xs" color="on-muted">
-                    <strong>38%</strong> - Disabled states
+                    38% opacity for disabled radio controls
                   </Text>
                   <Text fontSize="xs" color="on-muted" fontFamily="mono">
                     opacity: 0.38
@@ -163,16 +158,16 @@ export function OpacitySystemSection() {
             Syntax Demonstrations
           </Text>
           <Text fontSize="sm" color="on-muted" mb={4}>
-            Examples using actual interaction opacity values. Prefer dedicated
-            semantic tokens (layer-hover-01, primary-hover) over manual opacity
-            syntax for consistency.
+            These swatches show literal opacity modifiers. For interaction
+            states, use the recipe or a dedicated role such as{" "}
+            <code>layer-hover-01</code> or <code>primary-hover</code>.
           </Text>
 
           <VStack align="stretch" gap={4}>
-            {/* primary token with interaction values */}
+            {/* primary tint examples */}
             <Box>
               <Text fontSize="sm" fontWeight="bold" mb={2}>
-                Primary Token (Interaction Values)
+                Primary Tint Examples
               </Text>
               <HStack gap={2} wrap="wrap">
                 {[100, 16, 12, 8].map((opacity) => (
@@ -194,14 +189,14 @@ export function OpacitySystemSection() {
                 ))}
               </HStack>
               <Text fontSize="xs" color="foreground/60" mt={2}>
-                100: solid, 16: active, 12: hover/selected, 8: baseline hover
+                Primary at full opacity with 16%, 12%, and 8% tints
               </Text>
             </Box>
 
-            {/* tertiary token with interaction values */}
+            {/* tertiary tint examples */}
             <Box>
               <Text fontSize="sm" fontWeight="bold" mb={2}>
-                Tertiary Token (Interaction Values)
+                Tertiary Tint Examples
               </Text>
               <HStack gap={2} wrap="wrap">
                 {[100, 12, 8].map((opacity) => (
@@ -223,8 +218,7 @@ export function OpacitySystemSection() {
                 ))}
               </HStack>
               <Text fontSize="xs" color="foreground/60" mt={2}>
-                100: solid, 12: active, 8: hover (MD3 baseline for outline/ghost
-                buttons)
+                The ghost recipe uses the 8% tertiary tint on hover.
               </Text>
             </Box>
 
@@ -255,8 +249,8 @@ export function OpacitySystemSection() {
                 </VStack>
               </Box>
               <Text fontSize="xs" color="foreground/60" mt={2}>
-                100/80: text, 30: backdrop, 16: layer active, 12: layer
-                hover/selected
+                The default layer derivation uses 12% for hover and 16% for
+                selection and press.
               </Text>
             </Box>
 

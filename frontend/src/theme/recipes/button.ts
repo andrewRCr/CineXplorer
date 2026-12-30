@@ -11,8 +11,8 @@ import {
  * 5 finalized variants optimized for cross-theme consistency and semantic clarity:
  *
  * variants:
- * - solid: primary action button (12% hover for improved visibility)
- * - secondary: form pair secondary action (primary text + grey border)
+ * - solid: primary action button
+ * - secondary: form pair secondary action (accent text + grey border)
  * - outline: standalone utility action (grey text + primary hover)
  * - subtle: low-emphasis button with optional selection state
  * - ghost: minimal button for tertiary actions
@@ -41,8 +41,8 @@ export const buttonRecipe = defineRecipe({
             /**
              * solid variant: primary action button
              * - primary background with on-primary text
-             * - hover: primary-hover (12% foreground overlay)
-             * - active: primary-active (16% foreground overlay)
+             * - hover: primary-hover
+             * - active: primary-active
              */
             solid: {
                 _expanded: { bg: "primary-active", color: "on-primary" },
@@ -67,31 +67,31 @@ export const buttonRecipe = defineRecipe({
 
             /**
              * secondary variant: secondary action when paired with primary
-             * - neutral border (button-outline) with PRIMARY text color
-             * - hover uses primary/8 background + stronger grey border (NOT primary border)
-             * - active uses primary/12 background
+             * - neutral border (button-outline) with accent text
+             * - hover and press use contrast-checked primary tints and the neutral on-muted border
              *
              * use when button is PAIRED with a primary action (e.g., Save + Cancel forms)
              * for standalone utility buttons, use 'outline' variant instead
              *
-             * key difference from 'outline': primary TEXT creates visual tie to primary button
+             * key difference from 'outline': accent text ties it to the primary button
              */
             secondary: {
                 borderWidth: "1px",
                 borderColor: "button-outline",
-                color: "primary", // primary text creates visual tie to primary button
+                color: "on-button-secondary",
                 bg: "transparent",
                 _hover: {
-                    bg: "primary/8", // same hover bg as neutral-outline-alt
-                    borderColor: "border-strong-01", // stronger grey border (NOT primary)
+                    bg: "button-secondary-hover",
+                    _active: { bg: "button-secondary-pressed" },
+                    borderColor: "on-muted",
                     _disabled: {
                         bg: "transparent",
                         borderColor: "button-outline",
                     },
                 },
                 _active: {
-                    bg: "primary/12",
-                    borderColor: "border-strong-01",
+                    bg: "button-secondary-pressed",
+                    borderColor: "on-muted",
                 },
                 _focusVisible: {
                     outlineWidth: "2px",
@@ -143,7 +143,7 @@ export const buttonRecipe = defineRecipe({
             /**
              * subtle variant: low-emphasis button with optional selection state
              * - uses button-subtle background (layer-appropriate)
-             * - hover: secondary-hover (12% foreground overlay)
+             * - hover: secondary-hover
              * - given `selected`, on or off, the compound variants set its colors
              */
             subtle: {

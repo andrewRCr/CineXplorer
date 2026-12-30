@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import { isSameTabPress } from "./isSameTabPress";
 
-/** what a pressed link knew of its film. a path is null when the film has no such picture, and absent when the link can't say */
+/** what a pressed link knew of its film. a path is null when the film has no such picture, and absent when the link can't say. */
 export interface FilmOpeningNote {
     tmdb_id: number;
     title: string;

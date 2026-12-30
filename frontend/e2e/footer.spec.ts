@@ -5,6 +5,7 @@ import { test as base, expect } from "./fixtures";
 import { signInToHome } from "./login";
 import {
     ancestor,
+    boxOf,
     boxesAtOnce,
     centerInWindow,
     coveredBy,
@@ -13,10 +14,12 @@ import {
     pageWidth,
     paintsAt,
     scrollExtent,
+    takesPresses,
     textLines,
     type Rect,
 } from "./page-geometry";
 import {
+    filterBar,
     foldedButton,
     openExplore,
     openShell,
@@ -487,6 +490,125 @@ for (const { place, path, films, width, height, gap } of [
             ).toHaveCount(gap === 12 ? 0 : 1);
             await expectNoticeClear(page, notice, gap);
             await scanPage(page, info);
+        },
+    );
+
+for (const { width, height, motion } of [
+    { width: 390, height: 844, motion: "no-preference" },
+    { width: 1280, height: 800, motion: "no-preference" },
+    { width: 1280, height: 800, motion: "reduce" },
+] as const)
+    base(
+        `a notice leaves the open palette menu clear at the page's end in ${width}×${height} with motion set to ${motion}`,
+        async ({ page }, info) => {
+            base.skip(target.name !== "local", "the films are served locally");
+            await page.emulateMedia({ reducedMotion: motion });
+            await signInToHome(page, info);
+            await page.setViewportSize({ width, height });
+            await serveLibrary(page, 39);
+            await page.goto("/library");
+            const last = page.getByRole("article").last();
+            await expect(last).toBeVisible();
+            const { footer, theme } = footerParts(page);
+            const toEnd = () =>
+                expect(async () => {
+                    await scrollPageBy(page, 6000);
+                    await expect(theme).toBeInViewport({ ratio: 1 });
+                }).toPass();
+            await toEnd();
+            await last
+                .getByRole("button", { name: "Watchlist", exact: true })
+                .press("Enter");
+            const notice = refusedNotice(page);
+            await expect(notice).toBeVisible();
+            await toEnd();
+            const end = await readScroll(page);
+            await theme.click();
+            const menu = page.getByRole("menu");
+            const carbon = menu.getByRole("menuitemradio", {
+                name: "IBM Carbon",
+                exact: true,
+            });
+            await expect(async () => {
+                const [open, message, button] = await boxesAtOnce(page, [
+                    menu,
+                    notice,
+                    theme,
+                ]);
+                // it is drawn elsewhere for a moment before it takes its place on the button
+                expect(button.top - open.bottom).toBeGreaterThan(7);
+                expect(button.top - open.bottom).toBeLessThan(9);
+                expect(overlaps(open, message), "over the menu").toBe(false);
+                expect(overlaps(button, message), "over its button").toBe(
+                    false,
+                );
+            }).toPass({ timeout: 3000 });
+            // pressed where it stands: a click by Playwright could first scroll the page
+            const { x, y, width: across, height: down } = await boxOf(carbon);
+            await page.mouse.click(x + across / 2, y + down / 2);
+            await expect(footerParts(page, "IBM Carbon").theme).toBeVisible();
+            await expect(notice, "the notice is still up").toBeVisible();
+            expect(await readScroll(page)).toBe(end);
+
+            // with the menu closed it goes back to its place above the footer
+            await expect(menu).toBeHidden();
+            await expect(async () => {
+                const [foot, message] = await boxesAtOnce(page, [
+                    footer,
+                    notice,
+                ]);
+                expect(foot.top - message.bottom).toBeGreaterThan(11.9);
+                expect(foot.top - message.bottom).toBeLessThan(13);
+            }).toPass({ timeout: 3000 });
+            await scanPage(page, info);
+        },
+    );
+
+// 320×256 is a 1280×1024 window zoomed to 400%
+for (const { width, height } of [
+    { width: 320, height: 256 },
+    { width: 640, height: 280 },
+])
+    base(
+        `keyboard focus finds back to top in sight at the end of Explore in ${width}×${height}`,
+        async ({ page }) => {
+            base.skip(target.name !== "local", "the films are served locally");
+            await page.setViewportSize({ width, height });
+            await page.route("**/api/movies/browse?*", (route) =>
+                route.fulfill({ json: moviePage(1, 39) }),
+            );
+            await openExplore(page);
+            const { footer } = footerParts(page);
+            await expect(async () => {
+                await scrollPageBy(page, 9000);
+                await expect(footer).toBeInViewport();
+            }).toPass();
+            await openShell(page);
+            const backToTop = page.getByRole("button", {
+                name: "Scroll to top",
+                exact: true,
+            });
+            const filters = filterBar(page);
+            const [bar, before] = await boxesAtOnce(page, [filters, backToTop]);
+            expect(before.top, "the bars cover it").toBeLessThan(bar.bottom);
+            await filters
+                .getByRole("button", { name: "Advanced filters", exact: true })
+                .focus();
+            await expect(async () => {
+                await page.keyboard.press("Tab");
+                await expect(backToTop).toBeFocused({ timeout: 300 });
+            }).toPass({ timeout: 5000 });
+            await expect(async () => {
+                const [bars, button, foot] = await boxesAtOnce(page, [
+                    filters,
+                    backToTop,
+                    footer,
+                ]);
+                expect(button.top).toBeGreaterThanOrEqual(bars.bottom);
+                expect(button.bottom).toBeLessThanOrEqual(height);
+                expect(foot.top - button.bottom).toBeGreaterThanOrEqual(12);
+                expect(await takesPresses(backToTop)).toBe(true);
+            }).toPass({ timeout: 3000 });
         },
     );
 

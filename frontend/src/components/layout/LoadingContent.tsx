@@ -19,7 +19,7 @@ const spinnerFade = {
 
 /**
  * a waiting page with no placeholders of its own: nothing for the first second, then a spinner with its words, which
- * are announced once. a sign-in provider's logo and words show at once
+ * are announced once. a sign-in provider's logo and words show at once.
  */
 const LoadingContent = ({
   message = "Loading...",

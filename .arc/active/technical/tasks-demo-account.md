@@ -647,6 +647,14 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
     - The film page's note is a `status`, which Chromium exposes as one to read out whole at any change, so each start
       and refusal would have had a screen reader repeat all of it. `aria-atomic="false"` limits that to the words that
       changed. No screen reader has been tried
+    - The independent pass found that criteria 2, 5, 8, 12, 14, 16 and 18 weren't fully met as first marked. Fixed: Sign
+      in now waits for a start made on another page (`isDemoStarting` in the auth context); Home drops its message about
+      an ended demo as a new one starts; a film page takes its last refusal away before the next; `demo.spec.ts` starts
+      from Sign in by touch and by keyboard, and scans Explore in a demo and the film page left after one; the privacy
+      policy says what a cleanup that can't delete a demo means for that demo
+    - Two cases it found stay as they are. A start whose own profile read fails while another tab's sign-out has the
+      page read the same profile successfully loads the page afresh without a message. A form used in a fresh tab before
+      the profile arrives doesn't know yet that it is in a demo
     - `node scripts/worktree.mjs overlap` runs before the merge on `frontend/src/services/apiClient.ts`,
       `frontend/src/hooks/auth/useAuth.ts`, `infrastructure/deploy/maintenance.sh` and `infrastructure/deploy/README.md`
 
@@ -718,8 +726,9 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
 - [x] 2. **From the other two places.** A start on a film page stays on it, with Watched in focus and the marks ready to
   use, in the panel and in the pop-up, which stays open. A start on Sign in, reached from the Library's link, opens the
   Library. (R22, R23, R25)
-    - _Evidence:_ `demo.spec.ts` (a film's controls at both widths; the Library through Sign in); `FilmPanel.test.tsx`,
-      in the panel, the menu and the sheet
+    - _Evidence:_ `demo.spec.ts` (a film's controls, and the Library through Sign in, each at both widths);
+      `FilmPanel.test.tsx`, in the panel, the menu and the sheet; `Login.test.tsx` (a start made on Home holds the ways
+      to sign in too)
 - [x] 3. **The sample.** In a zone ahead of UTC and in one behind it, a new demo's Watchlist, Next Up, Favorites,
   Library, recent viewings and History match the Appendix, film by film, in its order and with its days. With the card
   of a film outside Next Up missing, the rest match and that film is absent. (R9, R10)
@@ -740,7 +749,7 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
   meanwhile. (R4, R7, R24)
     - _Evidence:_ `test_rate_limiting.py` (the 21st start, Redis down), `test_limits.py` (the site's limit and 0, no
       Next Up card), `useDemoStart.test.tsx` (a profile that can't be read, and someone signed in meanwhile), and the
-      refusal's tests for `HomeHero`, `FilmPanel` and `Login`
+      refusal's tests for `HomeHero`, `FilmPanel` and `Login`, each refused twice
 - [x] 6. **Deleted on time.** With the clock one second before a demo's end, `delete_demos` leaves it; at its end, the
   user, its films, entries and changes are gone, and other accounts' are untouched. Until the command runs, a demo past
   its end still works. A demo that can't be deleted doesn't stop the rest, and the command fails, with that user's ID in
@@ -755,7 +764,8 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
   then loads afresh signed out, without it. On Sign in with a verification link, on Create account and on the privacy
   policy, the visitor stays and can go on. After Sign out, no tab shows the message. (R13, R19)
     - _Evidence:_ `demo.spec.ts` (two tabs, a film page opened later, both sign-out cases);
-      `useAuth.ended-demo.test.tsx` (the pages whose visitor stays)
+      `useAuth.ended-demo.test.tsx` (the pages whose visitor stays); `Home.test.tsx` (the message doesn't return after a
+      later demo's sign-out)
 - [x] 9. **No tab left behind.** With two tabs on one remembered account, and with two on one demo, once the first tab's
   sign-in is cleared, the second sends nothing more as that person and loads afresh at its next request. Resting the
   pointer on a poster there neither sends a request nor reloads the page; pressing one the browser holds no details of
@@ -777,10 +787,10 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
   leaves focus on the button, a start on Home or a film page moves it as R25 says, and the menu's line is read as it
   opens. The scans pass with no new baseline entry. At 12px and 24px text, at 320px wide, the hero, the note, the Sign
   in page and the menu keep their words inside the window. (R21 to R27)
-    - _Evidence:_ `demo.spec.ts` by keyboard at 1280px, with each page scanned; `HomeHero`, `FilmPanel`, `Login` and
-      `AccountControl` tests for focus and what is announced; `text-size.spec.ts` at 320px. `axe-baseline.ts` is
-      unchanged. What is announced was checked in the markup and in Chromium's accessibility tree, and not heard in a
-      screen reader
+    - _Evidence:_ `demo.spec.ts` by keyboard at 1280px from all three places, with each page scanned; `HomeHero`,
+      `FilmPanel`, `Login` and `AccountControl` tests for focus and what is announced; `text-size.spec.ts` at 320px.
+      `axe-baseline.ts` is unchanged. What is announced was checked in the markup and in Chromium's accessibility tree,
+      and not heard in a screen reader
 - [x] 13. **TMDB down.** With TMDB failing, `store_demo_films` names the films it missed and exits with success, and a
   demo starts on a seeded development database. (R11, R12)
     - _Evidence:_ `test_store_demo_films.py` with TMDB down; `test_start.py` on a database that was only seeded
@@ -802,7 +812,7 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
       `test_delete_demos.py` and `test_user_admin.py` (such a name again)
 - [x] 18. **The tests of R32** exist and pass, the browser spec once each in WebKit and Firefox too. (R32)
     - _Evidence:_ Each test R32 names is in the change. The backend, frontend and deploy suites pass, and `demo.spec.ts`
-      passes 14 of 14 in Chromium, Firefox and WebKit
+      passes 16 of 16 in Chromium, Firefox and WebKit
 
 ### Proven live
 

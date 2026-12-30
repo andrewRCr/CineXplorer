@@ -51,8 +51,8 @@ export function ButtonPatternsSection() {
                 </Button>
               </HStack>
               <Text fontSize="xs" color="foreground/60">
-                Bg: primary | Text: on-primary | Hover: primary-hover (12%) |
-                Active: primary-active (16%)
+                Bg: primary | Text: on-primary | Hover: primary-hover | Active:
+                primary-active
               </Text>
             </VStack>
           </Box>
@@ -80,8 +80,8 @@ export function ButtonPatternsSection() {
                 </Button>
               </HStack>
               <Text fontSize="xs" color="foreground/60">
-                Border: button-outline | Text: primary | Hover: primary/8 bg +
-                border-strong-01 | Use when paired with solid
+                Border: button-outline | Text: primary | Hover and press:
+                primary tint + border-strong-01 | Use when paired with solid
               </Text>
             </VStack>
           </Box>
@@ -150,7 +150,7 @@ export function ButtonPatternsSection() {
                 </Button>
               </HStack>
               <Text fontSize="xs" color="foreground/60">
-                Default: button-subtle bg, secondary-hover (12%) on hover |
+                Default: button-subtle bg, secondary-hover on hover |
                 Unselected: foreground/6 bg, foreground/12 on hover | Selected:
                 imdb-gold/28 bg + imdb-gold border, no hover change
               </Text>

@@ -7,6 +7,7 @@ import {
     browseFilterContrastThemes,
     darkGenreCheckboxBorder,
     lightActiveFilterHoverText,
+    standardBrowseFilterThemes,
 } from "./browse-filter-contrast";
 import { markOffFill, markOffHoverFill, markOnFill } from "./mark-fills";
 
@@ -103,6 +104,9 @@ const semanticPairs: TokenPair[] = [
 
     // button pattern tokens
     { fg: "on-button-subtle", bg: "button-subtle" },
+    { fg: "on-primary", bg: "primary-hover" },
+    { fg: "on-primary", bg: "primary-active" },
+    { fg: "on-button-subtle", bg: "secondary-hover" },
 
     // brand (skipped - brand colors are reference-only, not used in app UI)
     // brand colors preserve official design system values and are not validated for WCAG compliance
@@ -168,11 +172,16 @@ const interactiveOnSurfaces: TokenPair[] = [
     { fg: "tertiary-active", bg: "layer-01" },
     { fg: "tertiary-active", bg: "layer-02" },
 
+    // secondary buttons on a page or a dialog surface
+    ...["background", "layer-01"].flatMap((surface): TokenPair[] => [
+        { fg: "primary", bg: surface },
+        { fg: "primary", bg: "button-secondary-hover", backdrop: [surface] },
+        { fg: "primary", bg: "button-secondary-pressed", backdrop: [surface] },
+    ]),
+
     // outline buttons (transparent background - text on actual surface)
     { fg: "on-button-outline", bg: "background" },
     { fg: "on-button-outline", bg: "layer-01" },
-    { fg: "on-button-outline-primary", bg: "background" },
-    { fg: "on-button-outline-primary", bg: "layer-01" },
 ];
 
 /**
@@ -209,14 +218,11 @@ const fieldsOnSurfaces: TokenPair[] = [
     { fg: "foreground", bg: "field-01" },
     { fg: "foreground", bg: "field-02" },
     { fg: "foreground", bg: "field-03" },
-    { fg: "foreground", bg: "field-popover" },
     { fg: "on-muted", bg: "field-01" },
     { fg: "on-muted", bg: "field-02" },
-    { fg: "on-muted", bg: "field-popover" },
     { fg: "primary", bg: "field-02" },
     { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
     { fg: "border-strong-01", bg: "field-02", threshold: "ui" },
-    { fg: "border-strong-01", bg: "field-popover", threshold: "ui" },
     {
         fg: darkGenreCheckboxBorder,
         bg: "field-03",
@@ -229,6 +235,20 @@ const fieldsOnSurfaces: TokenPair[] = [
         bg: "tertiary/8",
         backdrop: ["layer-01"],
         themes: browseFilterContrastThemes,
+        mode: "light",
+    },
+    {
+        fg: "border-strong-01",
+        bg: "field-03",
+        threshold: "ui",
+        themes: standardBrowseFilterThemes,
+        mode: "dark",
+    },
+    {
+        fg: "primary",
+        bg: "tertiary/8",
+        backdrop: ["layer-01"],
+        themes: standardBrowseFilterThemes,
         mode: "light",
     },
 ];

@@ -148,8 +148,7 @@ export interface UnifiedTheme {
      *
      * **rule:** in light mode a field fills with the layer one step above the surface it sits on, as IBM Carbon's
      * field tokens do, so it differs from its surface; in dark mode it takes its surface's own color and reads as
-     * see-through, while `field-popover` takes the page color. `field-01` sits on `background`, `field-02` on
-     * `layer-01`, `field-03` on `layer-02`; `field-popover` on `popover`.
+     * see-through. `field-01` sits on `background`, `field-02` on `layer-01`, and `field-03` on `layer-02`.
      */
     "field-01": string;
 
@@ -158,9 +157,6 @@ export interface UnifiedTheme {
 
     /** field fill on `layer-02` surfaces */
     "field-03": string;
-
-    /** field fill on `popover` surfaces: the layer one step above whichever layer the palette's popover uses */
-    "field-popover": string;
 
     /**
      * text color on popover backgrounds (ADR-011 canonical naming).
@@ -830,46 +826,9 @@ export interface UnifiedTheme {
      */
     "on-button-outline": string;
 
-    /**
-     * border/text color for primary outline buttons - EXPLICIT (ADR-012).
-     *
-     * **pattern:** transparent background with primary brand color border
-     * **mapping:** always maps to `primary` across all themes
-     *
-     * **usage:**
-     * - branded actions in outline style (less common than neutral)
-     * - high emphasis but less visual weight than solid primary
-     * - use with Chakra's `variant="outline"`
-     *
-     * **hover behavior:** stays in primary color family (bg overlay)
-     *
-     * **example:**
-     * ```tsx
-     * <Button
-     *   variant="outline"
-     *   borderColor="button-outline-primary"
-     *   color="on-button-outline-primary"
-     *   _hover={{ bg: "primary/8" }}
-     * >
-     *   Learn More
-     * </Button>
-     * ```
-     *
-     * **rationale:** explicit name signals special case - when you want brand color
-     * in outline style (GitHub green, Carbon blue, GitLab orange, Material purple).
-     *
-     * @see ADR-012 for button pattern semantics and neutral vs primary distinction
-     */
-    "button-outline-primary": string;
-
-    /**
-     * text color on primary outline button backgrounds (ADR-012)
-     *
-     * **mapping:** always maps to `on-primary` across all themes
-     *
-     * @see ADR-012 for button pattern semantics rationale
-     */
-    "on-button-outline-primary": string;
+    /** translucent fills for secondary actions with primary-colored text */
+    "button-secondary-hover": string;
+    "button-secondary-pressed": string;
 
     /**
      * background color for subtle filled buttons (ADR-012).

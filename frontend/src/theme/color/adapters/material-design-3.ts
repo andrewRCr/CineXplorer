@@ -24,6 +24,7 @@
  * related: ADR-010 (Primary/Secondary/Tertiary hierarchy).
  */
 
+import { secondaryButtonFills } from "../button-fills";
 import type { UnifiedTheme } from "../types";
 import {
     materialStatusColorSteps,
@@ -34,6 +35,7 @@ import { createExtensions } from "../extensions";
 import {
     adjustColor,
     deriveBorderHierarchy,
+    blendColors,
     deriveInteractionStates,
 } from "../utils";
 import { barSurface } from "../bar-surface";
@@ -269,7 +271,6 @@ export function createMaterialAdapter(mode: "light" | "dark"): UnifiedTheme {
             layer01,
             layer02,
             layer03,
-            popover,
         }),
         "on-popover": popoverForeground,
 
@@ -305,8 +306,7 @@ export function createMaterialAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-brandSecondary": undefined, // no brandSecondary token
         "button-outline": borderStrong01, // ADR-012: neutral outline (DEFAULT) uses border
         "on-button-outline": foreground, // ADR-012: neutral outline text
-        "button-outline-primary": primary, // ADR-012: primary outline (EXPLICIT) uses primary color
-        "on-button-outline-primary": primary, // ADR-012: primary outline text (same as border on transparent bg)
+        ...secondaryButtonFills(primary, 0.08, mode === "light" ? 0.11 : 0.12),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012
         primary,
@@ -320,7 +320,10 @@ export function createMaterialAdapter(mode: "light" | "dark"): UnifiedTheme {
 
         // interaction state tokens (ADR-009)
         "primary-hover": primaryStates.hover,
-        "primary-active": primaryStates.active,
+        "primary-active":
+            mode === "light"
+                ? blendColors(primary, onPrimary, 0.156)
+                : primaryStates.active,
         "secondary-hover": secondaryStates.hover,
         "secondary-active": secondaryStates.active,
         "tertiary-hover": tertiaryHover,

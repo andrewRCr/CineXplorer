@@ -31,6 +31,7 @@
  * related: ADR-005 (Unified Theme Adapter Layer), ADR-006 (Layer-Based Elevation Standard).
  */
 
+import { secondaryButtonFills } from "../button-fills";
 import type { UnifiedTheme } from "../types";
 import {
     pajamasStatusColorSteps,
@@ -42,6 +43,7 @@ import { createExtensions } from "../extensions";
 import {
     adjustColor,
     deriveBorderHierarchy,
+    blendColors,
     deriveInteractionStates,
 } from "../utils";
 import { barSurface } from "../bar-surface";
@@ -277,7 +279,6 @@ export function createPajamasAdapter(mode: "light" | "dark"): UnifiedTheme {
             layer01,
             layer02,
             layer03,
-            popover,
         }),
         "on-popover": popoverForeground,
 
@@ -315,8 +316,9 @@ export function createPajamasAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-brandTertiary": onPrimary, // ADR-011: white text on tanuki red background
         "button-outline": borderStrong01, // ADR-012: neutral outline (DEFAULT) uses border
         "on-button-outline": foreground, // ADR-012: neutral outline text
-        "button-outline-primary": primary, // ADR-012: primary outline (EXPLICIT) uses primary color
-        "on-button-outline-primary": primary, // ADR-012: primary outline text (same as border on transparent bg)
+        ...(mode === "light"
+            ? secondaryButtonFills(primary, 0.021, 0.028)
+            : secondaryButtonFills(primary)),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012
         primary,
@@ -329,9 +331,18 @@ export function createPajamasAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-tertiary": onTertiary, // ADR-011: canonical naming
 
         // interaction state tokens (ADR-009)
-        "primary-hover": primaryStates.hover,
-        "primary-active": primaryStates.active,
-        "secondary-hover": secondaryStates.hover,
+        "primary-hover":
+            mode === "light"
+                ? blendColors(primary, onPrimary, 0.105)
+                : primaryStates.hover,
+        "primary-active":
+            mode === "light"
+                ? blendColors(primary, onPrimary, 0.113)
+                : primaryStates.active,
+        "secondary-hover":
+            mode === "dark"
+                ? blendColors(secondary, background, 0.04)
+                : secondaryStates.hover,
         "secondary-active": secondaryStates.active,
         "tertiary-hover": tertiaryHover,
         "tertiary-active": tertiaryActive,

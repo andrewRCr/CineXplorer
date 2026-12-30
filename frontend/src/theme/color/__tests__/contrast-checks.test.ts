@@ -8,14 +8,8 @@ import {
 } from "@/theme/color/contrast-checks";
 import { resolveColorStack } from "@/theme/color/contrast";
 import { createUnifiedTheme, type ThemeName } from "@/theme/color";
+import { themeNames as themes } from "@/theme/color/registry";
 
-const themes: ThemeName[] = [
-    "marquee",
-    "ibm-carbon",
-    "github-primer",
-    "gitlab-pajamas",
-    "material-design-3",
-];
 const surfaces = ["background", "layer-01", "layer-02", "layer-03"];
 const chipSurfaces = [...surfaces, "layer-hover-01", "layer-hover-02"];
 const statuses = ["success", "destructive", "warning", "info"];
@@ -50,21 +44,28 @@ const required: RequiredPair[] = [
     })),
     { fg: "on-badge", bg: "badge" },
     { fg: "on-primary", bg: "primary" },
+    { fg: "on-primary", bg: "primary-hover" },
+    { fg: "on-primary", bg: "primary-active" },
+    { fg: "on-button-subtle", bg: "secondary-hover" },
+    ...["background", "layer-01"].flatMap((surface): TokenPair[] => [
+        { fg: "primary", bg: surface },
+        { fg: "primary", bg: "button-secondary-hover", backdrop: [surface] },
+        { fg: "primary", bg: "button-secondary-pressed", backdrop: [surface] },
+    ]),
     { fg: "on-muted", bg: "background" },
     { fg: "foreground", bg: "layer-02", threshold: "ui" },
     // a field's text, placeholder, active-filter text and border on its fill; field-03 holds checkboxes only
-    ...["field-01", "field-02", "field-03", "field-popover"].map((bg) => ({
+    ...["field-01", "field-02", "field-03"].map((bg) => ({
         fg: "foreground",
         bg,
     })),
-    ...["field-01", "field-02", "field-popover"].map((bg) => ({
+    ...["field-01", "field-02"].map((bg) => ({
         fg: "on-muted",
         bg,
     })),
     { fg: "primary", bg: "field-02" },
     { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
     { fg: "border-strong-01", bg: "field-02", threshold: "ui" },
-    { fg: "border-strong-01", bg: "field-popover", threshold: "ui" },
     ...statuses.flatMap((fg) => surfaces.map((bg) => ({ fg, bg }))),
     {
         fg: "border-subtle-01",

@@ -2414,13 +2414,16 @@ test.describe("a rated film's marks", () => {
                 .toHaveCSS("color", "rgba(0, 0, 0, 0)");
             expect.soft(await compositeOpacity(outline)).toBe(1);
 
-            const reason = controls.getByRole("status");
+            const reason = controls
+                .getByText("Rated or logged films stay watched.", {
+                    exact: true,
+                })
+                // its description for screen readers comes first
+                .nth(1);
             await expect(reason).toHaveCount(0);
             // a control marked as disabled still takes this press
             await watched.click({ force: true });
-            await expect(reason).toHaveText(
-                "Rated or logged films stay watched.",
-            );
+            await expect(reason).toBeVisible();
             await expect(watched).toHaveAttribute("aria-pressed", "true");
         });
 

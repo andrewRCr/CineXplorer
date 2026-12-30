@@ -25,6 +25,7 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useDemoStart } from "@/hooks/auth/useDemoStart";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
+import { announce } from "@/lib/announcer";
 import { ringRoom } from "@/theme/scroll-margin";
 import { touchTarget } from "@/theme/touch-target";
 import { signInPathFor } from "@/utilities/returnPath";
@@ -59,6 +60,9 @@ const marks = [
     icons: markIcons.watchlist,
   },
 ] as const;
+
+const SIGN_IN_REASON =
+  "Sign in to mark films watched, rate and log them, and keep a watchlist.";
 
 /** the notice of a demo that couldn't start */
 const DEMO_REFUSED = "demo-refused";
@@ -159,7 +163,10 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   const year = movie.release_date?.slice(0, 4) || null;
   const allowAction = () => {
     if (authenticated) return true;
-    if (status === "anonymous") setNote("sign-in");
+    if (status === "anonymous") {
+      setNote("sign-in");
+      announce(`${SIGN_IN_REASON} Sign in or try the demo.`);
+    }
     return false;
   };
 
@@ -302,6 +309,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
                   if (!allowAction()) return;
                   if (isLocked) {
                     setNote("lock");
+                    announce(WATCHED_LOCK_EXPLANATION);
                     return;
                   }
                   press(field, !pressed);
@@ -336,15 +344,11 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         </Box>
       )}
       {authenticated && locked && note === "lock" && (
-        <Text role="status" mt="2">
-          {WATCHED_LOCK_EXPLANATION}
-        </Text>
+        <Text mt="2">{WATCHED_LOCK_EXPLANATION}</Text>
       )}
       {note === "sign-in" && (
-        // read out whole as it appears, and after that only the button's words as they change
-        <Text ref={signInNote} role="status" aria-atomic={false} mt="2">
-          Sign in to mark films watched, rate and log them, and keep a
-          watchlist.{" "}
+        <Text ref={signInNote} mt="2">
+          {SIGN_IN_REASON}{" "}
           <TextLink to={signInPathFor(location.pathname, location.search)}>
             Sign in
           </TextLink>{" "}

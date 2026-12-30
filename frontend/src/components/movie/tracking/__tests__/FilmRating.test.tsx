@@ -458,14 +458,14 @@ it.each(["anonymous", "resolving"])(
       const star = within(group()).getByRole("radio", { name: "4 stars" });
       expect(star).toHaveAttribute("aria-disabled", "true");
       const panel = within(screen.getByRole("region", { name: "Your film" }));
-      expect(panel.queryByRole("status")).not.toBeInTheDocument();
+      expect(panel.queryByText(/^Sign in to/)).not.toBeInTheDocument();
       const user = userEvent.setup();
       await user.click(star);
       if (status === "anonymous")
-        expect(panel.getByRole("status")).toHaveTextContent(
+        expect(panel.getByText(/^Sign in to/)).toHaveTextContent(
           "Sign in to mark films watched, rate and log them, and keep a watchlist.",
         );
-      else expect(panel.queryByRole("status")).not.toBeInTheDocument();
+      else expect(panel.queryByText(/^Sign in to/)).not.toBeInTheDocument();
       act(() => star.focus());
       await user.keyboard("{ArrowRight}");
       expect(

@@ -43,6 +43,7 @@ import { setAuthTokens } from "@/utilities/tokenUtils";
 import { isRecord } from "@/utilities/typeGuards";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { connectAnnouncer } from "@/lib/announcer";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { gate } from "@tests/helpers/web-locks";
@@ -54,6 +55,20 @@ const film = createMockMovieDetail({
   title: "The film",
   user_movie_data: null,
 });
+/** what a press on a mark tells someone signed out */
+const signInNote =
+  "Sign in to mark films watched, rate and log them, and keep a watchlist. Sign in or try the demo.";
+/** collect what screen readers are told from here on */
+function hear() {
+  const announced: string[] = [];
+  onTestFinished(
+    connectAnnouncer((message) => {
+      // an empty one takes back the last
+      if (message) announced.push(message);
+    }),
+  );
+  return announced;
+}
 function Session() {
   return <output aria-label="Session">{useAuthContext()?.status}</output>;
 }
@@ -266,8 +281,13 @@ describe.each([
       name: "Add to Next Up",
     });
     expect(control).toHaveAttribute("aria-disabled", "true");
+    const announced = hear();
     await user.click(control);
-    expect(within(panel).getByRole("status")).toHaveTextContent("Sign in to");
+    expect(within(panel).getByText(/^Sign in to mark/)).toBeVisible();
+    expect(announced).toEqual([signInNote]);
+    // each press that does nothing says why
+    await user.click(control);
+    expect(announced).toEqual([signInNote, signInNote]);
     expect(control).toHaveAccessibleName("Add to Next Up");
   });
 });
@@ -386,11 +406,14 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     expect(watched).toHaveAccessibleDescription(
       "Rated or logged films stay watched.",
     );
-    expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
+    const announced = hear();
+    const reasons = () =>
+      within(panel).getAllByText("Rated or logged films stay watched.");
+    expect(reasons()).toHaveLength(1);
     await user.click(watched);
-    expect(within(panel).getByRole("status")).toHaveTextContent(
-      "Rated or logged films stay watched.",
-    );
+    expect(reasons()).toHaveLength(2);
+    expect(reasons()[1]).toBeVisible();
+    expect(announced).toEqual(["Rated or logged films stay watched."]);
     expect(writes).toBe(0);
   },
 );
@@ -471,7 +494,7 @@ it.each(["anonymous", "resolving"])(
       );
       const user = userEvent.setup();
       const panel = await openControls(user);
-      expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
+      expect(within(panel).queryByText(/^Sign in to/)).not.toBeInTheDocument();
       for (const name of [
         "Watched",
         "Like",
@@ -486,7 +509,7 @@ it.each(["anonymous", "resolving"])(
       expect(writes).toBe(0);
       expect(screen.getAllByRole("dialog")).toEqual([panel]);
       if (status === "anonymous") {
-        expect(within(panel).getByRole("status")).toHaveTextContent(
+        expect(within(panel).getByText(/^Sign in to/)).toHaveTextContent(
           "Sign in to mark films watched, rate and log them, and keep a watchlist.",
         );
         expect(
@@ -496,7 +519,9 @@ it.each(["anonymous", "resolving"])(
           "/login?next=%2Fmovie%2F550%3Ffrom%3Dwatchlist",
         );
       } else
-        expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
+        expect(
+          within(panel).queryByText(/^Sign in to/),
+        ).not.toBeInTheDocument();
     } finally {
       held.release();
       view.unmount();
@@ -551,13 +576,15 @@ describe.each([
         ? await openControls(user)
         : screen.getByRole("region", { name: "Your film" });
     const mark = (name: string) => within(panel).getByRole("button", { name });
+    const announced = hear();
     await user.click(mark("Like"));
     return {
       user,
+      announced,
       panel,
       mark,
       saves,
-      note: within(panel).getByRole("status"),
+      note: within(panel).getByText(/^Sign in to mark/),
       button: mark("try the demo"),
       answer: held.release,
     };
@@ -570,10 +597,9 @@ describe.each([
     );
 
   it("ends the note with both ways on", async () => {
-    const { note, button } = await openNote();
-    expect(note).toHaveTextContent(
-      /^Sign in to mark films watched, rate and log them, and keep a watchlist\. Sign in or try the demo\.$/,
-    );
+    const { note, button, announced } = await openNote();
+    expect(note.textContent).toBe(signInNote);
+    expect(announced).toEqual([signInNote]);
     expect(within(note).getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/login?next=%2Fmovie%2F550%3Ffrom%3Dwatchlist",
@@ -582,12 +608,11 @@ describe.each([
   });
 
   it("says the demo is being made, with focus still on the button", async () => {
-    const { user, note, button, answer } = await openNote();
+    const { user, note, button, answer, announced } = await openNote();
     await user.click(button);
     expect(note).toHaveTextContent(/ Sign in or making your demo…$/);
     expect(button).toHaveAccessibleName("making your demo…");
-    // a status is read out whole at any change in it, unless told otherwise
-    expect(note).toHaveAttribute("aria-atomic", "false");
+    expect(announced).toEqual([signInNote, "Making your demo…"]);
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveFocus();
     // an answer left for later would reach the next test
@@ -620,7 +645,7 @@ describe.each([
     expect([...words]).not.toContain("try the demo");
     expect(watched).toHaveFocus();
     expect(panel).toBeVisible();
-    expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
+    expect(within(panel).queryByText(/^Sign in to/)).not.toBeInTheDocument();
     await user.click(within(panel).getByRole("radio", { name: "4 stars" }));
     await waitFor(() =>
       expect(saves).toEqual([

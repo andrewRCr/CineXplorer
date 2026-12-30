@@ -396,6 +396,15 @@ const oneFilm = { place: "a short Explore result", path: "/browse", films: 1 };
 for (const { place, path, films, width, height, gap } of [
     { ...library, width: 390, height: 844, gap: 12 },
     { ...library, width: 1280, height: 800, gap: 12 },
+    // the whole page fits the window, so nothing scrolls and the footer is always in view
+    {
+        ...library,
+        place: "a Library of one film",
+        films: 1,
+        width: 1280,
+        height: 1000,
+        gap: 12,
+    },
     // a phone's footer is tall enough that the page's end always shows back to top, 16px above it and 48px tall
     { ...oneFilm, width: 390, height: 844, gap: 12 + 48 + 16 },
     { ...oneFilm, width: 1280, height: 800, gap: 12 },
@@ -430,6 +439,8 @@ for (const { place, path, films, width, height, gap } of [
             const last = page.getByRole("article").last();
             const { footer, privacy, terms, theme, mode } = footerParts(page);
             await expect(last).toBeVisible();
+            if (place === "a Library of one film")
+                expect(await scrollExtent(page)).toBe(0);
             const toEnd = () =>
                 expect(async () => {
                     await scrollPageBy(page, 6000);

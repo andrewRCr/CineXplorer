@@ -135,9 +135,9 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
 
     - [x] **1.5.a Write the tests**
         - `footer.spec.ts`: a notice at the end of the Library and of an Explore result with one film, at 390px and
-          1280px, with each of the footer's controls pressed. All four fail without the change. No page is shorter than
-          the window, and at 390px even one film's page scrolls far enough for back to top, so the notice stands above
-          both there
+          1280px, and of a Library of one film that fits its window, with each of the footer's controls pressed. Four of
+          the five fail without the change. The other, Explore at 390px, scrolls far enough even with one film for back
+          to top to show, and a notice was already clear of that (1.4)
 
     - [x] **1.5.b Build it**
         - The footer reports how far it reaches up the window, as back to top does, and a notice keeps 12px from the higher
@@ -946,8 +946,8 @@ is in § 6.
 - [x] 25. **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the
     back-to-top button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
     - _Met:_ `footer.spec.ts`, "a notice leaves the footer clear", at the end of the Library and of a one-film Explore
-      result, in Chromium, WebKit and Firefox. All four cases fail without the change. At 390px no result is too short
-      for the button, so there the notice clears both.
+      result, in Chromium, WebKit and Firefox. The Library's two cases and Explore's at 1280px fail without the change.
+      At 390px no Explore result is too short for the button, so that case shows the notice clear of both.
 
 ### Proven before merge
 

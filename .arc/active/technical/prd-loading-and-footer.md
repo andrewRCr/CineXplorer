@@ -500,8 +500,8 @@ press's 60 whole. The API's exported schema and the frontend's types are generat
   during a request that fails, and a refused one that changes nothing.
 - **`footer.spec.ts`:** its rows, which change at `lg` at each text size, its line with the page's edges, its fit from
   320px to 1920px and from 12px to 24px text, and its height, in every palette, with a scan by axe. At the end of
-  Explore, also the back-to-top button and a notice clear of it. At the end of the Library, and of an Explore result too
-  short for the button, a notice clear of its controls (R43).
+  Explore, also the back-to-top button and a notice clear of it. At the end of the Library, and of a one-film Explore
+  result, a notice clear of its controls (R43).
 
 A scan waits for motion that ends (`scanWhenSettled`), but can run between a film's title and its text, so each test
 waits for the text first.
@@ -783,8 +783,11 @@ is in § 6.
 24. **Back to top stays off the footer.** At the end of Explore, at 390px, 820px and 1280px wide, and with a phone's
     bars open and folded, the button lies over no part of the footer and each of the footer's controls can be pressed. A
     notice showing there covers neither the button nor any of the footer's controls. (R43)
-25. **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the back-to-top
-    button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
+25. [~] **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the
+    back-to-top button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
+    _Replaced by criterion 26 (amendment of 2026-12-30)._
+26. **Notices stay off the footer.** At the end of the Library and of a one-film Explore result, at 390px and 1280px
+    wide, a routine notice covers none of the footer's controls. (R43)
 
 ### Proven before merge
 
@@ -853,3 +856,8 @@ None.
   rules out, and at the end of every other page. The old footer had those buttons in the middle, clear of a notice in a
   wide window. R43 now has routine notices stand above the footer on every page (Owner, 2026-12-29). D12, R40's
   `footer.spec.ts` and the new criterion 25 follow from it, and criterion 24 stands as it is. ADR disposition: ADR-082.
+- **2026-12-30, a short Explore result on a phone:** criterion 25 named an Explore result too short for the back-to-top
+  button at 390px. None is: with one film the page still scrolls far enough to show the button, since it is at least the
+  window's height without the footer. Criterion 26 replaces it and names a one-film result at both widths, and R40's
+  `footer.spec.ts` says the same (Owner, 2026-12-30). No requirement and nothing built changes. ADR disposition: covered
+  by ADR-082.

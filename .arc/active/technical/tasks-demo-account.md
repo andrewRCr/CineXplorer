@@ -512,8 +512,8 @@ back after it has ended.
     - [x] **4.4.b Build it**
         - The page's own effect sends the visitor on once the start ends, so it needs no code of its own, and it replaces
           Sign in in the history
-        - The demo's button also waits while a password sign-in is under way, which a start would replace. R23 doesn't say
-          so
+        - The demo's button also waits while a password sign-in is under way, which a start would replace (R23, amended
+          for it)
         - Checks: the page's case in `text-size.spec.ts`; `sign-in`, `sign-in-log-redirect` and `sign-up`
 
 - [x] **4.5 The account menu says how long the demo lasts — R27**
@@ -644,12 +644,16 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
 
 - [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criteria 19 and 20 are proven after the merge)
     - ADR-080 is set `Accepted` with its date, and the effective date of both texts is the merge's
+    - Check whether a screen reader repeats the film page's whole note when a start changes its button's words: the note
+      is a `status`, and only the button's words change
     - `node scripts/worktree.mjs overlap` runs before the merge on `frontend/src/services/apiClient.ts`,
       `frontend/src/hooks/auth/useAuth.ts`, `infrastructure/deploy/maintenance.sh` and `infrastructure/deploy/README.md`
 
 - [ ] **6.2 Prove criteria 19 and 20 on staging** (after the merge; load `archive-completed.md` § 9)
     - Reading the request log and the job's journal is work on staging by hand, so declare it first. Criterion 20 needs
       a demo left overnight, and a second visit from the same phone
+    - During the first visit, rate a film with a tap on a star. No automated run taps a star in WebKit, so this is the
+      only check of it
 
 ## Implementation Notes
 

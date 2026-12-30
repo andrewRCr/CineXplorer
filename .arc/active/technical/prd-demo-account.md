@@ -256,7 +256,8 @@ link, in the panel and in the pop-up.
 **R23.** The Sign in page (`Login`) has "Just looking? Try the demo" under "Create account". A signed-out visitor who
 opens the Watchlist, the Library or History is sent to this page (`ProtectedRoute`). The button waits while a sign-out
 is being sent again, as the page's other ways to sign in do (`isSigningOut`), since that answer clears the cookie of a
-newer sign-in; and they wait while a start runs.
+newer sign-in; and they wait while a start runs. The button also waits while a password sign-in is under way, which a
+start would replace.
 
 **R24.** While a start runs, the button that was pressed reads "Making your demo…" ("making your demo…" within R22's
 sentence), keeps its focus and ignores another press.
@@ -592,6 +593,8 @@ None.
 - **2026-12-29: two facts, no change of design.** The browser's part builds on the branch of page loading and the footer
   before that is in `main`, so that it needn't wait for that branch's review (§ 6). And sign-up answers 503 while Redis
   is unavailable, since a fix in `main`, where it answered a plain 500 (R7). A start still answers 429 then.
+- **2026-12-30: one line in R23, no change of design.** On Sign in, the demo's button waits while a password sign-in is
+  under way. Without that, a second press would replace the sign-in its visitor had just asked for.
 
 ## Appendix: The Sample
 

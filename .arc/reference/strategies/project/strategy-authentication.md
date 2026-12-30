@@ -356,7 +356,9 @@ demo: `/api/token/` refuses it, and a password reset or a first provider sign-in
 
 In the browser, `useDemoStart` makes the request, stores the token and reads the profile (`showStartedDemo`). What is on
 screen stays, since the page showed nobody. Until that read ends, no other refused request can end the new sign-in. A
-start whose profile can't be read clears its own token and cookie, and is reported as a start that failed.
+start whose profile can't be read clears its own token and cookie, and is reported as a start that failed. A visitor can
+follow a link while it runs, so `useAuth` says that a demo is being made (`isDemoStarting`), and on every page the
+buttons that offer one, and the other ways to sign in, wait for it.
 
 **Knowing one.** Both tokens carry `demo: true`, which renewal keeps, so code with only a token asks that (`isDemoToken`).
 A page asks the profile for `demo_ends_at`, which is null for any other account. Nothing reads the username: anyone can

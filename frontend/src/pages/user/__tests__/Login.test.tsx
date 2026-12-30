@@ -35,6 +35,7 @@ import {
 import logger from "@/services/logger";
 import { gate } from "@tests/helpers/web-locks";
 import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
+import { HomeHero } from "@/pages/home/HomeHero";
 import Login from "../Login";
 
 const originalConfig = logger.getEnvironmentInfo().config;
@@ -900,7 +901,7 @@ describe("trying the demo", () => {
     return <p>Shows {auth?.user?.username ?? auth?.status}</p>;
   }
 
-  async function openSignIn(entry = "/login") {
+  async function openSignIn(entry = "/login", home?: React.ReactNode) {
     renderWithoutRouter(
       <TestProviders>
         <MemoryRouter initialEntries={[entry]}>
@@ -908,6 +909,7 @@ describe("trying the demo", () => {
             <Visitor />
             <Routes>
               <Route path="/login" element={<Login />} />
+              {home && <Route path="/" element={home} />}
               <Route path="*" element={<h1>Another page</h1>} />
             </Routes>
           </AuthContextProvider>
@@ -952,6 +954,54 @@ describe("trying the demo", () => {
     await waitFor(() => expect(button).toHaveAccessibleName("Try the demo"));
     for (const other of others) expect(other).toBeEnabled();
     expect(starts).toBe(1);
+  });
+
+  describe("on Home, with the visitor gone on to this page", () => {
+    const signIn = "/login?next=%2F";
+    const others = () =>
+      ["Sign in", "Google", "GitHub"].map((name) =>
+        screen.getByRole("button", { name }),
+      );
+    /** start on Home and follow its link here, with the start's answer still held */
+    async function startOnHome(refusal?: number) {
+      const held = holdStart(refusal);
+      server.use(
+        http.get(`${apiBaseUrl}/movies/featured`, () =>
+          HttpResponse.json({}, { status: 404 }),
+        ),
+      );
+      const user = userEvent.setup();
+      await user.click(await openSignIn("/", <HomeHero />));
+      await user.click(screen.getByRole("link", { name: "Sign in" }));
+      await screen.findByRole("heading", { name: "Sign in" });
+      return { user, answer: held.release };
+    }
+
+    it("holds the ways to sign in, which it would replace, until it is refused", async () => {
+      const { user, answer } = await startOnHome(429);
+      const button = screen.getByRole("button", { name: "Making your demo…" });
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      for (const other of others()) expect(other).toBeDisabled();
+      await user.click(button);
+
+      answer();
+      await waitFor(() => expect(button).toHaveAccessibleName("Try the demo"));
+      expect(button).not.toHaveAttribute("aria-disabled");
+      for (const other of others()) expect(other).toBeEnabled();
+      expect(starts).toBe(1);
+      expect(trail).toEqual(["/", signIn]);
+    });
+
+    it("sends them back to Home once the demo is theirs", async () => {
+      const { answer } = await startOnHome();
+      for (const other of others()) expect(other).toBeDisabled();
+      answer();
+      await screen.findByText("Shows demo-user");
+      await waitFor(() => expect(trail).toEqual(["/", signIn, "/"]));
+      expect(
+        screen.queryByRole("button", { name: /^Making/ }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("waits while a password sign-in is under way, which it would replace", async () => {

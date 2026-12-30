@@ -429,7 +429,7 @@ export function useAuth(): AuthStateProps {
         }
     };
 
-    const startDemo = async (): Promise<AuthResult<void>> => {
+    const makeDemo = async (): Promise<AuthResult<void>> => {
         let started: string | undefined;
         let attempt: number | undefined;
         try {
@@ -462,6 +462,19 @@ export function useAuth(): AuthStateProps {
                 },
             };
         }
+    };
+
+    const [demoStart, setDemoStart] = useState<"idle" | "making" | "made">(
+        "idle",
+    );
+    // the page draws who is signed in a moment after the demo is made, and mustn't offer another meanwhile
+    if (demoStart === "made" && isAuthenticated) setDemoStart("idle");
+
+    const startDemo = async (): Promise<AuthResult<void>> => {
+        setDemoStart("making");
+        const result = await makeDemo();
+        setDemoStart(result.success ? "made" : "idle");
+        return result;
     };
 
     const register = async (
@@ -500,6 +513,7 @@ export function useAuth(): AuthStateProps {
     return {
         login,
         startDemo,
+        isDemoStarting: demoStart !== "idle",
         status,
         isAuthenticated,
         logout,

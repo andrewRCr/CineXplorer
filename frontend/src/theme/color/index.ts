@@ -25,6 +25,7 @@
 // type exports
 export type { UnifiedTheme } from "./types";
 import type { UnifiedTheme } from "./types";
+import type { ThemeName } from "./registry";
 
 // adapter function exports
 export { createMarqueeAdapter } from "./adapters/marquee";
@@ -58,12 +59,7 @@ export { createExtensions } from "./extensions";
 /**
  * supported design system theme names
  */
-export type ThemeName =
-    | "marquee"
-    | "github-primer"
-    | "ibm-carbon"
-    | "gitlab-pajamas"
-    | "material-design-3";
+export type { ThemeName };
 
 /**
  * factory function to create a UnifiedTheme from design system identifier

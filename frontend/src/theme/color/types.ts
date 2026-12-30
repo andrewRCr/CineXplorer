@@ -148,8 +148,7 @@ export interface UnifiedTheme {
      *
      * **rule:** in light mode a field fills with the layer one step above the surface it sits on, as IBM Carbon's
      * field tokens do, so it differs from its surface; in dark mode it takes its surface's own color and reads as
-     * see-through, while `field-popover` takes the page color. `field-01` sits on `background`, `field-02` on
-     * `layer-01`, `field-03` on `layer-02`; `field-popover` on `popover`.
+     * see-through. `field-01` sits on `background`, `field-02` on `layer-01`, and `field-03` on `layer-02`.
      */
     "field-01": string;
 
@@ -158,9 +157,6 @@ export interface UnifiedTheme {
 
     /** field fill on `layer-02` surfaces */
     "field-03": string;
-
-    /** field fill on `popover` surfaces: the layer one step above whichever layer the palette's popover uses */
-    "field-popover": string;
 
     /**
      * text color on popover backgrounds (ADR-011 canonical naming).
@@ -538,13 +534,13 @@ export interface UnifiedTheme {
     // ===================================================================
     // INTERACTION STATE TOKENS (color-based)
     // ===================================================================
-    // per ADR-009: Material Design opacity overlays (8% hover, 12% active)
+    // palettes can adjust the default Material Design overlays to preserve contrast
     // these tokens provide pre-calculated interaction states for semantic colors
 
     /**
      * hover state for primary action buttons (ADR-009)
      *
-     * **implementation:** primary color + 8% foreground opacity overlay
+     * **default derivation:** 12% of the contrasting foreground blended into the primary fill
      * **usage:** solid button hover effects
      *
      * **example:**
@@ -561,7 +557,7 @@ export interface UnifiedTheme {
     /**
      * active/pressed state for primary action buttons (ADR-009)
      *
-     * **implementation:** primary color + 12% foreground opacity overlay
+     * **default derivation:** 16% of the contrasting foreground blended into the primary fill
      * **usage:** solid button active/pressed effects
      *
      * **example:**
@@ -574,14 +570,14 @@ export interface UnifiedTheme {
     "primary-active": string;
 
     /**
-     * hover state for secondary/subtle buttons (ADR-009)
+     * hover state for subtle buttons (ADR-009)
      *
-     * **implementation:** secondary color + 8% foreground opacity overlay
+     * **default derivation:** 12% of the contrasting foreground blended into the secondary fill
      * **usage:** subtle button hover effects (via button-subtle token)
      *
      * **example:**
      * ```tsx
-     * <Button bg="button-subtle" _hover={{ bg: "secondary-hover" }}>Options</Button>
+     * <Button variant="subtle">Options</Button>
      * ```
      *
      * @see ADR-009 for Material Design opacity overlay rationale
@@ -590,15 +586,10 @@ export interface UnifiedTheme {
     "secondary-hover": string;
 
     /**
-     * active/pressed state for secondary/subtle buttons (ADR-009)
+     * precomputed pressed color for a secondary fill (ADR-009)
      *
-     * **implementation:** secondary color + 12% foreground opacity overlay
-     * **usage:** subtle button active/pressed effects
-     *
-     * **example:**
-     * ```tsx
-     * <Button bg="button-subtle" _active={{ bg: "secondary-active" }}>Options</Button>
-     * ```
+     * **default derivation:** 16% of the contrasting foreground blended into the secondary fill
+     * **usage:** custom pressed states on a secondary-colored surface, with label contrast verified there
      *
      * @see ADR-009 for Material Design opacity overlay rationale
      */
@@ -830,52 +821,18 @@ export interface UnifiedTheme {
      */
     "on-button-outline": string;
 
-    /**
-     * border/text color for primary outline buttons - EXPLICIT (ADR-012).
-     *
-     * **pattern:** transparent background with primary brand color border
-     * **mapping:** always maps to `primary` across all themes
-     *
-     * **usage:**
-     * - branded actions in outline style (less common than neutral)
-     * - high emphasis but less visual weight than solid primary
-     * - use with Chakra's `variant="outline"`
-     *
-     * **hover behavior:** stays in primary color family (bg overlay)
-     *
-     * **example:**
-     * ```tsx
-     * <Button
-     *   variant="outline"
-     *   borderColor="button-outline-primary"
-     *   color="on-button-outline-primary"
-     *   _hover={{ bg: "primary/8" }}
-     * >
-     *   Learn More
-     * </Button>
-     * ```
-     *
-     * **rationale:** explicit name signals special case - when you want brand color
-     * in outline style (GitHub green, Carbon blue, GitLab orange, Material purple).
-     *
-     * @see ADR-012 for button pattern semantics and neutral vs primary distinction
-     */
-    "button-outline-primary": string;
+    /** accent label for secondary actions, readable against the resting and interaction fills */
+    "on-button-secondary": string;
 
-    /**
-     * text color on primary outline button backgrounds (ADR-012)
-     *
-     * **mapping:** always maps to `on-primary` across all themes
-     *
-     * @see ADR-012 for button pattern semantics rationale
-     */
-    "on-button-outline-primary": string;
+    /** translucent fills for secondary actions on a page or dialog surface */
+    "button-secondary-hover": string;
+    "button-secondary-pressed": string;
 
     /**
      * background color for subtle filled buttons (ADR-012).
      *
      * **pattern:** filled background with muted color
-     * **mapping:** always maps to `secondary` color across all themes
+     * **mapping:** palettes can adjust the fill to keep the button boundary visible
      *
      * **usage:**
      * - medium-emphasis actions (between primary and ghost)
@@ -883,13 +840,10 @@ export interface UnifiedTheme {
      *
      * **example:**
      * ```tsx
-     * <Button variant="subtle" bg="button-subtle" color="on-button-subtle">
-     *   Options
-     * </Button>
+     * <Button variant="subtle">Options</Button>
      * ```
      *
-     * **rationale:** subtle buttons use the secondary (gray-ish) color for
-     * medium emphasis without competing with primary action buttons.
+     * **rationale:** use the paired `on-button-subtle` label for contrast on this fill
      *
      * @see ADR-012 for button pattern semantics rationale
      */
@@ -898,7 +852,7 @@ export interface UnifiedTheme {
     /**
      * text color on subtle button backgrounds (ADR-012)
      *
-     * **mapping:** always maps to `on-secondary` across all themes
+     * **mapping:** palettes can adjust this label for contrast against the subtle fills
      *
      * @see ADR-012 for button pattern semantics rationale
      */

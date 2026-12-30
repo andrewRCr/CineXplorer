@@ -163,9 +163,9 @@ between themes and components.
     - `tertiary`, `on-tertiary`
     - `muted`, `on-muted`
 
-6. **Button Patterns** (6 tokens)
+6. **Button Patterns** (7 tokens)
     - `button-outline`, `on-button-outline`
-    - `button-outline-primary`, `on-button-outline-primary`
+    - `on-button-secondary`, `button-secondary-hover`, `button-secondary-pressed`
     - `button-subtle`, `on-button-subtle`
 
 7. **Status Colors** (8 tokens)
@@ -195,8 +195,8 @@ between themes and components.
 12. **Overlays** (2 tokens)
     - `backdrop`, `on-backdrop`
 
-13. **Fields** (4 tokens)
-    - `field-01`, `field-02`, `field-03`, `field-popover`
+13. **Fields** (3 tokens)
+    - `field-01`, `field-02`, `field-03`
 
 14. **The Site's Mark** (3 tokens)
     - `beam-red`, `beam-green`, `beam-blue`: the same in every palette, with one set for each mode (ADR-076)
@@ -523,7 +523,7 @@ Fast lookup cheat sheet for common token choices.
 | Dropdown over modal      | `layer-03` + `foreground`                                | `<Menu.Content bg="layer-03">`                                           |
 | Primary button           | `primary` / `on-primary`                                 | `<Button variant="solid">`                                               |
 | Neutral outline button   | `button-outline` / `on-button-outline`                   | `<Button variant="outline">`                                             |
-| Branded outline button   | `button-outline-primary` / `on-button-outline-primary`   | `<Button borderColor="button-outline-primary">`                          |
+| Paired secondary action  | `on-button-secondary`                                    | `<Button variant="secondary">Cancel</Button>`                            |
 | Subtle button            | `button-subtle` / `on-button-subtle`                     | `<Button variant="subtle">`                                              |
 | Ghost button             | `tertiary`                                               | `<Button variant="ghost">`                                               |
 | Link/interactive text    | `tertiary` / `tertiary-hover`                            | `<Link color="tertiary" _hover={{ color: "tertiary-hover" }}>`           |
@@ -549,7 +549,6 @@ Fast lookup cheat sheet for common token choices.
 | Field fill on the page   | `field-01`                                               | `bg="field-01"` (Library's sort select)                                  |
 | Field fill on layer-01   | `field-02`                                               | `<Input>`, `<Select.Trigger>` (the recipes' default)                     |
 | Field fill on layer-02   | `field-03`                                               | `browseSelectTriggerProps("field-03")` (Explore's From and To)           |
-| Field fill in a pop-up   | `field-popover`                                          | `bg="field-popover"`                                                     |
 | Focus ring               | `ring`                                                   | `outlineColor="ring"`                                                    |
 
 ### Token Count by Category
@@ -560,11 +559,11 @@ Fast lookup cheat sheet for common token choices.
 
 - **Core structure:** 8 (background, foreground, layer-01/02/03, bar-surface, popover pair)
 - **Border hierarchy:** 6 (border-subtle-00/01/02, border-strong-01/02/03)
-- **Fields:** 4 (field-01/02/03, field-popover: in light mode the layer one step above a field's surface; ADR-065)
+- **Fields:** 3 (field-01/02/03)
 - **Shadows:** 3 (shadow-sm/md/lg)
 - **Layer interactions:** 6 (layer-hover/selected/active × 2 layers)
 - **Semantic colors:** 8 (primary, secondary, tertiary, muted with `on-*` pairs)
-- **Button patterns:** 6 (outline/outline-primary/subtle with `on-*` pairs)
+- **Button patterns:** 7 (outline and subtle pairs, secondary label and interaction fills)
 - **Status colors:** 8 (success, warning, destructive, info with `on-*` pairs)
 - **Brand colors:** 6 optional (brand/brandSecondary/brandTertiary with `on-*` pairs)
 - **Color interactions:** 6 (primary/secondary/tertiary hover/active)

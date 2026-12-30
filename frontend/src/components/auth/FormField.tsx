@@ -105,12 +105,14 @@ export const FormField = ({
   children,
 }: FormFieldProps) => {
   const inputId = useId();
+  const errorId = `${inputId}error`;
   const isInvalid = !!error && touched;
 
   return (
     <Field.Root
       required={required}
       invalid={isInvalid}
+      ids={{ errorText: errorId }}
       w="100%"
       gap={0}
       mt={mt}
@@ -134,6 +136,8 @@ export const FormField = ({
           accountNameHints)}
         maxLength={maxLength}
         disabled={disabled}
+        // the library adds this a moment after the error shows, too late for a field that takes focus with it
+        aria-describedby={isInvalid ? errorId : undefined}
       />
       {/* one line of error always has its room, so showing one moves nothing; more lines, or helper content that no
           longer fits beside the error, move what follows down */}

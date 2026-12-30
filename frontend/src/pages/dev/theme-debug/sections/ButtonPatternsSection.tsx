@@ -51,8 +51,8 @@ export function ButtonPatternsSection() {
                 </Button>
               </HStack>
               <Text fontSize="xs" color="foreground/60">
-                Bg: primary | Text: on-primary | Hover: primary-hover (12%) |
-                Active: primary-active (16%)
+                Bg: primary | Text: on-primary | Hover: primary-hover | Active:
+                primary-active
               </Text>
             </VStack>
           </Box>
@@ -80,8 +80,8 @@ export function ButtonPatternsSection() {
                 </Button>
               </HStack>
               <Text fontSize="xs" color="foreground/60">
-                Border: button-outline | Text: primary | Hover: primary/8 bg +
-                border-strong-01 | Use when paired with solid
+                Resting border: button-outline | Text: on-button-secondary |
+                Hover and press: primary tint with an on-muted border
               </Text>
             </VStack>
           </Box>
@@ -150,7 +150,7 @@ export function ButtonPatternsSection() {
                 </Button>
               </HStack>
               <Text fontSize="xs" color="foreground/60">
-                Default: button-subtle bg, secondary-hover (12%) on hover |
+                Default: button-subtle bg, secondary-hover on hover |
                 Unselected: foreground/6 bg, foreground/12 on hover | Selected:
                 imdb-gold/28 bg + imdb-gold border, no hover change
               </Text>
@@ -196,13 +196,9 @@ export function ButtonPatternsSection() {
           borderColor="border-subtle-01"
         >
           <Text fontSize="xs" color="foreground/70">
-            <strong>Implementation:</strong> Reduced from 7 experimental
-            variants to 5 finalized patterns. Interaction state tokens for{" "}
-            <em>solid surfaces</em> (solid/subtle variants) improved from
-            Material Design 3 defaults (8%/12%) to (12%/16%) for better contrast
-            (ADR-016). Outline/ghost/secondary variants use MD3 baseline
-            (8%/12%). Secondary/Outline distinction based on usage context
-            (paired vs standalone).
+            Solid and subtle buttons use palette-specific interaction colors.
+            Secondary buttons use translucent fills checked over the page and
+            dialog surfaces. Use outline for standalone utility actions.
           </Text>
         </Box>
       </VStack>

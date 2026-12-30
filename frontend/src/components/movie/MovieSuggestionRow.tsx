@@ -17,7 +17,8 @@ export function MovieSuggestionRow({ film }: { film: MoviePickerItem }) {
             : undefined
         }
         alt=""
-        boxProps={{ w: "8", h: "12" }}
+        // beside a long title or credit, the text gives way and the poster keeps its width
+        boxProps={{ w: "8", h: "12", flexShrink: "0" }}
         fallback={
           <chakra.svg
             viewBox="0 0 500 750"

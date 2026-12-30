@@ -16,6 +16,7 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useDemoStart } from "@/hooks/auth/useDemoStart";
 import { signOutChannel } from "@/hooks/auth/useSharedSignOut";
+import { clearSession, sessionKey } from "@/lib/session";
 import apiClient, { invalidateAuthSession } from "@/services/apiClient";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
@@ -188,6 +189,27 @@ describe("starting a demo", () => {
     await screen.findByText("Shows demo-user");
     await act(settle);
     expect(asked.filter((what) => what.startsWith("start"))).toHaveLength(1);
+  });
+
+  it("is offered again when a sign-out reaches the page before it draws the demo", async () => {
+    await open();
+    const made = new Promise<void>((resolve) => {
+      const stop = client.getQueryCache().subscribe(() => {
+        if (!client.getQueryData(sessionKey)) return;
+        stop();
+        resolve();
+      });
+    });
+    press();
+    await act(async () => {
+      await made;
+      // what the page does on hearing another tab's sign-out, whose message can't be timed to come between the two
+      clearBrowserAuth();
+      clearSession(client);
+    });
+
+    expect(await screen.findByText("Try the demo")).toBeInTheDocument();
+    expect(screen.getByText("Shows anonymous")).toBeInTheDocument();
   });
 });
 

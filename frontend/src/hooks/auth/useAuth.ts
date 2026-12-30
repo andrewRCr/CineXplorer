@@ -464,16 +464,11 @@ export function useAuth(): AuthStateProps {
         }
     };
 
-    const [demoStart, setDemoStart] = useState<"idle" | "making" | "made">(
-        "idle",
-    );
-    // the page draws who is signed in a moment after the demo is made, and mustn't offer another meanwhile
-    if (demoStart === "made" && isAuthenticated) setDemoStart("idle");
-
+    const [isDemoStarting, setDemoStarting] = useState(false);
     const startDemo = async (): Promise<AuthResult<void>> => {
-        setDemoStart("making");
+        setDemoStarting(true);
         const result = await makeDemo();
-        setDemoStart(result.success ? "made" : "idle");
+        setDemoStarting(false);
         return result;
     };
 
@@ -513,7 +508,7 @@ export function useAuth(): AuthStateProps {
     return {
         login,
         startDemo,
-        isDemoStarting: demoStart !== "idle",
+        isDemoStarting,
         status,
         isAuthenticated,
         logout,

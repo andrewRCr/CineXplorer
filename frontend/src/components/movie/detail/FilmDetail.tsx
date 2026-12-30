@@ -303,7 +303,18 @@ export function FilmDetail({
             }}
             fallback={
               details ? (
-                <PosterPlaceholder w="full" h="full" aria-label={posterName} />
+                // on a page that opens whole, its box fades it in already
+                <Box
+                  ref={opening.whole ? undefined : detailsRef}
+                  w="full"
+                  h="full"
+                >
+                  <PosterPlaceholder
+                    w="full"
+                    h="full"
+                    aria-label={posterName}
+                  />
+                </Box>
               ) : undefined
             }
           />

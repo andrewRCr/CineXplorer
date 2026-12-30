@@ -562,6 +562,8 @@ for (const viewport of [
 
                     if (redirect) {
                         await expect(page).toHaveURL(/\/login\?next=/);
+                        // the last page's spinner is still up as the address changes
+                        await expect(spinner).toBeHidden();
                         await expect(spinner).toBeVisible();
                         await scanPage(page, info, { waiting: true });
                         login.release();
@@ -2477,6 +2479,36 @@ async function holdTravel(page: Page, bars: Record<string, string>) {
         },
     };
 }
+
+test("a film with no poster brings its placeholder in with its details", async ({
+    page,
+}, info) => {
+    await serveFilmImages(page);
+    await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
+    const answer = await holdRead(page, "/api/movies/1", {
+        json: { ...fullMovieDetail(1), poster_path: null },
+    });
+    try {
+        await page.goto("/movie/1");
+        await expect(filmBack(page)).toBeVisible();
+        const readFades = await samplePartFades(page, {
+            placeholder: 'main svg[aria-label="Poster for Movie 1"]',
+            title: "main h1",
+        });
+        answer();
+        await waitForFilmReady(page);
+        await expect(filmPoster(page)).toBeVisible();
+        const fades = await readFades();
+        expect(fades.map(({ part }) => part).sort()).toEqual([
+            "placeholder",
+            "title",
+        ]);
+        expect(new Set(fades.map(({ time }) => time)).size).toBe(1);
+        await scanPage(page, info);
+    } finally {
+        answer();
+    }
+});
 
 test.describe("poster travel to a film with no still", () => {
     test.use({

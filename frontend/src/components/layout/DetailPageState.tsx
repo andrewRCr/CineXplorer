@@ -3,40 +3,23 @@ import { useContext, type ReactNode, type Ref } from "react";
 import { useSearchParams } from "react-router";
 import { BackToCollectionLink } from "@/components/navigation";
 import { pressArea } from "@/theme/touch-target";
-import LoadingContent from "./LoadingContent";
 import { pageContainerProps } from "./pageContainer";
 import { ShownWhileWaiting } from "./usePageFade";
 
-type DetailPageStateProps = {
+interface DetailPageProps {
   backLinkRef?: Ref<HTMLAnchorElement>;
-} & (
-  | { waitingFor: string; children?: never }
-  | { waitingFor?: never; children: ReactNode }
-);
+  children: ReactNode;
+}
 
-export function DetailPageState({
-  children,
-  waitingFor,
-  backLinkRef,
-}: DetailPageStateProps) {
+export function DetailPageState({ children, backLinkRef }: DetailPageProps) {
   return (
     <DetailPageFrame backLinkRef={backLinkRef}>
-      {waitingFor ? (
-        <LoadingContent message={waitingFor} showMessage={false} />
-      ) : (
-        <DetailPageNotice>{children}</DetailPageNotice>
-      )}
+      <DetailPageNotice>{children}</DetailPageNotice>
     </DetailPageFrame>
   );
 }
 
-export function DetailPageFrame({
-  backLinkRef,
-  children,
-}: {
-  backLinkRef?: Ref<HTMLAnchorElement>;
-  children: ReactNode;
-}) {
+export function DetailPageFrame({ backLinkRef, children }: DetailPageProps) {
   const [searchParams] = useSearchParams();
   const shownWhileWaiting = useContext(ShownWhileWaiting);
 

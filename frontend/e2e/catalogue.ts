@@ -47,7 +47,7 @@ export function moviePage(
     } satisfies MoviePage;
 }
 
-/** films as a visitor's own lists give them: each with its saved record, all on one page */
+/** films as a visitor's own lists give them: each with its saved record, all on one page, and none for an empty list */
 export function savedMoviePage(
     start: number,
     count: number,
@@ -56,7 +56,7 @@ export function savedMoviePage(
     const page = moviePage(start, count, null, count);
     return {
         ...page,
-        total_pages: 1,
+        total_pages: Math.min(count, 1),
         results: page.results.map((film) => ({
             ...film,
             user_movie_data: createMockUserMovieData({

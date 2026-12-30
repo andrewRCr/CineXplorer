@@ -104,7 +104,8 @@ export const zIndexScale = {
   "theme-debug": 5,
   "layout-debug": 5,
   footer: 6,
-  "bottom-bar": 8,      // Floating navigation
+  "bottom-bar": 7,      // Floating navigation
+  "back-to-top": 8,
   navbar: 10,
   dropdown: 9999,
 };

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { moviePage, savedMoviePage } from "./catalogue";
 import { test as base, expect } from "./fixtures";
@@ -391,6 +391,45 @@ for (const { width, height, bars } of [
         },
     );
 
+/** gives the visitor's Library this many films, and refuses each mark, so that a notice shows and stays a while */
+async function serveLibrary(page: Page, films: number) {
+    await page.route("**/api/user-movie-data/**", (route) => {
+        const { pathname, searchParams } = new URL(route.request().url());
+        if (route.request().method() === "PATCH")
+            return route.fulfill({ status: 500, json: { detail: "Failed" } });
+        if (!pathname.endsWith("/movies")) return route.fallback();
+        const favorites = searchParams.get("sort") === "place";
+        return route.fulfill({
+            json: savedMoviePage(1, favorites ? 0 : films, {
+                user_watched: true,
+            }),
+        });
+    });
+}
+
+function refusedNotice(page: Page) {
+    return page.getByRole("status", {
+        name: /^Couldn't update your watchlist/,
+    });
+}
+
+/** checks that a notice stands this far above the footer, and that each of the footer's controls takes a press */
+async function expectNoticeClear(page: Page, notice: Locator, gap: number) {
+    const { footer, privacy, terms, theme, mode } = footerParts(page);
+    await expect(async () => {
+        const [foot, message] = await boxesAtOnce(page, [footer, notice]);
+        expect(foot.top).toBeLessThan(page.viewportSize()?.height ?? 0);
+        // the notice stands on a whole pixel, where the footer can end on part of one
+        const clear = foot.top - message.bottom;
+        expect(clear).toBeGreaterThan(gap - 0.1);
+        expect(clear).toBeLessThan(gap + 1);
+        expect(message.bottom).toBeCloseTo(Math.round(message.bottom), 2);
+    }).toPass({ timeout: 3000 });
+    for (const control of [privacy, terms, theme, mode])
+        await control.click({ trial: true, timeout: 3000 });
+    await expect(notice).toBeVisible();
+}
+
 const library = { place: "the Library", path: "/library", films: 39 };
 const oneFilm = { place: "a short Explore result", path: "/browse", films: 1 };
 for (const { place, path, films, width, height, gap } of [
@@ -418,26 +457,10 @@ for (const { place, path, films, width, height, gap } of [
             await page.route("**/api/movies/browse?*", (route) =>
                 route.fulfill({ json: moviePage(1, films) }),
             );
-            await page.route("**/api/user-movie-data/**", (route) => {
-                const { pathname, searchParams } = new URL(
-                    route.request().url(),
-                );
-                if (route.request().method() === "PATCH")
-                    return route.fulfill({
-                        status: 500,
-                        json: { detail: "Failed" },
-                    });
-                if (!pathname.endsWith("/movies")) return route.fallback();
-                const favorites = searchParams.get("sort") === "place";
-                return route.fulfill({
-                    json: savedMoviePage(1, favorites ? 0 : films, {
-                        user_watched: true,
-                    }),
-                });
-            });
+            await serveLibrary(page, films);
             await page.goto(path);
             const last = page.getByRole("article").last();
-            const { footer, privacy, terms, theme, mode } = footerParts(page);
+            const { footer } = footerParts(page);
             await expect(last).toBeVisible();
             if (place === "a Library of one film")
                 expect(await scrollExtent(page)).toBe(0);
@@ -453,9 +476,7 @@ for (const { place, path, films, width, height, gap } of [
             await last
                 .getByRole("button", { name: "Watchlist", exact: true })
                 .press("Enter");
-            const notice = page.getByRole("status", {
-                name: /^Couldn't update your watchlist/,
-            });
+            const notice = refusedNotice(page);
             await expect(notice).toBeVisible();
             await toEnd();
             await expect(
@@ -464,25 +485,53 @@ for (const { place, path, films, width, height, gap } of [
                     exact: true,
                 }),
             ).toHaveCount(gap === 12 ? 0 : 1);
-
-            await expect(async () => {
-                const [foot, message] = await boxesAtOnce(page, [
-                    footer,
-                    notice,
-                ]);
-                expect(foot.top).toBeLessThan(height);
-                // the notice stands on a whole pixel, where the footer can end on part of one
-                const clear = foot.top - message.bottom;
-                expect(clear).toBeGreaterThan(gap - 0.1);
-                expect(clear).toBeLessThan(gap + 1);
-                expect(message.bottom).toBeCloseTo(
-                    Math.round(message.bottom),
-                    2,
-                );
-            }).toPass({ timeout: 3000 });
-            for (const control of [privacy, terms, theme, mode])
-                await control.click({ trial: true, timeout: 3000 });
-            await expect(notice).toBeVisible();
+            await expectNoticeClear(page, notice, gap);
             await scanPage(page, info);
         },
     );
+
+base(
+    "a notice leaves the footer clear once a palette's longer name wraps it",
+    async ({ page }, info) => {
+        base.skip(target.name !== "local", "the films are served locally");
+        await signInToHome(page, info);
+        let width = 390;
+        const height = 1000;
+        await page.setViewportSize({ width, height });
+        await serveLibrary(page, 1);
+        await page.goto("/library");
+        const film = page.getByRole("article");
+        await expect(film).toBeVisible();
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const { footer } = footerParts(page);
+        const top = async () => (await boxesAtOnce(page, [footer]))[0].top;
+        // the widest window whose first row Marquee's name doesn't fit, where GitHub Primer's shorter one does
+        const unwrapped = await top();
+        while (width > 320 && (await top()) > unwrapped - 12)
+            await page.setViewportSize({ width: --width, height });
+        const choose = async (from: string, to: string) => {
+            await footerParts(page, from).theme.click();
+            await page
+                .getByRole("menuitemradio", { name: to, exact: true })
+                .click();
+            await expect(page.getByRole("menu")).toBeHidden();
+        };
+        await choose("Marquee", "GitHub Primer");
+        await page.reload();
+        await expect(film).toBeVisible();
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        expect(await top()).toBeCloseTo(unwrapped, 0);
+        await choose("GitHub Primer", "Marquee");
+        await expect.poll(top).toBeLessThan(unwrapped - 12);
+        // the page still fits the window, so nothing scrolled and its own height is unchanged
+        expect(await scrollExtent(page)).toBe(0);
+
+        await film
+            .getByRole("button", { name: "Watchlist", exact: true })
+            .press("Enter");
+        const notice = refusedNotice(page);
+        await expect(notice).toBeVisible();
+        await expectNoticeClear(page, notice, 12);
+        await scanPage(page, info);
+    },
+);

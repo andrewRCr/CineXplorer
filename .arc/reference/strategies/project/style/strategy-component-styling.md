@@ -1262,8 +1262,8 @@ if (query.isPending) return <LoadingContent message="Loading person" />;
 ```
 
 The second covers the page's whole wait, however many components it passes through, so each of them can draw
-`LoadingContent` without counting for itself. A page that needs a Back link above the area draws both in
-`DetailPageFrame`.
+`LoadingContent` without counting for itself. A page that needs a Back link above the area draws the area in
+`DetailPageFrame`, inside `HeldPageContent`.
 
 **A page that returns a visitor to a place** stands at its top while it waits, and goes to the place once its content is
 in.
@@ -1276,7 +1276,8 @@ placeholders' place doesn't.
 
 - **Part of a page can be left out of the fade after a wait,** such as a Back link that was there all along: put the rest
   inside `HeldPageContent`, `LoadingContent` included. That part fades in as the page opens instead, by the ref in
-  `ShownWhileWaiting`. `DetailPageFrame` does both for its Back link
+  `ShownWhileWaiting`. A page in `DetailPageFrame` gets that ref on its Back link, and puts what it waits for in
+  `HeldPageContent` itself, as `PersonPage` does, or the link would fade again
 - **A page that fades its own parts** calls `useOpensPage`, and `PageFade` leaves it alone
 
 **Times come from `theme/page-motion.ts`,** never from a component:

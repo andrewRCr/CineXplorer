@@ -118,7 +118,7 @@ for (const theme of themeNames) {
                 );
                 const keyboardPressed = await colorsOf(button);
                 await page.keyboard.up("Space");
-                // Chromium applies the active style during Space; the other engines keep the focused style
+                // require Chromium's active state and check the rendered color on every engine
                 if (browserName === "chromium")
                     expect(keyboardActive).toBe(true);
                 expect

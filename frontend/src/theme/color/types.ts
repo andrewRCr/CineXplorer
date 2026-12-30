@@ -540,7 +540,7 @@ export interface UnifiedTheme {
     /**
      * hover state for primary action buttons (ADR-009)
      *
-     * **default:** primary color + 8% foreground opacity overlay
+     * **default derivation:** 12% of the contrasting foreground blended into the primary fill
      * **usage:** solid button hover effects
      *
      * **example:**
@@ -557,7 +557,7 @@ export interface UnifiedTheme {
     /**
      * active/pressed state for primary action buttons (ADR-009)
      *
-     * **default:** primary color + 12% foreground opacity overlay
+     * **default derivation:** 16% of the contrasting foreground blended into the primary fill
      * **usage:** solid button active/pressed effects
      *
      * **example:**
@@ -572,7 +572,7 @@ export interface UnifiedTheme {
     /**
      * hover state for subtle buttons (ADR-009)
      *
-     * **default:** secondary color + 8% foreground opacity overlay
+     * **default derivation:** 12% of the contrasting foreground blended into the secondary fill
      * **usage:** subtle button hover effects (via button-subtle token)
      *
      * **example:**
@@ -586,10 +586,10 @@ export interface UnifiedTheme {
     "secondary-hover": string;
 
     /**
-     * active/pressed state for subtle buttons (ADR-009)
+     * precomputed pressed color for a secondary fill (ADR-009)
      *
-     * **default:** secondary color + 12% foreground opacity overlay
-     * **usage:** subtle button active/pressed effects
+     * **default derivation:** 16% of the contrasting foreground blended into the secondary fill
+     * **usage:** explicit pressed fills on a secondary-colored surface
      *
      * **example:**
      * ```tsx

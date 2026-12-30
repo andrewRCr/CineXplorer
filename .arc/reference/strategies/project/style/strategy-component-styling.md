@@ -297,13 +297,12 @@ from the highlight.
 
 **Available interaction tokens per layer:**
 
-- `layer-hover-01` / `layer-hover-02` - Hover states (12% opacity overlay)
-- `layer-selected-01` / `layer-selected-02` - Selected states (16% opacity overlay)
-- `layer-active-01` / `layer-active-02` - Active/pressed states (16% opacity overlay)
+- `layer-hover-01` / `layer-hover-02` for hover
+- `layer-selected-01` / `layer-selected-02` for selection
+- `layer-active-01` / `layer-active-02` for press
 
-**Implementation:** Uses improved opacity overlay approach (see ADR-016). Solid surfaces use 12% hover / 16% selected/active
-for better visibility compared to Material Design 3's baseline 8% hover / 10% focus-press. Selected = active maintains MD3's
-semantic equivalence (focus and press are identical in Material Design 3).
+The default layer derivation blends 12% of the foreground into the surface for hover and 16% for selection and
+press (ADR-016). Palettes can adjust these colors to preserve contrast. Focus uses the component's focus indicator.
 
 ---
 
@@ -1244,7 +1243,7 @@ interaction colors derived for each palette. The secondary button uses `button-s
 `button-secondary-pressed`, with the label checked over the page background and `layer-01`. A palette
 can adjust these fills and the label shade to keep text readable and differentiate hover from press.
 
-The outline recipe uses an 8% primary tint on hover and 12% on press. The ghost recipe uses an 8% tertiary tint
+The outline recipe specifies an 8% primary hover tint and a 12% active tint. The ghost recipe uses an 8% tertiary tint
 on hover and signals press through the text color. Focus indicators use the `ring` token.
 
 ### Surface Hover Pattern
@@ -1269,8 +1268,8 @@ color `Highlight`.
 **Tokens:**
 
 - Base: `layer-01` (or `layer-02`)
-- Hover: `layer-hover-01` (12% foreground opacity overlay)
-- Active: `layer-active-01` (16% foreground opacity overlay)
+- Hover: `layer-hover-01`
+- Active: `layer-active-01`
 
 ### Selected State Pattern
 
@@ -1289,24 +1288,16 @@ color `Highlight`.
 
 ### Opacity Modifier Reference
 
-**Opacity values (MD3 baseline + ADR-016 improvements):**
+Use the recipe's interaction colors so each palette can keep its text readable.
 
-| State          | Opacity | Token Usage (Solid Surfaces)        | Manual Overlay (Baseline) |
-|----------------|---------|-------------------------------------|---------------------------|
-| Hover          | 12%     | `layer-hover-01`, `primary-hover`   | `bg="primary/8"`          |
-| Selected       | 16%     | `layer-selected-01`                 | `bg="foreground/16"`      |
-| Pressed/Active | 16%     | `layer-active-01`, `primary-active` | `bg="primary/12"`         |
-| Focus          | N/A     | N/A (use ring token for outlines)   | -                         |
-| Drag           | TBD     | `drag-active` (uses secondaryHover) | `bg="foreground/16"`      |
-| Disabled       | 60%     | N/A                                 | `opacity={0.6}`           |
+- **Layers:** use `layer-hover-01`, `layer-selected-01` and `layer-active-01` on `layer-01`. Use the
+  corresponding roles ending in `-02` on `layer-02`.
+- **Solid buttons:** use `primary-hover` and `primary-active`. The adapter supplies both colors.
+- **Subtle buttons:** the plain recipe uses `secondary-hover` while hovered, including during a pointer press.
+- **Secondary buttons:** use `button-secondary-hover` and `button-secondary-pressed` over the page or dialog surface.
+- **Focus and drag:** use `ring` for a focus outline and `drag-active` for drag feedback.
 
-**Note:** Solid surfaces (semantic tokens) use improved 12% hover / 16% selected/active for better contrast (ADR-016).
-Disabled opacity is 60% for most form controls (checkbox, switch); radio uses 0.38 for subtle visual reasons.
-Selected = active maintains MD3's semantic equivalence (focus and press are identical). Manual overlays use MD3 baseline
-8%/12% (secondary/outline/ghost button variants). Drag state may be implemented as dedicated 20% overlay in future when
-building actual drag-drop features (currently reuses secondaryHover mapping).
-
-**Prefer dedicated tokens over manual overlays** for consistency.
+Disabled opacity comes from each recipe. For example, the radio recipe uses 38%.
 
 ### Card Elevation Pattern
 

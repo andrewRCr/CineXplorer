@@ -671,20 +671,23 @@ browsers, and R27's list is recorded.
           changed
         - `back-to-results.spec.ts` and `library.spec.ts` pass with it
 
-- [ ] **5.3 The contrast check covers the filters in every palette — R24, R25**
+- [x] **5.3 The contrast check covers the filters in every palette — R24, R25**
 
     **Goal:** A new palette or a changed color can't make a filter hard to read without a check failing.
 
-    - [ ] **5.3.a Wait for the button text fix, then add R25's pairs**
-        - That fix changes how `contrast-checks.ts` lists its palettes, so these pairs come after it and name none
+    - [x] **5.3.a Wait for the button text fix, then add R25's pairs**
+        - That fix takes the check's palettes from the theme registry, so these pairs came after it and name none
         - Each pair over `layer-01` or `layer-02`, whichever it is drawn on. The edges of From, To and the sort menu are
-          checked at rest
-        - `browse-filter-contrast.ts` and the pairs that read it go, as do the comments that say `field-03` holds only
-          checkboxes
-        - `contrast-checks.test.ts` shows that a pair below its limit fails
+          checked at rest. The number on Filters and the marked row of a list over the sheet are checked too
+        - `browse-filter-contrast.ts`, its flag in the registry and the pairs that read it are gone, as are the old
+          panel's active-filter text and the comments that said `field-03` holds only checkboxes
+        - `contrast-checks.test.ts` lists each pair, and shows in every palette and mode that one below its limit fails
 
-    - [ ] **5.3.b Run the check**
+    - [x] **5.3.b Run the check**
         - A pair that fails in some palette goes to the Owner with the color that would pass
+        - One did: a row's "Any" under the pointer, 4.06 to 1 in GitHub Primer's dark mode, where even a 2% tint falls
+          short. It takes the text color there, 8.9 to 1 at the least (`FilterRows`), as R9 now says, with a case in
+          `filter-popup.spec.ts`. Every pair passes in all five palettes, light and dark
 
 - [x] **5.4 Check in three browsers and on an iPhone — R26, R27**
 

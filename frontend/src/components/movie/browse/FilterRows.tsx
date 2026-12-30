@@ -30,6 +30,7 @@ export default function FilterRows({
       <Box key={filter} borderTopWidth="1px" borderColor="border-strong-01">
         <chakra.button
           type="button"
+          className="group"
           aria-expanded={open}
           onClick={() => setExpanded(open ? null : filter)}
           display="flex"
@@ -56,6 +57,8 @@ export default function FilterRows({
               textAlign="end"
               fontSize="sm"
               color={value ? "foreground" : "on-muted"}
+              // the muted color is too faint on the pointer's tint in one palette
+              _groupHover={{ color: "foreground" }}
             >
               {value?.all ?? "Any"}
             </Text>

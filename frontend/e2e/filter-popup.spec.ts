@@ -292,6 +292,22 @@ for (const colorScheme of ["dark", "light"] as const) {
     });
 }
 
+test("the word for a filter that is off takes the text's color under the mouse", async ({
+    page,
+}) => {
+    await load(page);
+    await opener(page).click();
+    const genre = row(page, "Genre");
+    const any = genre.getByText("Any", { exact: true });
+    const textColor = await genre
+        .getByText("Genre", { exact: true })
+        .evaluate((el) => getComputedStyle(el).color);
+    await row(page, "Language").hover();
+    await expect(any).not.toHaveCSS("color", textColor);
+    await genre.hover();
+    await expect(any).toHaveCSS("color", textColor);
+});
+
 test.describe("for all three browsers", () => {
     test.use({ hasTouch: true });
 

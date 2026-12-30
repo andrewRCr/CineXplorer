@@ -183,7 +183,8 @@ it.
 - **At its head:** its name, Clear all and Close, each a 48px press.
 - **Then a row for each filter,** at least 3.25rem tall and never under 48px, with the filter's name, its value and an
   arrow. The value lists every choice that is on, and the row grows by as many lines as that takes. It reads "Any"
-  while the filter is off. A row says whether it is open.
+  while the filter is off, in the muted color, and in the text color under a pointer that can hover. A row says whether
+  it is open.
 - **At its foot:** one button across the sheet (R11).
 - Every row is closed as the sheet opens, and focus goes to the first. Opening a row closes the last.
 - The rows scroll between the head and the foot, which stay in place. The sheet is as tall as what it holds, up to the
@@ -610,3 +611,5 @@ None.
   criterion changes.
 - **2026-12-30, after the iPhone checks.** § 7: every sheet and its dimming run on under Safari's bottom bar, so the color
   there goes with the sheet and not after it. No requirement, decision or criterion changes.
+- **2026-12-30, from the contrast check.** R9: "Any" takes the text color under the pointer. On the pointer's tint the
+  muted color falls to 4.06 to 1 in GitHub Primer's dark mode, and text needs 4.5. No decision or criterion changes.

@@ -1682,6 +1682,48 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     });
 }
 
+test("a person opened from an address brings in Back as its code comes, then the details", async ({
+    page,
+}, info) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await serveFilmImages(page);
+    const code = gate();
+    await page.route(
+        (url) => url.pathname === "/src/pages/person/PersonDetail.tsx",
+        async (route) => {
+            await code.wait;
+            await route.continue();
+        },
+    );
+    const release = await holdPage(page, "a person");
+    try {
+        // Firefox holds the load event back for the code
+        await page.goto("/person/1", { waitUntil: "domcontentloaded" });
+        await expect(
+            page.getByRole("contentinfo"),
+            "the page waits for its code",
+        ).toBeAttached();
+        const back = page.getByRole("main").getByRole("link");
+        await expect(back).toHaveCount(0);
+        const read = await samplePageFades(page);
+        code.release();
+        await expect(back).toHaveAccessibleName("Back to Results");
+        await scanPage(page, info, { waiting: true });
+        release();
+        await expect(
+            page.getByRole("heading", { name: "Imani Cole", level: 1 }),
+        ).toBeVisible();
+        await scanPage(page, info);
+        expect(await read()).toEqual([
+            { path: "/person/1", heading: false, back: true, shell: false },
+            { path: "/person/1", heading: true, back: false, shell: false },
+        ]);
+    } finally {
+        code.release();
+        release();
+    }
+});
+
 test("a person opened from a film brings in Back, then the details as they come", async ({
     page,
 }, info) => {

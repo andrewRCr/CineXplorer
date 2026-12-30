@@ -344,9 +344,9 @@ fade.
     - [x] **2.7.b Move them over**
         - Each place keeps its size, corners, sources and alternative text, now on the picture's box. `EntryForm`'s box
           has the poster's 2:3, and `ArrangeMovieListDialog`'s title makes room for the box beside it
-        - `HeroArtwork` always draws a `picture`, so an image isn't built again where its sources come and go.
         - `HistoryEntryRow` and `RecentlyWatched` named a height that the theme doesn't have, so a row without a rating
           or a review grew as its poster came. Their boxes have the poster's 2:3 too
+        - `HeroArtwork` always draws a `picture`, so an image isn't built again where its sources come and go.
           `TmdbPicture` takes an empty list of sources for that
         - A failed poster in a suggestion now shows the placeholder, whose lettering the accessibility scan read as text
           of the option that its name doesn't hold. `MovieSuggestionRow` draws the placeholder by reference, which also
@@ -796,7 +796,8 @@ names are given short where only one file has the name.
   not the moment one leaves, since one area gives way to another within a commit. A new path starts it afresh. After a
   second it says so to the area showing then, whose words are announced once for the whole wait. The film page joins the
   clock without drawing the area, since it has more to keep on screen (3.3). Lists with placeholders take the height and
-  the top, and don't join the clock
+  the top, and don't join the clock. Where one area gives way to a narrower one, as a person's code does to that page's
+  Back link and area, what shows around the new area fades in then
 - **The fade** (2.5; used by 3.3, 3.6 and 5.4) runs through `Element.animate` with 2.1's times, so nothing stays on the
   element afterwards, and doesn't run with reduced motion on. On a page change that isn't a return it plays on the
   page's wrapper, unless the page says it opens itself. The film page does, since a poster that travels can't sit inside

@@ -552,6 +552,12 @@ test("signing out of a demo in one tab signs its other tab out, with no message 
         .click();
     await expect(page).toHaveURL(/\/login\?signed_out=true$/);
     await expectLoaded(signedOut(other)).toBeVisible();
+    // the other tab stood on Home, where the message would show at once
+    await expectLoaded(tryTheDemo(other)).toBeVisible();
+    await expect(
+        other.getByRole("main").getByText("The demo needs no sign-up."),
+    ).toBeVisible();
+    await expect(ended(other)).toHaveCount(0);
     for (const tab of [page, other]) {
         await tab.goto("/");
         await expectLoaded(tryTheDemo(tab)).toBeVisible();

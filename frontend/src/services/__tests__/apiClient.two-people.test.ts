@@ -227,6 +227,8 @@ describe("a page that shows someone", () => {
             const release = holdRequests();
             ask();
             ask();
+            // both are waiting by now, as the person the page shows
+            await settle();
             change();
             release();
             await settle();

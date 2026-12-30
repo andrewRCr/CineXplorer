@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from http import HTTPStatus
 from io import StringIO
 from typing import TYPE_CHECKING, cast
@@ -16,6 +16,8 @@ from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.sessions.models import Session
 from django.core.management import call_command
 from django.test import Client, override_settings
+from django.urls import get_resolver
+from freezegun import freeze_time
 from ninja_jwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from apps.authentication.tests.integration.test_github_email import (
@@ -23,8 +25,9 @@ from apps.authentication.tests.integration.test_github_email import (
     google_callback,
 )
 from apps.core.tests.test_helpers import create_user, get_csrf_token, json_post
+from apps.demo.tests.expected_sample import VIEWINGS
 from apps.demo.tests.test_helpers import DEMO_URL, refusing_rows, start_demo, store_cards
-from apps.user_movie_data.models import UserMovieChange, UserMovieData
+from apps.user_movie_data.models import UserMovieChange, UserMovieData, UserMovieEntry
 from apps.users.models import User
 
 if TYPE_CHECKING:
@@ -120,6 +123,20 @@ def test_every_page_of_a_demo_works_on_a_database_that_was_only_seeded() -> None
     assert read(f"{lists}/movies?watched=true")["total_results"] == 24
     assert read(f"{lists}/entries")["total_results"] == 15
     assert read(f"{lists}/history")["total_results"] == 21
+
+
+def test_a_start_counts_its_days_from_the_visitors_own_date() -> None:
+    store_cards()
+    # build Pydantic date schemas before freezegun replaces the date class
+    get_resolver().resolve(DEMO_URL)
+    client = browser()
+    with freeze_time("2026-12-28 05:00:00"):  # still the 27th in Honolulu
+        answer = send(client, DEMO_URL, {"time_zone": "Pacific/Honolulu"})
+    assert answer.status_code == HTTPStatus.OK
+
+    newest_film, days_ago, _ = VIEWINGS[0]
+    viewing = UserMovieEntry.objects.get(record__user=the_demo(), record__movie_id=newest_film)
+    assert viewing.watched_on == date(2026, 12, 27) - timedelta(days=days_ago)
 
 
 @pytest.mark.parametrize("payload", [{}, {"time_zone": "Mars/Olympus"}, {"time_zone": None}])

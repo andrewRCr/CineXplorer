@@ -52,6 +52,9 @@ if [[ $1 == compose ]]; then
             printf 'sessions\n' >> /opt/cinexplorer/job-events ;;
         *delete_demos*)
             printf 'demos\n' >> /opt/cinexplorer/job-events
+            if [[ $* == *--all* ]]; then
+                printf 'the nightly job may delete ended demos only\n' >&2; exit 2
+            fi
             if [[ ! -f /opt/cinexplorer/repo/backend/apps/demo/management/commands/delete_demos.py ]]; then
                 printf "Unknown command: 'delete_demos'\n" >&2; exit 1
             fi

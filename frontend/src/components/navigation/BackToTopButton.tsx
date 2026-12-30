@@ -5,12 +5,12 @@
  * view. it tells routine notices when it shows, and where it stands, so they can clear it.
  */
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect } from "react";
 import { IconButton, useBreakpointValue } from "@chakra-ui/react";
 import { LuChevronUp } from "react-icons/lu";
 import {
-  setBackToTopReach,
   setBackToTopShown,
+  useReachForNotices,
 } from "@/components/core/noticePlacement";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import { useShell } from "@/components/layout/shell/useShell";
@@ -26,34 +26,6 @@ const besideFoldedBar =
 
 // in from where the page's content ends, by the 48px menu button at a card's corner and 8px more
 const clearOfCorners = "56px";
-
-/**
- * tells the notices, drawn outside the page, how far the button's top edge is from the window's foot. it changes as the
- * footer lifts the button, on a scroll or as the page's length changes.
- */
-function useReach(shown: boolean) {
-  const ref = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    const button = ref.current;
-    if (!shown || !button) return;
-    const measure = () =>
-      setBackToTopReach(
-        window.innerHeight - button.getBoundingClientRect().top,
-      );
-    measure();
-    const resized = new ResizeObserver(measure);
-    resized.observe(document.body);
-    window.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("resize", measure);
-    return () => {
-      resized.disconnect();
-      window.removeEventListener("scroll", measure);
-      window.removeEventListener("resize", measure);
-      setBackToTopReach(0);
-    };
-  }, [shown]);
-  return ref;
-}
 
 export interface BackToTopButtonProps {
   /**
@@ -101,7 +73,8 @@ export function BackToTopButton({
     setBackToTopShown(shown);
     return () => setBackToTopShown(false);
   }, [shown]);
-  const ref = useReach(shown);
+  // the footer lifts it as the page ends, so where it stands changes
+  const ref = useReachForNotices<HTMLButtonElement>("back-to-top", shown);
 
   const handleClick = () => {
     // let the caller reopen the bars before moving the page

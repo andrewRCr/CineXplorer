@@ -15,8 +15,8 @@ in one fade. The footer is one line, less than half as tall as it was, or two sh
 ## Key Deliverables
 
 - **The footer:** 61px tall in a wide window and 95px on a phone, in all five palettes, with quiet controls and TMDB's
-  logo and notice. At the end of Explore, back to top stands above it and notices rise with the button (`Footer.tsx`,
-  `BackToTopButton.tsx`, `toaster.tsx`).
+  logo and notice. At the end of Explore, back to top stands above it, and on every page notices stand above both
+  (`Footer.tsx`, `BackToTopButton.tsx`, `noticePlacement.ts`, `toaster.tsx`).
 - **Waiting pages:** at least the window's height, at the page's top, and empty for a second before a spinner shows and
   is announced once. Lists keep their placeholders and never say they are empty before they know, offline included
   (`LoadingContent.tsx`, `HeldPageArea.tsx`, `usePageWait.ts`).
@@ -56,7 +56,7 @@ in one fade. The footer is one line, less than half as tall as it was, or two sh
 - A list whose rows are all as tall as their estimate has no recorded heights. That is a place saved, not a missing
   one.
 - Sticky inside Explore's own column, back to top is moved by the browser with the page, and stops above the footer
-  without a script. Notices are drawn outside the page, so they read where the button's top edge is.
+  without a script. Notices are drawn outside the page, so the button and the footer each report where their top edge is.
 - A test that presses something still moving has to read what it needs at the press itself. Playwright scrolls a link
   that is settling before it presses, and a slow machine can bring a tap after the motion it was meant to meet.
 - The production build, not the development one, has to be measured for times, layout shift and files requested.

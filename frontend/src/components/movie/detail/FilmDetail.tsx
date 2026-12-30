@@ -303,7 +303,7 @@ export function FilmDetail({
             }}
             fallback={
               details ? (
-                // on a page that opens whole, its box fades it in already
+                // on a page that opens whole, its box brings it in: with a fade, or from a card that still had a poster
                 <Box
                   ref={opening.whole ? undefined : detailsRef}
                   w="full"

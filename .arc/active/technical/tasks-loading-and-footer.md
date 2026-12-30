@@ -142,9 +142,10 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
           nor the page's height tells of it
 
     - [x] **1.5.b Build it**
-        - The footer reports how far it reaches up the window, as back to top does, and a notice keeps 12px from the higher
-          of the two, where the window has room. Beside an open pop-up, the pop-up's own rule sets its place. Both report
-          through `useReachForNotices` in `noticePlacement.ts`, and what they report stays on the notices' own group (1.4.b)
+        - The footer reports how far it reaches up the window, as back to top does, and a notice keeps at least 12px from
+          the higher of the two, where the window has room. Beside an open pop-up, the pop-up's own rule sets its place.
+          Both report through `useReachForNotices` in `noticePlacement.ts`, and what they report stays on the notices' own
+          group (1.4.b)
         - A scroll costs what it did, with the processor slowed four times: 4.3 ms a frame to style at the end of Explore
           with a notice up, against 3.4 ms before, and no more late frames. With no notice it is unchanged
 

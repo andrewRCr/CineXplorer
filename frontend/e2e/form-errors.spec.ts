@@ -28,12 +28,17 @@ test("sign-up leads to a password that is too short", async ({ page }) => {
     const main = page.getByRole("main");
     const password = main.getByLabel("Password", { exact: true });
     await main.getByLabel("Email address").fill("visitor@example.com");
-    await main.getByLabel("CineXplorer username").fill("visitor");
+    const username = main.getByLabel("CineXplorer username");
+    await username.fill("visitor");
     await password.fill("short");
     await main.getByRole("button", { name: "Create account" }).click();
     const tooShort = "Password must be at least 8 characters";
     await expect(password).toBeFocused();
     expect(await lastGiven()).toBe(`Password: ${tooShort}`);
+
+    await username.press("Enter");
+    await expect(password).toBeFocused();
+    await expect(password).toHaveAccessibleDescription(tooShort);
 
     // focus is there already, so the app's live region reads the error out
     await password.press("Enter");

@@ -70,9 +70,7 @@ describe("password-reset request outcomes", () => {
       expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
       expect(screen.queryByText("Internal server error")).toBeNull();
       expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
-      expect(screen.queryAllByText("Something went wrong.")).toHaveLength(
-        outcome === 500 || outcome === 502 ? 1 : 0,
-      );
+      expect(screen.queryByText("Something went wrong.")).toBeNull();
     },
   );
 
@@ -141,4 +139,31 @@ it("leads to an email address it can't use when the form is sent", async () => {
   await user.click(screen.getByRole("button", { name: "Send reset link" }));
   await waitFor(() => expect(email).toHaveFocus());
   expect(email).toHaveAccessibleDescription("Invalid email address");
+});
+
+it("leaves a visitor where they are when an answer comes back to a form they've since changed", async () => {
+  let answer: (() => void) | undefined;
+  server.use(
+    http.post(
+      `${siteOrigin}/_allauth/browser/v1/auth/password/request`,
+      async () => {
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+        return HttpResponse.json({}, { status: 503 });
+      },
+    ),
+  );
+  const user = userEvent.setup();
+  render(<ForgotPassword />);
+  const email = screen.getByRole("textbox", { name: "Email address" });
+  await user.type(email, "viewer@example.com{Enter}");
+  await user.clear(email);
+  const signIn = screen.getByRole("link", { name: "Sign in" });
+  act(() => signIn.focus());
+  await waitFor(() => expect(email).toBeInvalid());
+  await waitFor(() => expect(answer).toBeDefined());
+  answer?.();
+  expect(await screen.findByRole("alert")).toHaveTextContent(failureMessage);
+  expect(signIn).toHaveFocus();
 });

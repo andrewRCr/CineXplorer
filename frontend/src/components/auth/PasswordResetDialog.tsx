@@ -59,8 +59,7 @@ export const PasswordResetDialog = ({
   const [passwordError, setPasswordError] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [submitError, setSubmitError] = useState("");
-  const [attempts, setAttempts] = useState(0);
-  const form = useFirstErrorFocus(attempts);
+  const { form, leadToError } = useFirstErrorFocus();
 
   const validateForm = (): boolean => {
     let valid = true;
@@ -92,7 +91,7 @@ export const PasswordResetDialog = ({
     event.preventDefault();
     if (!resetKey) return;
     if (!validateForm()) {
-      setAttempts((count) => count + 1);
+      leadToError();
       return;
     }
 
@@ -230,7 +229,7 @@ export const PasswordResetDialog = ({
           )}
           {resetState === "error" && (
             <VStack gap={3}>
-              <Text color="destructive" textAlign="center">
+              <Text role="alert" color="destructive" textAlign="center">
                 {submitError}
               </Text>
               <Text fontSize="sm" color="on-muted" textAlign="center">

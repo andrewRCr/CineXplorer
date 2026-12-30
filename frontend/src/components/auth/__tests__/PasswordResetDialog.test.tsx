@@ -1,7 +1,8 @@
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@tests/helpers/test-renderer";
+import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
+import { PasswordRefusedError } from "@/services/authService";
 import { PasswordResetDialog } from "../PasswordResetDialog";
 
 async function openDialog() {
@@ -71,4 +72,27 @@ it("has the error read out again each time the form is sent from the field that 
     expect(heard()).toHaveTextContent("Passwords do not match"),
   );
   expect(confirm).toHaveFocus();
+});
+
+it("gives a refused password's reasons once, with the field that takes focus", async () => {
+  const { onSubmit, user, password, confirm } = await openDialog();
+  onSubmit.mockRejectedValue(new PasswordRefusedError("Too common."));
+  await user.type(password, "12345678");
+  await user.type(confirm, "12345678{Enter}");
+  const again = await screen.findByLabelText("New password");
+  await waitFor(() => expect(again).toHaveFocus());
+  expect(again).toHaveAccessibleDescription("Too common.");
+  // longer than the live region waits before it speaks
+  await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+  expect(screen.getByRole("status", { hidden: true })).toBeEmptyDOMElement();
+});
+
+it("announces a reset that can't be finished", async () => {
+  const { onSubmit, user, password, confirm } = await openDialog();
+  onSubmit.mockRejectedValue(new Error("The link has expired."));
+  await user.type(password, "Fresh-pass-42");
+  await user.type(confirm, "Fresh-pass-42{Enter}");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The link has expired.",
+  );
 });

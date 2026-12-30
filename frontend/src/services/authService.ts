@@ -237,7 +237,8 @@ export async function requestPasswordReset(email: string): Promise<void> {
         { email },
         {
             skipAuthRefresh: true,
-            handlesEmailDeliveryFailure: true,
+            // the form shows every failure itself
+            shouldReportServerError: () => false,
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRFToken": csrfToken || "",

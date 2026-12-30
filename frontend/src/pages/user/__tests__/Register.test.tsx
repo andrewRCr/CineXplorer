@@ -185,6 +185,36 @@ it("has a password's error read out when the form is sent from the password itse
   expect(password).toHaveFocus();
 });
 
+it.each(["Email address", "CineXplorer username"])(
+  "keeps a short password's error as focus moves to it from %s",
+  async (sentFrom) => {
+    render(
+      <AuthContextProvider>
+        <Register />
+      </AuthContextProvider>,
+    );
+    const user = userEvent.setup();
+    const password = screen.getByLabelText("Password", { exact: true });
+    await user.type(
+      screen.getByLabelText("Email address"),
+      "viewer@example.com",
+    );
+    await user.type(screen.getByLabelText("CineXplorer username"), "viewer");
+    await user.type(password, "short");
+    await user.click(screen.getByLabelText(sentFrom));
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(password).toHaveFocus());
+    // formik checks the fields in the background as focus leaves one, so give it time to take the error away
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(password).toHaveAccessibleDescription(
+      "Password must be at least 8 characters",
+    );
+
+    await user.type(password, "e");
+    expect(password).toBeValid();
+  },
+);
+
 it("says a password is too short only once the form is sent, and keeps it from the server", async () => {
   const tooShort = "Password must be at least 8 characters";
   let requests = 0;

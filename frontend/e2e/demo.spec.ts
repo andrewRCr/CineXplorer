@@ -420,6 +420,8 @@ test("a visitor makes an account beside the demo, then leaves the demo to sign i
 test("a deleted demo's first tab to ask says so on Home, and its other tab loads afresh", async ({
     page,
 }, info) => {
+    // two tabs, each opened and loaded again
+    test.setTimeout(60000);
     await page.setViewportSize({ width: 1280, height: 900 });
     await startOnHome(page);
     await pageLink(page, "Library").click();
@@ -538,6 +540,8 @@ test("signing out of a demo in one tab signs its other tab out, with no message 
     page,
     context,
 }) => {
+    // two tabs, each opened and loaded again
+    test.setTimeout(60000);
     await page.setViewportSize({ width: 1280, height: 900 });
     await startOnHome(page);
     const other = await context.newPage();

@@ -685,9 +685,25 @@ function savedFilm(ordered: string, url: URL) {
             1,
             ordered === "Next Up"
                 ? { user_on_watchlist: true, user_next_up: arranged }
-                : { user_watched: true, user_favorite: arranged },
+                : {
+                      user_watched: true,
+                      user_liked: arranged,
+                      user_favorite: arranged,
+                  },
         ),
     };
+}
+
+/** once a list's placeholders show, each frame before its first result has them */
+function expectPlaceholdersStay(
+    waiting: { parts: { placeholder?: unknown } }[],
+) {
+    const first = waiting.findIndex(({ parts }) => parts.placeholder);
+    expect(first, "a frame with placeholders").toBeGreaterThanOrEqual(0);
+    expect(
+        waiting.slice(first).filter(({ parts }) => !parts.placeholder),
+        "frames that lost them before the first result",
+    ).toHaveLength(0);
 }
 
 function filmPlaceholder(page: Page) {
@@ -831,6 +847,7 @@ for (const viewport of [
                         ({ parts }) => parts.placeholder,
                     );
                     expect(waiting.length).toBeGreaterThan(0);
+                    expectPlaceholdersStay(unready);
                     // a frame with neither the placeholders nor the films counts too
                     expect(
                         Math.min(
@@ -1092,10 +1109,7 @@ for (const viewport of [
                         .slice(0, firstReady)
                         .filter(({ parts }) => parts.main);
                     expect(waiting.length).toBeGreaterThan(0);
-                    if (list)
-                        expect(
-                            waiting.some(({ parts }) => parts.placeholder),
-                        ).toBe(true);
+                    if (list) expectPlaceholdersStay(waiting);
                     const first = waiting[0]?.parts;
                     const loadingHeading = waiting.find(
                         ({ parts }) => parts.heading,

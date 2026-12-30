@@ -157,8 +157,8 @@ answered. A page's empty message shows only after a read that succeeded.
 
 - **While a page's own code is loading,** the page before it stays. The router makes each change a React transition,
   which keeps what is on screen until the next page can draw.
-- **Opening or leaving the sign-in pages** rebuilds the page around them (`BaseLayout` gives `ShellProvider` a new frame),
-  so the held area shows there.
+- **Opening or leaving the sign-in pages** rebuilds the page around them (`BaseLayout` gives `ShellProvider` a new
+  frame), so the held area shows there.
 - **Coming back from Google or GitHub** keeps what it shows. `index.html` draws its own spinner before the app starts,
   and `NavBar` removes it. Then `BaseLayout` or `Login` shows the provider's logo and a message at once, since they
   explain a longer wait. That area takes R1's height like any other.

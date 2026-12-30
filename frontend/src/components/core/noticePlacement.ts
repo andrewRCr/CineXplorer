@@ -1,4 +1,9 @@
-import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import {
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useSyncExternalStore,
+} from "react";
 
 /** a stretch of the window, top to foot, in pixels */
 export interface WindowSpan {
@@ -53,7 +58,12 @@ function createStore<Value>(initial: Value) {
 
 const obstacleStore = createStore<NoticeObstacle | null>(null);
 const backToTopStore = createStore(false);
-const backToTopReachStore = createStore(0);
+/** how far the top edge of each part of the page that notices stand above is from the window's foot, in pixels */
+const reachStores = {
+    "back-to-top": createStore(0),
+    footer: createStore(0),
+};
+type ReachingPart = keyof typeof reachStores;
 
 const sameSpan = (one?: WindowSpan, other?: WindowSpan) =>
     one?.top === other?.top && one?.bottom === other?.bottom;
@@ -140,25 +150,54 @@ export function useBackToTopShown() {
     return useSyncExternalStore(backToTopStore.subscribe, backToTopStore.read);
 }
 
-/** back to top reports how far its top edge is from the window's foot, in pixels, and 0 as it goes */
-export function setBackToTopReach(reach: number) {
-    if (reach !== backToTopReachStore.read()) backToTopReachStore.write(reach);
+/**
+ * while a part of the page shows, tells the notices how far up from the window's foot it reaches: nothing while it is
+ * below the window, and nothing once it goes. a scroll changes that, and so does the page's length.
+ */
+export function useReachForNotices<Part extends HTMLElement>(
+    part: ReachingPart,
+    shown = true,
+) {
+    const ref = useRef<Part>(null);
+    useLayoutEffect(() => {
+        const element = ref.current;
+        if (!shown || !element) return;
+        const { read, write } = reachStores[part];
+        const measure = () => {
+            const { top } = element.getBoundingClientRect();
+            // up to a whole pixel, so that notices never stand between two
+            const reach = Math.max(0, Math.ceil(window.innerHeight - top));
+            if (reach !== read()) write(reach);
+        };
+        measure();
+        const resized = new ResizeObserver(measure);
+        resized.observe(document.body);
+        window.addEventListener("scroll", measure, { passive: true });
+        window.addEventListener("resize", measure);
+        return () => {
+            resized.disconnect();
+            window.removeEventListener("scroll", measure);
+            window.removeEventListener("resize", measure);
+            write(0);
+        };
+    }, [part, shown]);
+    return ref;
 }
 
 /**
- * keeps that distance on the notices' own group as `--back-to-top-reach`. it can change with every frame of a scroll,
- * and on the page's root each change would have the browser style the whole page again.
+ * keeps those distances on the notices' own group, as `--back-to-top-reach` and `--footer-reach`. they can change with
+ * every frame of a scroll, and on the page's root each change would have the browser style the whole page again.
  */
-export function useBackToTopReach(group: HTMLElement | null) {
+export function useNoticeReaches(group: HTMLElement | null) {
     useLayoutEffect(() => {
         if (!group) return;
-        const follow = () =>
-            group.style.setProperty(
-                "--back-to-top-reach",
-                `${backToTopReachStore.read()}px`,
-            );
-        follow();
-        return backToTopReachStore.subscribe(follow);
+        const leave = Object.entries(reachStores).map(([part, store]) => {
+            const follow = () =>
+                group.style.setProperty(`--${part}-reach`, `${store.read()}px`);
+            follow();
+            return store.subscribe(follow);
+        });
+        return () => leave.forEach((unsubscribe) => unsubscribe());
     }, [group]);
 }
 

@@ -1,11 +1,12 @@
 import { ChakraProvider } from "@chakra-ui/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { render, screen, within } from "@tests/helpers/test-renderer";
+import { act, render, screen, within } from "@tests/helpers/test-renderer";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { styleSystem } from "@tests/helpers/theme-styles";
 import { ColorModeProvider } from "@/components/core/chakra/color-mode";
 import { ThemeSelectProvider } from "@/components/core/chakra/theme-provider";
+import { Toaster } from "@/components/core/chakra/toaster";
 import { ROUTES } from "@/constants/routes";
 import tmdbLogo from "@/assets/tmdb_logo_alt_short.svg";
 import Footer from "../Footer";
@@ -107,4 +108,38 @@ it("sets its plain text in the weight of its links", () => {
   const linkWeight = weightOf(screen.getByRole("link", { name: "Privacy" }));
   expect(weightOf(screen.getByText(copyright()))).toBe(linkWeight);
   expect(weightOf(screen.getByText(notice))).toBe(linkWeight);
+});
+
+it("tells the notices how much of it is in view, and nothing once it goes", () => {
+  const view = render(
+    <>
+      <Toaster />
+      {footer}
+    </>,
+  );
+  const reach = () =>
+    screen
+      .getByRole("region", { name: /^Notifications/ })
+      .style.getPropertyValue("--footer-reach");
+  const place = vi.spyOn(
+    screen.getByRole("contentinfo"),
+    "getBoundingClientRect",
+  );
+  const stand = (top: number, event: string) => {
+    place.mockReturnValue(new DOMRect(0, top, 1280, 61));
+    act(() => {
+      window.dispatchEvent(new Event(event));
+    });
+  };
+  stand(window.innerHeight - 40, "scroll");
+  expect(reach()).toBe("40px");
+  // a footer can end on part of a pixel, and notices stand on whole ones
+  stand(window.innerHeight - 94.6, "resize");
+  expect(reach()).toBe("95px");
+  stand(window.innerHeight + 500, "scroll");
+  expect(reach()).toBe("0px");
+
+  stand(window.innerHeight - 61, "scroll");
+  view.rerender(<Toaster />);
+  expect(reach()).toBe("0px");
 });

@@ -1,10 +1,11 @@
 import { Box, Button, Container, Heading, Text } from "@chakra-ui/react";
-import type { ReactNode, Ref } from "react";
+import { useContext, type ReactNode, type Ref } from "react";
 import { useSearchParams } from "react-router";
 import { BackToCollectionLink } from "@/components/navigation";
 import { pressArea } from "@/theme/touch-target";
 import LoadingContent from "./LoadingContent";
 import { pageContainerProps } from "./pageContainer";
+import { ShownWhileWaiting } from "./usePageFade";
 
 type DetailPageStateProps = {
   backLinkRef?: Ref<HTMLAnchorElement>;
@@ -37,10 +38,13 @@ export function DetailPageFrame({
   children: ReactNode;
 }) {
   const [searchParams] = useSearchParams();
+  const shownWhileWaiting = useContext(ShownWhileWaiting);
 
   return (
     <Container {...pageContainerProps} flex="1" py={4}>
-      <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
+      <Box ref={shownWhileWaiting}>
+        <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
+      </Box>
       {children}
     </Container>
   );

@@ -13,7 +13,9 @@ import {
   FadeAfterWait,
   isPageReturn,
   PageOpening,
+  ShownWhileWaiting,
   useFadeTarget,
+  usePageFadeParts,
 } from "./usePageFade";
 import { hasPageWait } from "./usePageWait";
 
@@ -45,6 +47,7 @@ export function PageFade({
   const navigation = useNavigationType();
   const path = pagePath(pathname);
   const { element, fade, stop } = useFadeTarget();
+  const { ref: shownWhileWaiting, fade: fadeShown } = usePageFadeParts();
   const ownOpenings = useRef(0);
   const register = useCallback(() => {
     ownOpenings.current++;
@@ -69,27 +72,36 @@ export function PageFade({
     if (previous === undefined || previous === path) return;
     stop();
     // the outlet's layout effects have already registered any wait or opening of its own
-    if (
-      !isPageReturn(navigation, state) &&
-      !ownOpenings.current &&
-      !hasPageWait(pathname)
-    )
-      fade();
-  }, [fade, navigation, path, pathname, previousPageRef, state, stop]);
+    if (isPageReturn(navigation, state) || ownOpenings.current) return;
+    // what waits fades in at the wait's end
+    if (hasPageWait(pathname)) fadeShown();
+    else fade();
+  }, [
+    fade,
+    fadeShown,
+    navigation,
+    path,
+    pathname,
+    previousPageRef,
+    state,
+    stop,
+  ]);
 
   return (
     <PageOpening value={register}>
       <FadeAfterWait value={fadeAfterWait}>
-        <Box
-          ref={element}
-          display="flex"
-          flexDirection="column"
-          flex="1"
-          minW="0"
-          w="full"
-        >
-          {children}
-        </Box>
+        <ShownWhileWaiting value={shownWhileWaiting}>
+          <Box
+            ref={element}
+            display="flex"
+            flexDirection="column"
+            flex="1"
+            minW="0"
+            w="full"
+          >
+            {children}
+          </Box>
+        </ShownWhileWaiting>
       </FadeAfterWait>
     </PageOpening>
   );

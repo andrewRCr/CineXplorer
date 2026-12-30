@@ -4,7 +4,16 @@ import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { test, expect } from "./fixtures";
 import { signInToHome } from "./login";
-import { boxOf, footOf, menuOpened, setTextSize, topOf } from "./page-geometry";
+import {
+    boxOf,
+    boxesAtOnce,
+    footOf,
+    menuOpened,
+    overlaps,
+    setTextSize,
+    takesPresses,
+    topOf,
+} from "./page-geometry";
 import {
     bottomBar,
     expectShellOpen,
@@ -310,4 +319,33 @@ test("back to top moves with the fold, and brings the bars back as it is pressed
     await expect(foldedButton(page)).toHaveCount(0);
     await expect.poll(() => readScroll(page)).toBe(0);
     await expectShellOpen(page);
+});
+
+test("back to top leaves the top bar its buttons at the page's end in a short window", async ({
+    page,
+}, info) => {
+    await signInToHome(page, info);
+    await page.setViewportSize({ width: 640, height: 240 });
+    await page.route("**/api/movies/browse?*", (route) =>
+        route.fulfill({ json: moviePage(1, 39) }),
+    );
+    await openExplore(page);
+    await expect(async () => {
+        await scrollPageBy(page, 4000);
+        await expect(page.getByRole("contentinfo")).toBeInViewport();
+    }).toPass();
+    await openShell(page);
+    const log = page
+        .getByRole("banner")
+        .getByRole("button", { name: "Log a film", exact: true });
+    const backToTop = page.getByRole("button", {
+        name: "Scroll to top",
+        exact: true,
+    });
+    // the footer lifts the button as the page ends, here as far as the top bar
+    await scrollPageBy(page, (await topOf(backToTop)) - (await topOf(log)));
+    const [logBox, button] = await boxesAtOnce(page, [log, backToTop]);
+    expect(overlaps(logBox, button), "the two are in one place").toBe(true);
+    // read as it stands: a press by Playwright would first scroll the page until nothing covers Log
+    expect(await takesPresses(log), "Log takes the press").toBe(true);
 });

@@ -85,7 +85,8 @@ async function openFilm(page: Page) {
     });
     await expect(filmHeading(page, film)).toBeVisible();
     return {
-        still: filmStill(page, film.backdrop_path),
+        // as the window changes, the old copy stays under the new one until the browser has it
+        still: filmStill(page, film.backdrop_path).last(),
         poster: page.getByRole("img", {
             name: `Poster for ${film.title}`,
             exact: true,

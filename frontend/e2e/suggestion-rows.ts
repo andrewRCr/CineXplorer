@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
+import { ancestor, boxOf } from "./page-geometry";
 
 /** the stand-in catalogue's longest director credit, too long for a phone's suggestion row */
 export const longCredit =
@@ -15,7 +16,10 @@ export async function servePosters(page: Page) {
     );
 }
 
-/** the long credit ends inside its list, which doesn't scroll sideways, and is clipped with an ellipsis */
+/**
+ * the long credit ends inside its list, which doesn't scroll sideways, and is clipped with an ellipsis. the film's poster
+ * keeps its size beside it
+ */
 export async function expectLongCreditInside(
     list: Locator,
     { clipped }: { clipped: boolean },
@@ -24,9 +28,13 @@ export async function expectLongCreditInside(
     const row = list.getByRole("option", { name: longCredit });
     const credit = row.getByText(longCredit, { exact: true });
     await expect(credit).toBeVisible();
-    await row
-        .locator("img")
-        .evaluate((image: HTMLImageElement) => image.decode());
+    const image = row.locator("img");
+    await image.evaluate((image: HTMLImageElement) => image.decode());
+    const poster = await boxOf(ancestor(image));
+    expect(poster.width, "The poster keeps its 2:3").toBeCloseTo(
+        (poster.height * 2) / 3,
+        0,
+    );
     const measured = await credit.evaluate((element) => {
         const listbox = element.closest('[role="listbox"]');
         if (!listbox) throw new Error("The credit must be inside a listbox");

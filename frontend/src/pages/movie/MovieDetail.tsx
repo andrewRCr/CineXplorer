@@ -33,7 +33,7 @@ function MovieDetailForId({ filmId }: { filmId: number }) {
   const state: unknown = location.state;
   const [returning] = useState(() => isPageReturn(navigation, state));
   const detail = useQuery(movieDetailQuery(filmId));
-  const { data: movie, error, isPending, isFetched } = detail;
+  const { data: movie, error, isPending, isFetchedAfterMount } = detail;
   const { backLinkRef, retryRef, onRetry } = useDetailPageState(filmId, detail);
 
   useLayoutEffect(() => {
@@ -53,7 +53,8 @@ function MovieDetailForId({ filmId }: { filmId: number }) {
             filmId={filmId}
             note={note}
             movie={movie}
-            fadeOnOpen={!returning && (Boolean(movie) || !isFetched)}
+            // "Try again" keeps the page that is open, where a new press on a film whose read failed opens it afresh
+            fadeOnOpen={!returning && (Boolean(movie) || !isFetchedAfterMount)}
             backLinkRef={backLinkRef}
           />
         </BackStepPageName>

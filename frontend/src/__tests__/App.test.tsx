@@ -12,6 +12,15 @@ import { server } from "@tests/mocks/server";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
 import { authSearchJourneys, mockAuthSearch } from "./App.search.fixtures";
 
+const developmentPage = vi.hoisted(() => ({
+  code: Promise.resolve(),
+}));
+// the page's own code, coming as late as a test asks
+vi.mock("@/pages/user/TestLogin", async (importOriginal) => {
+  await developmentPage.code;
+  return importOriginal();
+});
+
 setupAppTest();
 
 function startPendingProviderReturn() {
@@ -154,11 +163,29 @@ it("contains a shell failure in the last-resort full-page display", async () => 
 });
 
 it("loads the protected development page with a page-level fallback", async () => {
+  const code = gate();
+  developmentPage.code = code.wait;
   setAuthTokens(token());
-  startAt("/testlogin");
-  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
-  expect(screen.queryByRole("banner")).not.toBeInTheDocument();
-  expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+  const { container } = startAt("/testlogin");
+  // the area is empty for a second, so it has nothing to find it by
+  // eslint-disable-next-line testing-library/no-node-access
+  const area = () => container.querySelector("div:empty");
+  try {
+    await waitFor(() => expect(area()).toBeInTheDocument());
+    expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+    expect(area()).toHaveStyle({ minHeight: `${window.innerHeight}px` });
+    expect(
+      await screen.findByText(
+        "Loading...",
+        { selector: "p" },
+        { timeout: 3000 },
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+  } finally {
+    code.release();
+  }
   expect(
     await screen.findByRole("button", { name: "Get User Details" }),
   ).toBeVisible();

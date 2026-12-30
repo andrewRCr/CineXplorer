@@ -28,6 +28,8 @@ developers.
 - **Room for Back to top under the footer.** The footer would be 129px tall in a wide window at the end of Explore, half
   of it empty.
 - **Hide Back to top at the page's end.** The way back up is longest there.
+- **Lift notices in Explore alone, where Back to top is.** At the end of every other page they would lie over the
+  palette and mode buttons, which stand in the notices' corner.
 
 ## Decision
 
@@ -44,11 +46,12 @@ named by the full one for a screen reader. Everything pressable keeps ADR-072's 
 its colors unaltered. The page's order, Tab's order and the order on screen are then the same in both layouts: the two
 links, the palette, the mode.
 
-**Stand Back to top above the footer as it comes into view, and routine notices above the button.** The button is the
-last thing in the page's own column and sticks to the window's foot until that column ends, so the browser moves it with
-the page. Notices are drawn outside the page and share the button's corner, so they read where its top edge is and keep
-their gap from it. In a window too short for that, the gap shrinks first, and then a notice stands over the button. This
-changes where ADR-068 puts both, only while the footer is in view.
+**Stand Back to top above the footer as it comes into view, and routine notices above both, on every page.** The button
+is the last thing in the page's own column and sticks to the window's foot until that column ends, so the browser moves
+it with the page. Notices are drawn outside the page and share the corner of the button and of the footer's own buttons.
+So the button and the footer each report how far up the window they reach, and a notice keeps its gap from the higher.
+In a window too short for that, the gap shrinks first, and then a notice stands over them. Beside an open pop-up,
+ADR-073 still sets a notice's place. This changes where ADR-068 puts both, only while the footer is in view.
 
 ADR-052 covers what the two links lead to, and ADR-068 the room for the bottom bar.
 
@@ -60,7 +63,8 @@ ADR-052 covers what the two links lead to, and ADR-068 the room for the bottom b
   95px without the bottom bar's room.
 - The notice and the logo stay on every page, as TMDB asks.
 - Tab and the screen agree at every width.
-- Nothing floats over the footer's controls or TMDB's notice at the page's end, for a pointer or for keyboard focus.
+- Nothing floats over the footer's controls or TMDB's notice at any page's end, for a pointer or for keyboard focus,
+  where the window has room for it above them.
 
 ### Negative
 
@@ -69,3 +73,5 @@ ADR-052 covers what the two links lead to, and ADR-068 the room for the bottom b
 - A change to TMDB's rules for its logo or notice has to be brought in by hand.
 - In a window about 360px wide or narrower, or with large text, Back to top can lie over the end of "No more results",
   the line above the footer.
+- A notice that shows as a visitor reaches a page's end moves up with the footer, and on a page shorter than the window
+  it stands higher than elsewhere.

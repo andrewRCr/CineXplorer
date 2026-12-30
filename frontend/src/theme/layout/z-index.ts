@@ -9,7 +9,7 @@
  * - debug (5): theme and layout debug tools
  * - footer (6): footer above content
  * - bottom-bar (7): a narrow window's floating bar, above the page and its footer
- * - back-to-top (8): above the bottom bar and below open filter pop-ups
+ * - back-to-top (8): above the bottom bar, and below open filter pop-ups and the top bar
  * - the filter bar (9): over the floating controls, and raised above the navbar when a range list opens
  * - navbar (10): top bar and its search suggestions
  * - dropdown (9999): overlays, modals, tooltips (must appear above everything).
@@ -51,7 +51,8 @@ export const zIndexSemanticTokens = {
         /**
          * back to top z-index
          * used for: the button that returns to the top of a page
-         * appears above the floating bar, and below the filter bar so that an open pop-up lies over it
+         * appears above the floating bar, below the filter bar so that an open pop-up lies over it, and below the top
+         * bar, which it can reach in a short window
          */
         "back-to-top": { value: 8 },
 

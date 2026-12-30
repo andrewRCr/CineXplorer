@@ -640,6 +640,8 @@ browsers, and R27's list is recorded.
           the one `usePlaceForNotices`, theirs, with the two places the filters and the film pop-up share.
           `yearFilterAnalysis.ts` stays deleted. Both strategies keep both texts, and the styling one names the filters
           among what a notice keeps clear of
+        - Merged again with those fixes in. Seven files conflicted, in imports, comments and documents alone. Notices now
+          stand above the footer on every page, and beside open filters they still go by the filters' own place
 
     - [x] **5.1.b Read what the merge changed under these tasks**
         - `isLoading` means "neither films nor an error yet", so a first read waiting for a connection counts, and the

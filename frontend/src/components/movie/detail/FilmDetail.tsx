@@ -253,7 +253,8 @@ export function FilmDetail({
               hasStillRoom ? `calc({spacing.4} - ${stillHeight})` : undefined
             }
             left={hasStillRoom ? 0 : undefined}
-            zIndex={hasStillRoom ? 2 : undefined}
+            // over the still, and over a poster that passes it on the way to its place
+            zIndex={2}
             my={hasStillRoom ? undefined : 4}
             bg="background"
             w="fit-content"

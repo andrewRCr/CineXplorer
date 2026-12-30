@@ -32,13 +32,18 @@ const shownTitle = () =>
     .queryAllByRole("tooltip", { name: film.title })
     .find((tooltip) => tooltip.dataset.state === "open") ?? null;
 
+// what each request for the film's details says about being early
+let filmReads: (string | null)[];
+
 beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
+  filmReads = [];
   server.use(
-    http.get(`${apiBaseUrl}/movies/${film.tmdb_id}`, () =>
-      HttpResponse.json({ detail: "Read refused." }, { status: 429 }),
-    ),
+    http.get(`${apiBaseUrl}/movies/${film.tmdb_id}`, ({ request }) => {
+      filmReads.push(new URL(request.url).searchParams.get("early"));
+      return HttpResponse.json({ detail: "Read refused." }, { status: 429 });
+    }),
   );
 });
 
@@ -47,7 +52,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("opens nothing for a pointer first seen on a poster until it moves away from where it arrived", async () => {
+it("opens and asks for nothing for a pointer first seen on a poster until it moves away from where it arrived", async () => {
   render(
     <AuthContextProvider>
       <EntryDialogHost>
@@ -69,8 +74,12 @@ it("opens nothing for a pointer first seen on a poster until it moves away from 
   await user.pointer({ target: poster, coords: { x: 40, y: 60 } });
   await wait(2000);
   expect(shownTitle()).toBeNull();
+  expect(filmReads).toEqual([]);
 
   await user.pointer({ target: poster, coords: { x: 41, y: 60 } });
   await wait(1500);
   expect(shownTitle()).not.toBeNull();
+  await vi.waitFor(() => expect(filmReads).toEqual(["true"]));
+  await wait(1500);
+  expect(filmReads).toEqual(["true"]);
 });

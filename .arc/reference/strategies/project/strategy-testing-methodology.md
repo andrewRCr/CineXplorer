@@ -923,15 +923,16 @@ The cases on keys, focus and presses outside in all three, and the changes of fo
 Chromium, WebKit and Firefox. The sheet's and the tablet's specs run only on the local stack. In the wide row's, the
 sized cases do, and the folding and reach cases reuse a film list.
 
-Seven specs use the local stack for responsive layout and feedback:
+Eight specs use the local stack for responsive layout and feedback:
 
 - `text-size.spec.ts` checks breakpoints, wrapping, text spacing and control sizes across browser text sizes.
 - `press-areas.spec.ts` presses the enlarged hit areas and checks that neighboring controls remain reachable. At 1180px
   with touch it also presses the arrows of the cast, crew and "Known for" rows.
 - `footer.spec.ts` checks the footer's rows on each side of `lg`, its edges, its height in every palette, its fit at each
-  text size and its press areas, and that Back to top and notices stand clear of it at the end of Explore.
-- `page-opening.spec.ts` holds back replies, fonts and pictures to check how pages wait, open and return. It reads the
-  footer's place, the page's and its animations in every frame (`samplePageFrames` in `page-geometry.ts`).
+  text size and its press areas, and that Back to top and notices stand clear of it at a page's end.
+- `page-opening.spec.ts` holds back replies, fonts and pictures to check how pages wait, open and return. In every frame
+  it reads the footer's place and which parts of the page are there, and where (`samplePageFrames` in
+  `page-geometry.ts`), and the animations that reach them (`samplePageFades` and `samplePartFades`).
 - `film-early.spec.ts` records the film requests the server sees while a pointer rests on posters, passes over them and
   presses one, with the early request held, answered or refused.
 - `phone-dialogs.spec.ts` checks space around small dialogs, scrolling inside them and their wider layouts.

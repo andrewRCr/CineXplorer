@@ -339,7 +339,7 @@ state what happens at their own sizes only, such as a row that wraps or ten film
 doesn't: read such a failure before taking it for a fault.
 `footer.spec.ts` checks the footer locally in Chromium: its rows on each side of `lg`, its edges against the page's, its
 height in every palette, its fit from 320px to 1920px at 12px to 24px text, its press areas, and Back to top and notices
-standing clear of it at the end of Explore. Run that last case in WebKit and Firefox too before merge.
+standing clear of it at the end of Explore and the Library. Run those last cases in WebKit and Firefox too before merge.
 `page-opening.spec.ts` holds replies and pictures back locally to check how pages open and return: the footer out of view
 while a page waits, where the page stands, what fades, and reduced motion. Run it in WebKit and Firefox too before merge.
 `film-early.spec.ts` checks locally when a pointer resting on a poster asks for its film, and that a press takes the

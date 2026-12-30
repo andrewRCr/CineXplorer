@@ -83,9 +83,13 @@ usual text size that is 61px tall, and about 95px at 390px, where the bottom bar
 takes its height from its content, and wraps where it can't fit. Only the layout debug page reads `layout-footer`.
 
 Back to top never covers the footer. It is the last thing in Explore's column and sticks to the window's foot until
-that column ends, so it stands just above the footer once that is in view. `--back-to-top-reach`, set on the notices'
-own group, is how far its top edge is from the window's foot. It can change with every frame of a scroll, so it never
-goes on the document, where each change would restyle the whole page.
+that column ends, so it stands just above the footer once that is in view.
+
+Notices share the corner of both, on every page, and stand 12px above whichever reaches higher. The button and the
+footer each measure how far their top edge is from the window's foot (`useReachForNotices` in `noticePlacement.ts`),
+and `--back-to-top-reach` and `--footer-reach`, set on the notices' own group, hold it, up to a whole pixel so that
+notices never stand between two. They can change with every frame of a scroll, so they never go on the document, where
+each change would restyle the whole page.
 
 Catalogue pages reserve the greater of `layout-subnav` (52px) and the filter bar's measured border-box height. Only
 the bar itself contributes to that measurement, and its height also contributes to the page's top scroll margin.

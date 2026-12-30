@@ -547,9 +547,9 @@ priorityToaster.error({
 });
 ```
 
-`toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens and clears Back to
-top while it shows, rising with it where the footer lifts it. In a short window the notice can overlap those controls
-so the newest notice fits. Beside an open film pop-up, Explore's open filters or the log dialog, it keeps clear of the
+`toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens, Back to top while
+it shows, and the footer on every page once that is in view. In a short window the notice can overlap those controls so
+the newest notice fits. Beside an open film pop-up, Explore's open filters or the log dialog, it keeps clear of the
 controls each reports with `usePlaceForNotices`: a pop-up's own, and the row that holds the dialog's Save.
 `priorityToaster` puts important feedback at the top right, below the top bar, including confirmation when a password
 reset signs the visitor in.
@@ -1286,7 +1286,8 @@ A return, by the browser or by a Back link, shows at once. What takes an empty a
 placeholders' place doesn't.
 
 - **Part of a page can be left out of the fade after a wait,** such as a Back link that was there all along: put the rest
-  inside `HeldPageContent`, `LoadingContent` included
+  inside `HeldPageContent`, `LoadingContent` included. That part fades in as the page opens instead, by the ref in
+  `ShownWhileWaiting`. `DetailPageFrame` does both for its Back link
 - **A page that fades its own parts** calls `useOpensPage`, and `PageFade` leaves it alone
 
 **Times come from `theme/page-motion.ts`,** never from a component:
@@ -1303,7 +1304,8 @@ nothing fades or moves, placeholders don't pulse, and a spinner still turns.
 ### Pictures from TMDB
 
 **Every picture from TMDB goes through `TmdbPicture`,** never Chakra's `Image`. It draws a plain box first and fades the
-picture in once it has loaded. A picture this tab has already shown is there at once.
+picture in once it has loaded. A picture this tab has already shown is there at once. Two copies that load together both
+fade in.
 
 ```tsx
 <TmdbPicture

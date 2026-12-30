@@ -231,6 +231,28 @@ def test_ordinary_film_reads_leave_every_early_one(film_reader: Client) -> None:
     assert film_reader.get(read_url("film"), {"early": "true"}).status_code == 429
 
 
+def test_early_film_reads_are_counted_by_account_and_otherwise_by_address() -> None:
+    first = Client(REMOTE_ADDR=ADDRESS)
+    second = Client(REMOTE_ADDR=ADDRESS)
+    anonymous = Client(REMOTE_ADDR=ADDRESS)
+    first.force_login(cast(AbstractBaseUser, create_user()))
+    second.force_login(cast(AbstractBaseUser, create_user(username="other")))
+    url = read_url("film")
+    early = {"early": "true"}
+
+    read_film(first, 30, early=True)
+
+    # the same account remains limited even if its address changes
+    assert first.get(url, early, REMOTE_ADDR=OTHER_ADDRESS).status_code == 429
+    assert second.get(url, early).status_code == 200
+
+    read_film(anonymous, 30, early=True)
+
+    assert Client(REMOTE_ADDR=ADDRESS).get(url, early).status_code == 429
+    assert Client(REMOTE_ADDR=OTHER_ADDRESS).get(url, early).status_code == 200
+    assert second.get(url, early).status_code == 200
+
+
 def test_an_early_film_read_gets_the_ordinary_answer(tmdb_catalog: list[str]) -> None:
     client = Client(REMOTE_ADDR=ADDRESS)
     user = create_user()

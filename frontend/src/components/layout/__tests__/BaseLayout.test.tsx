@@ -21,7 +21,9 @@ import { styleSystem, expectResolvedColor } from "@tests/helpers/theme-styles";
 import { authHandlers, clearBrowserAuth, profile } from "@tests/helpers/auth";
 import { server } from "@tests/mocks/server";
 import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
+import { DetailPageFrame } from "@/components/layout/DetailPageState";
 import LoadingContent from "@/components/layout/LoadingContent";
+import { HeldPageContent } from "@/components/layout/PageFade";
 import { useOpensPage } from "@/components/layout/usePageFade";
 import Home from "@/pages/home/Home";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
@@ -336,6 +338,7 @@ function renderArrivals(entry = "/first") {
         <Link to="/second">Go forward</Link>
         <Link to="/login">Open sign-in</Link>
         <Link to="/own-opening">Open on its own</Link>
+        <Link to="/person/1">Open a person</Link>
         <Link to="/browse">Open Explore</Link>
         <Link to="/browse/now-playing">Now playing</Link>
         <Link to="/browse/upcoming">Upcoming</Link>
@@ -385,6 +388,17 @@ function renderArrivals(entry = "/first") {
     useOpensPage();
     return <Arrival />;
   }
+  function WaitingPerson() {
+    const [waiting, setWaiting] = useState(true);
+    return (
+      <DetailPageFrame>
+        <HeldPageContent>
+          {waiting ? <LoadingContent /> : <h1>Imani Cole</h1>}
+        </HeldPageContent>
+        <button onClick={() => setWaiting(false)}>Finish loading</button>
+      </DetailPageFrame>
+    );
+  }
   render(
     <ThemeSelectProvider>
       <TestProviders>
@@ -393,6 +407,7 @@ function renderArrivals(entry = "/first") {
             <Routes>
               <Route element={<BaseLayout />}>
                 <Route path="/own-opening" element={<OwnOpening />} />
+                <Route path="/person/:id" element={<WaitingPerson />} />
                 <Route path="*" element={<Arrival />} />
               </Route>
             </Routes>
@@ -557,6 +572,34 @@ it("lets a page take over its opening from a layout effect", async () => {
     fades.restore();
   }
 });
+
+it.each([
+  { opening: "a press", entry: "/first", backFades: 1 },
+  { opening: "its address", entry: "/person/1", backFades: 0 },
+])(
+  "fades each part of a waiting page once as it shows, opened from $opening",
+  async ({ entry, backFades }) => {
+    const user = userEvent.setup();
+    const fades = observeFades();
+    try {
+      renderArrivals(entry);
+      const main = within(screen.getByRole("main"));
+      const opener = main.queryByRole("link", { name: "Open a person" });
+      if (opener) await user.click(opener);
+      const fadesOf = (part: HTMLElement) =>
+        fades.targets.filter((target) => target.contains(part)).length;
+      const back = main.getByRole("link", { name: "Back to Results" });
+      expect(fadesOf(back)).toBe(backFades);
+
+      await user.click(main.getByRole("button", { name: "Finish loading" }));
+      const name = main.getByRole("heading", { name: "Imani Cole" });
+      await waitFor(() => expect(fadesOf(name)).toBe(1));
+      expect(fadesOf(back)).toBe(backFades);
+    } finally {
+      fades.restore();
+    }
+  },
+);
 
 it("never starts a page animation with reduced motion", async () => {
   const user = userEvent.setup();

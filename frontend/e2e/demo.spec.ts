@@ -470,6 +470,7 @@ test("a deleted demo's first tab to ask says so on Home, and its other tab loads
     await expect.poll(() => isSameLoad(other)).toBe(false);
     await expect(other).toHaveURL(/\/movie\/1\?from=browse$/);
     await expect(ended(other)).toHaveCount(0);
+    await expect(filmControls(other)).toBeVisible();
     await scanPage(other, info);
 });
 

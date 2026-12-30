@@ -603,8 +603,8 @@ tabs, left for an account, signed out and ended, with every page it reaches scan
           runs nightly
         - The log line: `DemoService.start` writes the user ID, the request ID and the browser's string
         - Error reports carry the ID in the stored token, a demo's too: `getCurrentUserId` in `logger.ts`
-        - Starts counted by address for a day: `DemoThrottle("20/d")`. Renewals counted by account: the refresh throttle
-          reads the cookie, which a demo has too
+        - Starts counted by address for a day: `DemoThrottle("20/d")`. Renewals counted by the account of a
+          signed-in session cookie, or else by address, as the policy says of every password sign-in: `RefreshThrottle`
         - The cookie for 14 days and the token in the browser's lasting storage: a start signs in as remembered
         - The random ID after a sign-out, for 14 days: `logout`, which a demo's sign-out calls
         - No way to reset or sign in again: R3's tests

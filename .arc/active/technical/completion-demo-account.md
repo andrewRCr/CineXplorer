@@ -9,9 +9,9 @@ a form, an email to verify and then an empty app.
 ## Summary
 
 A visitor presses "Try the demo" on Home, on a film page or on Sign in, and is in an account of their own that already
-holds 36 films with ratings, viewings, reviews and a ranked Next Up. They can use everything in it, in any tab. The
-account and all it holds are deleted at the first nightly job at least a day after it started, and the site says so
-before and after.
+holds up to 36 films, those whose cards the site has, with ratings, viewings, reviews and a ranked Next Up. They can use
+everything in it, in any tab. The account and all it holds are deleted at the first nightly job at least a day after it
+started, and the site says so before and after.
 
 ## Key Deliverables
 
@@ -25,8 +25,9 @@ before and after.
   `seed_dev_data` gives a development database enough of them to start demos.
 - **The pages:** the button on Home, in a film's controls and on Sign in; Home's greeting, which names the last day; the
   account menu, with "Create account" and how long the demo lasts; and Home's message once a demo has ended.
-- **A page whose sign-in is gone:** for every account, a tab that shows someone who is no longer signed in there sends
-  nothing more as them and loads afresh at its next request. A demo's sign-out ends the demo alone.
+- **A page whose sign-in is gone:** for every password sign-in, a tab that shows someone who is no longer signed in
+  there sends nothing more as them and loads afresh at its next request. A provider's session leaves nothing to check in
+  the browser, so there the server refuses instead. A demo's sign-out ends the demo alone.
 - **Running it:** a flag, a date and a filter in the admin's user list, and steps in the deployment guide for turning
   demos off, for a failed night, for a restore, and for a rollback, which deletes demos first.
 - **Texts and records:** the privacy policy and terms; ADR-080, dated amendments to ADR-040, and ADR-052 and ADR-067
@@ -41,15 +42,17 @@ before and after.
 - The token carries the mark, and the profile carries the end. Code that has only a token, such as the answer to a
   refused renewal, can still tell a demo from anyone else.
 - A start ends the browser's earlier sign-in last, once the demo is stored, so a start that fails costs nothing.
-- After a start the page isn't cleared. Nobody was signed in, so what is on screen is anyone's: it stays drawn while it
-  is read again, which is how a film's controls stay open and go on to work.
+- After a start the page isn't cleared. It showed nobody, so it stays drawn while it is read again, which is how a film's
+  controls stay open and go on to work. A first read still under way has to be cancelled, or its answer would be kept.
 - Whether a demo is being made belongs with the sign-in, not with the button. A visitor can follow a link before the
   answer comes, and each page's own button then knew nothing of it.
 - An ended demo opens Home from three places: a refused request, the first read of the session and the idle check. All
   three ask one function, which leaves the visitor alone on the sign-in forms and the legal pages.
 - A message that repeats is heard only if the earlier one has gone. Each place takes its last refusal away as the next
   start begins.
-- An element with `role="status"` is read out whole at any change. `aria-atomic="false"` limits that to what changed.
+- An element with `role="status"` that arrives with its words in it may never be read out. The film page's notes go
+  through the app's one announcer instead, which waits a moment before it speaks, so word of a start is taken back when
+  the start ends.
 - Playwright scrolls the page to press something a notice covers, and a scroll closes the menus here. A test that opens
   a menu waits for the notice to go first.
 - Playwright's WebKit fires no click after a tap whose `pointerdown` was cancelled, as a star's is.

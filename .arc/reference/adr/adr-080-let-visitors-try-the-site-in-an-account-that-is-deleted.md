@@ -83,8 +83,8 @@ fixed dates would grow old. Times are set around noon in the visitor's time zone
 every zone.
 
 **Each deploy stores the films' cards** with `store_demo_films`, and so does a restore. A start reads only the database.
-When TMDB fails on a film, the command names it and the deploy goes on. A demo then starts without that film, unless it
-is one of the four in Next Up, which a demo's Home is built on: then no demo starts.
+When TMDB fails on a film, the command names it and the deploy goes on. If the film has no card at all, a demo then
+starts without it, unless it is one of the four in Next Up, which a demo's Home is built on: then no demo starts.
 
 **Demos are limited twice.** An address can start 20 a day, which lets several people behind one address in. Each start
 makes an account, so while starts can't be counted none is allowed. The site holds at most `DEMO_LIMIT` demos, 500
@@ -134,8 +134,8 @@ the demo. The form's "Sign in" link signs the demo out first, and nothing moves 
   timer moves, demos outlast the time their visitors were told.
 - While Redis, which counts the requests, is down, no demo starts. Password sign-in and registering stop then too.
 - A rollback that crosses this change has one more step, and ends every demo early.
-- The films age. One that TMDB removes keeps its stored card, and the nightly check reports it until it is replaced in
-  the demo.
+- The films age. One that TMDB removes keeps its stored card, and the nightly check reports it until the demo has
+  another film in its place and the old card is deleted.
 
 ### Risks
 

@@ -957,7 +957,8 @@ users without verifying them.
 
 11. **Demo Tests** (`backend/apps/demo/tests/integration/`):
     - A start signs its visitor in as remembered, and ends the browser's earlier sign-in only once it has succeeded
-    - The limits by address and for the site, and no start while Redis is unavailable
+    - The limit for the site. The one by address, and no start while Redis is unavailable, are in
+      `backend/apps/authentication/tests/integration/test_rate_limiting.py`
     - Neither a password, a password reset nor a first provider sign-in gets into a demo
     - The nightly deletion takes only demos whose time is up, and goes on past one it can't delete
 

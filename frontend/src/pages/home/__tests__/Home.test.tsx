@@ -3,6 +3,7 @@ import {
   toaster,
   priorityToaster,
 } from "@/components/core/chakra/toaster";
+import { expectPlaceholders } from "@tests/helpers/placeholders";
 import { act } from "@tests/helpers/test-renderer";
 import { StrictMode, useState } from "react";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
@@ -269,9 +270,7 @@ it.each(["session", "watchlist", "viewings"])(
     ).toBeVisible();
     for (const title of ["Popular in theaters", "Most anticipated"]) {
       const row = within(screen.getByRole("region", { name: title }));
-      expect(
-        row.getByRole("status", { name: `Loading ${title}` }),
-      ).toBeVisible();
+      expectPlaceholders(row.getByRole("status", { name: `Loading ${title}` }));
     }
     rows.release();
     await screen.findByRole("link", { name: homeFilm.title });

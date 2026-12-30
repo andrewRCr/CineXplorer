@@ -24,6 +24,19 @@ function expectThumbnailSize(thumbnail: Element) {
   }
 }
 
+/** the lettering is drawn from a definition, which shows nothing by itself */
+function expectLettering(placeholder: HTMLElement) {
+  expect(placeholder).toBeVisible();
+  // eslint-disable-next-line testing-library/no-node-access
+  const lettering = placeholder.querySelector("defs > svg")?.id;
+  expect(lettering).toBeTruthy();
+  // eslint-disable-next-line testing-library/no-node-access
+  expect(placeholder.querySelector("use")).toHaveAttribute(
+    "href",
+    `#${lettering}`,
+  );
+}
+
 it("shows the film title, its year in parentheses and a small poster outside a combobox", () => {
   render(<MovieSuggestionRow film={film} />, { system: styleSystem });
   expect(screen.getByText("Alien")).toBeVisible();
@@ -45,7 +58,7 @@ it("shows a poster-sized placeholder and the film's text when the poster is miss
     system: styleSystem,
   });
   const placeholder = screen.getByRole("img", { name: "Poster unavailable" });
-  expect(placeholder).toBeVisible();
+  expectLettering(placeholder);
   expectThumbnailSize(placeholder);
   expect(screen.getByText("Alien")).toBeVisible();
   expect(screen.getByText("(1979)")).toBeVisible();
@@ -98,6 +111,6 @@ it("keeps the thumbnail size and shows the missing poster when the request fails
   fireEvent.error(screen.getByAltText(""));
   const placeholder = screen.getByRole("img", { name: "Poster unavailable" });
   expectThumbnailSize(placeholder);
-  expect(placeholder).toBeVisible();
+  expectLettering(placeholder);
   expect(screen.queryByAltText("")).not.toBeInTheDocument();
 });

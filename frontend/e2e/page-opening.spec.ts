@@ -3789,8 +3789,10 @@ test("signed-in Home draws both row placeholders with the page and keeps the row
     const nextRow = page.getByRole("region", { name: nextTitle });
     const readFrames = await samplePageFrames(page, {
         heading: "main h1",
-        now: `main [aria-label="Loading ${nowTitle}"]`,
-        next: `main [aria-label="Loading ${nextTitle}"]`,
+        now: `main [aria-label="Loading ${nowTitle}"] .chakra-skeleton`,
+        nowFilm: 'main a[href^="/movie/1?"]',
+        next: `main [aria-label="Loading ${nextTitle}"] .chakra-skeleton`,
+        nextFilm: 'main a[href^="/movie/21?"]',
     });
 
     try {
@@ -3801,9 +3803,6 @@ test("signed-in Home draws both row placeholders with the page and keeps the row
         await expect(
             nextRow.getByRole("status", { name: `Loading ${nextTitle}` }),
         ).toBeVisible();
-        const first = (await readFrames()).find(({ parts }) => parts.heading);
-        expect(first?.parts.now).toBeTruthy();
-        expect(first?.parts.next).toBeTruthy();
         await scanPage(page, info);
         const rows = [nowRow, nextRow];
         const places = (await boxesAtOnce(page, rows)).map(({ top }) => top);
@@ -3824,6 +3823,14 @@ test("signed-in Home draws both row placeholders with the page and keeps the row
         expect((await boxesAtOnce(page, rows)).map(({ top }) => top)).toEqual(
             places,
         );
+        // each row has its placeholders with the page, and until its films
+        const frames = framesFrom(await readFrames(), "heading");
+        expect(frames[0]?.parts.now).toBeTruthy();
+        expect(frames[0]?.parts.next).toBeTruthy();
+        for (const { parts } of frames) {
+            expect(parts.now ?? parts.nowFilm).toBeTruthy();
+            expect(parts.next ?? parts.nextFilm).toBeTruthy();
+        }
         await scanPage(page, info);
     } finally {
         releaseNow();

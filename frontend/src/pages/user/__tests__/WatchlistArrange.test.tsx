@@ -856,6 +856,7 @@ it("leaves the Arrange poster's box alone when its image fails", async () => {
   fireEvent.error(image);
   expect(within(row).queryByAltText("")).not.toBeInTheDocument();
   expect(box).toBeEmptyDOMElement();
+  expect(box).toBeVisible();
   expect(within(row).getByText("Film 1")).toBeVisible();
 });
 

@@ -26,4 +26,10 @@ class User(AbstractUser):
                 condition=~models.Q(email=""),
                 name="users_user_email_unique_ignoring_case",
             ),
+            # demos are deleted for good without being asked, so an account that someone can
+            # reach by its address must never be one
+            models.CheckConstraint(
+                condition=models.Q(is_demo=False) | models.Q(email=""),
+                name="users_user_demo_has_no_email",
+            ),
         ]

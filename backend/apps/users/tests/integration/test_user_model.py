@@ -1,4 +1,4 @@
-"""tests for the project's user model: its email uniqueness and its demo flag"""
+"""tests for the project's user model: its email rules and its demo flag"""
 
 from __future__ import annotations
 
@@ -27,6 +27,15 @@ def test_accounts_without_email_may_coexist() -> None:
     User.objects.create_user(username="second", email="")
 
     assert User.objects.filter(email="").count() == 2
+
+
+@pytest.mark.django_db
+def test_an_account_with_an_address_cannot_be_marked_a_demo() -> None:
+    """a marked account is deleted for good without anyone being asked"""
+    person = User.objects.create_user(username="person", email="person@example.com")
+
+    with pytest.raises(IntegrityError, match="users_user_demo_has_no_email"):
+        User.objects.filter(pk=person.pk).update(is_demo=True)
 
 
 @pytest.mark.django_db

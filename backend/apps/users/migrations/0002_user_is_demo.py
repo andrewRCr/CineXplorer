@@ -15,4 +15,8 @@ class Migration(migrations.Migration):
             name='is_demo',
             field=models.BooleanField(db_default=False, default=False),
         ),
+        migrations.AddConstraint(
+            model_name='user',
+            constraint=models.CheckConstraint(condition=models.Q(('is_demo', False), ('email', ''), _connector='OR'), name='users_user_demo_has_no_email'),
+        ),
     ]

@@ -1,10 +1,11 @@
-import type { ThemeName } from "./index";
+import { themeNames, themeRegistry } from "./registry";
 
-export const browseFilterContrastThemes: readonly ThemeName[] = [
-    "ibm-carbon",
-    "gitlab-pajamas",
-    "github-primer",
-];
+export const browseFilterContrastThemes = themeNames.filter(
+    (name) => themeRegistry[name].adjustsBrowseFilterContrast,
+);
+export const standardBrowseFilterThemes = themeNames.filter(
+    (name) => !themeRegistry[name].adjustsBrowseFilterContrast,
+);
 
 export const darkGenreCheckboxBorder = "border-strong-02";
 export const lightActiveFilterHoverText = "foreground";

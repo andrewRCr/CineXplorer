@@ -303,13 +303,12 @@ from the highlight.
 
 **Available interaction tokens per layer:**
 
-- `layer-hover-01` / `layer-hover-02` - Hover states (12% opacity overlay)
-- `layer-selected-01` / `layer-selected-02` - Selected states (16% opacity overlay)
-- `layer-active-01` / `layer-active-02` - Active/pressed states (16% opacity overlay)
+- `layer-hover-01` / `layer-hover-02` for hover
+- `layer-selected-01` / `layer-selected-02` for selection
+- `layer-active-01` / `layer-active-02` for press
 
-**Implementation:** Uses improved opacity overlay approach (see ADR-016). Solid surfaces use 12% hover / 16% selected/active
-for better visibility compared to Material Design 3's baseline 8% hover / 10% focus-press. Selected = active maintains MD3's
-semantic equivalence (focus and press are identical in Material Design 3).
+The default layer derivation blends 12% of the foreground into the surface for hover and 16% for selection and
+press (ADR-016). Palettes can adjust these colors to preserve contrast. Focus uses the component's focus indicator.
 
 ---
 
@@ -325,7 +324,7 @@ All interaction states (hover, active, focus) are handled automatically by the r
 | Variant       | Emphasis   | Visual            | Use Cases                                          |
 |---------------|------------|-------------------|----------------------------------------------------|
 | **solid**     | Highest    | Filled background | Primary actions: "Save", "Submit", "Browse Movies" |
-| **secondary** | High       | Primary text      | Secondary action in form pairs with primary        |
+| **secondary** | High       | Accent text       | Secondary action in form pairs with primary        |
 | **outline**   | Medium     | Grey border/text  | Standalone utility: "Back", OAuth, filters         |
 | **subtle**    | Medium-Low | Muted fill        | Embedded in panels: theme selectors, sort controls |
 | **ghost**     | Lowest     | Text only         | Dismissive: "Skip", "Close", "Dismiss"             |
@@ -350,8 +349,9 @@ Uses primary semantic tokens with improved interaction states for better visibil
 <Button variant="secondary">Cancel</Button>
 ```
 
-**Key distinction:** Uses **primary text color** to create visual relationship with paired primary button.
-Hover uses stronger grey border (not primary border) to avoid too much color while maintaining the visual tie.
+The `on-button-secondary` label uses the palette's accent color to tie the action to the primary button.
+The hover and pressed fills tint the page or dialog surface, with a neutral border. Each palette sets the tint
+strength and label shade to keep text readable.
 
 **Examples:** "Cancel" next to "Save", "Back" next to "Continue"
 
@@ -405,7 +405,7 @@ to `foreground/12` on hover. Both states use `foreground` for text. See
    └─ Yes → solid
 
 2. Is this paired with a primary button in a form/dialog?
-   └─ Yes → secondary (primary text creates visual tie)
+   └─ Yes → secondary (the on-button-secondary label ties it to the primary action)
 
 3. Is this a standalone utility/navigation action?
    └─ Yes → outline (grey text for standalone context)
@@ -422,7 +422,7 @@ to `foreground/12` on hover. Both states use `foreground` for text. See
 The difference between `secondary` and `outline` is **context-based**, not just visual preference:
 
 - **Use secondary when:** Button appears next to a primary solid button (Save + Cancel, Submit + Back)
-    - Primary text color creates visual relationship between the pair
+    - The `on-button-secondary` accent label ties the pair together
     - Signals "these two buttons are related choices"
 
 - **Use outline when:** Button appears standalone or in groups of similar actions (Back, OAuth, filters)
@@ -620,6 +620,11 @@ heard again, and empties seven seconds after each message so a dismissed notice 
 page-level live region can't promise any of that: one inserted with its text, one hidden behind a dialog, or one only
 a frame old when its notice arrives goes unannounced. Errors announce themselves (`FloatingAlert` gives them
 `role="alert"`).
+
+**Leading to a field's error:** a message that appears under a field isn't reliably read out. When a form is sent and
+refused for what a field holds, `useFirstErrorFocus` (`@/hooks/auth/useFirstErrorFocus`) moves focus to the first field
+with an error, and `FormField` has its error describe it by then. If focus is there already, the hook announces the
+error instead.
 
 **Code example:**
 
@@ -920,11 +925,9 @@ import { StyledInput, StyledTextarea } from "@/components/common";
 | The page (`background`)  | `field-01`      | `layer-01`               | `background`   |
 | `layer-01` (the default) | `field-02`      | `layer-02`               | `layer-01`     |
 | `layer-02`               | `field-03`      | `layer-03`               | `layer-02`     |
-| `popover`                | `field-popover` | `layer-01` or `layer-03` | `background`   |
 
-In light mode a field takes the layer one step above its surface (for a pop-up, `layer-01` where the pop-up uses the
-page color, otherwise `layer-03`). In dark mode it takes its surface's color, so it reads as see-through, and a
-pop-up's field takes the page color. The fill doesn't change a field's border, which follows Layer-Aware Border
+In light mode a field takes the layer one step above its surface. In dark mode it takes its surface's color.
+The fill doesn't change a field's border, which follows Layer-Aware Border
 Tokens below: on `layer-01`, `border-strong-01` at rest and `border-strong-02` on hover. A field that has
 a hover replaces its fill with the `tertiary/8` tint over the surface; a disabled field keeps its fill.
 
@@ -1320,24 +1323,13 @@ Reusable patterns for interaction states, opacity overlays, and responsive desig
 
 ### Interaction State Philosophy
 
-CineXplorer uses **Material Design 3's opacity overlay approach** for all interaction states (ADR-009, improved in ADR-016).
+The recipes use opacity overlays from Material Design 3 (ADR-009, ADR-016). Solid and subtle buttons use
+interaction colors derived for each palette. The secondary button uses `button-secondary-hover` and
+`button-secondary-pressed`, with the label checked over the page background and `layer-01`. A palette
+can adjust these fills and the label shade to keep text readable and differentiate hover from press.
 
-**Key principle:** Use opacity overlays, not color changes.
-
-**Opacity values:**
-
-- **MD3 baseline**: 8% hover / 10% focus / 10% press (still used for secondary, outline, ghost buttons as 8%/12%)
-- **Improved for solids**: 12% hover / 16% selected / 16% active (solid buttons, layer surfaces - better UX per ADR-016)
-
-**Note:** MD3 treats focus and press identically (both 10%). We maintain this equivalence - selected and active both
-use 16%.
-
-**Benefits:**
-
-- Consistent across themes
-- Maintains contrast ratios
-- Simpler than color calculations
-- Works with alternating layer pattern (ADR-008)
+The outline recipe specifies an 8% primary hover tint and a 12% active tint. The ghost recipe uses an 8% tertiary tint
+on hover and signals press through the text color. Focus indicators use the `ring` token.
 
 ### Surface Hover Pattern
 
@@ -1361,8 +1353,8 @@ color `Highlight`.
 **Tokens:**
 
 - Base: `layer-01` (or `layer-02`)
-- Hover: `layer-hover-01` (12% foreground opacity overlay)
-- Active: `layer-active-01` (16% foreground opacity overlay)
+- Hover: `layer-hover-01`
+- Active: `layer-active-01`
 
 ### Selected State Pattern
 
@@ -1381,24 +1373,16 @@ color `Highlight`.
 
 ### Opacity Modifier Reference
 
-**Opacity values (MD3 baseline + ADR-016 improvements):**
+Use the recipe's interaction colors so each palette can keep its text readable.
 
-| State          | Opacity | Token Usage (Solid Surfaces)        | Manual Overlay (Baseline) |
-|----------------|---------|-------------------------------------|---------------------------|
-| Hover          | 12%     | `layer-hover-01`, `primary-hover`   | `bg="primary/8"`          |
-| Selected       | 16%     | `layer-selected-01`                 | `bg="foreground/16"`      |
-| Pressed/Active | 16%     | `layer-active-01`, `primary-active` | `bg="primary/12"`         |
-| Focus          | N/A     | N/A (use ring token for outlines)   | -                         |
-| Drag           | TBD     | `drag-active` (uses secondaryHover) | `bg="foreground/16"`      |
-| Disabled       | 60%     | N/A                                 | `opacity={0.6}`           |
+- **Layers:** use `layer-hover-01`, `layer-selected-01` and `layer-active-01` on `layer-01`. Use the
+  corresponding roles ending in `-02` on `layer-02`.
+- **Solid buttons:** use `primary-hover` and `primary-active`. The adapter supplies both colors.
+- **Subtle buttons:** the plain recipe uses `secondary-hover` while hovered, including during a pointer press.
+- **Secondary buttons:** use `button-secondary-hover` and `button-secondary-pressed` over the page or dialog surface.
+- **Focus and drag:** use `ring` for a focus outline and `drag-active` for drag feedback.
 
-**Note:** Solid surfaces (semantic tokens) use improved 12% hover / 16% selected/active for better contrast (ADR-016).
-Disabled opacity is 60% for most form controls (checkbox, switch); radio uses 0.38 for subtle visual reasons.
-Selected = active maintains MD3's semantic equivalence (focus and press are identical). Manual overlays use MD3 baseline
-8%/12% (secondary/outline/ghost button variants). Drag state may be implemented as dedicated 20% overlay in future when
-building actual drag-drop features (currently reuses secondaryHover mapping).
-
-**Prefer dedicated tokens over manual overlays** for consistency.
+Disabled opacity comes from each recipe. For example, the radio recipe uses 38%.
 
 ### Card Elevation Pattern
 

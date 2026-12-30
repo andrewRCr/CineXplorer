@@ -22,6 +22,32 @@ it("describes an invalid input with its visible validation error", async () => {
   );
 });
 
+it("is described by its error already as it takes focus", () => {
+  const described: boolean[] = [];
+  render(
+    <div
+      onFocus={({ target }) =>
+        described.push(
+          target.getAttribute("aria-describedby") ===
+            screen.getByText("Too common.").id,
+        )
+      }
+    >
+      <FormField
+        name="password"
+        label="New password"
+        type="password"
+        value="short"
+        error="Too common."
+        touched
+        onChange={() => undefined}
+        autoFocus
+      />
+    </div>,
+  );
+  expect(described).toEqual([true]);
+});
+
 it.each(["username", "email"])(
   "keeps a phone from capitalizing, correcting or spell-checking a field that holds the %s",
   (holds) => {

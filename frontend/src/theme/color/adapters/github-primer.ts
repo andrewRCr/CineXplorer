@@ -22,6 +22,7 @@
  * related: ADR-005 (Unified Theme Adapter Layer).
  */
 
+import { secondaryButtonColors } from "../button-fills";
 import type { UnifiedTheme } from "../types";
 import {
     githubStatusColorSteps,
@@ -33,6 +34,7 @@ import { createExtensions } from "../extensions";
 import {
     adjustColor,
     deriveBorderHierarchy,
+    blendColors,
     deriveInteractionStates,
 } from "../utils";
 import { barSurface } from "../bar-surface";
@@ -250,7 +252,6 @@ export function createGithubAdapter(mode: "light" | "dark"): UnifiedTheme {
             layer01,
             layer02,
             layer03,
-            popover,
         }),
         "on-popover": popoverForeground,
 
@@ -283,8 +284,11 @@ export function createGithubAdapter(mode: "light" | "dark"): UnifiedTheme {
         brand, // undefined for GitHub
         "button-outline": borderStrong01, // ADR-012: neutral outline (DEFAULT) uses border
         "on-button-outline": foreground, // ADR-012: neutral outline text
-        "button-outline-primary": primary, // ADR-012: primary outline (EXPLICIT) uses primary color
-        "on-button-outline-primary": primary, // ADR-012: primary outline text (same as border on transparent bg)
+        ...(mode === "light"
+            ? secondaryButtonColors(primary, {
+                  text: githubStatusColorSteps.light.green6,
+              })
+            : secondaryButtonColors(primary, { pressed: 0.1 })),
         "button-subtle": secondary, // ADR-012: subtle buttons use secondary color
         "on-button-subtle": onSecondary, // ADR-012
         primary,
@@ -297,8 +301,15 @@ export function createGithubAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-tertiary": onTertiary, // ADR-011: canonical naming
 
         // interaction state tokens (ADR-009)
-        "primary-hover": primaryStates.hover,
-        "primary-active": primaryStates.active,
+        "primary-hover":
+            mode === "light"
+                ? blendColors(primary, onPrimary, 0.04)
+                : primaryStates.hover,
+        "primary-active": blendColors(
+            primary,
+            onPrimary,
+            mode === "light" ? 0.05 : 0.128,
+        ),
         "secondary-hover": secondaryStates.hover,
         "secondary-active": secondaryStates.active,
         "tertiary-hover": tertiaryHover,

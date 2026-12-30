@@ -27,6 +27,7 @@ import { HeldPageContent } from "@/components/layout/PageFade";
 import { useOpensPage } from "@/components/layout/usePageFade";
 import Home from "@/pages/home/Home";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
+import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
 import BaseLayout from "../BaseLayout";
 
@@ -540,6 +541,37 @@ it("fades across the sign-in boundary in both directions", async () => {
     );
   } finally {
     fades.restore();
+  }
+});
+
+it("keeps the search field through the sign-in boundary once the bar's wait is over", async () => {
+  mockViewport(1280, 800);
+  const session = gate();
+  server.use(
+    http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, async () => {
+      await session.wait;
+      return HttpResponse.json({ status: 401 }, { status: 401 });
+    }),
+  );
+  const user = userEvent.setup();
+  const search = { name: "Search films" };
+  try {
+    renderArrivals("/login");
+    expect(screen.queryByRole("combobox", search)).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("combobox", search, { timeout: 3000 }),
+    ).toBeVisible();
+    const signIn = screen.getByRole("main");
+
+    await user.click(within(signIn).getByRole("link", { name: "Go forward" }));
+    expect(screen.getByRole("main")).not.toBe(signIn);
+    expect(screen.getByRole("combobox", search)).toBeVisible();
+
+    await user.click(screen.getByRole("link", { name: "Open sign-in" }));
+    expect(screen.getByRole("heading", { name: "/login" })).toBeVisible();
+    expect(screen.getByRole("combobox", search)).toBeVisible();
+  } finally {
+    session.release();
   }
 });
 

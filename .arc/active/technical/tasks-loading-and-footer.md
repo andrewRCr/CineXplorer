@@ -817,8 +817,8 @@ names are given short where only one file has the name.
   by then, if it is another
 - **The bar's wait** (5.5) belongs to `ShellProvider`, since both bars are drawn at once with one hidden. It ends for
   good when the sign-in is known (the session read has answered or failed, with the visitor's name if signed in), after
-  a second, or on "Search again". It never comes back while the provider lives, and a provider made when the sign-in is
-  already known, as after the sign-in pages, has none. Without a provider, `useShell`'s own values say the wait is over
+  a second, or on "Search again". It never comes back while the provider lives, which is the whole visit: the sign-in
+  pages draw the bars afresh below it. Without a provider, `useShell`'s own values say the wait is over
 
 **`index.html` has two inline scripts, named by their hashes in `Caddyfile.prod`.** 2.1, 2.2 and 2.8 change its styles
 and links only.

@@ -1,5 +1,10 @@
 "use client";
 
+import { useCallback, useRef, useState } from "react";
+import {
+  menuPlace,
+  usePlaceForNotices,
+} from "@/components/core/noticePlacement";
 import { useThemeSelect } from "@/hooks/useThemeSelect";
 import { Button, Menu, Portal, ClientOnly, Skeleton } from "@chakra-ui/react";
 import { defaultThemeName, themeRegistry, type ThemeName } from "@/theme";
@@ -37,6 +42,7 @@ const THEME_OPTIONS: ThemeOption[] = Object.entries(themeRegistry).map(
  * - SSR-safe rendering (prevents hydration mismatch)
  * - auto-populated from theme registry
  * - displays current theme's short name in a quiet button, named in full
+ * - keeps notices clear of its open menu, in the corner that they share
  *
  * usage:
  * ```tsx
@@ -48,12 +54,25 @@ export function ThemeSelector() {
   // find current theme option for display
   const currentTheme = THEME_OPTIONS.find((option) => option.value === theme);
   const { label, shortLabel } = currentTheme ?? themeRegistry[defaultThemeName];
+  const button = useRef<HTMLButtonElement>(null);
+  const [menu, setMenu] = useState<HTMLDivElement | null>(null);
+  const place = useCallback(
+    (shown: HTMLElement) => menuPlace(shown, button.current),
+    [],
+  );
+  usePlaceForNotices(menu, place);
 
   return (
     <ClientOnly fallback={<Skeleton height="36px" width="16" />}>
-      <Menu.Root positioning={{ placement: "top-start", gutter: 8 }}>
+      <Menu.Root
+        positioning={{ placement: "top-start", gutter: 8 }}
+        // drawn only while it is open, so that a closed menu moves no notice
+        lazyMount
+        unmountOnExit
+      >
         <Menu.Trigger asChild>
           <Button
+            ref={button}
             variant="ghost"
             color="on-muted"
             fontSize="inherit"
@@ -72,6 +91,7 @@ export function ThemeSelector() {
         <Portal>
           <Menu.Positioner>
             <Menu.Content
+              ref={setMenu}
               bg="popover"
               borderColor="border-subtle-02"
               color="on-popover"

@@ -542,10 +542,10 @@ priorityToaster.error({
 
 `toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens, Back to top while
 it shows, and the footer on every page once that is in view. In a short window the notice can overlap those controls so
-the newest notice fits. Beside an open film pop-up or the log dialog, it keeps clear of the controls the pop-up or
-dialog reports with `usePlaceForNotices`: the pop-up's own, and the row that holds the dialog's Save. `priorityToaster`
-puts important feedback at the top right, below the top bar, including confirmation when a password reset signs the
-visitor in.
+the newest notice fits. Beside an open film pop-up, the footer's open palette menu or the log dialog, it keeps clear of
+the controls each reports with `usePlaceForNotices`: the pop-up's or the menu's own, and the row that holds the dialog's
+Save. `priorityToaster` puts important feedback at the top right, below the top bar, including confirmation when a
+password reset signs the visitor in.
 
 Notices use a solid `layer-03` surface with a status accent. They fit the window with side margins, up to 24rem
 wide. Undo shares the row when the text keeps enough room. Longer actions and Undo in tighter widths sit below the

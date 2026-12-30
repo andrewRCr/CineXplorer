@@ -85,6 +85,17 @@ export function useNoticeObstacle() {
     return useSyncExternalStore(obstacleStore.subscribe, obstacleStore.read);
 }
 
+/** an open menu's place and the button that opened it, which notices clear with it where they can */
+export function menuPlace(menu: HTMLElement, button: HTMLElement | null) {
+    const { top, bottom } = menu.getBoundingClientRect();
+    const opener = button?.getBoundingClientRect();
+    return {
+        controls: { top, bottom },
+        opener: opener ? { top: opener.top, bottom: opener.bottom } : null,
+        modal: false,
+    };
+}
+
 /**
  * while an element is shown, tells the notices where the controls in it sit, so they keep clear of them. `place` reads
  * that again whenever the element can have changed size or moved.

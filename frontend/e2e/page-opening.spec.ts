@@ -1401,6 +1401,41 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     });
 }
 
+test("a person opened from a film brings in Back, then the details as they come", async ({
+    page,
+}, info) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await serveFilmImages(page);
+    await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
+    await page.goto("/movie/1");
+    await waitForFilmReady(page);
+    const release = await holdPage(page, "a person");
+    try {
+        const read = await samplePageFades(page);
+        await page
+            .getByRole("region", { name: "Cast", exact: true })
+            .getByRole("link", { name: "Imani Cole", exact: true })
+            .click();
+        await expect(
+            page.getByRole("link", { name: "Back to Movie 1", exact: true }),
+        ).toBeVisible();
+        await scanPage(page, info, { waiting: true });
+        release();
+        await expect(
+            page.getByRole("heading", { name: "Imani Cole", level: 1 }),
+        ).toBeVisible();
+        await scanPage(page, info);
+        // the film page's own opening can still be fading as the reading starts
+        const fades = (await read()).filter(({ path }) => path === "/person/1");
+        expect(fades).toEqual([
+            { path: "/person/1", heading: false, back: true, shell: false },
+            { path: "/person/1", heading: true, back: false, shell: false },
+        ]);
+    } finally {
+        release();
+    }
+});
+
 test("a return fades newly read Home content and shows replacements for list placeholders at once", async ({
     page,
 }, info) => {

@@ -14,6 +14,10 @@ export const FadeAfterWait = createContext<((path: string) => void) | null>(
     null,
 );
 export const PageOpening = createContext<(() => () => void) | null>(null);
+/** the ref for what a page shows while the rest of it waits, which fades in as the page opens */
+export const ShownWhileWaiting = createContext<
+    ReturnType<typeof usePageFadeParts>["ref"] | undefined
+>(undefined);
 
 /** whether a visit goes back to a page: by the browser, or by a link that brings the visitor to a place on it */
 export function isPageReturn(navigation: NavigationType, state: unknown) {

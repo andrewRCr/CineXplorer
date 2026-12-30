@@ -1275,7 +1275,8 @@ A return, by the browser or by a Back link, shows at once. What takes an empty a
 placeholders' place doesn't.
 
 - **Part of a page can be left out of the fade after a wait,** such as a Back link that was there all along: put the rest
-  inside `HeldPageContent`, `LoadingContent` included
+  inside `HeldPageContent`, `LoadingContent` included. That part fades in as the page opens instead, by the ref in
+  `ShownWhileWaiting`. `DetailPageFrame` does both for its Back link
 - **A page that fades its own parts** calls `useOpensPage`, and `PageFade` leaves it alone
 
 **Times come from `theme/page-motion.ts`,** never from a component:

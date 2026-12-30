@@ -292,7 +292,8 @@ fade.
         - `PageFade.tsx` is the page's wrapper, inside `main` and around the outlet. `BaseLayout` keeps the last page
           above the shell's `key`, so opening or leaving the sign-in pages fades too
         - The wait's clock (2.2) runs the fade as the last held area goes, before the frame is drawn. `HeldPageContent`
-          narrows that to a part of the page, which `PersonPage` uses to leave its Back link out
+          narrows that to a part of the page, which `PersonPage` uses to leave its Back link out. That link fades in as
+          the page opens instead (`ShownWhileWaiting`)
         - `useOpensPage` lets a page say it opens itself, for the film page (3.3)
         - `DetailPageState` is split into its frame and its notice, so a person's Back link is one element through every
           state

@@ -60,6 +60,9 @@ const marks = [
   },
 ] as const;
 
+/** the notice of a demo that couldn't start */
+const DEMO_REFUSED = "demo-refused";
+
 interface FilmPanelProps {
   movie: MovieDetail;
   controlsRef?: RefObject<HTMLButtonElement | null>;
@@ -77,8 +80,13 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   );
   const { open: openEntry } = useEntryDialog();
   const { startDemo, isStarting } = useDemoStart((message) =>
-    toaster.error({ title: message }),
+    toaster.error({ id: DEMO_REFUSED, title: message }),
   );
+  const tryDemo = () => {
+    // a second refusal reads like the first, so screen readers hear it only in a new notice
+    toaster.remove(DEMO_REFUSED);
+    void startDemo();
+  };
   const location = useLocation();
   const nextForm =
     useBreakpointValue({ base: "sheet", md: "menu", lg: "panel" } as const, {
@@ -343,7 +351,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
           or{" "}
           <DemoTextButton
             isStarting={isStarting}
-            onPress={() => void startDemo()}
+            onPress={tryDemo}
             startingWords="making your demo…"
           >
             try the demo

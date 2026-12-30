@@ -672,13 +672,20 @@ describe.each([
     expect(mark("Watchlist")).toHaveFocus();
   });
 
-  it("says once that the demo can't start, with focus still on the button", async () => {
+  it("says once, each time, that the demo can't start, with focus still on the button", async () => {
     const { user, panel, note, button, answer } = await openNote(() =>
       HttpResponse.json({ detail: "Refused" }, { status: 429 }),
     );
     await user.click(button);
     answer();
     const notice = { name: "The demo is busy. Try again later." };
+    const first = await screen.findByRole("status", notice);
+    await waitFor(() => expect(button).toHaveAccessibleName("try the demo"));
+    expect(screen.getAllByRole("status", notice)).toHaveLength(1);
+
+    // a repeat that ends the same way is heard only if the earlier notice has gone
+    await user.click(button);
+    await waitFor(() => expect(first).not.toBeInTheDocument());
     await screen.findByRole("status", notice);
     await waitFor(() => expect(button).toHaveAccessibleName("try the demo"));
     expect(screen.getAllByRole("status", notice)).toHaveLength(1);

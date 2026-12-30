@@ -300,6 +300,57 @@ test.describe("the sheet by keyboard, mouse and touch", () => {
         }
     });
 
+    test("runs on under the window's foot with its dimming, and leaves whole", async ({
+        page,
+    }) => {
+        await load(page);
+        await filters(page).tap();
+        await expect(row(page, "Genre")).toBeFocused();
+        const layers = await sheet(page).evaluate((content) => {
+            const holder = content.parentElement!;
+            const under = getComputedStyle(content, "::after");
+            return {
+                heights: [holder, holder.previousElementSibling!].map(
+                    (layer) => layer.getBoundingClientRect().height,
+                ),
+                under: parseFloat(under.height),
+                colors: [content, holder].map(
+                    (layer) => getComputedStyle(layer).backgroundColor,
+                ),
+                underColor: under.backgroundColor,
+            };
+        });
+        // Safari colors its bottom bar's surroundings from any fixed layer up to 1.05 times as tall as the window
+        for (const height of layers.heights)
+            expect(height).toBeGreaterThan(844 * 1.1);
+        expect(layers.under).toBeGreaterThan(100);
+        expect(layers.underColor).toBe(layers.colors[0]);
+        await expect
+            .poll(async () => {
+                const box = await boxOf(sheet(page));
+                return box.y + box.height;
+            })
+            .toBeCloseTo(844, 0);
+
+        const lowest = sheet(page).evaluate(
+            (content) =>
+                new Promise<number>((resolve) => {
+                    content.addEventListener("animationstart", () => {
+                        const [slide] = content.getAnimations();
+                        slide.pause();
+                        slide.currentTime =
+                            Number(slide.effect!.getComputedTiming().endTime) -
+                            0.01;
+                        resolve(content.getBoundingClientRect().top);
+                        slide.play();
+                    });
+                }),
+        );
+        await close(page).tap();
+        expect(await lowest).toBeGreaterThan(844 + layers.under - 1);
+        await expect(sheet(page)).toBeHidden();
+    });
+
     test("rings a choice for the keyboard, and not after a tap or a click", async ({
         page,
     }) => {

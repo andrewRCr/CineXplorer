@@ -20,7 +20,7 @@ it("takes a closing sheet away as fast as its dimming, with no slow end", () => 
   );
   const sheet = getComputedStyle(screen.getByTestId("sheet"));
   const dimming = getComputedStyle(screen.getByTestId("dimming"));
-  expect(sheet.animationName).toContain("slide-to-bottom-full");
+  expect(sheet.animationName).toContain("slide-to-bottom");
   expect(sheet.animationDuration).not.toBe("");
   expect(sheet.animationDuration).toBe(dimming.animationDuration);
   // it gathers speed all the way, so its last pixels don't linger

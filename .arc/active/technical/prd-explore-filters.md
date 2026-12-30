@@ -464,8 +464,9 @@ parts, and none can ship alone without leaving two sets of filters on the site.
 - **Colors, type and spacing** come from semantic tokens in both color modes. The sizes named here are the design's
   own.
 - **Motion.** The sheet slides up as the film pop-up's does, and the pop-ups open as the site's do. Every sheet leaves
-  in 200ms, gathering speed: Safari fills the area behind its bottom bar with a sheet's color until the sheet has left
-  the page, so a slow end shows there. With reduced motion both come and go at once.
+  in 200ms, gathering speed, and runs on under the window's foot with its dimming. Otherwise Safari fills the area behind
+  its bottom bar with a sheet's color and keeps it until the sheet has left the page. It takes no color from a layer
+  clearly taller than the window. With reduced motion both come and go at once.
 - **Accessibility.** WCAG 2.2 AA throughout. 48px for a press is this project's own floor. Year, Rating and
   Certification's pop-ups end above the first posters at the usual text size; Genre's and Language's cover the top
   44px of some, and more with touch.
@@ -607,3 +608,5 @@ None.
 - **2026-12-29, once the filters were built.** The size in § 6 is now the measured one, with what it is made of, in place
   of a forecast of about 4,000 lines added and 6,700 removed. It stays one pull request. No requirement, decision or
   criterion changes.
+- **2026-12-30, after the iPhone checks.** § 7: every sheet and its dimming run on under Safari's bottom bar, so the color
+  there goes with the sheet and not after it. No requirement, decision or criterion changes.

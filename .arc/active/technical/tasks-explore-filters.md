@@ -686,7 +686,7 @@ browsers, and R27's list is recorded.
     - [ ] **5.3.b Run the check**
         - A pair that fails in some palette goes to the Owner with the color that would pass
 
-- [ ] **5.4 Check in three browsers and on an iPhone — R26, R27**
+- [x] **5.4 Check in three browsers and on an iPhone — R26, R27**
 
     **Goal:** What was built in Chromium is known to work where visitors are, Safari on a phone above all.
 
@@ -700,22 +700,27 @@ browsers, and R27's list is recorded.
           until the next mouse press there (`BrowseControlsSection`), with a component test
         - Run again after the last merge before the pull request
 
-    - [ ] **5.4.b R27's list, as a table to fill in**
-        - Done once, when the fixes from loading and the footer's code review are in
-        - A phone opens this branch's stack as in 2.6. The Owner makes the checks
+    - [x] **5.4.b R27's list, as a table to fill in**
+        - Done once, with the fixes from loading and the footer's code review in, on Safari 27.2
+        - A phone opened this branch's stack as in 2.6. The Owner made the checks
 
           | Check, on an iPhone | What should happen | Result |
           | --- | --- | --- |
-          | The sheet open, as Safari's own bar comes and goes | Its button stays in view and can be pressed | |
-          | Well down a list, the sheet open | The films behind it are the ones that were there | |
-          | A filter changed there, then the sheet closed | The new list is at its top, with its films drawn | |
-          | The phone turned with the sheet open | The sheet fits, or closes with Filters in view | |
-          | VoiceOver: a filter that is on | Its name and its value are read | |
-          | VoiceOver: a choice made in the sheet | The new number of films is read once | |
+          | The sheet open, as Safari's own bar comes and goes | Its button stays in view and can be pressed | As it should |
+          | Well down a list, the sheet open | The films behind it are the ones that were there | As it should |
+          | A filter changed there, then the sheet closed | The new list is at its top, with its films drawn | As it should |
+          | The phone turned with the sheet open | The sheet fits, or closes with Filters in view | As it should |
+          | VoiceOver: a filter that is on | Its name and its value are read | As it should |
+          | VoiceOver: a choice made in the sheet | The new number of films is read once | As it should |
 
-    - [ ] **5.4.c Settle what a result changes**
+    - [x] **5.4.c Settle what a result changes**
         - A failure a requirement covers is fixed in a revision task and tried again. Any other goes to the Owner as a
           question for the design
+        - Every check passed. What was left from 2.6 was Safari's fill behind its bottom bar, which still went after the
+          sheet had gone. Safari takes no color from a fixed layer over 1.05 times the window's height, so every bottom
+          sheet, its holder and its dimming now run on 200px under the window's foot (`theme/recipes/drawer.ts`). On the
+          iPhone the color then left with the sheet, though Safari's bar still doesn't move as one with it. A case in
+          `filter-sheet.spec.ts` checks the layers in three browsers
 
 - [ ] **5.5 Check the count and an iPhone's page with everything in — R11, R16, R20, R23** (`filter-sheet.spec.ts`)
 

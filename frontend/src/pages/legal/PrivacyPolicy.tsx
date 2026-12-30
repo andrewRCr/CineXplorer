@@ -59,7 +59,7 @@ export default function PrivacyPolicy() {
         add or change as we do for any account (see{" "}
         <TextLink to="#your-movie-lists">Your movie lists</TextLink>). Your
         browser sends its time zone, which we use to date the sample films and
-        don't keep.{" "}
+        don't keep.
       </Text>
       <LegalHeading as="h3">Signing in with Google</LegalHeading>
       <Text>

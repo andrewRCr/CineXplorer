@@ -10,6 +10,7 @@ import {
     centerInWindow,
     coveredBy,
     hiddenSideways,
+    menuOpened,
     overlaps,
     pageWidth,
     paintsAt,
@@ -563,6 +564,50 @@ for (const { width, height, motion } of [
             await scanPage(page, info);
         },
     );
+
+base(
+    "a notice stays clear of the open palette menu as the window gets shorter",
+    async ({ page }, info) => {
+        base.skip(target.name !== "local", "the films are served locally");
+        await signInToHome(page, info);
+        await page.setViewportSize({ width: 1280, height: 1200 });
+        await serveLibrary(page, 1);
+        await page.goto("/library");
+        await page
+            .getByRole("article")
+            .getByRole("button", { name: "Watchlist", exact: true })
+            .press("Enter");
+        const notice = refusedNotice(page);
+        await expect(notice).toBeVisible();
+        const { theme } = footerParts(page);
+        await theme.click();
+        const menu = page.getByRole("menu");
+        const expectClear = () =>
+            expect(async () => {
+                const [open, message, button] = await boxesAtOnce(page, [
+                    menu,
+                    notice,
+                    theme,
+                ]);
+                expect(button.top - open.bottom).toBeGreaterThan(7);
+                expect(button.top - open.bottom).toBeLessThan(9);
+                expect(open.top - message.bottom).toBeGreaterThanOrEqual(12);
+            }).toPass({ timeout: 3000 });
+        await expectClear();
+        // the menu is measured again as any motion ends, so the menu's and the notice's own are over first
+        await menuOpened(menu);
+        await notice.evaluate((element) =>
+            Promise.allSettled(
+                element.getAnimations().map((motion) => motion.finished),
+            ),
+        );
+        await page.setViewportSize({ width: 1280, height: 1100 });
+        await expectClear();
+        // the page still fits, so the footer came up with the window's foot and nothing scrolled
+        expect(await readScroll(page)).toBe(0);
+        await scanPage(page, info);
+    },
+);
 
 // 320×256 is a 1280×1024 window zoomed to 400%
 for (const { width, height } of [

@@ -355,6 +355,9 @@ For a branch deployment or redeploy, publish its images with a manual CI run, co
 cinexplorer-deploy FULL_PUBLISHED_COMMIT_SHA
 ```
 
+Over a version with demo accounts, a branch from before them goes by the
+[rollback steps](#roll-back-code-and-compare-schema) instead, since its nightly job wouldn't delete the demos.
+
 Every deploy holds `/opt/cinexplorer/ops.lock`, waiting up to 30 minutes. The trusted manual form reuses a lock held
 by the operations shell below. CI always takes it. There is no automatic rollback or zero-downtime guarantee;
 previous containers serve until startup recreates them, and failed migrations can leave schema changes behind.
@@ -366,8 +369,9 @@ before changing the table; a malformed file stops deployment without changing it
 `store_demo_films` then fetches the cards of the 36 films every demo account starts with, for those that have none or
 were never filled, and finds where the subject is in the stills of a demo's Next Up. When TMDB fails on a film, the
 command names it in the log and the deploy goes on. The next deploy tries it again, and the command can also be run by
-hand. Until then new demos go without that film. If it is one of Next Up's, no demo can start, and visitors are told
-to try again later.
+hand. Until then new demos go without a film that has no card at all. If it is one of Next Up's, no demo can start, and
+visitors are told to try again later. A line about a still with no record stops nothing: that film keeps the standard
+crop.
 
 To turn new demos off, add a live `DEMO_LIMIT=0` line to `/opt/cinexplorer/backend.env` and redeploy the running
 commit. Restarting backend isn't enough, because a container keeps the settings it was created with. Visitors are then
@@ -714,13 +718,17 @@ being started, and deletes every demo whatever its time:
     trap 'if [ "$?" -ne 0 ]; then printf "%s\n" "STOP: demos may be left. Do not reverse a migration or switch versions." >&2; fi' EXIT
     compose() { IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env "$@"; }
     test -s /opt/cinexplorer/migrations-applied.txt
-    if grep -qx 'users|0002_user_is_demo' /opt/cinexplorer/migrations-applied.txt; then
-        compose stop backend
-        compose run --rm backend python manage.py delete_demos --all
-        printf '%s\n' 'Every demo is deleted. Leave backend stopped until the switch.'
-    else
-        printf '%s\n' 'No demos: the migration that adds them was never applied.'
-    fi
+    # grep exits 0 when it finds the line, 1 when the line isn't there, and higher when it couldn't look
+    lookup=0
+    grep -qx 'users|0002_user_is_demo' /opt/cinexplorer/migrations-applied.txt || lookup=$?
+    case $lookup in
+        0)
+            compose stop backend
+            compose run --rm backend python manage.py delete_demos --all
+            printf '%s\n' 'Every demo is deleted. Leave backend stopped until the switch.' ;;
+        1) printf '%s\n' 'No demos: the migration that adds them was never applied.' ;;
+        *) exit "$lookup" ;;
+    esac
 )
 ```
 
@@ -1335,7 +1343,9 @@ account, since the failure heartbeat carries its output. Until it succeeds, the 
 refreshed:
 
 1. In Django admin, open the user list and filter it by demo. The ones left are those made at least 24 hours before the
-   failed run's 10:30 am UTC.
+   failed run's 10:30 am UTC. The list needs an account that may view users, which the staff account from the
+   [setup steps](#deploy-the-first-version-and-activate-authentication) may not. Make a superuser as those steps open
+   their shell, with `createsuperuser` in place of `shell`.
 2. Settle the database problem and run maintenance again within two months. That is also the limit for the old still
    aims below, whose deletion waits behind this one.
 
@@ -1371,7 +1381,9 @@ TMDB ID in the maintenance alert.
    requires a separate tool that does not exist yet. The old ID will still fail the nightly freshness check. Read
    the maintenance journal each night for new stale IDs, other errors, or a missed run, since the existing failure
    can hide those.
-4. If the confirmation shows no user records, delete the obsolete Movie row. Run maintenance again and confirm its
+4. If the film is one that demos start with (`backend/apps/demo/sample.py`), put another in its place and deploy that
+   first. Otherwise new demos go without it, or can't start if it is one of Next Up's.
+5. If the confirmation shows no user records, delete the obsolete Movie row. Run maintenance again and confirm its
    success heartbeat and journal.
 
 Maintenance removes old CineXplorer deployment images and completed deploy logs even when an earlier task fails.

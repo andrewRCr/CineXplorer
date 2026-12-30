@@ -342,7 +342,7 @@ export function retirePage(): void {
 /**
  * end a demo whose sign-in the server has refused, and open Home, which says so. false for any other sign-in, for one
  * another tab has cleared or replaced, for a demo still starting, and on a sign-in form or a legal page, whose visitor
- * stays for what they came for
+ * stays for what they came for.
  */
 export function openHomeForEndedDemo(endedToken: string): boolean {
     const { access_token } = getAuthTokens();

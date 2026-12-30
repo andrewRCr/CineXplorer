@@ -298,7 +298,7 @@ export function useAuth(): AuthStateProps {
             const user = client.getQueryData(sessionQuery().queryKey);
 
             // a sign-out ends whatever sign-in the browser holds. a demo's visitor may have moved on to an account of
-            // their own in another tab, so a demo that is no longer signed in here signs nobody out
+            // their own in another tab, so a demo that is no longer signed in here signs nobody out.
             if (user?.demo_ends_at && !isSignInShown(client)) {
                 reloadPage();
                 return false;

@@ -609,7 +609,7 @@ class AuthenticationService:
         return 200, {"message": "Logged out successfully."}
 
     def end_browser_sign_in(self, request: HttpRequest) -> None:
-        """end the browser's session and its password sign-in, leaving the refresh cookie
+        """end the browser's session and its password sign-in, leaving the refresh cookie.
 
         the answer clears that cookie or replaces it, as the caller needs.
         """

@@ -117,7 +117,7 @@ for (const { mode, width } of [
                 name: "Your watchlist",
                 exact: true,
             });
-            // after its heading's own link. a film with no still leads as the first poster, with no "Next up" on it
+            // after its heading's own link. a film with no still leads as the first poster, with no "Next up" on it.
             await expect(
                 watchlist.getByRole("link").nth(1),
             ).toHaveAccessibleName(new RegExp(lead.title));

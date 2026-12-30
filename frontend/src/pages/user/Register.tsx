@@ -85,7 +85,7 @@ const Register = () => {
             isLegalDocumentPath(window.location.pathname);
           if (hasLeft || isInDemo) {
             priorityToaster.success({ title: message });
-            // the demo goes on. the sign-in page would send its visitor away with the next step unread
+            // the demo goes on. the sign-in page would send its visitor away with the next step unread.
             if (!hasLeft) void navigate(ROUTES.HOME);
             return true;
           }

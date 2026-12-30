@@ -12,7 +12,7 @@ from datetime import date
 
 @dataclass(frozen=True)
 class SampleFilm:
-    """a film and what the sample says of it.
+    """a film and what the sample says of it
 
     Args:
         tmdb_id: the film's TMDB ID

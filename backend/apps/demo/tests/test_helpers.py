@@ -4,16 +4,19 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
 
+from django.contrib.auth.hashers import make_password
 from django.db import connection
 from django.db.models import Model
 from django.http import HttpResponse
 from django.test import Client
+from django.utils import timezone
 
 from apps.core.models import Movie
 from apps.core.tests.test_helpers import get_csrf_token, json_post
 from apps.demo.tests.expected_sample import EVERY_FILM
+from apps.users.models import User
 
 DEMO_URL = "/api/demo/"
 
@@ -26,6 +29,18 @@ def store_cards(*missing: int) -> None:
         for film in EVERY_FILM
         if film not in missing
     )
+
+
+def make_demo(started: datetime | None = None) -> User:
+    """a demo account as a start makes it, but for its films"""
+    demo = User(
+        username="demo-0123456789abcdef",
+        password=make_password(None),
+        is_demo=True,
+        date_joined=started or timezone.now(),
+    )
+    demo.save()
+    return demo
 
 
 def start_demo(client: Client, **extra: str) -> HttpResponse:

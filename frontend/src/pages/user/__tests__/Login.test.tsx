@@ -15,8 +15,9 @@ import {
 import {
   authHandlers,
   clearBrowserAuth,
-  demoToken,
+  demoProfile,
   profile,
+  startedDemo,
   token,
 } from "@tests/helpers/auth";
 import { TestProviders } from "@tests/helpers/test-providers";
@@ -858,11 +859,6 @@ describe("signed-out notice", () => {
 });
 
 describe("trying the demo", () => {
-  const demo = {
-    ...profile,
-    username: "demo-user",
-    demo_ends_at: "2030-01-02T10:30:00Z",
-  };
   /** long enough for the page to send the visitor on, if it is going to */
   const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
   /** each page the visitor has been on */
@@ -884,9 +880,8 @@ describe("trying the demo", () => {
         await held.wait;
         return refusal
           ? HttpResponse.json({}, { status: refusal })
-          : HttpResponse.json({ access_token: demoToken(), user_id: demo.id });
+          : HttpResponse.json(startedDemo());
       }),
-      http.get(`${apiBaseUrl}/profile/`, () => HttpResponse.json(demo)),
     );
     return held;
   }
@@ -996,7 +991,7 @@ describe("trying the demo", () => {
       const { answer } = await startOnHome();
       for (const other of others()) expect(other).toBeDisabled();
       answer();
-      await screen.findByText("Shows demo-user");
+      await screen.findByText(`Shows ${demoProfile.username}`);
       await waitFor(() => expect(trail).toEqual(["/", signIn, "/"]));
       expect(
         screen.queryByRole("button", { name: /^Making/ }),
@@ -1076,7 +1071,9 @@ describe("trying the demo", () => {
     const user = userEvent.setup();
     await user.click(await openSignIn(entry));
     await screen.findByRole("heading", { name: "Another page" });
-    expect(screen.getByText("Shows demo-user")).toBeInTheDocument();
+    expect(
+      screen.getByText(`Shows ${demoProfile.username}`),
+    ).toBeInTheDocument();
     expect(trail).toEqual([entry, page]);
   });
 
@@ -1113,7 +1110,7 @@ describe("trying the demo", () => {
       await user.click(screen.getByRole("link", { name: link }));
       await screen.findByRole("heading", { name: "Another page" });
       held.release();
-      await screen.findByText("Shows demo-user");
+      await screen.findByText(`Shows ${demoProfile.username}`);
       await act(settle);
       expect(trail).toEqual(["/login?next=%2Fwatchlist", page]);
     },

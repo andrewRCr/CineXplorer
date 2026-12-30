@@ -41,6 +41,7 @@ from apps.core.tests.test_helpers import (
     json_post,
     login_and_get_tokens,
 )
+from apps.demo.tests.test_helpers import make_demo
 
 if TYPE_CHECKING:
     from apps.users.models import User
@@ -511,12 +512,8 @@ def test_blacklisted_token_reuse_security_logging(
 
 
 @pytest.mark.django_db
-def test_a_demo_renews_without_a_password_and_stays_marked_and_remembered(user: User) -> None:
-    account = cast(AbstractBaseUser, user)
-    user.is_demo = True
-    account.set_unusable_password()
-    user.save()
-    first = SignInToken.for_user(account)
+def test_a_demo_renews_without_a_password_and_stays_marked_and_remembered() -> None:
+    first = SignInToken.for_user(cast(AbstractBaseUser, make_demo()))
     first.payload["remember_me"] = True
     client = create_fresh_client(refresh_token=str(first))
 

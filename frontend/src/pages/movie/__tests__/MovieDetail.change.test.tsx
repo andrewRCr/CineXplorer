@@ -1,11 +1,10 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import {
   authHandlers,
   clearBrowserAuth,
-  demoToken,
-  profile,
+  startedDemo,
   token,
 } from "@tests/helpers/auth";
 import { TestProviders } from "@tests/helpers/test-providers";
@@ -77,6 +76,10 @@ function Session() {
   return <output aria-label="Session">{useAuthContext()?.status}</output>;
 }
 
+function Saves() {
+  return <output aria-label="Saves under way">{useIsMutating()}</output>;
+}
+
 function show(initialRoute: string) {
   const router = createMemoryRouter(
     [
@@ -85,6 +88,7 @@ function show(initialRoute: string) {
           <AuthContextProvider>
             <EntryDialogHost>
               <Session />
+              <Saves />
               <Link to="/movie/550">Open Fight Club</Link>
               <Link to="/movie/551">Open Second Film</Link>
               <Link to="/movie/550?from=search">
@@ -288,14 +292,8 @@ it.each([
       saved.release();
     });
     const saves: unknown[] = [];
-    let answered = 0;
     server.use(
-      http.post(`${apiBaseUrl}/demo/`, () =>
-        HttpResponse.json({ access_token: demoToken(), user_id: profile.id }),
-      ),
-      http.get(`${apiBaseUrl}/profile/`, () =>
-        HttpResponse.json({ ...profile, demo_ends_at: "2030-01-02T10:30:00Z" }),
-      ),
+      http.post(`${apiBaseUrl}/demo/`, () => HttpResponse.json(startedDemo())),
       http.get(`${apiBaseUrl}/movies/550`, async ({ request }) => {
         if (!request.headers.get("Authorization"))
           return HttpResponse.json(firstFilm);
@@ -313,7 +311,6 @@ it.each([
       http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
         saves.push(await request.json());
         await saved.wait;
-        answered++;
         return HttpResponse.json(
           mockMovieSave({ ...own, user_liked: true }, own),
         );
@@ -363,7 +360,10 @@ it.each([
     await within(controls).findByText(readAgain);
     await showsBoth();
     saved.release();
-    await waitFor(() => expect(answered).toBe(1));
+    // until the page has taken the answer in, it draws the press itself over the film
+    await waitFor(() =>
+      expect(screen.getByLabelText("Saves under way")).toHaveTextContent("0"),
+    );
     await showsBoth();
   },
 );

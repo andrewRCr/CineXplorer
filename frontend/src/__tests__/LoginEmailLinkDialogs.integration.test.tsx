@@ -109,12 +109,6 @@ describe("Login email links", () => {
 
     function openVerification(answer: Promise<void> = Promise.resolve()) {
       server.use(
-        http.get(`${apiBaseUrl}/profile/`, () =>
-          HttpResponse.json({
-            ...profile,
-            demo_ends_at: "2030-01-02T10:30:00Z",
-          }),
-        ),
         http.post(`${apiBaseUrl}/verify-email/`, async () => {
           await answer;
           return HttpResponse.json({

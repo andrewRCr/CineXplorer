@@ -1,12 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
@@ -22,8 +17,10 @@ import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
   authHandlers,
   clearBrowserAuth,
+  demoProfile as demo,
   demoToken,
   profile,
+  startedDemo,
   token,
 } from "@tests/helpers/auth";
 import { TestProviders } from "@tests/helpers/test-providers";
@@ -34,11 +31,6 @@ import { server } from "@tests/mocks/server";
 const busy = "The demo is busy. Try again later.";
 const failed = "The demo couldn't start. Try again later.";
 const origin = "http://localhost:3000";
-const demo = {
-  ...profile,
-  username: "demo-user",
-  demo_ends_at: "2030-01-02T10:30:00Z",
-};
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /** what the server was asked, in order */
@@ -58,7 +50,7 @@ beforeEach(() => {
   server.use(
     http.post(`${apiBaseUrl}/demo/`, async ({ request }) => {
       asked.push(`start ${JSON.stringify(await request.json())}`);
-      return HttpResponse.json({ access_token: started, user_id: demo.id });
+      return HttpResponse.json(startedDemo(started));
     }),
     http.get(`${apiBaseUrl}/profile/`, () => {
       asked.push("profile");
@@ -83,7 +75,10 @@ beforeEach(() => {
 let client: ReturnType<typeof useQueryClient>;
 function Client() {
   const current = useQueryClient();
-  return <button onClick={() => (client = current)}>Take the client</button>;
+  useEffect(() => {
+    client = current;
+  }, [current]);
+  return null;
 }
 
 function Page() {
@@ -118,35 +113,50 @@ function Page() {
   );
 }
 
-/** open a page that shows nobody, with its films drawn */
-async function open() {
+function draw(more?: ReactNode) {
   render(
     <TestProviders>
       <MemoryRouter>
         <AuthContextProvider>
           <Page />
+          {more}
           <Client />
         </AuthContextProvider>
       </MemoryRouter>
       <Toaster />
     </TestProviders>,
   );
-  fireEvent.click(screen.getByText("Take the client"));
+}
+
+/** open a page that shows nobody, with its films drawn */
+async function open(more?: ReactNode) {
+  draw(more);
   await settleToastSubscriptions();
   await screen.findByText("Shows anonymous");
   await screen.findByText("Films are anyone's");
 }
-const press = () => fireEvent.click(screen.getByText("Try the demo"));
+const button = (name: string) => screen.getByRole("button", { name });
+const press = () => userEvent.click(button("Try the demo"));
+const showsDemo = () => screen.findByText(`Shows ${demo.username}`);
 const messages = () =>
   screen.queryAllByRole("listitem").map((item) => item.textContent);
 
 describe("starting a demo", () => {
   it("sends the time zone, signs every tab in and shows the demo", async () => {
+    const answer = gate();
+    server.use(
+      http.post(`${apiBaseUrl}/demo/`, async ({ request }) => {
+        asked.push(`start ${JSON.stringify(await request.json())}`);
+        await answer.wait;
+        return HttpResponse.json(startedDemo(started));
+      }),
+    );
     await open();
-    press();
-    expect(screen.getByText("Starting")).toBeInTheDocument();
+    await press();
+    expect(button("Starting")).toBeInTheDocument();
+    answer.release();
 
-    await screen.findByText("Shows demo-user");
+    await showsDemo();
     const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     expect(asked).toEqual([
       `start ${JSON.stringify({ time_zone })}`,
@@ -170,9 +180,9 @@ describe("starting a demo", () => {
         return HttpResponse.json("the demo's");
       }),
     );
-    press();
+    await press();
 
-    await screen.findByText("Shows demo-user");
+    await showsDemo();
     await waitFor(() => expect(asked).toContain("films"));
     expect(screen.getByText("Films are anyone's")).toBeInTheDocument();
     expect(client.getQueryData(["library", "elsewhere"])).toBeUndefined();
@@ -183,10 +193,19 @@ describe("starting a demo", () => {
   });
 
   it("ignores a second press while it runs", async () => {
+    const answer = gate();
+    server.use(
+      http.post(`${apiBaseUrl}/demo/`, async () => {
+        asked.push("start");
+        await answer.wait;
+        return HttpResponse.json(startedDemo(started));
+      }),
+    );
     await open();
-    press();
-    fireEvent.click(screen.getByText("Starting"));
-    await screen.findByText("Shows demo-user");
+    await press();
+    await userEvent.click(button("Starting"));
+    answer.release();
+    await showsDemo();
     await act(settle);
     expect(asked.filter((what) => what.startsWith("start"))).toHaveLength(1);
   });
@@ -200,7 +219,7 @@ describe("starting a demo", () => {
         resolve();
       });
     });
-    press();
+    await press();
     await act(async () => {
       await made;
       // what the page does on hearing another tab's sign-out, whose message can't be timed to come between the two
@@ -221,13 +240,13 @@ describe("a demo that can't start", () => {
     { answer: "no answer", respond: () => HttpResponse.error(), says: failed },
     {
       answer: "no token",
-      respond: () => HttpResponse.json({}),
+      respond: () => HttpResponse.json(startedDemo("")),
       says: failed,
     },
   ])("says so once after $answer, with nobody signed in", async (refusal) => {
     server.use(http.post(`${apiBaseUrl}/demo/`, refusal.respond));
     await open();
-    press();
+    await press();
 
     await screen.findByText(refusal.says);
     await act(settle);
@@ -236,7 +255,7 @@ describe("a demo that can't start", () => {
     expect(asked).toEqual([]);
     expect(screen.getByText("Shows anonymous")).toBeInTheDocument();
     expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
-    expect(screen.getByText("Try the demo")).toBeInTheDocument();
+    expect(button("Try the demo")).toBeInTheDocument();
   });
 
   const unreadable = [
@@ -255,7 +274,7 @@ describe("a demo that can't start", () => {
         }),
       );
       await open();
-      press();
+      await press();
 
       await screen.findByText(failed);
       await act(settle);
@@ -283,7 +302,7 @@ describe("a demo that can't start", () => {
       }),
     );
     await open();
-    press();
+    await press();
 
     await screen.findByText(failed);
     await act(settle);
@@ -309,9 +328,9 @@ describe("a demo that can't start", () => {
       }),
     );
     await open();
-    press();
+    await press();
     await reading.wait;
-    fireEvent.click(screen.getByText("Sign in"));
+    await userEvent.click(button("Sign in"));
     await screen.findByText("Shows newcomer");
     answer.release();
 
@@ -341,7 +360,7 @@ describe("a demo that can't start", () => {
       ),
     );
     await open();
-    press();
+    await press();
     await reading.wait;
     // a list read again, and a sign-out in another tab, which has every tab read its session again
     const otherTab = new BroadcastChannel(signOutChannel);

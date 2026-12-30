@@ -29,8 +29,7 @@ import {
 import {
   authHandlers,
   clearBrowserAuth,
-  demoToken,
-  profile,
+  startedDemo,
   token,
 } from "@tests/helpers/auth";
 import { server } from "@tests/mocks/server";
@@ -510,8 +509,7 @@ describe.each([
   { form: "the tablet's pop-up", width: 800 },
   { form: "the desktop panel", width: 1280 },
 ])("the demo offered in $form", ({ width }) => {
-  const started = () =>
-    HttpResponse.json({ access_token: demoToken(), user_id: profile.id });
+  const started = () => HttpResponse.json(startedDemo());
 
   /** press a mark signed out, with the demo's answer held until it is let go */
   async function openNote(answer: () => Response = started) {
@@ -525,9 +523,6 @@ describe.each([
         await held.wait;
         return answer();
       }),
-      http.get(`${apiBaseUrl}/profile/`, () =>
-        HttpResponse.json({ ...profile, demo_ends_at: "2030-01-02T10:30:00Z" }),
-      ),
       http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
         saves.push(await request.json());
         return HttpResponse.json(

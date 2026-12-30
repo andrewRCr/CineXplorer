@@ -19,6 +19,7 @@ from ninja_jwt.tokens import RefreshToken
 
 from apps.authentication.tokens import SignInToken
 from apps.core.tests.test_helpers import get_csrf_token, json_post
+from apps.demo.tests.test_helpers import make_demo
 
 if TYPE_CHECKING:
     from apps.users.models import User
@@ -117,12 +118,10 @@ def test_an_unrelated_account_change_keeps_the_sign_in(verified_user: User) -> N
 
 @pytest.mark.django_db
 def test_only_a_demos_tokens_are_marked(verified_user: User) -> None:
-    account = cast(AbstractBaseUser, verified_user)
-    refresh = SignInToken.for_user(account)
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, verified_user))
     assert "demo" not in refresh.payload
     assert "demo" not in refresh.access_token.payload
 
-    verified_user.is_demo = True
-    refresh = SignInToken.for_user(account)
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, make_demo()))
     assert refresh.payload["demo"] is True
     assert refresh.access_token.payload["demo"] is True

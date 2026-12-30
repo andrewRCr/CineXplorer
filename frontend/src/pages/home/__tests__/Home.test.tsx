@@ -28,7 +28,9 @@ import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import {
   authHandlers,
   clearBrowserAuth,
+  demoProfile,
   demoToken,
+  startedDemo,
   token,
 } from "@tests/helpers/auth";
 import { setAuthTokens } from "@/utilities/tokenUtils";
@@ -173,6 +175,15 @@ function openHome(address: string) {
     address: () => screen.getByLabelText("Address").textContent,
   };
 }
+/** another tab signs this account out, which leaves the page showing nobody */
+async function signOutElsewhere(user: number) {
+  clearBrowserAuth();
+  const otherTab = new BroadcastChannel(signOutChannel);
+  otherTab.postMessage({ type: "signed-out", user });
+  otherTab.postMessage({ type: "settled" });
+  await screen.findByRole("button", { name: "Try the demo" });
+  otherTab.close();
+}
 it("says once, to someone signed out, that their demo has ended", async () => {
   const { announced, unmount, address } = openHome(
     `/?demo_ended=true&film=${homeFilm.tmdb_id}`,
@@ -201,12 +212,7 @@ it("drops the word of an ended demo for someone signed in, without saying it", a
 it("doesn't say it again when a demo started from there is signed out in another tab", async () => {
   document.cookie = "csrftoken=csrf-test-token; path=/";
   server.use(
-    http.post(`${apiBaseUrl}/demo/`, () =>
-      HttpResponse.json({ access_token: demoToken(), user_id: profile.id }),
-    ),
-    http.get(`${apiBaseUrl}/profile/`, () =>
-      HttpResponse.json({ ...profile, demo_ends_at: "2030-01-02T10:30:00Z" }),
-    ),
+    http.post(`${apiBaseUrl}/demo/`, () => HttpResponse.json(startedDemo())),
   );
   const { announced } = openHome("/?demo_ended=true");
   expect(await screen.findByText(demoEnded)).toBeVisible();
@@ -215,12 +221,7 @@ it("doesn't say it again when a demo started from there is signed out in another
     .click(screen.getByRole("button", { name: "Try the demo" }));
   await screen.findByRole("heading", { level: 1, name: "Welcome to the demo" });
 
-  clearBrowserAuth();
-  const otherTab = new BroadcastChannel(signOutChannel);
-  otherTab.postMessage({ type: "signed-out", user: profile.id });
-  otherTab.postMessage({ type: "settled" });
-  await screen.findByRole("button", { name: "Try the demo" });
-  otherTab.close();
+  await signOutElsewhere(demoProfile.id);
   expect(screen.getByText("The demo needs no sign-up.")).toBeVisible();
   expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
   expect(announced).toEqual([demoEnded]);
@@ -438,21 +439,25 @@ it("keeps the nothing-saved line and hides the greeting on a return visit", asyn
 });
 
 describe("a demo", () => {
-  const demo = { ...profile, username: "demo-1a2b", first_name: "" };
   const line =
     "Rate, log and rearrange anything you like. It's all yours until Tuesday.";
   beforeEach(() => {
     // a Monday
+    vi.stubEnv("TZ", "Europe/London");
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-01-07T12:00Z") });
-    onTestFinished(() => void vi.useRealTimers());
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
     document.cookie = "csrftoken=csrf-test-token; path=/";
     server.use(
       http.get(`${apiBaseUrl}/profile/`, () =>
-        HttpResponse.json({ ...demo, demo_ends_at: "2030-01-08T10:30:00Z" }),
+        HttpResponse.json({
+          ...demoProfile,
+          demo_ends_at: "2030-01-08T10:30:00Z",
+        }),
       ),
-      http.post(`${apiBaseUrl}/demo/`, () =>
-        HttpResponse.json({ access_token: demoToken(), user_id: demo.id }),
-      ),
+      http.post(`${apiBaseUrl}/demo/`, () => HttpResponse.json(startedDemo())),
     );
   });
   const greeting = () =>

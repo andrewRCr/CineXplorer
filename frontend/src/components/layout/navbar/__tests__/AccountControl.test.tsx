@@ -9,6 +9,7 @@ import { server } from "@tests/mocks/server";
 import {
   authHandlers,
   clearBrowserAuth,
+  demoProfile,
   demoToken,
   profile,
   token,
@@ -231,11 +232,7 @@ function highlightedIn(menu: HTMLElement) {
 
 describe("in a demo", () => {
   // the nightly job deletes this one on a Tuesday, at 10:30 am in London
-  const demo = {
-    ...profile,
-    username: "demo-3f9a1c",
-    demo_ends_at: "2030-01-08T10:30:00Z",
-  };
+  const demo = { ...demoProfile, demo_ends_at: "2030-01-08T10:30:00Z" };
   const line = (day: string) =>
     `Your demo lasts until ${day}. Signing out ends it now.`;
 

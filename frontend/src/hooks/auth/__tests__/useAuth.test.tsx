@@ -42,6 +42,8 @@ import { server } from "@tests/mocks/server";
 import {
   authHandlers,
   clearBrowserAuth,
+  demoProfile,
+  demoToken,
   profile,
   token,
 } from "@tests/helpers/auth";
@@ -1796,11 +1798,13 @@ it.each([
 );
 
 describe("signing out of a page whose sign-in is gone", () => {
-  const demo = { ...profile, demo_ends_at: "2030-01-02T10:30:00Z" };
   const newcomer = token(undefined, profile.id + 1);
 
   /** sign out of a page showing an account, after another tab has changed the browser's sign-in */
-  async function signOutAfter(account: typeof profile, change: () => void) {
+  async function signOutAfter(
+    account: typeof profile | typeof demoProfile,
+    change: () => void,
+  ) {
     let requests = 0;
     server.use(
       http.get(`${apiBaseUrl}/profile/`, () => HttpResponse.json(account)),
@@ -1811,7 +1815,7 @@ describe("signing out of a page whose sign-in is gone", () => {
     );
     window.location.href = "http://localhost:3000/browse";
     document.cookie = "csrftoken=django-csrf; path=/";
-    setAuthTokens(token());
+    setAuthTokens(account === demoProfile ? demoToken() : token());
     const { result } = mountAuth();
     await waitFor(() => expect(result.current.user).toEqual(account));
     change();
@@ -1821,7 +1825,7 @@ describe("signing out of a page whose sign-in is gone", () => {
   }
 
   it("signs out a demo that is still signed in", async () => {
-    expect(await signOutAfter(demo, () => {})).toBe(1);
+    expect(await signOutAfter(demoProfile, () => {})).toBe(1);
 
     expect(localStorage.getItem("access_token")).toBeNull();
     expect(window.location.href).toBe("/login?signed_out=true");
@@ -1838,7 +1842,7 @@ describe("signing out of a page whose sign-in is gone", () => {
   ])(
     "loads a demo's page afresh, and signs nobody out, when it is $now",
     async ({ change, left }) => {
-      expect(await signOutAfter(demo, change)).toBe(0);
+      expect(await signOutAfter(demoProfile, change)).toBe(0);
 
       expect(window.location.reload).toHaveBeenCalledOnce();
       expect(window.location.href).toBe("http://localhost:3000/browse");

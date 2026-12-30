@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
@@ -342,7 +343,7 @@ describe("a page still showing someone after another tab's sign-in replaced thei
     localStorage.clear();
     answers = [];
 
-    fireEvent.click(watchlist);
+    await userEvent.click(watchlist);
 
     await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
     expect(answers).toEqual([]);

@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
@@ -9,6 +10,7 @@ import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
   authHandlers,
   clearBrowserAuth,
+  demoProfile,
   demoToken,
   profile,
   token,
@@ -73,13 +75,15 @@ function mount(path: string) {
   );
 }
 
-type Token = typeof token;
+type Token = (exp?: number) => string;
 
 /** open a page that shows someone, whose token then runs out */
 async function showThenExpire(path: string, issue: Token) {
   setAuthTokens(issue());
   mount(path);
-  await screen.findByText(profile.username);
+  await screen.findByText(
+    (issue === demoToken ? demoProfile : profile).username,
+  );
   setAuthTokens(issue(1));
 }
 
@@ -281,7 +285,7 @@ it("gives no message after a sign-out, even to a request the demo had waiting", 
   await showThenExpire("/browse", demoToken);
   ask();
   await asked.wait;
-  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
   await act(settle);
   refuse.release();
   await act(settle);

@@ -7,6 +7,7 @@ import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import {
   authHandlers,
   clearBrowserAuth,
+  demoProfile,
   demoToken,
   profile,
   token,
@@ -43,11 +44,11 @@ async function submitRegistration(password = "Fresh-pass-42") {
   const user = userEvent.setup();
   await user.type(
     screen.getByLabelText("Email address", { exact: true }),
-    "viewer@example.com",
+    "newcomer@example.com",
   );
   await user.type(
     screen.getByLabelText("CineXplorer username", { exact: true }),
-    "viewer",
+    "newcomer",
   );
   await user.type(screen.getByLabelText("Password", { exact: true }), password);
   await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -324,7 +325,6 @@ it("shows the account creation notice after the registration button", () => {
 });
 
 describe("with someone signed in", () => {
-  const demo = { ...profile, demo_ends_at: "2030-01-02T10:30:00Z" };
   const message =
     "Account created! Check your email to verify your account before signing in.";
 
@@ -337,10 +337,12 @@ describe("with someone signed in", () => {
   }
 
   /** open the form as this account, and count the sign-outs it sends */
-  async function openForm(account: typeof profile, accessToken: string) {
+  async function openForm(
+    account: typeof profile | typeof demoProfile,
+    accessToken: string,
+  ) {
     const sent = { signOuts: 0 };
     server.use(
-      http.get(`${apiBaseUrl}/profile/`, () => HttpResponse.json(account)),
       http.post(`${apiBaseUrl}/logout/`, () => {
         sent.signOuts++;
         return HttpResponse.json({ message: "Logged out" });
@@ -379,19 +381,26 @@ describe("with someone signed in", () => {
 
   const created = () =>
     HttpResponse.json(
-      { message: "Registered", user_id: 23, email: "viewer@example.com" },
+      {
+        message: "Registered",
+        user_id: 23,
+        email: "newcomer@example.com",
+        email_sent: true,
+      },
       { status: 201 },
     );
   const signInLink = () => screen.getByRole("link", { name: "Sign in" });
 
   it("opens Home, still in the demo, once an account is made there", async () => {
     server.use(http.post(`${apiBaseUrl}/register/`, created));
-    const sent = await openForm(demo, demoToken());
+    const sent = await openForm(demoProfile, demoToken());
     await submitRegistration();
 
     expect(await screen.findByRole("heading", { name: "Home" })).toBeVisible();
     await waitFor(() => expect(screen.getByText(message)).toBeVisible());
-    expect(screen.getByText(`Signed in as ${demo.username}`)).toBeVisible();
+    expect(
+      screen.getByText(`Signed in as ${demoProfile.username}`),
+    ).toBeVisible();
     expect(localStorage.getItem("access_token")).not.toBeNull();
     expect(sent.signOuts).toBe(0);
   });
@@ -404,7 +413,7 @@ describe("with someone signed in", () => {
         return created();
       }),
     );
-    await openForm(demo, demoToken());
+    await openForm(demoProfile, demoToken());
     await submitRegistration();
     await userEvent.click(screen.getByRole("link", { name: "Explore" }));
     held.release();
@@ -414,7 +423,7 @@ describe("with someone signed in", () => {
   });
 
   it("ends the demo from the form's Sign in link", async () => {
-    const sent = await openForm(demo, demoToken());
+    const sent = await openForm(demoProfile, demoToken());
     await userEvent.click(signInLink());
 
     await waitFor(() =>
@@ -425,7 +434,7 @@ describe("with someone signed in", () => {
   });
 
   it("leaves someone who has signed in from another tab since", async () => {
-    const sent = await openForm(demo, demoToken());
+    const sent = await openForm(demoProfile, demoToken());
     const newcomer = token(undefined, profile.id + 1);
     setAuthTokens(newcomer);
     await userEvent.click(signInLink());
@@ -434,6 +443,18 @@ describe("with someone signed in", () => {
     expect(sent.signOuts).toBe(0);
     expect(localStorage.getItem("access_token")).toBe(newcomer);
     expect(signInLink()).toBeVisible();
+  });
+
+  it("follows the form's Sign in link from any other account, signing nobody out", async () => {
+    const sent = await openForm(profile, token());
+    await userEvent.click(signInLink());
+
+    expect(
+      await screen.findByRole("heading", { name: "Sign in page" }),
+    ).toBeVisible();
+    expect(sent.signOuts).toBe(0);
+    expect(localStorage.getItem("access_token")).not.toBeNull();
+    expect(screen.getByText(`Signed in as ${profile.username}`)).toBeVisible();
   });
 
   it("signs nobody out from any other account's form", async () => {

@@ -103,11 +103,19 @@ it.each(["anonymous", "resolving"])(
   },
 );
 
-it.each(["success", "pending", "error", "missing", "refetch-error"] as const)(
-  "opens on a film only for a successful current query: %s",
+it.each([
+  "success",
+  "pending",
+  "error",
+  "missing",
+  "refetch-error",
+  "refetch-missing",
+] as const)(
+  "opens on the film its page shows, and on none while the page has none: %s",
   async (status) => {
     setAuthTokens(token());
     const held = gate();
+    const refetches = status.startsWith("refetch");
     let reads = 0;
     server.use(
       http.get(`${apiBaseUrl}/movies/1`, async () => {
@@ -116,11 +124,11 @@ it.each(["success", "pending", "error", "missing", "refetch-error"] as const)(
         if (
           status === "error" ||
           status === "missing" ||
-          (status === "refetch-error" && reads > 1)
+          (refetches && reads > 1)
         )
           return HttpResponse.json(
             { detail: "Unavailable" },
-            { status: status === "error" ? 429 : 404 },
+            { status: status.endsWith("missing") ? 404 : 429 },
           );
         return HttpResponse.json(
           createMockMovieDetail({ title: "Loaded film" }),
@@ -139,7 +147,7 @@ it.each(["success", "pending", "error", "missing", "refetch-error"] as const)(
             status === "error" || status === "missing" ? "error" : "success",
           ),
         );
-      if (status === "refetch-error") {
+      if (refetches) {
         await user.click(screen.getByRole("button", { name: "Refetch film" }));
         await waitFor(() =>
           expect(
@@ -151,7 +159,7 @@ it.each(["success", "pending", "error", "missing", "refetch-error"] as const)(
       expect(
         await screen.findByRole("dialog", { name: "Review or log" }),
       ).toBeVisible();
-      if (status === "success") {
+      if (status === "success" || status === "refetch-error") {
         expect(screen.getByText("Loaded film")).toBeVisible();
         expect(screen.getByRole("button", { name: "Change" })).toBeVisible();
         expect(
@@ -159,7 +167,7 @@ it.each(["success", "pending", "error", "missing", "refetch-error"] as const)(
         ).not.toBeInTheDocument();
       } else
         expect(screen.getByRole("combobox", { name: "Film" })).toBeVisible();
-      expect(reads).toBe(status === "refetch-error" ? 2 : 1);
+      expect(reads).toBe(refetches ? 2 : 1);
     } finally {
       held.release();
       view.unmount();

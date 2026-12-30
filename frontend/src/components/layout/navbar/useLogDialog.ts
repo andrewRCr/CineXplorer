@@ -4,6 +4,7 @@ import { foldedButtonId } from "@/components/layout/shell/bottomBarPlace";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import { movieDetailQuery } from "@/lib/queries";
 import type { MovieDetail } from "@/types/movie";
+import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { tmdbIdFrom } from "@/utilities/tmdbId";
 
 export const logFocusIds = {
@@ -23,7 +24,9 @@ export function useLogDialog(control: "wide" | "phone") {
                   movieDetailQuery(tmdbIdFrom(match.params.id)).queryKey,
               )
             : undefined;
-        const film = query?.status === "success" ? query.data : undefined;
+        // as on the film's page: a failed refresh keeps the film, unless it says there is no such film
+        const film =
+            getErrorStatus(query?.error) === 404 ? undefined : query?.data;
         open({
             film: film
                 ? {

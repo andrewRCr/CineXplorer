@@ -1292,7 +1292,8 @@ nothing fades or moves, placeholders don't pulse, and a spinner still turns.
 ### Pictures from TMDB
 
 **Every picture from TMDB goes through `TmdbPicture`,** never Chakra's `Image`. It draws a plain box first and fades the
-picture in once it has loaded. A picture this tab has already shown is there at once.
+picture in once it has loaded. A picture this tab has already shown is there at once. Two copies that load together both
+fade in.
 
 ```tsx
 <TmdbPicture

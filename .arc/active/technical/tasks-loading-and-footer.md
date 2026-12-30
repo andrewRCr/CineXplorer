@@ -943,11 +943,14 @@ is in § 6.
     pressed. A notice showing there covers neither the button nor any of the footer's controls. (R43)
     - _Met:_ `footer.spec.ts`, "back to top and a notice leave the footer clear at the end of Explore", in Chromium,
       WebKit and Firefox. All four cases fail without the change.
-- [x] 25. **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the
-    back-to-top button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
+- [~] 25. _Replaced by criterion 26 (PRD amendment of 2026-12-30)._ **Notices stay off the footer.** At the end of the
+    Library, and of an Explore result too short for the back-to-top button, at 390px and 1280px wide, a routine notice
+    covers none of the footer's controls. (R43)
+- [x] 26. **Notices stay off the footer.** At the end of the Library and of a one-film Explore result, at 390px and
+    1280px wide, a routine notice covers none of the footer's controls. (R43)
     - _Met:_ `footer.spec.ts`, "a notice leaves the footer clear", at the end of the Library and of a one-film Explore
       result, in Chromium, WebKit and Firefox. The Library's two cases and Explore's at 1280px fail without the change.
-      At 390px no Explore result is too short for the button, so that case shows the notice clear of both.
+      Explore's at 390px, where back to top shows too, was already clear of the footer.
 
 ### Proven before merge
 

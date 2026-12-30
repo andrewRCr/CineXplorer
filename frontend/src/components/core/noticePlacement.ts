@@ -152,6 +152,8 @@ export function useReachForNotices<Part extends HTMLElement>(
         measure();
         const resized = new ResizeObserver(measure);
         resized.observe(document.body);
+        // a page that fits its window keeps its height as a part of it grows
+        resized.observe(element);
         window.addEventListener("scroll", measure, { passive: true });
         window.addEventListener("resize", measure);
         return () => {

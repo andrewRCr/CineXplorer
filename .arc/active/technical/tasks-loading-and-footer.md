@@ -135,14 +135,16 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
 
     - [x] **1.5.a Write the tests**
         - `footer.spec.ts`: a notice at the end of the Library and of an Explore result with one film, at 390px and
-          1280px, and of a Library of one film that fits its window, with each of the footer's controls pressed. Four of
-          the five fail without the change. The other, Explore at 390px, scrolls far enough even with one film for back
-          to top to show, and a notice was already clear of that (1.4)
+          1280px, and of a Library of one film that fits its window, where each of the footer's controls can be pressed.
+          Four of the five fail without the change. The other, Explore at 390px, scrolls far enough even with one film
+          for back to top to show, and a notice was already clear of that (1.4)
+        - A sixth case has a palette's longer name wrap the footer on a page that fits its window, where neither a scroll
+          nor the page's height tells of it
 
     - [x] **1.5.b Build it**
         - The footer reports how far it reaches up the window, as back to top does, and a notice keeps 12px from the higher
-          of the two. Both report through `useReachForNotices` in `noticePlacement.ts`, and what they report stays on the
-          notices' own group (1.4.b)
+          of the two, where the window has room. Beside an open pop-up, the pop-up's own rule sets its place. Both report
+          through `useReachForNotices` in `noticePlacement.ts`, and what they report stays on the notices' own group (1.4.b)
         - A scroll costs what it did, with the processor slowed four times: 4.3 ms a frame to style at the end of Explore
           with a notice up, against 3.4 ms before, and no more late frames. With no notice it is unchanged
 

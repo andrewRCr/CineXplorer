@@ -87,28 +87,27 @@ async function holdNextSave(page: Page, id: number) {
 }
 
 /** hold the next notice where its slide into place starts */
-async function holdNextNotice(page: Page) {
-    await page.evaluate(() => {
-        const hold = () => {
-            const slide = document
-                .getAnimations()
-                .filter(
-                    (animation) =>
-                        animation instanceof CSSTransition &&
-                        animation.transitionProperty === "translate",
-                )
-                .map(({ effect }) =>
-                    effect instanceof KeyframeEffect ? effect.target : null,
-                )
-                .find((target) => target?.getAttribute("role") === "status");
-            if (!slide) return void requestAnimationFrame(hold);
-            for (const animation of slide.getAnimations()) {
-                animation.pause();
-                animation.currentTime = 0;
-            }
-        };
-        hold();
-    });
+async function holdNoticeAtArrival(notice: Locator) {
+    await expect
+        .poll(
+            () =>
+                notice.evaluate((element) => {
+                    const animations = element.getAnimations();
+                    const isSliding = animations.some(
+                        (animation) =>
+                            animation instanceof CSSTransition &&
+                            animation.transitionProperty === "translate",
+                    );
+                    if (!isSliding) return false;
+                    for (const animation of animations) {
+                        animation.pause();
+                        animation.currentTime = 0;
+                    }
+                    return true;
+                }),
+            { message: "The notice's arrival transition can be paused" },
+        )
+        .toBe(true);
 }
 
 async function box(locator: Locator) {
@@ -162,6 +161,7 @@ for (const width of [390, 1280]) {
         });
 
         test("a completed tap selects a half or whole star and a second tap clears it", async ({
+            browserName,
             page,
             tracking,
         }, info) => {
@@ -183,10 +183,12 @@ for (const width of [390, 1280]) {
             await ready();
             await scanPage(page, info);
 
-            await cancelTouch(
-                page,
-                group.getByRole("radio", { name: "4 stars", exact: true }),
-            );
+            // a held touch can only be cancelled through Chromium's DevTools Protocol
+            if (browserName === "chromium")
+                await cancelTouch(
+                    page,
+                    group.getByRole("radio", { name: "4 stars", exact: true }),
+                );
             await expect(checked).toHaveCount(0);
             await expect(clear).toHaveCount(0);
             expect(saves.requests).toHaveLength(0);
@@ -195,9 +197,11 @@ for (const width of [390, 1280]) {
             await expect(checked).toHaveCount(0);
             await scanPage(page, info);
 
+            // this Playwright WebKit build omits click after the star cancels pointerdown
+            const touch = browserName !== "webkit";
             for (const half of [true, false]) {
-                const tap = () => chooseFourth(group, half, true);
-                await saves.once(half ? 7 : 8, tap);
+                const press = () => chooseFourth(group, half, touch);
+                await saves.once(half ? 7 : 8, press);
                 await expect(checked).toHaveAccessibleName(
                     half ? "3.5 stars" : "4 stars",
                 );
@@ -212,7 +216,7 @@ for (const width of [390, 1280]) {
 
                 const release = await holdNextSave(page, tracking.id);
                 await saves.once(null, async () => {
-                    await tap();
+                    await press();
                     await expect(
                         checked,
                         "The stars clear before the save returns",
@@ -287,11 +291,18 @@ for (const width of [390, 1280]) {
                     name: "Watchlist",
                     exact: true,
                 });
-                await holdNextNotice(page);
+                // leave enough time to pause this notice's arrival on a busy runner
+                await page.addStyleTag({
+                    content: `[role="status"][data-scope="toast"] {
+                        transition-duration: 10s !important;
+                        animation-duration: 10s !important;
+                    }`,
+                });
                 await mark.tap();
                 const notice = page.getByRole("status", {
                     name: "Added to watchlist.",
                 });
+                await holdNoticeAtArrival(notice);
                 const close = panel.getByRole("button", {
                     name: "Close",
                     exact: true,
@@ -313,6 +324,7 @@ for (const width of [390, 1280]) {
 
         if (width === 1280) {
             test("Undo restores the whole star after clearing a replacement rating", async ({
+                browserName,
                 page,
                 tracking,
             }, info) => {
@@ -328,12 +340,13 @@ for (const width of [390, 1280]) {
                 const { group, checked, ready } = filmRating(page, width, true);
                 const saves = ratingSaves(page, tracking.id);
                 await ready();
-                const tapWhole = () => chooseFourth(group, false, true);
-                await saves.once(7, () => chooseFourth(group, true, true));
+                const touch = browserName !== "webkit";
+                const pressWhole = () => chooseFourth(group, false, touch);
+                await saves.once(7, () => chooseFourth(group, true, touch));
                 await expect(checked).toHaveAccessibleName("3.5 stars");
-                await saves.once(8, tapWhole);
+                await saves.once(8, pressWhole);
                 await expectFourthFilled(checked);
-                await saves.once(null, tapWhole);
+                await saves.once(null, pressWhole);
                 await expect(checked).toHaveCount(0);
                 const notice = page.getByRole("status", {
                     name: "Rating cleared.",
@@ -689,13 +702,17 @@ async function menuNotice(
     });
     await expect(trigger).toBeVisible();
     if (buttonAt !== null) {
-        const start = await page.evaluate(() => window.scrollY);
-        const { top } = span(await box(trigger));
-        await page.mouse.move(20, 300);
-        await page.mouse.wheel(0, top - buttonAt);
+        await trigger.evaluate((button, top) => {
+            window.scrollBy({
+                top: button.getBoundingClientRect().top - top,
+                behavior: "instant",
+            });
+        }, buttonAt);
         await expect
-            .poll(() => page.evaluate(() => window.scrollY))
-            .not.toBe(start);
+            .poll(async () => Math.abs((await box(trigger)).y - buttonAt), {
+                message: "The trigger sits at the planned height",
+            })
+            .toBeLessThan(1);
     }
     await ready();
     await expect(panel.getByText(title, { exact: true })).toBeVisible();
@@ -1033,8 +1050,9 @@ test.describe("keyboard focus in the film controls under a long title", () => {
                     previous = reading;
                     return (
                         still &&
-                        mark.top >= shown.top &&
-                        mark.bottom <= shown.bottom
+                        // whole-pixel scrolling can leave a fractional shortfall
+                        shown.top - mark.top < 1 &&
+                        mark.bottom - shown.bottom < 1
                     );
                 },
                 { message: "Watched and its ring settle inside the menu" },

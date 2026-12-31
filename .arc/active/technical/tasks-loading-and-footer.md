@@ -140,6 +140,8 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
           for back to top to show, and a notice was already clear of that (1.4)
         - A sixth case has a palette's longer name wrap the footer on a page that fits its window, where neither a scroll
           nor the page's height tells of it
+        - The first five also read every frame as the notice goes: it stays in its place and takes no press meant for the
+          footer
 
     - [x] **1.5.b Build it**
         - The footer reports how far it reaches up the window, as back to top does, and a notice keeps at least 12px from
@@ -148,6 +150,8 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
           group (1.4.b)
         - A scroll costs what it did, with the processor slowed four times: 4.3 ms a frame to style at the end of Explore
           with a notice up, against 3.4 ms before, and no more late frames. With no notice it is unchanged
+        - A notice that leaves fades where it stands (`theme/recipes/toast.ts`). The library slid it down over the footer,
+          inside an unseen layer that took presses well past the notice's own box
 
     - [x] **1.5.c Write it down**
         - ADR-082 holds the decision, and the two style strategies say where notices stand and how the footer tells them
@@ -971,7 +975,8 @@ is in § 6.
     1280px wide, a routine notice covers none of the footer's controls. (R43)
     - _Met:_ `footer.spec.ts`, "a notice leaves the footer clear", at the end of the Library and of a one-film Explore
       result, in Chromium, WebKit and Firefox. The Library's two cases and Explore's at 1280px fail without the change.
-      Explore's at 390px, where back to top shows too, was already clear of the footer.
+      Explore's at 390px, where back to top shows too, was already clear of the footer. The same cases read every frame
+      as the notice leaves.
 
 ### Proven before merge
 

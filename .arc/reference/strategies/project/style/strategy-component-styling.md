@@ -550,7 +550,7 @@ password reset signs the visitor in.
 Notices use a solid `layer-03` surface with a status accent. They fit the window with side margins, up to 24rem
 wide. Undo shares the row when the text keeps enough room. Longer actions and Undo in tighter widths sit below the
 text. Each stack sheds its oldest timed notices when it exceeds half the window's height, keeping the newest and
-any notices that wait to be closed.
+any notices that wait to be closed. A notice that leaves fades where it stands, so it never crosses what is below it.
 
 Film-save confirmations stay for four seconds, or eight with a button. Errors default to eight seconds, info to five,
 and warnings to six. A film's failed Undo stays until closed, unless the server refuses to turn Watched off. That

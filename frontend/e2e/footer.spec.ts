@@ -434,6 +434,46 @@ async function expectNoticeClear(page: Page, notice: Locator, gap: number) {
     await expect(notice).toBeVisible();
 }
 
+/** closes a notice by keyboard, and gives where it stood in each frame until it was gone, with the controls it covered */
+async function leavingFrames(page: Page, notice: Locator) {
+    const { privacy, terms, theme, mode } = footerParts(page);
+    const controls = await Promise.all(
+        [privacy, terms, theme, mode].map((control) => control.elementHandle()),
+    );
+    const leaving = await notice.evaluateHandle((element, controls) => {
+        const frames: { bottom: number; covered: string[] }[] = [];
+        const look = () => {
+            if (!element.isConnected) return;
+            if (element.getAttribute("data-state") === "closed")
+                frames.push({
+                    bottom: element.getBoundingClientRect().bottom,
+                    covered: controls.flatMap((control) => {
+                        if (!control) return ["a missing control"];
+                        const { left, top, width, height } =
+                            control.getBoundingClientRect();
+                        const front = document.elementFromPoint(
+                            left + width / 2,
+                            top + height / 2,
+                        );
+                        return control.contains(front)
+                            ? []
+                            : [
+                                  control.getAttribute("aria-label") ??
+                                      control.textContent ??
+                                      "",
+                              ];
+                    }),
+                });
+            requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+        return frames;
+    }, controls);
+    await notice.press("Escape");
+    await expect(notice).toHaveCount(0);
+    return leaving.jsonValue();
+}
+
 const library = { place: "the Library", path: "/library", films: 39 };
 const oneFilm = { place: "a short Explore result", path: "/browse", films: 1 };
 for (const { place, path, films, width, height, gap } of [
@@ -491,6 +531,15 @@ for (const { place, path, films, width, height, gap } of [
             ).toHaveCount(gap === 12 ? 0 : 1);
             await expectNoticeClear(page, notice, gap);
             await scanPage(page, info);
+
+            // it fades where it stands, and takes no press meant for the footer on its way out
+            const [{ bottom }] = await boxesAtOnce(page, [notice]);
+            const frames = await leavingFrames(page, notice);
+            expect(frames.length).toBeGreaterThan(1);
+            for (const frame of frames) {
+                expect(frame.covered).toEqual([]);
+                expect(frame.bottom).toBeCloseTo(bottom, 0);
+            }
         },
     );
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,8 @@ from threading import Event
 import ncnn
 import pytest
 from django.db import OperationalError, close_old_connections, connection
+from django.test import override_settings
+from freezegun import freeze_time
 from PIL import Image
 
 from apps.movie.models import StillAim
@@ -150,7 +153,6 @@ def failing_detection(patch: pytest.MonkeyPatch, client: StillStub) -> None:
 @pytest.mark.parametrize(
     ("fail", "error"),
     [
-        (failing_download, "StillConnectionError"),
         (failing_decode, "OSError"),
         (failing_detection, "RuntimeError"),
     ],
@@ -171,6 +173,54 @@ def test_a_failure_stores_nothing_and_the_next_call_succeeds(
     assert failures(aim_log) == [error]
 
     assert_photograph_stored(service.aim_for(STILL, FILM))
+
+
+@pytest.mark.django_db
+def test_a_connection_failure_pauses_new_downloads_for_one_minute(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stored_path = "/stored.jpg"
+    client = StillStub({stored_path: IMAGE, OTHER_STILL: IMAGE})
+    cache_settings = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    with override_settings(CACHES=cache_settings), freeze_time("2026-12-01") as clock:
+        stored = StillAimService(client).aim_for(stored_path, FILM)
+        assert_photograph_stored(stored, stored_path)
+
+        with monkeypatch.context() as patch:
+            failing_download(patch, client)
+            assert StillAimService(client).aim_for(STILL, FILM) is None
+
+        assert StillAimService(client).aim_for(stored_path, FILM) == stored
+        clock.tick(59)
+        assert StillAimService(client).aim_for(OTHER_STILL, FILM + 1) is None
+        clock.tick(1)
+        assert_photograph_stored(
+            StillAimService(client).aim_for(OTHER_STILL, FILM + 1), OTHER_STILL
+        )
+
+
+@pytest.mark.django_db
+def test_an_unavailable_cache_leaves_each_download_available(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # reserve a port without listening to get a Redis refusal while leaving the test cache alone
+    with socket.socket() as unavailable:
+        unavailable.bind(("127.0.0.1", 0))
+        port = unavailable.getsockname()[1]
+        cache_settings = {
+            "default": {
+                "BACKEND": "django.core.cache.backends.redis.RedisCache",
+                "LOCATION": f"redis://127.0.0.1:{port}/0",
+                "OPTIONS": {"socket_connect_timeout": 0.2, "socket_timeout": 0.2},
+            }
+        }
+        with override_settings(CACHES=cache_settings):
+            client = StillStub({OTHER_STILL: IMAGE})
+            service = StillAimService(client)
+            with monkeypatch.context() as patch:
+                failing_download(patch, client)
+                assert service.aim_for(STILL, FILM) is None
+            assert_photograph_stored(service.aim_for(OTHER_STILL, FILM + 1), OTHER_STILL)
 
 
 @pytest.mark.django_db
@@ -225,6 +275,18 @@ def test_each_refused_download_stores_nothing(
 
     assert not StillAim.objects.exists()
     assert failures(aim_log) == [error]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("unusable", [ImageResponse(404), ImageResponse(body=b"not an image")])
+def test_one_unusable_still_does_not_pause_other_films(unusable: ImageResponse) -> None:
+    with serve_images(unusable, ImageResponse(body=IMAGE)) as images:
+        client = TMDBImageClient()
+        client.base_url = images.base_url
+        service = StillAimService(client)
+
+        assert service.aim_for(STILL, FILM) is None
+        assert_photograph_stored(service.aim_for(OTHER_STILL, FILM + 1), OTHER_STILL)
 
 
 @pytest.mark.django_db

@@ -89,9 +89,9 @@ export function ThemeSelector() {
           </Button>
         </Menu.Trigger>
         <Portal>
-          <Menu.Positioner>
+          {/* its place on the button is set on the positioner, and follows the button there */}
+          <Menu.Positioner ref={setMenu}>
             <Menu.Content
-              ref={setMenu}
               bg="popover"
               borderColor="border-subtle-02"
               color="on-popover"

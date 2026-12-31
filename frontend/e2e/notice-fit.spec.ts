@@ -359,6 +359,146 @@ for (const { size, test } of atTextSizes(12, 14))
         await scanPage(page, info);
     });
 
+/**
+ * presses a notice's close button, a moment after a newer notice's if one is given. gives how far the button takes a
+ * press above the notice and to its right, and the sides of the button where another press there met the page, in each
+ * frame before the notice was gone. `alone` counts the frames after the newer one had gone.
+ */
+async function closeTwice(notice: Locator, newer?: Locator) {
+    const closeOf = (from: Locator) =>
+        from
+            .getByRole("button", { name: "Dismiss notification" })
+            .elementHandle();
+    const buttons = {
+        close: await closeOf(notice),
+        first: newer ? await closeOf(newer) : null,
+    };
+    return notice.evaluate(async (element, { close, first }) => {
+        if (!(close instanceof HTMLElement))
+            throw new Error("Expected a close button");
+        await Promise.allSettled(
+            element.getAnimations().map(({ finished }) => finished),
+        );
+        const { left, top, right, bottom } = close.getBoundingClientRect();
+        const middle = { x: (left + right) / 2, y: (top + bottom) / 2 };
+        const edge = (across: number, down: number) => {
+            const at = (reach: number) => ({
+                x: middle.x + across * reach,
+                y: middle.y + down * reach,
+            });
+            const taken = ({ x, y }: { x: number; y: number }) =>
+                close.contains(document.elementFromPoint(x, y));
+            let reach = 0;
+            while (taken(at(reach + 0.5))) reach += 0.5;
+            return at(reach);
+        };
+        const sides = {
+            top: edge(0, -1),
+            right: edge(1, 0),
+            bottom: edge(0, 1),
+            left: edge(-1, 0),
+        };
+        const box = element.getBoundingClientRect();
+        const past = {
+            top: box.top - sides.top.y,
+            right: sides.right.x - box.right,
+        };
+        if (first instanceof HTMLElement) {
+            first.click();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        close.click();
+        const frames: string[][] = [];
+        let alone = 0;
+        while (element.isConnected) {
+            if (element.getAttribute("data-state") === "closed") {
+                if (first && !first.isConnected) alone++;
+                frames.push(
+                    Object.entries(sides).flatMap(([side, { x, y }]) =>
+                        element.contains(document.elementFromPoint(x, y))
+                            ? []
+                            : [side],
+                    ),
+                );
+            }
+            await new Promise(requestAnimationFrame);
+        }
+        return { past, frames, alone };
+    }, buttons);
+}
+
+// at 12px text the button reaches furthest past its notice
+for (const { size, test } of atTextSizes(12, 16))
+    test(`a second press on a leaving notice's close button doesn't reach the page at ${size}px text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const { film, press } = await openFilm(page);
+        await press("Watchlist");
+        const added = await newestNotice(page, "Added to watchlist.");
+        film.refusal = "Refused";
+        await added.getByRole("button", { name: undoName }).click();
+        const failed = await newestNotice(
+            page,
+            "Couldn't update your watchlist.",
+        );
+        await scanPage(page, info);
+        const { past, frames } = await closeTwice(failed);
+        // larger text makes the notice's own room for the button larger too
+        if (size <= 16) {
+            expect(past.top).toBeGreaterThan(5);
+            expect(past.right).toBeGreaterThan(5);
+        }
+        expect(frames.length).toBeGreaterThan(1);
+        expect(frames.filter((missed) => missed.length)).toEqual([]);
+    });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+    test(`a leaving notice keeps its place as a newer one goes, with ${reducedMotion === "reduce" ? "reduced" : "full"} motion`, async ({
+        page,
+    }) => {
+        await page.emulateMedia({ reducedMotion });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openFilm(page);
+        // two films, since a film's newer notice takes the place of its last
+        await page.route(/\/api\/user-movie-data\/[12]$/, (route) => {
+            if (route.request().postDataJSON().undo)
+                return route.fulfill({
+                    status: 409,
+                    json: { detail: "Refused" },
+                });
+            const { pathname } = new URL(route.request().url());
+            const before = createMockUserMovieData({
+                tmdb_id: Number(pathname.split("/").at(-1)),
+            });
+            const after = { ...before, user_on_watchlist: true };
+            return route.fulfill({
+                json: { ...mockMovieSave(after, before), reversed: false },
+            });
+        });
+        const refused = footNotices(page).and(
+            page.getByRole("status", {
+                name: "Couldn't update your watchlist.",
+            }),
+        );
+        for (const [index, name] of [title, "Movie 2"].entries()) {
+            await page
+                .getByRole("article", { name, exact: true })
+                .getByRole("button", { name: "Watchlist", exact: true })
+                .press("Enter");
+            await page
+                .getByRole("button", { name: `Undo, ${name}`, exact: true })
+                .click();
+            await expect(refused).toHaveCount(index + 1);
+            // the stack comes to rest once the notice with Undo has gone from it
+            await expect(footNotices(page)).toHaveCount(index + 1);
+        }
+        const [newer, older] = [refused.first(), refused.last()];
+        const { frames, alone } = await closeTwice(older, newer);
+        expect(alone).toBeGreaterThan(1);
+        expect(frames.filter((missed) => missed.length)).toEqual([]);
+    });
+
 test.describe("in a window 360px wide", () => {
     test.use({ viewport: { width: 360, height: 780 } });
 
@@ -577,27 +717,29 @@ for (const { size, test } of atTextSizes(16, 24)) {
         [844, 390],
         [1280, 720],
     ])
-        test(`a failed save's notice leaves Save free to press again in ${width}×${height} at ${size}px text`, async ({
-            page,
-        }) => {
-            await page.setViewportSize({ width, height });
-            await openLoggedFilm(page);
-            for (const [name, open, path, status, words] of [
-                [
-                    "Edit entry",
-                    "Edit entry 1, May 4, 2024",
-                    "**/api/user-movie-data/1/entries/*",
-                    409,
-                    "This review was changed elsewhere.",
-                ],
-                [
-                    "Review or log",
-                    "Review or log",
-                    "**/api/user-movie-data/1/entries",
-                    502,
-                    "Couldn't confirm the save.",
-                ],
-            ] as const) {
+        for (const [what, name, open, path, status, words] of [
+            [
+                "edit",
+                "Edit entry",
+                "Edit entry 1, May 4, 2024",
+                "**/api/user-movie-data/1/entries/*",
+                409,
+                "This review was changed elsewhere.",
+            ],
+            [
+                "new log",
+                "Review or log",
+                "Review or log",
+                "**/api/user-movie-data/1/entries",
+                502,
+                "Couldn't confirm the save.",
+            ],
+        ] as const)
+            test(`a failed ${what}'s notice leaves Save free to press again in ${width}×${height} at ${size}px text`, async ({
+                page,
+            }) => {
+                await page.setViewportSize({ width, height });
+                await openLoggedFilm(page);
                 let saves = 0;
                 await page.route(path, (route) => {
                     if (route.request().method() === "GET")
@@ -608,16 +750,14 @@ for (const { size, test } of atTextSizes(16, 24)) {
                         json: { detail: "This review was changed elsewhere." },
                     });
                 });
-                const opener = page.getByRole("button", {
-                    name: open,
-                    exact: true,
-                });
                 // below `lg`, 64 times the text size, a new log opens from the film's pop-up
-                if (status === 502 && width < 64 * size)
+                if (what === "new log" && width < 64 * size)
                     await page
                         .getByRole("button", { name: /^Your film: / })
                         .click();
-                await opener.click();
+                await page
+                    .getByRole("button", { name: open, exact: true })
+                    .click();
                 const dialog = page.getByRole("dialog", { name, exact: true });
                 const review = dialog.getByRole("textbox", { name: "Review" });
                 await expect(review).toBeEnabled();
@@ -634,20 +774,15 @@ for (const { size, test } of atTextSizes(16, 24)) {
                 await save.click();
                 await expect.poll(() => saves).toBe(2);
                 await expect(save).toBeEnabled();
-                await dialog
-                    .getByRole("button", { name: "Cancel", exact: true })
-                    .click();
-                await page
-                    .getByRole("alertdialog")
-                    .getByRole("button", { name: "Discard", exact: true })
-                    .click();
-                await expect(dialog).toBeHidden();
-            }
-        });
+            });
 }
 
-/** follows an email's link while signed in, whose notice shows at the top of the page */
+/** follows an email's link while signed in, whose notice shows at the top of the page. Home opens soon after. */
 async function raisePriorityNotice(page: Page) {
+    // a refusal of what Home reads would sign this made-up visitor out and load the page again
+    await page.route(/\/api\/user-movie-data\/(movies|entries)\?/, (route) =>
+        route.fulfill({ json: createMockMoviePage([]) }),
+    );
     await page.route("**/api/verify-email/", (route) =>
         route.fulfill({ json: { email: "reader@example.com" } }),
     );
@@ -738,5 +873,6 @@ test("a priority notice rests at the top of a wide window", async ({
     await openFilm(page);
     const verified = await raisePriorityNotice(page);
     await expect.poll(() => topOf(verified)).toBe(65 + 16);
+    await expect(page).toHaveURL("/");
     await scanPage(page, info);
 });

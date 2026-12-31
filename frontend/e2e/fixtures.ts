@@ -67,7 +67,8 @@ export const test = base.extend({
         }
         await use(page);
         // a page can still be loading as its test ends. a route handler's own request under way then would fail the
-        // test as the browser closes
+        // test as the browser closes. the page's call leaves the context's handler above in place, so clear both.
+        await page.context().unrouteAll({ behavior: "ignoreErrors" });
         await page.unrouteAll({ behavior: "ignoreErrors" });
         expect(
             blocked,

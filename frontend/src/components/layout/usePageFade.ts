@@ -9,10 +9,9 @@ import { NavigationType } from "react-router";
 import { readBackState } from "@/components/navigation/backSteps";
 import { pageMotion, prefersReducedMotion } from "@/theme/page-motion";
 import { isRecord } from "@/utilities/typeGuards";
+import type { FadeAfterArea } from "./usePageWait";
 
-export const FadeAfterWait = createContext<((path: string) => void) | null>(
-    null,
-);
+export const FadeAfterWait = createContext<FadeAfterArea | null>(null);
 export const PageOpening = createContext<(() => () => void) | null>(null);
 /** the ref for what a page shows while the rest of it waits, which fades in as the page opens */
 export const ShownWhileWaiting = createContext<

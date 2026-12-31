@@ -1,4 +1,7 @@
-import { expectWaitingPicture } from "@tests/helpers/picture";
+import {
+  expectPictureSize,
+  expectWaitingPicture,
+} from "@tests/helpers/picture";
 import { ChakraProvider } from "@chakra-ui/react";
 import { OrderedListPickerRow } from "@/components/movie/library/OrderedListPickerRow";
 import { styleSystem } from "@tests/helpers/theme-styles";
@@ -856,6 +859,8 @@ it("leaves the Arrange poster's box alone when its image fails", async () => {
   fireEvent.error(image);
   expect(within(row).queryByAltText("")).not.toBeInTheDocument();
   expect(box).toBeEmptyDOMElement();
+  expect(box).toBeVisible();
+  expectPictureSize(box, "7", "10");
   expect(within(row).getByText("Film 1")).toBeVisible();
 });
 

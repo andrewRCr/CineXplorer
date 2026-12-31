@@ -107,7 +107,12 @@ export async function focusPageStart(page: Page) {
             document.activeElement.blur();
         document.body.tabIndex = -1;
         document.body.focus({ preventScroll: true });
-        document.body.removeAttribute("tabindex");
+        // WebKit takes focus off a body that can't have it, and then every Shift+Tab leaves the page
+        document.body.addEventListener(
+            "blur",
+            () => document.body.removeAttribute("tabindex"),
+            { once: true },
+        );
     });
 }
 
@@ -596,6 +601,8 @@ export async function samplePageFrames(
                 return null;
             const { left, top, right, bottom } =
                 element.getBoundingClientRect();
+            // a box with no room in it shows nothing
+            if (right <= left || bottom <= top) return null;
             return { left, top, right, bottom };
         };
         const look = () => {

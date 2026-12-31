@@ -33,6 +33,7 @@ import {
   mockEntryCreate,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
+import { expectPlaceholders } from "@tests/helpers/placeholders";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import LibraryHistory from "@/pages/user/LibraryHistory";
@@ -136,9 +137,7 @@ it("draws month headings, dates, viewing fields and undated reviews as plain tex
 });
 /** the placeholders' box is as tall as the window with nothing in it, so what it holds is checked too */
 function expectLoadingRows() {
-  const status = screen.getByRole("status", { name: "Loading history" });
-  expect(status).toBeVisible();
-  expect(status).not.toBeEmptyDOMElement();
+  expectPlaceholders(screen.getByRole("status", { name: "Loading history" }));
 }
 it("shows placeholders then retries a failed first read", async () => {
   const pending = gate();

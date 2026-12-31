@@ -17,6 +17,7 @@ import {
   vi,
 } from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { ROUTES } from "@/constants/routes";
 import { queryClient } from "@/lib/queryClient";
@@ -24,7 +25,13 @@ import { changeOfUser, sessionKey } from "@/lib/session";
 import PersonDetail from "@/pages/person/PersonDetail";
 import { setupAppTest, startAt } from "@tests/helpers/app-test";
 import { authHandlers, clearBrowserAuth, profile } from "@tests/helpers/auth";
-import { act, screen, waitFor, within } from "@tests/helpers/test-renderer";
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@tests/helpers/test-renderer";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
@@ -232,12 +239,17 @@ function expectPersonSpinner() {
   });
 }
 
-it("shows the spinner after a quiet wait with a back link while reading the person", async () => {
+it("shows the spinner after a quiet wait with a back link while reading the person, and says so once", async () => {
   const release = holdPerson();
+  render(<LiveAnnouncer />);
+  const region = screen.getByRole("status");
   show();
   try {
     expect(personSpinner()).toBeNull();
+    expect(region).toBeEmptyDOMElement();
     await expectPersonSpinner();
+    await waitFor(() => expect(region).toHaveTextContent(/^Loading person$/));
+    expect(screen.getAllByRole("status")).toEqual([region]);
     expect(screen.getByRole("link", back)).toBeVisible();
   } finally {
     act(() => release.release());

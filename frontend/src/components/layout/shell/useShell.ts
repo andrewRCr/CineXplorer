@@ -23,6 +23,8 @@ interface Shell {
     isOutOfReach: boolean;
     /** whether the bottom bar's links are out of reach: with the rest, and while open filters cover them */
     areLinksOutOfReach: boolean;
+    /** how far open filters reach down over the bottom bar (px) */
+    filtersOverBottomBar: number;
     /** whether the folded button is there, so that focus can move to it, or from it, before the other goes */
     isButtonShown: boolean;
     /** opens the bars at once; they then fold only after 15px more */
@@ -59,6 +61,7 @@ export const ShellContext = createContext<Shell>({
     isFolded: false,
     isOutOfReach: false,
     areLinksOutOfReach: false,
+    filtersOverBottomBar: 0,
     isButtonShown: false,
     open: () => {},
     openFromButton: () => {},

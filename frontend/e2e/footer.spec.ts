@@ -10,15 +10,18 @@ import {
     centerInWindow,
     coveredBy,
     hiddenSideways,
+    menuOpened,
     overlaps,
     pageWidth,
     paintsAt,
     scrollExtent,
     takesPresses,
     textLines,
+    topOf,
     type Rect,
 } from "./page-geometry";
 import {
+    bottomBar,
     filterBar,
     foldedButton,
     openExplore,
@@ -234,37 +237,45 @@ for (const { size, test } of atTextSizes(12, 16, 24)) {
     );
 }
 
-for (const { test } of atTextSizes(16)) {
+for (const { size, test } of atTextSizes(16)) {
     for (const [id, label] of palettes) {
-        test(`the ${label} footer meets its height limits`, async ({
+        test(`the ${label} footer meets its height limits with ${size}px text`, async ({
             page,
         }, info) => {
+            test.skip(size !== 16, "the limits are for the usual text size");
             await page.addInitScript(
                 (name) => localStorage.setItem("cinexplorer-theme", name),
                 id,
             );
-            const { footer, theme, notice } = footerParts(page, label);
+            const { footer, theme } = footerParts(page, label);
             for (const [width, limit] of [
                 [1280, 64],
                 [390, 104],
             ]) {
                 await test.step(`${width}px wide`, async () => {
-                    await page.setViewportSize({ width, height: 844 });
+                    const height = 844;
+                    await page.setViewportSize({ width, height });
                     await openPrivacy(page);
                     await expect(theme).toBeVisible();
                     const debug = ancestor(
                         footer.getByText("Debug:", { exact: true }),
                     );
-                    const [frame, main, debugRow] = await boxesAtOnce(page, [
+                    const [frame, debugRow] = await boxesAtOnce(page, [
                         footer,
-                        notice,
                         debug,
                     ]);
-                    // the debug row begins after the primary content and the footer's bottom padding clears the bar
-                    const height =
-                        Math.max(main.bottom, debugRow.top) - frame.top;
+                    // a narrow window's footer goes on under the bottom bar, which stands clear of its last line
+                    const underBar =
+                        width < 1024
+                            ? height - (await topOf(bottomBar(page)))
+                            : 0;
+                    const tall =
+                        frame.bottom -
+                        frame.top -
+                        (debugRow.bottom - debugRow.top) -
+                        underBar;
                     expect
-                        .soft(height, `${width}px wide`)
+                        .soft(tall, `${width}px wide`)
                         .toBeLessThanOrEqual(limit);
                     await scanPage(page, info);
                 });
@@ -272,7 +283,7 @@ for (const { test } of atTextSizes(16)) {
         });
     }
 
-    test("the footer shares the page's content edges in both color modes", async ({
+    test(`the footer shares the page's content edges in both color modes with ${size}px text`, async ({
         page,
     }, info) => {
         await openPrivacy(page);
@@ -433,6 +444,46 @@ async function expectNoticeClear(page: Page, notice: Locator, gap: number) {
     await expect(notice).toBeVisible();
 }
 
+/** closes a notice by keyboard, and gives where it stood in each frame until it was gone, with the controls it covered */
+async function leavingFrames(page: Page, notice: Locator) {
+    const { privacy, terms, theme, mode } = footerParts(page);
+    const controls = await Promise.all(
+        [privacy, terms, theme, mode].map((control) => control.elementHandle()),
+    );
+    const leaving = await notice.evaluateHandle((element, controls) => {
+        const frames: { bottom: number; covered: string[] }[] = [];
+        const look = () => {
+            if (!element.isConnected) return;
+            if (element.getAttribute("data-state") === "closed")
+                frames.push({
+                    bottom: element.getBoundingClientRect().bottom,
+                    covered: controls.flatMap((control) => {
+                        if (!control) return ["a missing control"];
+                        const { left, top, width, height } =
+                            control.getBoundingClientRect();
+                        const front = document.elementFromPoint(
+                            left + width / 2,
+                            top + height / 2,
+                        );
+                        return control.contains(front)
+                            ? []
+                            : [
+                                  control.getAttribute("aria-label") ??
+                                      control.textContent ??
+                                      "",
+                              ];
+                    }),
+                });
+            requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+        return frames;
+    }, controls);
+    await notice.press("Escape");
+    await expect(notice).toHaveCount(0);
+    return leaving.jsonValue();
+}
+
 const library = { place: "the Library", path: "/library", films: 39 };
 const oneFilm = { place: "a short Explore result", path: "/browse", films: 1 };
 for (const { place, path, films, width, height, gap } of [
@@ -490,6 +541,15 @@ for (const { place, path, films, width, height, gap } of [
             ).toHaveCount(gap === 12 ? 0 : 1);
             await expectNoticeClear(page, notice, gap);
             await scanPage(page, info);
+
+            // it fades where it stands, and takes no press meant for the footer on its way out
+            const [{ bottom }] = await boxesAtOnce(page, [notice]);
+            const frames = await leavingFrames(page, notice);
+            expect(frames.length).toBeGreaterThan(1);
+            for (const frame of frames) {
+                expect(frame.covered).toEqual([]);
+                expect(frame.bottom).toBeCloseTo(bottom, 0);
+            }
         },
     );
 
@@ -563,6 +623,50 @@ for (const { width, height, motion } of [
             await scanPage(page, info);
         },
     );
+
+base(
+    "a notice stays clear of the open palette menu as the window gets shorter",
+    async ({ page }, info) => {
+        base.skip(target.name !== "local", "the films are served locally");
+        await signInToHome(page, info);
+        await page.setViewportSize({ width: 1280, height: 1200 });
+        await serveLibrary(page, 1);
+        await page.goto("/library");
+        await page
+            .getByRole("article")
+            .getByRole("button", { name: "Watchlist", exact: true })
+            .press("Enter");
+        const notice = refusedNotice(page);
+        await expect(notice).toBeVisible();
+        const { theme } = footerParts(page);
+        await theme.click();
+        const menu = page.getByRole("menu");
+        const expectClear = () =>
+            expect(async () => {
+                const [open, message, button] = await boxesAtOnce(page, [
+                    menu,
+                    notice,
+                    theme,
+                ]);
+                expect(button.top - open.bottom).toBeGreaterThan(7);
+                expect(button.top - open.bottom).toBeLessThan(9);
+                expect(open.top - message.bottom).toBeGreaterThanOrEqual(12);
+            }).toPass({ timeout: 3000 });
+        await expectClear();
+        // the menu is measured again as any motion ends, so the menu's and the notice's own are over first
+        await menuOpened(menu);
+        await notice.evaluate((element) =>
+            Promise.allSettled(
+                element.getAnimations().map((motion) => motion.finished),
+            ),
+        );
+        await page.setViewportSize({ width: 1280, height: 1100 });
+        await expectClear();
+        // the page still fits, so the footer came up with the window's foot and nothing scrolled
+        expect(await readScroll(page)).toBe(0);
+        await scanPage(page, info);
+    },
+);
 
 // 320×256 is a 1280×1024 window zoomed to 400%
 for (const { width, height } of [

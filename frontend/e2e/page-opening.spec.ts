@@ -456,6 +456,12 @@ const waits = [
     { name: "the Watchlist redirect", path: "/watchlist", title: "Sign in" },
 ];
 
+/** a film's details as the server answers them: its genres are in `genres`, and `genre_ids` is empty */
+const filmDetail = (id: number) => ({
+    ...fullMovieDetail(id),
+    genre_ids: [],
+});
+
 type FilmLog = components["schemas"]["MovieEntriesSchema"];
 
 /** a visitor's marks on a film and its log, with an entry for each day given */
@@ -547,7 +553,7 @@ async function holdPage(page: Page, name: string) {
         return holdRead(page, sessionPath, anonymous);
 
     if (name === "a film")
-        return holdRead(page, "/api/movies/1", { json: fullMovieDetail(1) });
+        return holdRead(page, "/api/movies/1", { json: filmDetail(1) });
     const endpoint = "/api/people/1";
     const person = createCatalogueResponse()(new URL(endpoint, target.baseURL));
     if (!person) throw new Error("Expected a person fixture");
@@ -1663,7 +1669,7 @@ test.describe("returning to a saved place after a held read", () => {
                 await page.route("**/api/movies/9", (route) =>
                     route.fulfill({
                         json: {
-                            ...fullMovieDetail(9),
+                            ...filmDetail(9),
                             user_movie_data: log.record,
                         },
                     }),
@@ -2240,7 +2246,7 @@ const crossedCredit = (page: Page, { names }: CreditedFilm) =>
 async function serveCreditedFilm(page: Page, { id, names }: CreditedFilm) {
     await serveBrowse(page);
     await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
-    const film = fullMovieDetail(id);
+    const film = filmDetail(id);
     const crew = names.map((name, index) => ({
         id: index + 101,
         name,
@@ -2507,7 +2513,7 @@ const noteSources: {
 
 /** a film's details as the server gives them to the visitor who opens it */
 const detailOf = ({ id, title, log }: (typeof noteSources)[number]) => ({
-    ...fullMovieDetail(id),
+    ...filmDetail(id),
     title,
     user_movie_data: log?.record ?? null,
 });
@@ -2607,7 +2613,7 @@ for (const reducedMotion of posterMotionPreferences) {
             await serveFilmImages(page);
             const releaseDetails = await holdRead(page, "/api/movies/1", {
                 json: {
-                    ...fullMovieDetail(1),
+                    ...filmDetail(1),
                     title: "Corrected Movie 1",
                     poster_path: "/corrected-poster.jpg",
                 },
@@ -2894,7 +2900,7 @@ test("a film with no poster brings its placeholder in with its details", async (
     await serveFilmImages(page);
     await page.route(`**${sessionPath}`, (route) => route.fulfill(anonymous));
     const answer = await holdRead(page, "/api/movies/1", {
-        json: { ...fullMovieDetail(1), poster_path: null },
+        json: { ...filmDetail(1), poster_path: null },
     });
     try {
         await page.goto("/movie/1");
@@ -2929,7 +2935,7 @@ test.describe("poster travel to a film with no still", () => {
         page,
     }, info) => {
         await serveFilmImages(page);
-        const film = { ...fullMovieDetail(1), backdrop_path: null };
+        const film = { ...filmDetail(1), backdrop_path: null };
         await serveBrowse(page, { backdrop_path: null });
         await page.route(`**${sessionPath}`, (route) =>
             route.fulfill(anonymous),
@@ -3098,7 +3104,7 @@ for (const press of ["mouse", "touch", "Enter"]) {
         }, info) => {
             await serveFilmImages(page);
             // most details bring the card's own poster, and TMDB can have changed it since
-            const film = fullMovieDetail(1);
+            const film = filmDetail(1);
             const answer = await holdRead(page, "/api/movies/1", {
                 json:
                     press === "Enter"
@@ -3949,7 +3955,7 @@ for (const arrival of ["Back", "the Home link"]) {
         const log = loggedFilm(1, { user_on_watchlist: true });
         const { record } = log;
         await serveFilmLog(page, log);
-        const film = { ...fullMovieDetail(1), user_movie_data: record };
+        const film = { ...filmDetail(1), user_movie_data: record };
         await page.route(
             (url) => url.pathname === "/api/movies/1",
             (route) => route.fulfill({ json: film }),
@@ -4042,7 +4048,7 @@ test("cached signed-in Home returns without drawing a held frame or fading", asy
     await serveFilmLog(page, log);
     await page.route("**/api/movies/1", (route) =>
         route.fulfill({
-            json: { ...fullMovieDetail(1), user_movie_data: log.record },
+            json: { ...filmDetail(1), user_movie_data: log.record },
         }),
     );
     const watchlist = page.getByRole("region", { name: "Your watchlist" });

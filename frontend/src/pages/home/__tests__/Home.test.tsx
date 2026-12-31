@@ -598,6 +598,10 @@ it.each([
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     act(() => onlineManager.setOnline(true));
-    expect(await screen.findByRole("region", { name: section })).toBeVisible();
+    // the section keeps its name when its read fails, so look for the film in it
+    const films = await screen.findByRole("region", { name: section });
+    expect(
+      await within(films).findByRole("link", { name: homeFilm.title }),
+    ).toBeVisible();
   },
 );

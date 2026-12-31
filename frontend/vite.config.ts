@@ -6,7 +6,7 @@ import react from "@vitejs/plugin-react";
 
 /**
  * lets the browser keep the fonts, as the live site does. the page asks for them again whenever a style is added, and a
- * font that has to be checked each time leaves its text in the fallback for a moment, which moves the page
+ * font that has to be checked each time leaves its text in the fallback for a moment, which moves the page.
  */
 const keepFonts: Plugin = {
     name: "keep-fonts",

@@ -47,7 +47,7 @@ export function moviePage(
     } satisfies MoviePage;
 }
 
-/** films as a visitor's own lists give them: each with its saved record, all on one page */
+/** films as a visitor's own lists give them: each with its saved record, all on one page, and none for an empty list */
 export function savedMoviePage(
     start: number,
     count: number,
@@ -56,9 +56,12 @@ export function savedMoviePage(
     const page = moviePage(start, count, null, count);
     return {
         ...page,
-        total_pages: 1,
+        total_pages: Math.min(count, 1),
         results: page.results.map((film) => ({
             ...film,
+            // a saved film keeps no running time that TMDB doesn't give, and no still's aim
+            runtime: null,
+            backdrop_aim: null,
             user_movie_data: createMockUserMovieData({
                 ...marks,
                 tmdb_id: film.tmdb_id,

@@ -85,11 +85,13 @@ takes its height from its content, and wraps where it can't fit. Only the layout
 Back to top never covers the footer. It is the last thing in Explore's column and sticks to the window's foot until
 that column ends, so it stands just above the footer once that is in view.
 
-Notices share the corner of both, on every page, and stand 12px above whichever reaches higher. The button and the
-footer each measure how far their top edge is from the window's foot (`useReachForNotices` in `noticePlacement.ts`),
-and `--back-to-top-reach` and `--footer-reach`, set on the notices' own group, hold it, up to a whole pixel so that
-notices never stand between two. They can change with every frame of a scroll, so they never go on the document, where
-each change would restyle the whole page.
+Notices share the corner of both, on every page, and stand at least 12px above whichever reaches higher, or in their
+usual place where that is higher still. A window too short for that gives up the gap, then lets them stand over both,
+and beside an open pop-up the pop-up's place decides instead (ADR-082). The button and the footer each measure how far
+their top edge is from the window's foot (`useReachForNotices` in `noticePlacement.ts`), and `--back-to-top-reach` and
+`--footer-reach`, set on the notices' own group, hold it, up to a whole pixel so that notices never stand between two.
+They can change with every frame of a scroll, so they never go on the document, where each change would restyle the
+whole page.
 
 Catalogue pages reserve the greater of `layout-subnav` (52px) and the filter bar's measured border-box height. Only
 the bar itself contributes to that measurement, and its height also contributes to the page's top scroll margin.
@@ -104,7 +106,8 @@ export const zIndexScale = {
   "theme-debug": 5,
   "layout-debug": 5,
   footer: 6,
-  "bottom-bar": 8,      // Floating navigation
+  "bottom-bar": 7,      // Floating navigation
+  "back-to-top": 8,
   navbar: 10,
   dropdown: 9999,
 };

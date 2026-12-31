@@ -121,6 +121,9 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-afterAll(() => {
+// closing a dialog sets a 0 ms timer that hands focus back, and the last test's page is cleared just before this. the
+// timer must run while the page is still there: on a slow machine it can otherwise fail a run whose tests all passed.
+afterAll(async () => {
     server.close();
+    await new Promise((resolve) => setTimeout(resolve, 0));
 });

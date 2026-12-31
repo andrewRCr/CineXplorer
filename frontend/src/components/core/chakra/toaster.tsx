@@ -244,7 +244,7 @@ const topOffset =
 const footGap = 24;
 /** the gap they keep from a narrow window's floating bar, back to top and the footer, in pixels */
 const controlGap = 12;
-/** at the page's end the footer comes into view, and lifts back to top. notices rise above whichever is higher */
+/** at the page's end the footer comes into view, and lifts back to top. notices rise above whichever is higher. */
 const abovePageEnd = `var(--back-to-top-reach, 0px) + ${controlGap}px, var(--footer-reach, 0px) + ${controlGap}px`;
 const bottomOffset = {
   base: `max(var(--chakra-sizes-layout-bottom-bar-clearance) + ${controlGap}px, ${abovePageEnd})`,

@@ -72,7 +72,10 @@ async function filmServer(
                     return;
                 }
             }
-            await route.fulfill({ json: fullMovieDetail(film) });
+            // the server puts a film's genres in `genres` in its details, and leaves `genre_ids` empty
+            await route.fulfill({
+                json: { ...fullMovieDetail(film), genre_ids: [] },
+            });
         },
     );
     return { reads, order };

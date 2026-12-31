@@ -15,7 +15,7 @@ import {
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import { useShell } from "@/components/layout/shell/useShell";
 import { useScrollState } from "@/hooks/useScrollState";
-import { shellPart } from "@/theme/scroll-margin";
+import { shellPart, topRoom } from "@/theme/scroll-margin";
 import { shellMotion } from "@/theme/shell-motion";
 
 const aboveOpenBar =
@@ -94,6 +94,8 @@ export function BackToTopButton({
         mt={{ base: "-12", lg: "-11" }}
         bottom={{ base: isFolded ? besideFoldedBar : aboveOpenBar, lg: "6" }}
         me={clearOfCorners}
+        // in a very short window the footer lifts it behind the bars. keyboard focus brings it down from there.
+        scrollMarginTop={topRoom}
         css={{
           lgDown: {
             boxSize: "12",

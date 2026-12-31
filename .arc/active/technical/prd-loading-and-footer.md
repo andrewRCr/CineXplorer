@@ -127,6 +127,8 @@ that page has today.
   `lib/announcer.ts`). It is there from the start, and a status that arrives with its words may not be read out. A page
   whose spinner has no words has some for this, such as "Loading film". The spinner has no status of its own, as
   `PersonPage`'s has today, or it would be said twice. Nothing is said before then.
+- **The limit:** a person's spinner stands below the page's Back link. In a window under about 280px tall, or 320px with
+  24px text, the bottom bar can cover it, wholly or in part.
 - **`index.html`'s overlay** has a loading status of its own, which on an ordinary visit is only transparent today, so a
   screen reader can still find it. One rule in its styles hides it from screen readers too whenever it isn't on screen.
 
@@ -157,8 +159,8 @@ answered. A page's empty message shows only after a read that succeeded.
 
 - **While a page's own code is loading,** the page before it stays. The router makes each change a React transition,
   which keeps what is on screen until the next page can draw.
-- **Opening or leaving the sign-in pages** rebuilds the page around them (`BaseLayout` gives `ShellProvider` a new key),
-  so the held area shows there.
+- **Opening or leaving the sign-in pages** rebuilds the page around them (`BaseLayout` gives `ShellProvider` a new
+  frame), so the held area shows there.
 - **Coming back from Google or GitHub** keeps what it shows. `index.html` draws its own spinner before the app starts,
   and `NavBar` removes it. Then `BaseLayout` or `Login` shows the provider's logo and a message at once, since they
   explain a longer wait. That area takes R1's height like any other.
@@ -246,7 +248,15 @@ poster and still if it has them. Every link to a film page in the site makes one
    (`backdrop_aim`), so it isn't shown sooner.
 
 - The fade waits for the details and nothing else. If they are already in the browser, the page is whole from the start.
-- If they are late, R3's spinner shows in the text's place after 1 second.
+- If they are late, R3's spinner shows in the text's place after 1 second. In a window with too little height for that
+  place to show, as on a phone held sideways, it stands above the title instead: in the middle of what shows of the
+  still's empty room, or in the Back link's row for a film with no still. That is a window at most 37em tall, 592px at
+  the usual text size, or one at least two and a half times as wide as it is tall. On a phone at most 24em wide, 384px,
+  where a long title takes the most lines, it is a window at most 45em tall, 720px. The still's room is dark in a light
+  palette too, so the spinner has a round of the page's color behind it, as the Back link does. **The limit:** those
+  heights follow the browser's text, and the still and the poster don't. In a short upright window, text under 16px or
+  a title of about 100 characters can still leave the spinner behind the bottom bar, wholly or in part, or below the
+  window.
 - The controls act once the sign-in is known, as today. **The limit:** below `lg` their button reads "Mark, rate or log"
   until then, so on a film opened from an address it can change width after the text is in.
 - "Your log" is a read of its own (`FilmLog`) at the end of the page, so it keeps today's placeholders there. Only the
@@ -270,7 +280,8 @@ maintenance refreshes (`refresh_movie_cards`), so TMDB can have changed a film's
 **R18.** Without a note, and when a read fails:
 
 - **From an address,** a reload or a new tab, the page draws the Back link, the still's room and the poster's empty box,
-  with no title. Everything else comes in one fade, as in R15. The tab reads "Film" until then, as today.
+  with no title. Everything else comes in one fade, as in R15. The tab reads "Film" until then, as today. R3's spinner
+  stands in the middle of the room between the bars, since nothing else yet says that a film is coming.
 - **A failed first read** shows today's error page and "Try again". The note stays for that film until a read brings its
   details. A film TMDB doesn't have shows today's "Film not found" instead, which has no button.
 - **A failed refresh** of a film already on screen leaves the film there. One of § 6's two fixes brings that rule, for a
@@ -500,8 +511,8 @@ press's 60 whole. The API's exported schema and the frontend's types are generat
   during a request that fails, and a refused one that changes nothing.
 - **`footer.spec.ts`:** its rows, which change at `lg` at each text size, its line with the page's edges, its fit from
   320px to 1920px and from 12px to 24px text, and its height, in every palette, with a scan by axe. At the end of
-  Explore, also the back-to-top button and a notice clear of it. At the end of the Library, and of an Explore result too
-  short for the button, a notice clear of its controls (R43).
+  Explore, also the back-to-top button and a notice clear of it. At the end of the Library, and of a one-film Explore
+  result, a notice clear of its controls (R43).
 
 A scan waits for motion that ends (`scanWhenSettled`), but can run between a film's title and its text, so each test
 waits for the text first.
@@ -783,8 +794,11 @@ is in § 6.
 24. **Back to top stays off the footer.** At the end of Explore, at 390px, 820px and 1280px wide, and with a phone's
     bars open and folded, the button lies over no part of the footer and each of the footer's controls can be pressed. A
     notice showing there covers neither the button nor any of the footer's controls. (R43)
-25. **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the back-to-top
-    button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
+25. [~] **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the
+    back-to-top button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
+    _Replaced by criterion 26 (amendment of 2026-12-30)._
+26. **Notices stay off the footer.** At the end of the Library and of a one-film Explore result, at 390px and 1280px
+    wide, a routine notice covers none of the footer's controls. (R43)
 
 ### Proven before merge
 
@@ -853,3 +867,21 @@ None.
   rules out, and at the end of every other page. The old footer had those buttons in the middle, clear of a notice in a
   wide window. R43 now has routine notices stand above the footer on every page (Owner, 2026-12-29). D12, R40's
   `footer.spec.ts` and the new criterion 25 follow from it, and criterion 24 stands as it is. ADR disposition: ADR-082.
+- **2026-12-30, a short Explore result on a phone:** criterion 25 named an Explore result too short for the back-to-top
+  button at 390px. None is: with one film the page still scrolls far enough to show the button, since it is at least the
+  window's height without the footer. Criterion 26 replaces it and names a one-film result at both widths, and R40's
+  `footer.spec.ts` says the same (Owner, 2026-12-30). No requirement and nothing built changes. ADR disposition: covered
+  by ADR-082.
+- **2026-12-30, a film's spinner on a phone held sideways:** R15 put the spinner in the text's place however a film was
+  opened. On a phone held sideways that place is under the bottom bar or below the window, so a long wait showed no sign
+  of itself. R18 now has it in the middle of the room between the bars for a film opened from an address. For one opened
+  from a link, R15 has it above the title in a window with that little height. Either can be over the still's dark
+  room, so R15 gives the spinner a background of its own (Owner, 2026-12-30). ADR disposition: covered by ADR-081.
+- **2026-12-31, a film's spinner on a narrow phone:** R15 put the spinner under the title in any upright window over
+  37em tall. On a phone 320px wide a 68-character title takes eight lines, so in a window from 596px to at least 630px
+  tall its spinner was behind the bottom bar, wholly or in part. R15 now has it above the title in a window at most
+  24em wide and 45em tall, and states what it leaves: text under 16px, and titles of about 100 characters (Owner,
+  2026-12-31). ADR disposition: covered by ADR-081.
+- **2026-12-31, a person's spinner in a very short window:** R3 asks for a spinner after a second, and the bottom bar
+  can cover a person's where the window is too short to hold it between the Back link and the bar. R3 now states that
+  as a limit (Owner, 2026-12-31). ADR disposition: covered by ADR-081.

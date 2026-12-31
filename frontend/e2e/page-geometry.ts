@@ -107,7 +107,12 @@ export async function focusPageStart(page: Page) {
             document.activeElement.blur();
         document.body.tabIndex = -1;
         document.body.focus({ preventScroll: true });
-        document.body.removeAttribute("tabindex");
+        // WebKit takes focus off a body that can't have it, and then every Shift+Tab leaves the page
+        document.body.addEventListener(
+            "blur",
+            () => document.body.removeAttribute("tabindex"),
+            { once: true },
+        );
     });
 }
 
@@ -596,6 +601,8 @@ export async function samplePageFrames(
                 return null;
             const { left, top, right, bottom } =
                 element.getBoundingClientRect();
+            // a box with no room in it shows nothing
+            if (right <= left || bottom <= top) return null;
             return { left, top, right, bottom };
         };
         const look = () => {
@@ -811,9 +818,30 @@ export async function samplePartAnimations(
     };
 }
 
+/** the frames from the first that shows any of these parts. from there on, every frame has to show each of them. */
+export function framesFrom<Frame extends Pick<PageFrame, "parts">>(
+    frames: Frame[],
+    ...parts: string[]
+) {
+    const first = frames.findIndex((frame) =>
+        parts.some((part) => frame.parts[part]),
+    );
+    expect(first, `a frame with ${parts.join(" or ")}`).toBeGreaterThanOrEqual(
+        0,
+    );
+    const shown = frames.slice(first);
+    for (const part of parts)
+        expect(
+            shown.filter((frame) => !frame.parts[part]),
+            `later frames without ${part}`,
+        ).toHaveLength(0);
+    return shown;
+}
+
 /**
  * taps the link's current box 60 ms after the first frame with the film title, and gives whether the part of the page
- * at `moving` was still in motion as the finger came down. a slow machine can bring the finger later than that
+ * at `moving` was still in motion as the finger came down, and with `over`, whether it lay under the finger too. a slow
+ * machine can bring the finger later than that.
  */
 export async function tapAfterFilmTitle(
     page: Page,
@@ -821,23 +849,33 @@ export async function tapAfterFilmTitle(
     link: Locator,
     moving: string,
     open: () => Promise<void>,
+    { over = false }: { over?: boolean } = {},
 ) {
     const timing = await page.evaluateHandle(
-        ({ title, moving }) => ({
+        ({ title, moving, over }) => ({
             inMotion: new Promise<boolean>((resolve) => {
                 document.addEventListener(
                     "touchstart",
-                    () => {
+                    ({ touches: [finger] }) => {
                         const part = document.querySelector(moving);
+                        const box = part?.getBoundingClientRect();
+                        const isUnder =
+                            box &&
+                            finger &&
+                            finger.clientX > box.left &&
+                            finger.clientX < box.right &&
+                            finger.clientY > box.top &&
+                            finger.clientY < box.bottom;
                         resolve(
-                            document
-                                .getAnimations()
-                                .some(
-                                    ({ effect, playState }) =>
-                                        playState === "running" &&
-                                        effect instanceof KeyframeEffect &&
-                                        effect.target?.contains(part),
-                                ),
+                            (!over || Boolean(isUnder)) &&
+                                document
+                                    .getAnimations()
+                                    .some(
+                                        ({ effect, playState }) =>
+                                            playState === "running" &&
+                                            effect instanceof KeyframeEffect &&
+                                            effect.target?.contains(part),
+                                    ),
                         );
                     },
                     { capture: true, once: true },
@@ -860,7 +898,7 @@ export async function tapAfterFilmTitle(
                 }, 5000);
             }),
         }),
-        { title, moving },
+        { title, moving, over },
     );
     try {
         await open();

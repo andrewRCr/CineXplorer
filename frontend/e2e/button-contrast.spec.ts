@@ -2,9 +2,13 @@ import { Box, Button, ChakraProvider } from "@chakra-ui/react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Locator } from "@playwright/test";
+import { STORAGE_KEY } from "@/hooks/useThemeSelect";
 import { createThemeSystem, getTheme } from "@/theme";
 import { themeNames } from "@/theme/color/registry";
+import { contrast } from "./contrast";
+import { openFilmControls, openRatedFilm } from "./film-log-fixture";
 import { expect, test } from "./fixtures";
+import { target } from "./target";
 
 const labels = [
     "Save",
@@ -20,38 +24,30 @@ const lightSecondaryFeedbackThemes = [
 ];
 const darkSubtleFeedbackThemes = ["ibm-carbon", "gitlab-pajamas"];
 
-function luminance(color: number[]) {
-    const [red, green, blue] = color.slice(0, 3).map((channel) => {
-        const srgb = channel / 255;
-        return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-function contrast(first: number[], second: number[]) {
-    const a = luminance(first);
-    const b = luminance(second);
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}
-
 // catch a return to the nearly identical fills in the affected palettes
 const minimumStateContrast = 1.04;
 
 async function colorsOf(button: Locator) {
     const { fill, text, border, underlay } = await button.evaluate(
         (element) => {
-            const surface = element.parentElement;
             const context = document.createElement("canvas").getContext("2d");
-            if (!surface || !context) throw new Error("Missing button surface");
+            if (!context) throw new Error("Missing canvas");
 
             const paint = (color: string) => {
                 context.fillStyle = color;
                 context.fillRect(0, 0, 1, 1);
                 return [...context.getImageData(0, 0, 1, 1).data];
             };
-            const underlay = paint(getComputedStyle(surface).backgroundColor);
+            // a button lies on the nearest element around it that has a fill
+            let underlay = [0, 0, 0, 0];
+            for (
+                let surface = element.parentElement;
+                surface && underlay[3] === 0;
+                surface = surface.parentElement
+            )
+                underlay = paint(getComputedStyle(surface).backgroundColor);
             if (underlay[3] !== 255)
-                throw new Error("Button surface is translucent");
+                throw new Error("Button surface is missing or translucent");
             const style = getComputedStyle(element);
             const fill = paint(style.backgroundColor);
             const fillPixels = context.getImageData(0, 0, 1, 1);
@@ -238,6 +234,54 @@ for (const theme of themeNames) {
                     }
                 }
             }
+        });
+    }
+}
+
+for (const theme of themeNames) {
+    for (const mode of ["light", "dark"] as const) {
+        test(`${theme} ${mode} notice's Undo stays readable through interaction`, async ({
+            page,
+        }) => {
+            test.skip(
+                target.name !== "local",
+                "Answers a film's saves itself, in the local stack",
+            );
+            await page.addInitScript(
+                ([key, name, colorMode]) => {
+                    localStorage.setItem(key, name);
+                    localStorage.setItem("theme", colorMode);
+                },
+                [STORAGE_KEY, theme, mode],
+            );
+            await openRatedFilm(page);
+            await page.addStyleTag({
+                content: "button { transition: none !important; }",
+            });
+            const panel = await openFilmControls(page, "panel");
+            await panel
+                .getByRole("button", { name: "Watchlist", exact: true })
+                .click();
+            const undo = page.getByRole("button", { name: /^Undo/ });
+            await expect(undo).toBeVisible();
+
+            const readable = async (state: string) =>
+                expect
+                    .soft((await colorsOf(undo)).ratio, `Undo ${state}`)
+                    .toBeGreaterThanOrEqual(4.5);
+            await page.mouse.move(0, 0);
+            await readable("at rest");
+            await undo.hover();
+            await readable("on hover");
+            await page.mouse.down();
+            await readable("on pointer press");
+            // let go away from the button, so the notice stays
+            await page.mouse.move(0, 0);
+            await page.mouse.up();
+            await undo.focus();
+            await page.keyboard.down("Space");
+            await readable("on Space");
+            await page.keyboard.up("Space");
         });
     }
 }

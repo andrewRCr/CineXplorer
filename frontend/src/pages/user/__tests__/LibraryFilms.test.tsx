@@ -13,6 +13,7 @@ import {
   storedFilm,
 } from "@tests/helpers/library";
 import { gate } from "@tests/helpers/web-locks";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { server } from "@tests/mocks/server";
 import { createMockUserMovieData } from "@tests/mocks/movieData";
 import Library from "@/pages/user/Library";
@@ -29,6 +30,18 @@ function readGrid(respond: (params: URLSearchParams) => Response) {
     return params.get("watched") === "true" ? respond(params) : undefined;
   });
 }
+
+const watchedFilm = (
+  id: number,
+  marks: Parameters<typeof createMockUserMovieData>[0] = {},
+) => ({
+  ...storedFilm(id),
+  user_movie_data: createMockUserMovieData({
+    tmdb_id: id,
+    user_watched: true,
+    ...marks,
+  }),
+});
 
 function Location() {
   const location = useLocation();
@@ -300,12 +313,16 @@ it("corrects invalid sorting", async () => {
 it("shows loading cards from the first moment, then Favorites above them, then the films", async () => {
   const favorites = gate();
   const films = gate();
+  const saved = [
+    watchedFilm(1),
+    watchedFilm(2, { user_liked: true, user_favorite: true }),
+  ];
   server.use(
     http.get(url, async ({ request }) => {
       const isFavorites =
         new URL(request.url).searchParams.get("favorite") === "true";
       await (isFavorites ? favorites : films).wait;
-      return HttpResponse.json(filmPage([isFavorites ? 2 : 1]));
+      return libraryMoviesResponse(request, saved);
     }),
   );
   page();
@@ -337,11 +354,12 @@ it("shows loading cards from the first moment, then Favorites above them, then t
 
 it("waits offline for an unread Library filter and reads it once when online", async () => {
   const filteredReads: string[] = [];
+  const saved = [watchedFilm(1), watchedFilm(2, { user_liked: true })];
   server.use(
-    readGrid((params) => {
-      if (!params.has("liked")) return HttpResponse.json(filmPage([1]));
-      filteredReads.push(params.get("liked") ?? "");
-      return HttpResponse.json(filmPage([2]));
+    http.get(url, ({ request }) => {
+      const liked = new URL(request.url).searchParams.get("liked");
+      if (liked !== null) filteredReads.push(liked);
+      return libraryMoviesResponse(request, saved);
     }),
   );
   page();

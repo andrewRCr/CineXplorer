@@ -135,16 +135,26 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
 
     - [x] **1.5.a Write the tests**
         - `footer.spec.ts`: a notice at the end of the Library and of an Explore result with one film, at 390px and
-          1280px, with each of the footer's controls pressed. All four fail without the change. No page is shorter than
-          the window, and at 390px even one film's page scrolls far enough for back to top, so the notice stands above
-          both there
+          1280px, and of a Library of one film that fits its window, where each of the footer's controls can be pressed.
+          Four of the five fail without the change. The other, Explore at 390px, scrolls far enough even with one film
+          for back to top to show, and a notice was already clear of that (1.4)
+        - A sixth case has a palette's longer name wrap the footer on a page that fits its window, where neither a scroll
+          nor the page's height tells of it
+        - The first five also read every frame as the notice goes: it stays in its place and takes no press meant for the
+          footer
 
     - [x] **1.5.b Build it**
-        - The footer reports how far it reaches up the window, as back to top does, and a notice keeps 12px from the higher
-          of the two. Both report through `useReachForNotices` in `noticePlacement.ts`, and what they report stays on the
-          notices' own group (1.4.b)
+        - The footer reports how far it reaches up the window, as back to top does, and a notice keeps at least 12px from
+          the higher of the two, where the window has room. Beside an open pop-up, the pop-up's own rule sets its place.
+          Both report through `useReachForNotices` in `noticePlacement.ts`, and what they report stays on the notices' own
+          group (1.4.b)
         - A scroll costs what it did, with the processor slowed four times: 4.3 ms a frame to style at the end of Explore
           with a notice up, against 3.4 ms before, and no more late frames. With no notice it is unchanged
+        - A notice that leaves fades where it stands, even as another goes (`theme/recipes/toast.ts`). The library slid
+          it down over the footer, inside an unseen layer that took presses well past it. The layer still catches a
+          second press on the notice's buttons while the stack stays put. `notice-fit.spec.ts` reads the close button's
+          in every frame, alone and as a newer notice goes. The whole stack can still move and take it along, at a
+          page's end in a short window or beside an open pop-up
 
     - [x] **1.5.c Write it down**
         - ADR-082 holds the decision, and the two style strategies say where notices stand and how the footer tells them
@@ -199,8 +209,11 @@ fade.
         - `HeldPageArea.tsx` keeps `100svh` below the top bar. `usePageWait.ts` holds the one clock: an area joins as it
           mounts, and the wait ends when a finished commit leaves none joined, which it settles in a microtask after the
           commit's own effects
-        - `LoadingContent` has one form and is what draws both. `DetailPageState` uses it for a film and a person, below
-          the Back link, with a spinner alone and the words announced. Their errors keep `40vh`
+        - `LoadingContent` has one form and is what draws both. A person's page uses it below the Back link, as a film's
+          did until 3.3, with a spinner alone and the words announced. Their errors keep `40vh`
+        - The spinner keeps above the bottom bar, which on a phone held sideways would lie over the area's middle. On the
+          way back from Google or GitHub the bar can cover part of it there, under the logo and words, which show. A
+          person's stands below the Back link, so in a very short window the bar can cover it (R3)
         - The words on screen are ordinary text, so a screen reader can still find them. The live region alone speaks by
           itself. The spinner has one color everywhere; a film's and a person's had the text's
         - One rule in `index.html`'s styles hides the overlay from screen readers whenever it isn't on screen
@@ -233,7 +246,8 @@ fade.
 
     - [x] **2.3.c Add the lists' cases to `page-opening.spec.ts`**
         - 2.2.d's check of the footer on the five lists at both sizes, each scanned with its placeholders showing. It
-          passes in Chromium, WebKit and Firefox
+          passes in Chromium, WebKit and Firefox. Each list is held past its first second, and no frame has a
+          spinner once the page's heading shows
         - Headings are compared by their left, top and bottom edges, as the Back link is (2.2.d). Next Up and Favorites
           push the grid's placeholders down as they come, which the PRD's § 6 allows
         - Explore, offline, asked for a sort it hasn't read: placeholders and no request, then one request and its films
@@ -340,6 +354,8 @@ fade.
     - [x] **2.7.b Move them over**
         - Each place keeps its size, corners, sources and alternative text, now on the picture's box. `EntryForm`'s box
           has the poster's 2:3, and `ArrangeMovieListDialog`'s title makes room for the box beside it
+        - `HistoryEntryRow` and `RecentlyWatched` named a height that the theme doesn't have, so a row without a rating
+          or a review grew as its poster came. Their boxes have the poster's 2:3 too
         - `HeroArtwork` always draws a `picture`, so an image isn't built again where its sources come and go.
           `TmdbPicture` takes an empty list of sources for that
         - A failed poster in a suggestion now shows the placeholder, whose lettering the accessibility scan read as text
@@ -457,6 +473,9 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
         - The still downloads unseen and shows once its aim is known. `TmdbPicture`'s `reveal` says whether it waits,
           comes in with the page, or fades by itself
         - The page opens itself. What pages share for that is in `components/layout/usePageFade.ts`
+        - With no title to show, its spinner stands in the middle of the room between the bars. With one, it stands under
+          the title, or above it in a window with too little height for that. R15 states where it can still be behind the
+          bottom bar. A round of the page's color behind it keeps it in sight on the still's dark room
         - The note is read once as the page opens and goes when the details are in. A failed refresh leaves the film on
           screen, and an answer that TMDB has no such film still shows "Film not found"
 
@@ -509,12 +528,17 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
           and have come the same share of their way at the same moment
         - The cases stop the poster and the bars partway and measure them there, so they don't depend on how many frames
           a browser draws
+        - At 390px and 700px wide, a poster cut off by the end of its row on Home never makes the page wider than the
+          window on its way
 
     - [x] **3.6.b Move the page's poster with `Element.animate`**
         - A press on a card notes the place of its poster's box, if the picture has loaded. The film page takes the
           place once, in a way that survives development's second run of each effect, and moves its own poster from
           there in 240 ms (`pageMotion.posterTravel`)
         - The page opens the folded bars in the same step, so they slide back in with the poster
+        - On its way the poster takes no presses. Where the browser holds the details already, the film's credits are there
+          for it to cross
+        - The film page clips what passes the window's sides, where a poster cut off by its row's end starts
 
 - [x] **3.7 Check a film opens on what was pressed — R15, R20, R26, R27** (`page-opening.spec.ts` in three browsers,
   criterion 19's times)
@@ -787,7 +811,8 @@ names are given short where only one file has the name.
   not the moment one leaves, since one area gives way to another within a commit. A new path starts it afresh. After a
   second it says so to the area showing then, whose words are announced once for the whole wait. The film page joins the
   clock without drawing the area, since it has more to keep on screen (3.3). Lists with placeholders take the height and
-  the top, and don't join the clock
+  the top, and don't join the clock. Where one area gives way to a narrower one, as a person's code does to that page's
+  Back link and area, what shows around the new area fades in then
 - **The fade** (2.5; used by 3.3, 3.6 and 5.4) runs through `Element.animate` with 2.1's times, so nothing stays on the
   element afterwards, and doesn't run with reduced motion on. On a page change that isn't a return it plays on the
   page's wrapper, unless the page says it opens itself. The film page does, since a poster that travels can't sit inside
@@ -813,8 +838,8 @@ names are given short where only one file has the name.
   by then, if it is another
 - **The bar's wait** (5.5) belongs to `ShellProvider`, since both bars are drawn at once with one hidden. It ends for
   good when the sign-in is known (the session read has answered or failed, with the visitor's name if signed in), after
-  a second, or on "Search again". It never comes back while the provider lives, and a provider made when the sign-in is
-  already known, as after the sign-in pages, has none. Without a provider, `useShell`'s own values say the wait is over
+  a second, or on "Search again". It never comes back while the provider lives, which is the whole visit: the sign-in
+  pages draw the bars afresh below it. Without a provider, `useShell`'s own values say the wait is over
 
 **`index.html` has two inline scripts, named by their hashes in `Caddyfile.prod`.** 2.1, 2.2 and 2.8 change its styles
 and links only.
@@ -861,7 +886,9 @@ is in § 6.
    back from Google or GitHub still shows its logo at once. (R3, R6)
     - _Met:_ `LoadingContent.test.tsx` (nothing for a second, then shown and said once across handovers, and the
       provider's logo at once), with the quiet waits in `MovieDetail.headings.test.tsx` and `PersonDetail.test.tsx`.
-      `page-opening.spec.ts` finds no loading status in the unused overlay.
+      `page-opening.spec.ts` finds no loading status in the unused overlay, and keeps the spinner of Home, a person and
+      a film, opened from an address or a card, between the bars on a phone held sideways and on a narrow one under a
+      long title, and in sight on what is behind it.
 - [x] 3. **Offline waits.** With the browser offline before the first read, History, Explore, the Watchlist and the
    Library keep their placeholders and say nothing is empty, and fill in once it is back online. (R5)
     - _Met:_ The offline cases of `LibraryHistory.test.tsx`, `VirtualizedMovieGrid.test.tsx`, `Watchlist.test.tsx` and
@@ -901,7 +928,8 @@ is in § 6.
    with nothing to read again shows it with no animation, at the place R2 gives it. Signed-in Home, returned to after a
    film is marked, waits and then fades in. (R2, R13, R28, R32)
     - _Met:_ `page-opening.spec.ts`, "Home, Explore and a film share a still shell on opening and return", the returns
-      to a saved place, and signed-in Home's returns with and without a film marked.
+      to a saved place, signed-in Home's returns with and without a film marked, and a poster that its row cuts off,
+      which would widen the page and lift the bottom bar for a moment.
 - [x] 10. **The bar settles once.** On a first load, signed in and signed out, no part of the top bar moves once shown
     when the sign-in is known within a second. With the sign-in held back, search shows after a second. "Search again"
     before that puts the visitor in the search at once. (R33)
@@ -910,9 +938,10 @@ is in § 6.
 - [x] 11. **A press is never lost.** A link tapped 60 ms after a film's title shows, at a phone's size, opens its page
     20 times in 20 on the page and 20 in 20 on a bottom bar still sliding in, in Chromium, Firefox and WebKit. (R26,
     R27)
-    - _Met:_ `page-opening.spec.ts`, "tapping a film while its title fades in", run with `--repeat-each=20` in Chromium,
-      WebKit and Firefox: 20 of 20 on the page and 20 of 20 on the bottom bar in each. A tap counts only if the title was
-      still fading, or the bar still sliding, as it landed. A late one is tried again, and has to open its page too.
+    - _Met:_ `page-opening.spec.ts`, "tapping a film while its title fades in", run with `--repeat-each=20` in
+      Chromium, WebKit and Firefox: 20 of 20 on the page, on the bottom bar and on a credit under the poster on its
+      way, in each. A tap counts only if the title was still fading, the bar still sliding or the poster over the
+      credit as it landed. A late one is tried again, and has to open its page too.
 - [x] 12. **Less motion means none.** With reduced motion on, no page, poster or picture is animated, no placeholder
     pulses, and a spinner still turns. (R29)
     - _Met:_ `page-opening.spec.ts`'s reduced-motion cases for pages, posters, pictures, placeholders and the overlay,
@@ -921,8 +950,9 @@ is in § 6.
     One already shown in the tab appears at once. One that fails leaves what R30 says, and a film's larger poster that
     fails leaves the smaller one if it was there. (R19, R30, R31)
     - _Met:_ `TmdbPicture.test.tsx` for the box, the fade, a picture already shown and a failure. All 13 places in R31
-      draw through it. `page-opening.spec.ts` keeps the smaller poster under the larger in every frame. One case is
-      left as it is: a zoom or a sharper screen can call for the larger poster later, and if that fails then, both go.
+      draw through it. `page-opening.spec.ts` keeps the smaller poster under the larger in every frame, and measures the
+      boxes of films watched with no rating or review, whose rows are shorter than a poster. One case is left as it is:
+      a zoom or a sharper screen can call for the larger poster later, and if that fails then, both go.
 - [x] 14. **Accessibility scans.** The browser specs' scans pass on the new states, with no new baseline entry.
     - _Met:_ The full browser run's scans pass, and the branch adds no entry to the baseline.
 - [x] 15. **The footer says what it must.** It holds the year and the site's name, Privacy, Terms, TMDB's logo and its
@@ -943,11 +973,15 @@ is in § 6.
     pressed. A notice showing there covers neither the button nor any of the footer's controls. (R43)
     - _Met:_ `footer.spec.ts`, "back to top and a notice leave the footer clear at the end of Explore", in Chromium,
       WebKit and Firefox. All four cases fail without the change.
-- [x] 25. **Notices stay off the footer.** At the end of the Library, and of an Explore result too short for the
-    back-to-top button, at 390px and 1280px wide, a routine notice covers none of the footer's controls. (R43)
+- [~] 25. _Replaced by criterion 26 (PRD amendment of 2026-12-30)._ **Notices stay off the footer.** At the end of the
+    Library, and of an Explore result too short for the back-to-top button, at 390px and 1280px wide, a routine notice
+    covers none of the footer's controls. (R43)
+- [x] 26. **Notices stay off the footer.** At the end of the Library and of a one-film Explore result, at 390px and
+    1280px wide, a routine notice covers none of the footer's controls. (R43)
     - _Met:_ `footer.spec.ts`, "a notice leaves the footer clear", at the end of the Library and of a one-film Explore
-      result, in Chromium, WebKit and Firefox. All four cases fail without the change. At 390px no result is too short
-      for the button, so there the notice clears both.
+      result, in Chromium, WebKit and Firefox. The Library's two cases and Explore's at 1280px fail without the change.
+      Explore's at 390px, where back to top shows too, was already clear of the footer. The same cases read every frame
+      as the notice leaves.
 
 ### Proven before merge
 
@@ -980,7 +1014,9 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
     has its content, or its error, and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
     - _Met:_ 0 at 1280px on every case, and at most 0.0074 at 390px, where the bottom bar slides back in, signed in and
       out. A sign-in and the visitor's lists were stood in for. Back to a History of two films leaves 0 and 0.0072 once
-      the footer's arrival is taken off.
+      the footer's arrival is taken off. The browser had not reported a move in what first came in with the page's
+      fade while that fade ran, so it was measured again with every picture half a second late and films watched with no
+      rating: at most 0.0075, and 0 on opening Home, which had been 0.0152 before those films' posters kept their room.
 
 ### Proven live
 

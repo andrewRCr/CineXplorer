@@ -1,6 +1,6 @@
 import { ChakraProvider } from "@chakra-ui/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { act, render, screen, within } from "@tests/helpers/test-renderer";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { styleSystem } from "@tests/helpers/theme-styles";
@@ -10,6 +10,8 @@ import { Toaster } from "@/components/core/chakra/toaster";
 import { ROUTES } from "@/constants/routes";
 import tmdbLogo from "@/assets/tmdb_logo_alt_short.svg";
 import Footer from "../Footer";
+
+afterEach(() => vi.unstubAllGlobals());
 
 const copyright = (year = new Date().getFullYear()) => `© ${year} CineXplorer`;
 const notice =
@@ -111,6 +113,17 @@ it("sets its plain text in the weight of its links", () => {
 });
 
 it("tells the notices how much of it is in view, and nothing once it goes", () => {
+  const resized = new Map<Element, () => void>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private read: () => void) {}
+      observe(element: Element) {
+        resized.set(element, this.read);
+      }
+      disconnect() {}
+    },
+  );
   const view = render(
     <>
       <Toaster />
@@ -125,8 +138,10 @@ it("tells the notices how much of it is in view, and nothing once it goes", () =
     screen.getByRole("contentinfo"),
     "getBoundingClientRect",
   );
-  const stand = (top: number, event: string) => {
+  const standAt = (top: number) =>
     place.mockReturnValue(new DOMRect(0, top, 1280, 61));
+  const stand = (top: number, event: string) => {
+    standAt(top);
     act(() => {
       window.dispatchEvent(new Event(event));
     });
@@ -136,6 +151,10 @@ it("tells the notices how much of it is in view, and nothing once it goes", () =
   // a footer can end on part of a pixel, and notices stand on whole ones
   stand(window.innerHeight - 94.6, "resize");
   expect(reach()).toBe("95px");
+  // a longer palette name can wrap it, which a page that fits its window takes up without changing height
+  standAt(window.innerHeight - 143);
+  act(() => resized.get(screen.getByRole("contentinfo"))?.());
+  expect(reach()).toBe("143px");
   stand(window.innerHeight + 500, "scroll");
   expect(reach()).toBe("0px");
 

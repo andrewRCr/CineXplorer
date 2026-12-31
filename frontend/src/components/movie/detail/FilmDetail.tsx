@@ -8,11 +8,13 @@ import {
 import { useSearchParams } from "react-router";
 import {
   Box,
+  Center,
   Container,
   Grid,
   Spinner,
   Stack,
   useBreakpointValue,
+  type BoxProps,
 } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import {
@@ -74,6 +76,11 @@ const arrangements = {
   },
 } as const;
 
+// too little height to show anything under the title, which wraps most on a narrow phone, and the still, which grows with
+// the width
+const shortWindow =
+  "@media (max-height: 37em), (max-width: 24em) and (max-height: 45em), (min-aspect-ratio: 5/2)";
+
 interface FilmDetailProps {
   filmId: number;
   note?: FilmOpeningNote;
@@ -92,13 +99,15 @@ function travelPoster(poster: HTMLElement, from: DOMRectReadOnly) {
   // add the scroll offset because this layout effect can run before the film scrolls to its top
   const y = from.top - (to.top + window.scrollY);
   const x = from.left - to.left;
+  // on its way it takes no presses, which belong to the links it passes over
+  const onTheWay = { transformOrigin: "top left", pointerEvents: "none" };
   return poster.animate?.(
     [
       {
-        transformOrigin: "top left",
+        ...onTheWay,
         transform: `translate(${x}px, ${y}px) scale(${from.width / to.width}, ${from.height / to.height})`,
       },
-      { transformOrigin: "top left", transform: "none" },
+      { ...onTheWay, transform: "none" },
     ],
     { ...pageMotion.posterTravel, fill: "backwards" },
   );
@@ -209,11 +218,39 @@ export function FilmDetail({
   const columns = `${posterWidth}px minmax(0, 1fr)`;
   // the last track absorbs the height of the spanning left column without stretching the auto rows
   const rows = `repeat(${desktop ? overviewRow : controlsRow}, auto) 1fr`;
+  const roomBetweenBars = `100svh - var(--chakra-sizes-layout-navbar)${desktop ? "" : " - var(--chakra-sizes-layout-bottom-bar-clearance)"}`;
+  const fromStillTop = {
+    position: "absolute",
+    top: `calc(0px - ${stillHeight})`,
+    insetX: 0,
+  } as const;
+  const waitingPlace: BoxProps =
+    title === undefined
+      ? // with nothing else to show yet, the middle of the room between the bars, in front of the empty poster
+        { ...fromStillTop, h: `calc(${roomBetweenBars})`, zIndex: 1 }
+      : {
+          gridColumn: overviewColumn,
+          gridRow: overviewRow,
+          pb: 4,
+          // above the title instead: in what shows of the still's empty room, or beside the Back link
+          css: {
+            [shortWindow]: {
+              pb: 0,
+              gridArea: hasStillRoom ? "auto" : "1 / 1 / auto / -1",
+              ...(hasStillRoom && {
+                ...fromStillTop,
+                h: `min(${stillHeight}, ${roomBetweenBars})`,
+              }),
+            },
+          },
+        };
 
   return (
     <Box
       ref={page}
       w="full"
+      // a poster on its way from a row's cut-off end starts past the window's edge
+      overflowX="clip"
       flex="1"
       position="relative"
       isolation="isolate"
@@ -301,7 +338,18 @@ export function FilmDetail({
             }}
             fallback={
               details ? (
-                <PosterPlaceholder w="full" h="full" aria-label={posterName} />
+                // on a page that opens whole, its box brings it in: with a fade, or from a card that still had a poster
+                <Box
+                  ref={opening.whole ? undefined : detailsRef}
+                  w="full"
+                  h="full"
+                >
+                  <PosterPlaceholder
+                    w="full"
+                    h="full"
+                    aria-label={posterName}
+                  />
+                </Box>
               ) : undefined
             }
           />
@@ -385,11 +433,7 @@ export function FilmDetail({
               </Box>
             </>
           ) : (
-            <FilmWaiting
-              column={overviewColumn}
-              row={overviewRow}
-              fadeDetails={fadeDetails}
-            />
+            <FilmWaiting place={waitingPlace} fadeDetails={fadeDetails} />
           )}
         </Grid>
       </Container>
@@ -444,12 +488,10 @@ function describeFilm(movie: MovieDetail) {
 }
 
 function FilmWaiting({
-  column,
-  row,
+  place,
   fadeDetails,
 }: {
-  column: number | string;
-  row: number;
+  place: BoxProps;
   fadeDetails: () => void;
 }) {
   const fallbackFade = useFadeAfterWait();
@@ -471,14 +513,11 @@ function FilmWaiting({
 
   if (visibility === "hidden") return null;
   return (
-    <Box
-      ref={spinner}
-      gridColumn={column}
-      gridRow={row}
-      justifySelf="center"
-      pb={4}
-    >
-      <Spinner size="xl" color="tertiary" />
-    </Box>
+    <Center ref={spinner} {...place}>
+      {/* over the still's room, dark in a light palette too, the page's color keeps it in sight. it takes no room itself. */}
+      <Center bg="background" borderRadius="full" p="2" m="-2">
+        <Spinner size="xl" color="tertiary" />
+      </Center>
+    </Center>
   );
 }

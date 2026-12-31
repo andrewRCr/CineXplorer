@@ -54,7 +54,8 @@ export const storedFilm = (id: number) =>
 export function filmPage(
   ids: number[],
   page = 1,
-  totalPages = 1,
+  // the server counts no page for an empty list
+  totalPages = ids.length ? 1 : 0,
 ): MovieListResponseSchema {
   return {
     page,
@@ -82,8 +83,7 @@ export async function scrollLibrary(position: number) {
 export function expectLoadingCards() {
   const status = screen.getByRole("status", { name: "Loading films" });
   expect(status).toBeVisible();
-  expect(
-    within(status).getAllByTestId(/^skeleton-loader-/).length,
-  ).toBeGreaterThan(0);
+  for (const card of within(status).getAllByTestId(/^skeleton-loader-/))
+    expect(card).toBeVisible();
   return status;
 }

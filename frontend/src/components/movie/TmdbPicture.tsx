@@ -58,7 +58,7 @@ interface TmdbPictureProps extends Omit<PictureRequestProps, "src"> {
 
 /**
  * a picture from TMDB in a box that is there first. it fades in once it has loaded, and one this tab has already shown
- * is there at once. a picture that fails leaves the fallback, or the box alone
+ * is there at once. a picture that fails leaves the fallback, or the box alone.
  */
 export function TmdbPicture({
   boxProps,
@@ -244,7 +244,7 @@ function PictureRequest({
       }
     };
 
-    // one shown before can go in its box at once. over another picture it waits until the browser has it again
+    // one shown before can go in its box at once. over another picture it waits until the browser has it again.
     const isReady = () =>
       (!isReplacing() && hasShownPicture(address())) ||
       (image.complete && image.naturalWidth > 0);

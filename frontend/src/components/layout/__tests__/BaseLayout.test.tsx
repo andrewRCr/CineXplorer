@@ -27,6 +27,7 @@ import { HeldPageContent } from "@/components/layout/PageFade";
 import { useOpensPage } from "@/components/layout/usePageFade";
 import Home from "@/pages/home/Home";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
+import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
 import BaseLayout from "../BaseLayout";
 
@@ -323,7 +324,10 @@ function observeFades() {
   };
 }
 
-function renderArrivals(entry = "/first") {
+function renderArrivals(
+  entry = "/first",
+  personCode: Promise<void> = Promise.resolve(),
+) {
   function Arrival() {
     const navigate = useNavigate();
     const { pathname, search, hash } = useLocation();
@@ -399,6 +403,10 @@ function renderArrivals(entry = "/first") {
       </DetailPageFrame>
     );
   }
+  const LatePerson = lazy(async () => {
+    await personCode;
+    return { default: WaitingPerson };
+  });
   render(
     <ThemeSelectProvider>
       <TestProviders>
@@ -406,6 +414,7 @@ function renderArrivals(entry = "/first") {
           <AuthContextProvider>
             <Routes>
               <Route element={<BaseLayout />}>
+                <Route path="/late-person" element={<LatePerson />} />
                 <Route path="/own-opening" element={<OwnOpening />} />
                 <Route path="/person/:id" element={<WaitingPerson />} />
                 <Route path="*" element={<Arrival />} />
@@ -543,6 +552,37 @@ it("fades across the sign-in boundary in both directions", async () => {
   }
 });
 
+it("keeps the search field through the sign-in boundary once the bar's wait is over", async () => {
+  mockViewport(1280, 800);
+  const session = gate();
+  server.use(
+    http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, async () => {
+      await session.wait;
+      return HttpResponse.json({ status: 401 }, { status: 401 });
+    }),
+  );
+  const user = userEvent.setup();
+  const search = { name: "Search films" };
+  try {
+    renderArrivals("/login");
+    expect(screen.queryByRole("combobox", search)).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("combobox", search, { timeout: 3000 }),
+    ).toBeVisible();
+    const signIn = screen.getByRole("main");
+
+    await user.click(within(signIn).getByRole("link", { name: "Go forward" }));
+    expect(screen.getByRole("main")).not.toBe(signIn);
+    expect(screen.getByRole("combobox", search)).toBeVisible();
+
+    await user.click(screen.getByRole("link", { name: "Open sign-in" }));
+    expect(screen.getByRole("heading", { name: "/login" })).toBeVisible();
+    expect(screen.getByRole("combobox", search)).toBeVisible();
+  } finally {
+    session.release();
+  }
+});
+
 it("fades the finished page once on a first load that had to wait", async () => {
   const user = userEvent.setup();
   const fades = observeFades();
@@ -600,6 +640,31 @@ it.each([
     }
   },
 );
+
+it("fades in what stands around a page's wait once its code has come, then the page's content", async () => {
+  const user = userEvent.setup();
+  const fades = observeFades();
+  const code = gate();
+  try {
+    renderArrivals("/late-person", code.wait);
+    const main = within(screen.getByRole("main"));
+    const fadesOf = (part: HTMLElement) =>
+      fades.targets.filter((target) => target.contains(part)).length;
+    expect(main.queryByRole("link")).not.toBeInTheDocument();
+    code.release();
+    const back = await main.findByRole("link", { name: "Back to Results" });
+    await waitFor(() => expect(fadesOf(back)).toBe(1));
+    expect(fades.targets).toHaveLength(1);
+
+    await user.click(main.getByRole("button", { name: "Finish loading" }));
+    const name = main.getByRole("heading", { name: "Imani Cole" });
+    await waitFor(() => expect(fadesOf(name)).toBe(1));
+    expect(fadesOf(back)).toBe(1);
+  } finally {
+    code.release();
+    fades.restore();
+  }
+});
 
 it("never starts a page animation with reduced motion", async () => {
   const user = userEvent.setup();

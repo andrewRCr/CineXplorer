@@ -42,7 +42,7 @@ export default function BaseLayout() {
   const previousPageRef = useRef<string>(undefined);
   return (
     <EntryDialogHost>
-      <ShellProvider key={authPage ? "auth" : "app"}>
+      <ShellProvider frame={authPage ? "auth" : "app"}>
         <NavBar />
         <Box
           as="main"

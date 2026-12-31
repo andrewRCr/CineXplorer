@@ -94,7 +94,7 @@ export function sheetPlace(sheet: HTMLElement) {
     return { controls, opener: null, modal: true };
 }
 
-/** the open menu's place and the button that opened it, which notices clear with it where they can */
+/** an open menu's place and the button that opened it, which notices clear with it where they can */
 export function menuPlace(menu: HTMLElement, button: HTMLElement | null) {
     const { top, bottom } = menu.getBoundingClientRect();
     const opener = button?.getBoundingClientRect();
@@ -172,6 +172,8 @@ export function useReachForNotices<Part extends HTMLElement>(
         measure();
         const resized = new ResizeObserver(measure);
         resized.observe(document.body);
+        // a page that fits its window keeps its height as a part of it grows
+        resized.observe(element);
         window.addEventListener("scroll", measure, { passive: true });
         window.addEventListener("resize", measure);
         return () => {

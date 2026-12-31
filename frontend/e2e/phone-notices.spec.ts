@@ -127,7 +127,7 @@ test("a routine notice sits above the bottom bar, and above back to top while th
 }) => {
     await openFailingExplore(page);
     const { notice, backToTop } = await raiseNotice(page);
-    // away from the page's end, where the footer lifts them both. the scroll up opens the bars
+    // away from the page's end, where the footer lifts them both. the scroll up opens the bars.
     await scrollPageBy(page, -1200);
     await expect(page.getByRole("contentinfo")).not.toBeInViewport();
     await expectShellOpen(page);

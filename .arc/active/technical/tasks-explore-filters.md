@@ -642,6 +642,10 @@ browsers, and R27's list is recorded.
           among what a notice keeps clear of
         - Merged again with those fixes in. Seven files conflicted, in imports, comments and documents alone. Notices now
           stand above the footer on every page, and beside open filters they still go by the filters' own place
+        - Merged from `main` once that work was in it, with the fixes of its later reviews. Eight files conflicted, most
+          over the old panel, which could lie on the bottom bar. No filters can now: the sheet covers the page and the
+          tablet's pop-up ends above the bar, so the bar's cut and its tests are left out. Two of its browser cases that
+          drove the panel follow the new controls, in `footer.spec.ts` and `page-opening.spec.ts`
 
     - [x] **5.1.b Read what the merge changed under these tasks**
         - `isLoading` means "neither films nor an error yet", so a first read waiting for a connection counts, and the

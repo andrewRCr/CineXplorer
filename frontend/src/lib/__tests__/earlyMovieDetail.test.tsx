@@ -32,8 +32,14 @@ import { gate } from "@tests/helpers/web-locks";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 
-const film = createMockMovieDetail({ tmdb_id: 550, title: "Fight Club" });
-const id = film.tmdb_id;
+const id = 550;
+const filmOf = (tmdb_id: number) =>
+  createMockMovieDetail({
+    tmdb_id,
+    title: tmdb_id === id ? "Fight Club" : `Film ${tmdb_id}`,
+    genre_ids: [],
+  });
+const film = filmOf(id);
 const key = movieDetailQuery(id).queryKey;
 const other = 551;
 const next = 552;
@@ -71,18 +77,24 @@ afterEach(() => {
 });
 
 type Read = { film: number; early: boolean; shownUser: string | null };
+type Answer = number | typeof film;
 
-function watchFilms(answer: (read: Read) => Response | Promise<Response>) {
+/** answers each film's read with the status given, or with that film's own details unless others are given */
+function watchFilms(answer: (read: Read) => Answer | Promise<Answer>) {
   const reads: Read[] = [];
   server.use(
-    http.get(`${apiBaseUrl}/movies/:id`, ({ request, params }) => {
+    http.get(`${apiBaseUrl}/movies/:id`, async ({ request, params }) => {
       const read = {
         film: Number(params.id),
         early: new URL(request.url).searchParams.get("early") === "true",
         shownUser: request.headers.get("X-Shown-User"),
       };
       reads.push(read);
-      return answer(read);
+      const given = await answer(read);
+      if (typeof given !== "number") return HttpResponse.json(given);
+      return given === 200
+        ? HttpResponse.json(filmOf(read.film))
+        : HttpResponse.json({ detail: "Read refused." }, { status: given });
     }),
   );
   return {
@@ -90,12 +102,6 @@ function watchFilms(answer: (read: Read) => Response | Promise<Response>) {
     films: () => reads.map((read) => read.film),
     reads,
   };
-}
-
-function response(status: number) {
-  return status === 200
-    ? HttpResponse.json(film)
-    : HttpResponse.json({ detail: "Read refused." }, { status });
 }
 
 function show(client: QueryClient, pressImmediately = false) {
@@ -109,7 +115,15 @@ function show(client: QueryClient, pressImmediately = false) {
           </AuthContextProvider>
         ),
         children: [
-          { path: "/", element: <Link to={`/movie/${id}`}>Open film</Link> },
+          {
+            path: "/",
+            element: (
+              <>
+                <Link to={`/movie/${id}`}>Open film</Link>
+                <Link to={`/movie/${next}`}>Open the next film</Link>
+              </>
+            ),
+          },
           { path: "/movie/:id", element: <MovieDetail /> },
         ],
       },
@@ -154,9 +168,9 @@ it.each([200, 429, 503])(
     const { client, early } = setup();
     const page = gate();
     const network = watchFilms(async ({ early }) => {
-      if (early) return response(status);
+      if (early) return status;
       await page.wait;
-      return response(200);
+      return 200;
     });
     const user = show(client);
     await settleToastSubscriptions();
@@ -191,7 +205,7 @@ it.each([200, 429, 503])(
     const page = gate();
     const network = watchFilms(async ({ early }) => {
       await (early ? waiting.wait : page.wait);
-      return response(early ? status : 200);
+      return early ? status : 200;
     });
     const user = show(client);
     await settleToastSubscriptions();
@@ -226,9 +240,9 @@ it.each([200, 429, 503])(
     const waiting = gate();
     let pageReads = 0;
     const network = watchFilms(async ({ film, early }) => {
-      if (early) return response(film === other ? 200 : 429);
+      if (early) return film === other ? 200 : 429;
       await waiting.wait;
-      return response(++pageReads === 1 ? status : 200);
+      return ++pageReads === 1 ? status : 200;
     });
     const user = show(client);
     await openFilm(user);
@@ -261,9 +275,9 @@ it.each(["before", "during"])(
     const network = watchFilms(async ({ early }) => {
       if (early) {
         await waiting.wait;
-        return response(503);
+        return 503;
       }
-      return response(++pageReads < 3 ? 503 : 200);
+      return ++pageReads < 3 ? 503 : 200;
     });
     const user = show(client);
     await settleToastSubscriptions();
@@ -292,7 +306,7 @@ it("keeps the early read through React's development remount and hands over its 
   const waiting = gate();
   const network = watchFilms(async ({ early }) => {
     if (early) await waiting.wait;
-    return response(early ? 429 : 200);
+    return early ? 429 : 200;
   });
   early.rest(id);
   try {
@@ -334,10 +348,10 @@ it.each(["before", "during"])(
     const oldAnswer = gate();
     const newFilm = { ...film, title: "New user's film" };
     const network = watchFilms(async ({ early }) => {
-      if (!early) return HttpResponse.json(newFilm);
+      if (!early) return newFilm;
       await waiting.wait;
       oldAnswer.release();
-      return HttpResponse.json({ ...film, title: "Old user's film" });
+      return { ...film, title: "Old user's film" };
     });
     const user = show(client);
     early.rest(id);
@@ -371,8 +385,9 @@ it.each([200, 503])(
     const waiting = gate();
     const network = watchFilms(async ({ film }) => {
       if (film === id) await waiting.wait;
-      return response(status);
+      return status;
     });
+    const user = show(client);
     early.rest(id);
     try {
       await waitFor(() => expect(network.films()).toEqual([id]));
@@ -391,6 +406,11 @@ it.each([200, 503])(
     }
     await waitFor(() => expect(network.films()).toEqual([id, next]));
     expect(network.modes()).toEqual(["early", "early"]);
+    if (status !== 200) return;
+
+    await user.click(screen.getByRole("link", { name: "Open the next film" }));
+    expect(await seeFilm(`Film ${next}`)).toBeVisible();
+    expect(network.films()).toEqual([id, next]);
   },
 );
 
@@ -399,7 +419,7 @@ it("drops a queued rest if the pointer has left and asks again only after leavin
   const waiting = gate();
   const network = watchFilms(async () => {
     await waiting.wait;
-    return response(503);
+    return 503;
   });
   early.rest(id);
   try {
@@ -426,7 +446,7 @@ it.each(["fresh", "stale"])(
   "does not ask for a film with a %s copy",
   async (age) => {
     const { client, early } = setup();
-    const network = watchFilms(() => response(200));
+    const network = watchFilms(() => 200);
     client.setQueryData(key, film, {
       updatedAt: age === "fresh" ? Date.now() : 1,
     });
@@ -441,7 +461,7 @@ it.each(["expired", "mismatched"])(
   "does not start a read with a sign-in that is %s",
   async (kind) => {
     const { client, early } = setup();
-    const network = watchFilms(() => response(200));
+    const network = watchFilms(() => 200);
     client.setQueryData(sessionKey, profile);
     setAuthTokens(
       kind === "expired"
@@ -462,9 +482,7 @@ it.each([429, 503])(
   "does not queue an early read offline or change the page's retry count for %i",
   async (status) => {
     const { client, early } = setup();
-    const network = watchFilms(({ film }) =>
-      response(film === id ? status : 200),
-    );
+    const network = watchFilms(({ film }) => (film === id ? status : 200));
     const user = show(client);
     act(() => onlineManager.setOnline(false));
     early.rest(id);
@@ -491,7 +509,7 @@ it.each([401, 412, 503])(
   "keeps a %i silent with no film page waiting and still sends the shown user",
   async (status) => {
     const { client, early } = setup();
-    const network = watchFilms(() => response(status));
+    const network = watchFilms(() => status);
     let renewals = 0;
     server.use(
       http.post(`${apiBaseUrl}/auth/refresh`, () => {

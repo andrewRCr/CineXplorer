@@ -47,7 +47,12 @@ export default function HistoryEntryRow({
               : undefined
           }
           alt=""
-          boxProps={{ w: "12", h: "18", flexShrink: 0, borderRadius: "sm" }}
+          boxProps={{
+            w: "12",
+            aspectRatio: "2 / 3",
+            flexShrink: 0,
+            borderRadius: "sm",
+          }}
           fallback={
             <PosterPlaceholder
               w="100%"

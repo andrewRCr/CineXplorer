@@ -17,9 +17,11 @@ import {
     scrollExtent,
     takesPresses,
     textLines,
+    topOf,
     type Rect,
 } from "./page-geometry";
 import {
+    bottomBar,
     filterBar,
     foldedButton,
     openExplore,
@@ -235,37 +237,45 @@ for (const { size, test } of atTextSizes(12, 16, 24)) {
     );
 }
 
-for (const { test } of atTextSizes(16)) {
+for (const { size, test } of atTextSizes(16)) {
     for (const [id, label] of palettes) {
-        test(`the ${label} footer meets its height limits`, async ({
+        test(`the ${label} footer meets its height limits with ${size}px text`, async ({
             page,
         }, info) => {
+            test.skip(size !== 16, "the limits are for the usual text size");
             await page.addInitScript(
                 (name) => localStorage.setItem("cinexplorer-theme", name),
                 id,
             );
-            const { footer, theme, notice } = footerParts(page, label);
+            const { footer, theme } = footerParts(page, label);
             for (const [width, limit] of [
                 [1280, 64],
                 [390, 104],
             ]) {
                 await test.step(`${width}px wide`, async () => {
-                    await page.setViewportSize({ width, height: 844 });
+                    const height = 844;
+                    await page.setViewportSize({ width, height });
                     await openPrivacy(page);
                     await expect(theme).toBeVisible();
                     const debug = ancestor(
                         footer.getByText("Debug:", { exact: true }),
                     );
-                    const [frame, main, debugRow] = await boxesAtOnce(page, [
+                    const [frame, debugRow] = await boxesAtOnce(page, [
                         footer,
-                        notice,
                         debug,
                     ]);
-                    // the debug row begins after the primary content and the footer's bottom padding clears the bar
-                    const height =
-                        Math.max(main.bottom, debugRow.top) - frame.top;
+                    // a narrow window's footer goes on under the bottom bar, which stands clear of its last line
+                    const underBar =
+                        width < 1024
+                            ? height - (await topOf(bottomBar(page)))
+                            : 0;
+                    const tall =
+                        frame.bottom -
+                        frame.top -
+                        (debugRow.bottom - debugRow.top) -
+                        underBar;
                     expect
-                        .soft(height, `${width}px wide`)
+                        .soft(tall, `${width}px wide`)
                         .toBeLessThanOrEqual(limit);
                     await scanPage(page, info);
                 });
@@ -273,7 +283,7 @@ for (const { test } of atTextSizes(16)) {
         });
     }
 
-    test("the footer shares the page's content edges in both color modes", async ({
+    test(`the footer shares the page's content edges in both color modes with ${size}px text`, async ({
         page,
     }, info) => {
         await openPrivacy(page);

@@ -899,6 +899,9 @@ test("the unused OAuth overlay has no loading status in the accessibility tree",
     await scanPage(page, info);
 });
 
+/** long enough, in milliseconds, for a waiting page with no placeholders to show its spinner */
+const pastQuietSecond = 1300;
+
 const waitingLists = [
     { title: "Popular films", path: "/browse", endpoint: "/api/movies/browse" },
     {
@@ -1053,13 +1056,15 @@ for (const viewport of [
                     ready: history
                         ? 'main a[href^="/movie/1?"]'
                         : 'main article[aria-label="Movie 1"]',
+                    spinner: "main .chakra-spinner",
                 });
 
                 try {
                     await page.goto(path);
                     await expect(heading).toBeVisible();
                     await expect(placeholder).toBeVisible();
-                    await expect(pageSpinner(page)).toHaveCount(0);
+                    await page.waitForTimeout(pastQuietSecond);
+                    await expect(placeholder).toBeVisible();
                     await expect(wrapper).toHaveCSS(
                         "min-height",
                         `${viewport.height}px`,
@@ -1098,6 +1103,10 @@ for (const viewport of [
                         "main",
                     );
                     const waiting = framesFrom(unready, "placeholder");
+                    expect(
+                        frames.filter(({ parts }) => parts.spinner).length,
+                        "frames with a spinner",
+                    ).toBe(0);
                     // a frame with neither the placeholders nor the films counts too
                     expect(
                         Math.min(
@@ -1229,6 +1238,8 @@ test("Explore waits offline for an unread sort and reads it once when online", a
         await expect(
             page.getByText("Loading results...", { exact: true }),
         ).toBeVisible();
+        await expect(filmPlaceholder(page)).toBeVisible();
+        await page.waitForTimeout(pastQuietSecond);
         await expect(filmPlaceholder(page)).toBeVisible();
         await expect(page.getByText(/No films match|^0 results$/)).toHaveCount(
             0,

@@ -242,7 +242,7 @@ fade.
 
     - [x] **2.3.c Add the lists' cases to `page-opening.spec.ts`**
         - 2.2.d's check of the footer on the five lists at both sizes, each scanned with its placeholders showing. It
-          passes in Chromium, WebKit and Firefox
+          passes in Chromium, WebKit and Firefox. Each list is held past its first second, and no frame has a spinner
         - Headings are compared by their left, top and bottom edges, as the Back link is (2.2.d). Next Up and Favorites
           push the grid's placeholders down as they come, which the PRD's § 6 allows
         - Explore, offline, asked for a sort it hasn't read: placeholders and no request, then one request and its films

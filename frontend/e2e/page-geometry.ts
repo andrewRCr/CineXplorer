@@ -601,6 +601,8 @@ export async function samplePageFrames(
                 return null;
             const { left, top, right, bottom } =
                 element.getBoundingClientRect();
+            // a box with no room in it shows nothing
+            if (right <= left || bottom <= top) return null;
             return { left, top, right, bottom };
         };
         const look = () => {

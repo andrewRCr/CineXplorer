@@ -747,8 +747,8 @@ test.describe("a waiting page on a phone held sideways", () => {
         });
 });
 
-/** two watched films with no rating or review, whose rows are shorter than their posters */
-const watchedFilms = [2, 3].map((id) => ({
+/** two watched films, the newest first, with no rating or review, whose rows are shorter than their posters */
+const watchedFilms = [3, 2].map((id) => ({
     id,
     tmdb_id: id,
     title: `Movie ${id}`,
@@ -811,29 +811,37 @@ for (const { width, height } of [
             try {
                 await page.goto(list === "History" ? "/history" : "/");
                 const main = page.getByRole("main");
+                // Home's other rows show films of the same names
+                const watched =
+                    list === "History"
+                        ? main
+                        : page.getByRole("region", { name: list });
                 const links = watchedFilms.map(({ title }) =>
-                    main.getByRole("link", { name: title, exact: true }).last(),
+                    watched.getByRole("link", { name: title, exact: true }),
                 );
-                const posters = main.locator('span:has(> img[src*="/w92/"])');
-                await expect(posters).toHaveCount(2);
-                const boxes = await posters.evaluateAll((found) =>
-                    found.map((box) => {
-                        const { width, height } = box.getBoundingClientRect();
-                        return { width, height };
-                    }),
+                const pictureIn = (id: number) =>
+                    watched.locator(`img[src$="/w92/watched-${id}.jpg"]`);
+                await expect(pictureIn(3)).toHaveCount(1);
+                await expect(pictureIn(2)).toHaveCount(1);
+                // the boxes themselves, since a poster that fails leaves its box without the picture it is found by
+                const boxes = await Promise.all(
+                    watchedFilms.map(({ id }) =>
+                        pictureIn(id).locator("..").elementHandle(),
+                    ),
                 );
-                expect(boxes).toEqual([
-                    { width: 48, height: 72 },
-                    { width: 48, height: 72 },
-                ]);
-                const places = await boxesAtOnce(page, links);
+                const measured = async () => ({
+                    posters: await Promise.all(
+                        boxes.map((box) => box?.boundingBox()),
+                    ),
+                    links: await boxesAtOnce(page, links),
+                });
+                const places = await measured();
+                for (const poster of places.posters)
+                    expect(poster).toMatchObject({ width: 48, height: 72 });
                 pictures.release();
-                await expect(posters).toHaveCount(1);
-                await expect(posters.getByRole("presentation")).toHaveCSS(
-                    "opacity",
-                    "1",
-                );
-                expect(await boxesAtOnce(page, links)).toEqual(places);
+                await expect(pictureIn(3)).toHaveCount(0);
+                await expect(pictureIn(2)).toHaveCSS("opacity", "1");
+                expect(await measured()).toEqual(places);
                 await scanPage(page, info);
             } finally {
                 pictures.release();
@@ -2866,11 +2874,13 @@ for (const press of ["mouse", "touch", "Enter"]) {
             page,
         }, info) => {
             await serveFilmImages(page);
+            // most details bring the card's own poster, and TMDB can have changed it since
+            const film = fullMovieDetail(1);
             const answer = await holdRead(page, "/api/movies/1", {
-                json: {
-                    ...fullMovieDetail(1),
-                    poster_path: "/corrected-poster.jpg",
-                },
+                json:
+                    press === "Enter"
+                        ? film
+                        : { ...film, poster_path: "/corrected-poster.jpg" },
             });
             const opener = filmLink(page);
             const cardImage = opener.getByRole("img", { name: "Movie 1" });
@@ -2951,7 +2961,7 @@ for (const press of ["mouse", "touch", "Enter"]) {
                 const began = Object.values(await travel.began());
                 expect(Math.max(...began) - Math.min(...began)).toBeLessThan(2);
                 await travel.moveTo(40);
-                if (press === "mouse") {
+                if (press !== "touch") {
                     // the details neither restart the travel nor stop it, and move nothing that shows
                     const shown = [
                         page.locator(travelPosterBox),
@@ -3003,7 +3013,7 @@ for (const press of ["mouse", "touch", "Enter"]) {
                         parts.poster.top !== last.top,
                 );
                 expect(between.length).toBeGreaterThan(1);
-                if (press === "mouse")
+                if (press !== "touch")
                     expect(between.some(({ parts }) => parts.details)).toBe(
                         true,
                     );
@@ -3860,12 +3870,15 @@ test("signed-in Home draws both row placeholders with the page and keeps the row
     const nextTitle = "Most anticipated";
     const nowRow = page.getByRole("region", { name: nowTitle });
     const nextRow = page.getByRole("region", { name: nextTitle });
+    // the watchlist above shows a film of the first row too, so each row is looked for by its own link to the rest
+    const inRow = (list: string) =>
+        `main section:has(a[href="/browse/${list}"])`;
     const readFrames = await samplePageFrames(page, {
         heading: "main h1",
         now: `main [aria-label="Loading ${nowTitle}"] .chakra-skeleton`,
-        nowFilm: 'main a[href^="/movie/1?"]',
+        nowFilm: `${inRow("now-playing")} a[href^="/movie/1?"]`,
         next: `main [aria-label="Loading ${nextTitle}"] .chakra-skeleton`,
-        nextFilm: 'main a[href^="/movie/21?"]',
+        nextFilm: `${inRow("upcoming")} a[href^="/movie/21?"]`,
     });
 
     try {

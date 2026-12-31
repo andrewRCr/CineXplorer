@@ -1,7 +1,11 @@
-import { expectWaitingPicture, loadPicture } from "@tests/helpers/picture";
+import {
+  expectPictureSize,
+  expectWaitingPicture,
+  loadPicture,
+} from "@tests/helpers/picture";
 import { expect, it } from "vitest";
 import { fireEvent, render, screen } from "@tests/helpers/test-renderer";
-import { resolveTokenStyle, styleSystem } from "@tests/helpers/theme-styles";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import { MovieSuggestionRow } from "../MovieSuggestionRow";
 
 const film = {
@@ -11,18 +15,8 @@ const film = {
   posterPath: "/alien.jpg",
 };
 
-function expectThumbnailSize(thumbnail: Element) {
-  for (const [property, token] of [
-    ["width", "var(--chakra-sizes-8)"],
-    ["height", "var(--chakra-sizes-12)"],
-  ] as const) {
-    const expected = resolveTokenStyle(thumbnail, property, token);
-    expect(expected).toMatch(/^\d+(?:\.\d+)?(?:rem|px)$/);
-    expect(getComputedStyle(thumbnail).getPropertyValue(property)).toBe(
-      expected,
-    );
-  }
-}
+const expectThumbnailSize = (thumbnail: Element) =>
+  expectPictureSize(thumbnail, "8", "12");
 
 /** the lettering is drawn from a definition, which shows nothing by itself */
 function expectLettering(placeholder: HTMLElement) {
@@ -31,10 +25,9 @@ function expectLettering(placeholder: HTMLElement) {
   const lettering = placeholder.querySelector("defs > svg")?.id;
   expect(lettering).toBeTruthy();
   // eslint-disable-next-line testing-library/no-node-access
-  expect(placeholder.querySelector("use")).toHaveAttribute(
-    "href",
-    `#${lettering}`,
-  );
+  const drawn = placeholder.querySelector("use");
+  expect(drawn).toHaveAttribute("href", `#${lettering}`);
+  expect(drawn).toBeVisible();
 }
 
 it("shows the film title, its year in parentheses and a small poster outside a combobox", () => {

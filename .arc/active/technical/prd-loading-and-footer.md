@@ -251,7 +251,9 @@ poster and still if it has them. Every link to a film page in the site makes one
   still's empty room, or in the Back link's row for a film with no still. That is a window at most 37em tall, 592px at
   the usual text size, or one at least two and a half times as wide as it is tall. On a phone at most 24em wide, 384px,
   where a long title takes the most lines, it is a window at most 45em tall, 720px. The still's room is dark in a light
-  palette too, so the spinner has a round of the page's color behind it, as the Back link does.
+  palette too, so the spinner has a round of the page's color behind it, as the Back link does. **The limit:** those
+  heights follow the browser's text, and the still and the poster don't. With text under 16px, a long title in an upright
+  window about 445px to 520px tall can leave the spinner behind the bottom bar or below the window.
 - The controls act once the sign-in is known, as today. **The limit:** below `lg` their button reads "Mark, rate or log"
   until then, so on a film opened from an address it can change width after the text is in.
 - "Your log" is a read of its own (`FilmLog`) at the end of the page, so it keeps today's placeholders there. Only the
@@ -875,4 +877,5 @@ None.
 - **2026-12-31, a film's spinner on a narrow phone:** R15 put the spinner under the title in any upright window over
   37em tall. On a phone 320px wide a 68-character title takes eight lines, so in a window from 596px to at least 630px
   tall its spinner was behind the bottom bar, wholly or in part. R15 now has it above the title in a window at most
-  24em wide and 45em tall (Owner, 2026-12-31). ADR disposition: covered by ADR-081.
+  24em wide and 45em tall, and states what it leaves with text under 16px (Owner, 2026-12-31). ADR disposition:
+  covered by ADR-081.

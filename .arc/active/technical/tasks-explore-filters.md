@@ -705,7 +705,8 @@ browsers, and R27's list is recorded.
           row in view"), as it did before this work: Firefox never matches `:focus-visible` on a control the mouse
           focused, whatever keys follow, so the row let go. A key pressed in the row now counts as the keyboard's focus
           until the next mouse press there (`BrowseControlsSection`), with a component test
-        - Run again after the last merge before the pull request
+        - Run again on the code with loading and the footer in, where every case passes in both. It is run once more if
+          another merge comes before the pull request
 
     - [x] **5.4.b R27's list, as a table to fill in**
         - Done once, with the fixes from loading and the footer's code review in, on Safari 27.2
@@ -729,14 +730,29 @@ browsers, and R27's list is recorded.
           iPhone the color then left with the sheet, though Safari's bar still doesn't move as one with it. A case in
           `filter-sheet.spec.ts` checks the layers in three browsers
 
-- [ ] **5.5 Check the count and an iPhone's page with everything in — R11, R16, R20, R23** (`filter-sheet.spec.ts`)
+- [x] **5.5 Check the count and an iPhone's page with everything in — R11, R16, R20, R23** (`filter-sheet.spec.ts`)
 
     **Goal:** The phase's exit criterion is shown on the code that will merge.
 
-    - Criterion 8: run `filter-sheet.spec.ts` whole in Chromium
-    - Criterion 4, whose cases are spread over four tasks: with it, run `filter-popup.spec.ts` and the component tests
-      of 2.3 (the report and the button), 3.3 (the tablet's count), 4.1 (what is spoken) and 5.2 (offline)
-    - Record each part of the two criteria with the test that shows it, beside 5.4's results
+    - Both criteria hold with `main` and loading and the footer in. `filter-sheet.spec.ts` and `filter-popup.spec.ts`
+      ran whole in Chromium, with the component tests of 2.3, 3.3, 4.1 and 5.2
+    - The iPhone's case opened the sheet 4,960px down a list, short of the criterion's 5,000px, and now opens it there
+
+      | Criterion 4 | Shown by |
+      | --- | --- |
+      | The sheet's button: films, one film, past ten thousand, loading, failed, none | `FilterSheetCount.test.tsx` |
+      | The tablet's count: the same | `FilterSheetCount.test.tsx`, `filter-popup.spec.ts` |
+      | A later page that fails, and a retry | `VirtualizedMovieGrid.test.tsx`, `shownFilms.test.ts` |
+      | Offline: a new choice, and a list already read | `MovieCollectionAnnouncements.test.tsx`, `FilterSheetCount.test.tsx` |
+      | No empty message before a read has succeeded | `VirtualizedMovieGrid.test.tsx`, `MovieCollectionAnnouncements.test.tsx` |
+      | Spoken once for each changed list, and silent otherwise | `MovieCollectionAnnouncements.test.tsx` |
+
+      | Criterion 8, on an emulated iPhone | Shown by, in `filter-sheet.spec.ts` |
+      | --- | --- |
+      | The open sheet pins the page 5,000px down | Both cases of "well down a list on an iPhone" |
+      | The same films behind it and once it closes, one more page having arrived | "the films stay behind the sheet…" |
+      | The saved place is never 0, and leads back to those films | "the films stay behind the sheet…" |
+      | After a change, the first films at the top, behind it and once it closes | "a change shows the new list…" |
 
 - [ ] **5.6 Give the privacy policy the merge's date — R28**
 

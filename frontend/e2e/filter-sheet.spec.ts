@@ -684,9 +684,9 @@ for (const phone of ["an iPhone", "another phone"]) {
             const thirdPage = page.waitForRequest(/tmdb_page_start=3/);
             await expect(async () => {
                 await page.evaluate(() =>
-                    window.scrollTo({ top: 5000, behavior: "instant" }),
+                    window.scrollTo({ top: 5040, behavior: "instant" }),
                 );
-                expect((await pageHold(page)).scrollY).toBe(5000);
+                expect((await pageHold(page)).scrollY).toBe(5040);
             }).toPass();
             await thirdPage;
             await expect(foldedButton(page)).toBeVisible();
@@ -697,14 +697,14 @@ for (const phone of ["an iPhone", "another phone"]) {
             const seen = await filmsInView(page);
             await expect
                 .poll(async () => (await savedPlace(page)).position)
-                .toBe(4960);
+                .toBe(5000);
             const openedAt = await page.evaluate(() => Date.now());
             await filters(page).tap();
             await expect(sheet(page)).toBeVisible();
             expect(await pageHold(page)).toEqual(
                 phone === "an iPhone"
-                    ? { isPinned: true, top: -4960, scrollY: 0 }
-                    : { isPinned: false, top: 0, scrollY: 4960 },
+                    ? { isPinned: true, top: -5000, scrollY: 0 }
+                    : { isPinned: false, top: 0, scrollY: 5000 },
             );
             return { seen, next, openedAt };
         }
@@ -719,23 +719,23 @@ for (const phone of ["an iPhone", "another phone"]) {
                 await expect
                     .poll(async () => (await savedPlace(page)).timestamp)
                     .toBeGreaterThan(openedAt);
-            expect((await savedPlace(page)).position).toBe(4960);
+            expect((await savedPlace(page)).position).toBe(5000);
             const arrived = page.waitForResponse(/tmdb_page_start=3/);
             next();
             await arrived;
             await expect(button(sheet(page), "Show 160 films")).toBeVisible();
             expect(await filmsInView(page)).toEqual(seen);
-            expect((await savedPlace(page)).position).toBe(4960);
+            expect((await savedPlace(page)).position).toBe(5000);
             await button(sheet(page), "Show 160 films").tap();
             await expect(sheet(page)).toBeHidden();
-            expect((await savedPlace(page)).position).toBe(4960);
+            expect((await savedPlace(page)).position).toBe(5000);
             await expect
                 .poll(() => pageHold(page))
-                .toEqual({ isPinned: false, top: 0, scrollY: 4960 });
+                .toEqual({ isPinned: false, top: 0, scrollY: 5000 });
             expect(await filmsInView(page)).toEqual(seen);
 
             await openFilmInView(page);
-            expect((await savedPlace(page)).position).toBe(4960);
+            expect((await savedPlace(page)).position).toBe(5000);
             await page
                 .getByRole("link", { name: "Back to Results", exact: true })
                 .tap();
@@ -743,7 +743,7 @@ for (const phone of ["an iPhone", "another phone"]) {
             expect(await pageHold(page)).toEqual({
                 isPinned: false,
                 top: 0,
-                scrollY: 4960,
+                scrollY: 5000,
             });
         });
 

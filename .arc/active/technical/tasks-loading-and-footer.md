@@ -152,8 +152,9 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
           with a notice up, against 3.4 ms before, and no more late frames. With no notice it is unchanged
         - A notice that leaves fades where it stands, even as another goes (`theme/recipes/toast.ts`). The library slid
           it down over the footer, inside an unseen layer that took presses well past it. The layer still catches a
-          second press on the notice's buttons. `notice-fit.spec.ts` reads the close button's in every frame, alone and
-          as a newer notice goes. At a page's end in a short window the whole stack can still move and take it along
+          second press on the notice's buttons while the stack stays put. `notice-fit.spec.ts` reads the close button's
+          in every frame, alone and as a newer notice goes. The whole stack can still move and take it along, at a
+          page's end in a short window or beside an open pop-up
 
     - [x] **1.5.c Write it down**
         - ADR-082 holds the decision, and the two style strategies say where notices stand and how the footer tells them
@@ -211,7 +212,8 @@ fade.
         - `LoadingContent` has one form and is what draws both. A person's page uses it below the Back link, as a film's
           did until 3.3, with a spinner alone and the words announced. Their errors keep `40vh`
         - The spinner keeps above the bottom bar, which on a phone held sideways would lie over the area's middle. On the
-          way back from Google or GitHub the bar can cover part of it there, under the logo and words, which show
+          way back from Google or GitHub the bar can cover part of it there, under the logo and words, which show. A
+          person's stands below the Back link, so in a very short window the bar can cover it (R3)
         - The words on screen are ordinary text, so a screen reader can still find them. The live region alone speaks by
           itself. The spinner has one color everywhere; a film's and a person's had the text's
         - One rule in `index.html`'s styles hides the overlay from screen readers whenever it isn't on screen

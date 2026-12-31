@@ -150,8 +150,9 @@ nothing cut off from 320px to 1920px or from 12px to 24px text.
           group (1.4.b)
         - A scroll costs what it did, with the processor slowed four times: 4.3 ms a frame to style at the end of Explore
           with a notice up, against 3.4 ms before, and no more late frames. With no notice it is unchanged
-        - A notice that leaves fades where it stands (`theme/recipes/toast.ts`). The library slid it down over the footer,
-          inside an unseen layer that took presses well past the notice's own box
+        - A notice that leaves fades in its place in the stack (`theme/recipes/toast.ts`). The library slid it down over
+          the footer, inside an unseen layer that took presses well past it. The layer still catches a second press on
+          the notice's buttons. `notice-fit.spec.ts` reads the close button's in every frame
 
     - [x] **1.5.c Write it down**
         - ADR-082 holds the decision, and the two style strategies say where notices stand and how the footer tells them

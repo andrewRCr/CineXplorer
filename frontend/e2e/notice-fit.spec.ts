@@ -359,6 +359,84 @@ for (const { size, test } of atTextSizes(12, 14))
         await scanPage(page, info);
     });
 
+/**
+ * presses a notice's close button, and gives how far the button takes a press above the notice and to its right, with
+ * the sides of the button where another press there met the page before the notice was gone
+ */
+async function closeTwice(notice: Locator) {
+    const close = await notice
+        .getByRole("button", { name: "Dismiss notification" })
+        .elementHandle();
+    return notice.evaluate(async (element, close) => {
+        if (!(close instanceof HTMLElement))
+            throw new Error("Expected a close button");
+        await Promise.allSettled(
+            element.getAnimations().map(({ finished }) => finished),
+        );
+        const { left, top, right, bottom } = close.getBoundingClientRect();
+        const middle = { x: (left + right) / 2, y: (top + bottom) / 2 };
+        const edge = (across: number, down: number) => {
+            const at = (reach: number) => ({
+                x: middle.x + across * reach,
+                y: middle.y + down * reach,
+            });
+            const taken = ({ x, y }: { x: number; y: number }) =>
+                close.contains(document.elementFromPoint(x, y));
+            let reach = 0;
+            while (taken(at(reach + 0.5))) reach += 0.5;
+            return at(reach);
+        };
+        const sides = {
+            top: edge(0, -1),
+            right: edge(1, 0),
+            bottom: edge(0, 1),
+            left: edge(-1, 0),
+        };
+        const box = element.getBoundingClientRect();
+        const past = {
+            top: box.top - sides.top.y,
+            right: sides.right.x - box.right,
+        };
+        close.click();
+        const frames: string[][] = [];
+        while (element.isConnected) {
+            if (element.getAttribute("data-state") === "closed")
+                frames.push(
+                    Object.entries(sides).flatMap(([side, { x, y }]) =>
+                        element.contains(document.elementFromPoint(x, y))
+                            ? []
+                            : [side],
+                    ),
+                );
+            await new Promise(requestAnimationFrame);
+        }
+        return { past, frames };
+    }, close);
+}
+
+// at 12px text the button reaches furthest past its notice
+for (const { size, test } of atTextSizes(12, 16))
+    test(`a second press on a leaving notice's close button doesn't reach the page at ${size}px text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const { film, press } = await openFilm(page);
+        await press("Watchlist");
+        const added = await newestNotice(page, "Added to watchlist.");
+        film.refusal = "Refused";
+        await added.getByRole("button", { name: undoName }).click();
+        const failed = await newestNotice(
+            page,
+            "Couldn't update your watchlist.",
+        );
+        await scanPage(page, info);
+        const { past, frames } = await closeTwice(failed);
+        expect(past.top).toBeGreaterThan(5);
+        expect(past.right).toBeGreaterThan(5);
+        expect(frames.length).toBeGreaterThan(1);
+        expect(frames.filter((missed) => missed.length)).toEqual([]);
+    });
+
 test.describe("in a window 360px wide", () => {
     test.use({ viewport: { width: 360, height: 780 } });
 

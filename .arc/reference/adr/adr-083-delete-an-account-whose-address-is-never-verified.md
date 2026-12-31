@@ -54,7 +54,8 @@ was made by hand, and stays.
 its account, and none can be verified while the account goes.
 
 **The email gives the day of that run.** One function finds it for the email and one rule picks the accounts for both, so
-an account that would stay is told nothing. After a night when the job failed, the day given is the next run's.
+an account that would stay is told nothing. When the job is late or has failed, an account that is already due is given
+the day the email is sent, and never a later one, since the job can still run that day.
 
 **A failed deletion is handled as a demo's is.** The others still go, the job fails and alerts, and its output has the
 number left and the errors' types, and names no account.

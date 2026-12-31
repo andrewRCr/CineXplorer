@@ -92,8 +92,8 @@
 			</div>
 
 			{% if deletion_date %}<p>
-				If your email address isn't verified before
-				{{ deletion_date|date:"F j, Y" }}, we'll delete the account.
+				We'll delete the account on {{ deletion_date|date:"F j, Y" }} if its
+				email address is still unverified.
 			</p>
 
 			{% endif %}<p>

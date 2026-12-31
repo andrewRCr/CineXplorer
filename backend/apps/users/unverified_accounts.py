@@ -51,13 +51,14 @@ def deleted_at(account: User) -> datetime:
 
 
 def next_deletion(account: User, now: datetime) -> datetime | None:
-    """when the nightly job will delete this account if it stays unverified, or None if it won't.
+    """when this account is due to be deleted if it stays unverified, or None if it never is.
 
-    an account that a failed run left behind goes in the next one.
+    a late run, or one by hand, can still take one that is overdue today, so it is due now and
+    never on a later day.
     """
     if not never_verified().filter(pk=account.pk).exists():
         return None
-    return first_nightly_run(max(deleted_at(account), now))
+    return max(deleted_at(account), now)
 
 
 def is_still_unverified(account: User) -> bool:

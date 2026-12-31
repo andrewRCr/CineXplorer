@@ -17,6 +17,7 @@ import {
     moviePage,
     savedMoviePage,
 } from "./catalogue";
+import { spinnerContrast } from "./contrast";
 import { filmStill, serveFilmImages } from "./film-images";
 import { filmControls, waitForFilmReady } from "./film-ready";
 import { lead, supplyWatchlist, watchlistFilm } from "./home-watchlist-fixture";
@@ -668,7 +669,7 @@ const usualWindows = [
 ] as const;
 
 test.describe("a waiting page on a phone held sideways", () => {
-    test.use({ hasTouch: true, reducedMotion: "reduce" });
+    test.use({ hasTouch: true, reducedMotion: "reduce", colorScheme: "light" });
 
     // signed-in Home's words stand over its spinner, so it needs the most room
     for (const name of [
@@ -678,7 +679,7 @@ test.describe("a waiting page on a phone held sideways", () => {
         "a film from its card",
         "a film with no still from its card",
     ])
-        test(`${name} keeps its spinner between the bars`, async ({
+        test(`${name} keeps its spinner in sight between the bars`, async ({
             page,
         }, info) => {
             const card = name.endsWith("from its card");
@@ -740,6 +741,11 @@ test.describe("a waiting page on a phone held sideways", () => {
                         if (short) expect(ring.bottom).toBeLessThan(title.top);
                         else expect(ring.top).toBeGreaterThan(title.bottom);
                     }, `${width}×${height}`).toPass({ timeout: 3000 });
+                    // the least a drawing needs. a film's still has a dark room in a light palette too.
+                    expect(
+                        await spinnerContrast(spinner),
+                        `the spinner's contrast at ${width}×${height}`,
+                    ).toBeGreaterThanOrEqual(3);
                 }
             } finally {
                 release();

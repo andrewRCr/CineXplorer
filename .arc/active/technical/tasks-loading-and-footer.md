@@ -202,8 +202,8 @@ fade.
         - `HeldPageArea.tsx` keeps `100svh` below the top bar. `usePageWait.ts` holds the one clock: an area joins as it
           mounts, and the wait ends when a finished commit leaves none joined, which it settles in a microtask after the
           commit's own effects
-        - `LoadingContent` has one form and is what draws both. `DetailPageState` uses it for a film and a person, below
-          the Back link, with a spinner alone and the words announced. Their errors keep `40vh`
+        - `LoadingContent` has one form and is what draws both. `DetailPageState` uses it for a person, and until 3.3 for
+          a film, below the Back link, with a spinner alone and the words announced. Their errors keep `40vh`
         - The spinner keeps above the bottom bar, which on a phone held sideways would lie over the area's middle. On the
           way back from Google or GitHub the bar can cover part of it there, under the logo and words, which show
         - The words on screen are ordinary text, so a screen reader can still find them. The live region alone speaks by
@@ -465,7 +465,8 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
           comes in with the page, or fades by itself
         - The page opens itself. What pages share for that is in `components/layout/usePageFade.ts`
         - With no title to show, its spinner stands in the middle of the room between the bars. With one, it stands under
-          the title, or above it in a window with too little height for that
+          the title, or above it in a window with too little height for that. A round of the page's color behind it keeps
+          it in sight on the still's dark room
         - The note is read once as the page opens and goes when the details are in. A failed refresh leaves the film on
           screen, and an answer that TMDB has no such film still shows "Film not found"
 
@@ -874,7 +875,8 @@ is in § 6.
     - _Met:_ `LoadingContent.test.tsx` (nothing for a second, then shown and said once across handovers, and the
       provider's logo at once), with the quiet waits in `MovieDetail.headings.test.tsx` and `PersonDetail.test.tsx`.
       `page-opening.spec.ts` finds no loading status in the unused overlay, and keeps the spinner of Home, a person and
-      a film, opened from an address or a card, between the bars on a phone held sideways.
+      a film, opened from an address or a card, between the bars on a phone held sideways, and in sight on what is
+      behind it.
 - [x] 3. **Offline waits.** With the browser offline before the first read, History, Explore, the Watchlist and the
    Library keep their placeholders and say nothing is empty, and fill in once it is back online. (R5)
     - _Met:_ The offline cases of `LibraryHistory.test.tsx`, `VirtualizedMovieGrid.test.tsx`, `Watchlist.test.tsx` and

@@ -510,7 +510,10 @@ function FilmWaiting({
   if (visibility === "hidden") return null;
   return (
     <Center ref={spinner} {...place}>
-      <Spinner size="xl" color="tertiary" />
+      {/* over the still's room, dark in a light palette too, the page's color keeps it in sight. it takes no room itself. */}
+      <Center bg="background" borderRadius="full" p="2" m="-2">
+        <Spinner size="xl" color="tertiary" />
+      </Center>
     </Center>
   );
 }

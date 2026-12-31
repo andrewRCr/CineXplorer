@@ -5,6 +5,7 @@ import type { Locator } from "@playwright/test";
 import { STORAGE_KEY } from "@/hooks/useThemeSelect";
 import { createThemeSystem, getTheme } from "@/theme";
 import { themeNames } from "@/theme/color/registry";
+import { contrast } from "./contrast";
 import { openFilmControls, openRatedFilm } from "./film-log-fixture";
 import { expect, test } from "./fixtures";
 import { target } from "./target";
@@ -22,20 +23,6 @@ const lightSecondaryFeedbackThemes = [
     "gitlab-pajamas",
 ];
 const darkSubtleFeedbackThemes = ["ibm-carbon", "gitlab-pajamas"];
-
-function luminance(color: number[]) {
-    const [red, green, blue] = color.slice(0, 3).map((channel) => {
-        const srgb = channel / 255;
-        return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-function contrast(first: number[], second: number[]) {
-    const a = luminance(first);
-    const b = luminance(second);
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}
 
 // catch a return to the nearly identical fills in the affected palettes
 const minimumStateContrast = 1.04;

@@ -519,6 +519,8 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
           and have come the same share of their way at the same moment
         - The cases stop the poster and the bars partway and measure them there, so they don't depend on how many frames
           a browser draws
+        - At 390px and 700px wide, a poster cut off by the end of its row on Home never makes the page wider than the
+          window on its way
 
     - [x] **3.6.b Move the page's poster with `Element.animate`**
         - A press on a card notes the place of its poster's box, if the picture has loaded. The film page takes the
@@ -527,6 +529,7 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
         - The page opens the folded bars in the same step, so they slide back in with the poster
         - On its way the poster takes no presses. Where the browser holds the details already, the film's credits are there
           for it to cross
+        - The film page clips what passes the window's sides, where a poster cut off by its row's end starts
 
 - [x] **3.7 Check a film opens on what was pressed — R15, R20, R26, R27** (`page-opening.spec.ts` in three browsers,
   criterion 19's times)
@@ -916,7 +919,8 @@ is in § 6.
    with nothing to read again shows it with no animation, at the place R2 gives it. Signed-in Home, returned to after a
    film is marked, waits and then fades in. (R2, R13, R28, R32)
     - _Met:_ `page-opening.spec.ts`, "Home, Explore and a film share a still shell on opening and return", the returns
-      to a saved place, and signed-in Home's returns with and without a film marked.
+      to a saved place, signed-in Home's returns with and without a film marked, and a poster that its row cuts off,
+      which would widen the page and lift the bottom bar for a moment.
 - [x] 10. **The bar settles once.** On a first load, signed in and signed out, no part of the top bar moves once shown
     when the sign-in is known within a second. With the sign-in held back, search shows after a second. "Search again"
     before that puts the visitor in the search at once. (R33)

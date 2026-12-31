@@ -2867,6 +2867,69 @@ for (const { width, film } of [
     });
 }
 
+for (const width of [390, 700]) {
+    test.describe(`poster travel from a row's cut-off end at ${width}px`, () => {
+        test.use({
+            viewport: { width, height: 844 },
+            reducedMotion: "no-preference",
+        });
+
+        test("never makes the page wider than the window", async ({
+            page,
+        }, info) => {
+            await serveFilmImages(page);
+            await page.route(`**${sessionPath}`, (route) =>
+                route.fulfill(anonymous),
+            );
+            await page.goto("/");
+            const films = page
+                .getByRole("region", { name: "Popular in theaters" })
+                .getByRole("list");
+            const posters = films.getByRole("img", { name: /^Movie \d+$/ });
+            await expect(posters.first()).toBeVisible();
+            await centerInWindow(films);
+            await page.evaluate(() =>
+                document.fonts.ready.then(() => undefined),
+            );
+            const [row, ...boxes] = await boxesAtOnce(page, [
+                films,
+                ...(await posters.all()),
+            ]);
+            const cut = boxes.findIndex(
+                ({ left, right }) => left < row.right - 8 && right > row.right,
+            );
+            const poster = boxes[cut];
+            if (!poster) throw new Error("Expected a poster the row cuts off");
+            expect(poster.right).toBeGreaterThan(width);
+            await expect(posters.nth(cut)).toHaveCSS("opacity", "1");
+            const travel = await holdTravel(page, {});
+            await page.mouse.click(
+                (poster.left + row.right) / 2,
+                (poster.top + poster.bottom) / 2,
+            );
+            await expect
+                .poll(async () => Object.keys(await travel.began()))
+                .toEqual(["poster"]);
+            for (let time = 0; time < 240; time += 40) {
+                await travel.moveTo(time);
+                expect(
+                    await page.evaluate(
+                        () =>
+                            document.documentElement.scrollWidth -
+                            document.documentElement.clientWidth,
+                    ),
+                    `pixels past the window at ${time} ms`,
+                    // less than none where room is kept for a scrollbar
+                ).toBeLessThanOrEqual(0);
+            }
+            await travel.release();
+            await waitForPosterToSettle(page);
+            await waitForFilmReady(page);
+            await scanPage(page, info);
+        });
+    });
+}
+
 for (const press of ["mouse", "touch", "Enter"]) {
     test.describe(`poster travel by ${press}`, () => {
         test.use({

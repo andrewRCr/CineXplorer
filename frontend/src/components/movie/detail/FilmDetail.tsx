@@ -247,6 +247,8 @@ export function FilmDetail({
     <Box
       ref={page}
       w="full"
+      // a poster on its way from a row's cut-off end starts past the window's edge
+      overflowX="clip"
       flex="1"
       position="relative"
       isolation="isolate"

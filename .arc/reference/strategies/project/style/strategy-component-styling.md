@@ -1259,8 +1259,9 @@ the query's `isPending`. Its `isLoading` turns false when the browser is offline
   view, and stands at the top of the page. It is empty for a second. Then a spinner fades in and its `message` is said
   once through the live region. The spinner stands in the middle, or higher where the bottom bar would lie over it. The
   film page places its own: in the middle of the room between the bars until it has a title to show, and with one, under
-  it, or above it in a window with too little height for that. It has a round of the page's color behind it, since the
-  still's room is dark in a light palette too
+  it, or above it in a window with too little height for that. In a short upright window, browser text under 16px or a
+  title of about 100 characters can still leave it behind the bottom bar. It has a round of the page's color behind it,
+  since the still's room is dark in a light palette too
 - **A list** draws placeholders the size of what is coming, inside a wrapper at least `100svh` tall, with no spinner
 - **An empty message** shows only once the read has succeeded (`isSuccess`)
 

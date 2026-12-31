@@ -472,8 +472,8 @@ neither moves as the rest comes, in Chromium, Firefox and WebKit, and criterion 
           comes in with the page, or fades by itself
         - The page opens itself. What pages share for that is in `components/layout/usePageFade.ts`
         - With no title to show, its spinner stands in the middle of the room between the bars. With one, it stands under
-          the title, or above it in a window with too little height for that. A round of the page's color behind it keeps
-          it in sight on the still's dark room
+          the title, or above it in a window with too little height for that. R15 states where it can still be behind the
+          bottom bar. A round of the page's color behind it keeps it in sight on the still's dark room
         - The note is read once as the page opens and goes when the details are in. A failed refresh leaves the film on
           screen, and an answer that TMDB has no such film still shows "Film not found"
 

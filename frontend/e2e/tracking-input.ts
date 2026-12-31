@@ -5,7 +5,11 @@ import { submitLogin } from "./login";
 
 export type InputMode = "mouse" | "keyboard" | "touch";
 
-export async function tabTo(page: Page, control: Locator) {
+export async function tabTo(
+    page: Page,
+    control: Locator,
+    tab: "Tab" | "Shift+Tab" = "Tab",
+) {
     for (let step = 0; step < 80; step++) {
         if (
             await control.evaluate(
@@ -24,16 +28,16 @@ export async function tabTo(page: Page, control: Locator) {
                 )
         )
             await page.keyboard.press("Escape");
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(tab);
     }
     await expect(control).toBeFocused();
 }
 
 export function controls(page: Page, mode: InputMode) {
     return {
-        async activate(control: Locator) {
+        async activate(control: Locator, tab: "Tab" | "Shift+Tab" = "Tab") {
             if (mode === "keyboard") {
-                await tabTo(page, control);
+                await tabTo(page, control, tab);
                 await page.keyboard.press("Enter");
             } else if (mode === "touch") await control.tap();
             else await control.click();

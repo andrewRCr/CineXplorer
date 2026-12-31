@@ -51,8 +51,9 @@ export const toastRecipe = defineSlotRecipe({
             // as long as Chakra's slide into place
             animationName: "toast-arrival",
             animationDuration: "400ms",
-            // it fades where it stands, not sliding over what is below it, such as the footer. if the stack moves
-            // meanwhile, the delay is longer than it takes to leave, so its buttons stay under a second press.
+            // it fades where it stands, not sliding over what is below it, such as the footer. as another notice goes,
+            // its own move waits longer than it takes to leave, so its buttons stay under a second press. at a page's
+            // end in a short window, the whole group can still move and take it along.
             "&[data-state=closed]": {
                 "--y": "calc(var(--lift) * var(--offset)) !important",
                 transitionDelay: "1s, 0s, 0s !important",

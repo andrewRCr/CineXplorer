@@ -550,8 +550,9 @@ password reset signs the visitor in.
 Notices use a solid `layer-03` surface with a status accent. They fit the window with side margins, up to 24rem
 wide. Undo shares the row when the text keeps enough room. Longer actions and Undo in tighter widths sit below the
 text. Each stack sheds its oldest timed notices when it exceeds half the window's height, keeping the newest and
-any notices that wait to be closed. A notice that leaves fades where it stands, even as the stack moves, so it never
-crosses what is below it and a second press on its buttons doesn't reach the page.
+any notices that wait to be closed. A notice that leaves fades where it stands, even as another goes, so it never
+crosses what is below it and catches a second press on its buttons. The whole stack can still move and take it along,
+as at a page's end in a short window.
 
 Film-save confirmations stay for four seconds, or eight with a button. Errors default to eight seconds, info to five,
 and warnings to six. A film's failed Undo stays until closed, unless the server refuses to turn Watched off. That
@@ -1255,13 +1256,14 @@ A page opens in one step: it holds its height while it waits, and nothing in it 
 **A page waits while its own first read has brought neither data nor an error,** being offline included. Read that from
 the query's `isPending`. Its `isLoading` turns false when the browser is offline, and the page would then say it is empty.
 
-- **A page with no placeholders** draws `LoadingContent`. It keeps `100svh` below the top bar, so the footer stays out of
-  view, and stands at the top of the page. It is empty for a second. Then a spinner fades in and its `message` is said
-  once through the live region. The spinner stands in the middle, or higher where the bottom bar would lie over it. The
-  film page places its own: in the middle of the room between the bars until it has a title to show, and with one, under
-  it, or above it in a window with too little height for that. In a short upright window, browser text under 16px or a
-  title of about 100 characters can still leave it behind the bottom bar. It has a round of the page's color behind it,
-  since the still's room is dark in a light palette too
+- **A page with no placeholders** draws `LoadingContent`. It keeps `100svh` below the top bar, so the footer stays out
+  of view, and stands at the top of the page. It is empty for a second. Then a spinner fades in and its `message` is
+  said once through the live region. The spinner stands in the middle, or higher where the bottom bar would lie over it,
+  but never above the page's Back link, so the bar still covers it in a very short window. The film page places its own:
+  in the middle of the room between the bars until it has a title to show, and with one, under it, or above it in a
+  window with too little height for that. In a short upright window, browser text under 16px or a title of about 100
+  characters can still leave it behind the bottom bar. It has a round of the page's color behind it, since the still's
+  room is dark in a light palette too
 - **A list** draws placeholders the size of what is coming, inside a wrapper at least `100svh` tall, with no spinner
 - **An empty message** shows only once the read has succeeded (`isSuccess`)
 

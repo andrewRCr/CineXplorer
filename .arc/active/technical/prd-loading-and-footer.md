@@ -127,6 +127,8 @@ that page has today.
   `lib/announcer.ts`). It is there from the start, and a status that arrives with its words may not be read out. A page
   whose spinner has no words has some for this, such as "Loading film". The spinner has no status of its own, as
   `PersonPage`'s has today, or it would be said twice. Nothing is said before then.
+- **The limit:** a person's spinner stands below the page's Back link. In a window under about 280px tall, or 320px with
+  24px text, the bottom bar can cover it, wholly or in part.
 - **`index.html`'s overlay** has a loading status of its own, which on an ordinary visit is only transparent today, so a
   screen reader can still find it. One rule in its styles hides it from screen readers too whenever it isn't on screen.
 
@@ -880,3 +882,6 @@ None.
   tall its spinner was behind the bottom bar, wholly or in part. R15 now has it above the title in a window at most
   24em wide and 45em tall, and states what it leaves: text under 16px, and titles of about 100 characters (Owner,
   2026-12-31). ADR disposition: covered by ADR-081.
+- **2026-12-31, a person's spinner in a very short window:** R3 asks for a spinner after a second, and the bottom bar
+  can cover a person's where the window is too short to hold it between the Back link and the bar. R3 now states that
+  as a limit (Owner, 2026-12-31). ADR disposition: covered by ADR-081.

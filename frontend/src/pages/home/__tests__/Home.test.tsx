@@ -6,8 +6,10 @@ import {
 import { expectPlaceholders } from "@tests/helpers/placeholders";
 import { act } from "@tests/helpers/test-renderer";
 import { StrictMode, useState } from "react";
-import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient, useQuery } from "@tanstack/react-query";
+import { homeActivityQuery, homeWatchlistQuery } from "@/lib/queries";
 import { beginUserChange } from "@/lib/session";
+import type { components } from "@/types/api";
 import { Link, Routes, Route, useNavigate } from "react-router";
 import { escapeRegExp } from "lodash";
 import userEvent from "@testing-library/user-event";
@@ -527,23 +529,75 @@ it("does not choose a new user's page from the previous user's cached watchlist"
   ).toBeInTheDocument();
 });
 
-it("holds signed-in Home offline until its first reads can finish", async () => {
-  setAuthTokens(token());
-  onlineManager.setOnline(false);
-  onTestFinished(() => onlineManager.setOnline(true));
-  render(
-    <AuthContextProvider>
-      <Home />
-    </AuthContextProvider>,
-  );
-  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
-  expect(
-    await screen.findByText("Loading...", {}, { timeout: 3000 }),
-  ).toBeVisible();
-  expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  act(() => onlineManager.setOnline(true));
-  expect(
-    await screen.findByRole("heading", { level: 1, name: /^Welcome/ }),
-  ).toBeVisible();
-});
+/** reads one of signed-in Home's lists before Home is there */
+function ReadAhead({ list }: { list: "watchlist" | "viewings" }) {
+  const isKnown = Boolean(useAuthContext()?.user);
+  const watchlist = useQuery({
+    ...homeWatchlistQuery(),
+    enabled: isKnown && list === "watchlist",
+  });
+  const viewings = useQuery({
+    ...homeActivityQuery(),
+    enabled: isKnown && list === "viewings",
+  });
+  return watchlist.isSuccess || viewings.isSuccess ? <p>Read ahead</p> : null;
+}
+const viewing: components["schemas"]["ActivityEntrySchema"] = {
+  id: 1,
+  tmdb_id: homeFilm.tmdb_id,
+  title: homeFilm.title,
+  watched_on: "2026-11-14",
+  rewatch: false,
+  rating: null,
+  review: null,
+  poster_path: null,
+  release_date: "1962-12-11",
+};
+// Home chooses its page once, so a list it can't read yet must not pass for an empty one
+it.each([
+  { unread: "watchlist", read: "viewings", section: "Your watchlist" },
+  { unread: "viewings", read: "watchlist", section: "Recently watched" },
+] as const)(
+  "holds signed-in Home offline until its $unread can be read",
+  async ({ unread, read, section }) => {
+    setAuthTokens(token());
+    const viewings = unread === "viewings" ? [viewing] : [];
+    server.use(
+      http.get(libraryUrl, () =>
+        HttpResponse.json(
+          createMockMoviePage(unread === "watchlist" ? [savedFilm] : []),
+        ),
+      ),
+      http.get(`${apiBaseUrl}/user-movie-data/entries`, () =>
+        HttpResponse.json({
+          page: 1,
+          total_pages: viewings.length,
+          total_results: viewings.length,
+          results: viewings,
+        }),
+      ),
+    );
+    onTestFinished(() => onlineManager.setOnline(true));
+    const { rerender } = render(
+      <AuthContextProvider>
+        <ReadAhead list={read} />
+      </AuthContextProvider>,
+    );
+    expect(await screen.findByText("Read ahead")).toBeVisible();
+    act(() => onlineManager.setOnline(false));
+    rerender(
+      <AuthContextProvider>
+        <ReadAhead list={read} />
+        <Home />
+      </AuthContextProvider>,
+    );
+    expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+    expect(
+      await screen.findByText("Loading...", {}, { timeout: 3000 }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    act(() => onlineManager.setOnline(true));
+    expect(await screen.findByRole("region", { name: section })).toBeVisible();
+  },
+);

@@ -126,7 +126,7 @@ export async function expectStillBehindPanel(
     expect(bounds.y + bounds.height).toBeGreaterThanOrEqual(
         frame.y + frame.height - 0.5,
     );
-    expect(await compositeOpacity(image, ancestor(card))).toBe(1);
+    await expect.poll(() => compositeOpacity(image, ancestor(card))).toBe(1);
     expect(corner.y < over.y || corner.x > over.x + over.width).toBe(true);
     expect(await paintsAt(image, corner)).toBe(true);
     expect(

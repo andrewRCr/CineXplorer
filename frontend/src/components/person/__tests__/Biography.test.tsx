@@ -1,3 +1,7 @@
+import {
+  clearFilmOpening,
+  readFilmOpening,
+} from "@/components/navigation/filmOpeningNote";
 import userEvent from "@testing-library/user-event";
 import { useLocation } from "react-router";
 import { render, screen, within } from "@tests/helpers/test-renderer";
@@ -190,6 +194,8 @@ describe("film titles in the text", () => {
       tmdb_id: 42,
       title: "High Water",
       release_date: "2015-06-01",
+      poster_path: "/high-water.jpg",
+      backdrop_path: "/flood.jpg",
     }),
     roles: ["director"],
     characters: [],
@@ -234,57 +240,74 @@ describe("film titles in the text", () => {
     expect(cut(screen.getByText(/She died there/))).not.toBe("4");
   });
 
-  it("adds one step for a pressed title, and leaves the page's own query out of its address", async () => {
-    scrollHeight = 2 * lineHeight;
-    const pathname = `/person/${person.id}`;
-    const query = "?from=browse&genres=28";
-    const search = `${query}&role=director&page=4&tmdb_page_start=7`;
-    function Destination() {
-      const { pathname, search, state } = useLocation();
-      return <output>{JSON.stringify([pathname + search, state])}</output>;
-    }
-    renderWithRoutes(
-      [
-        {
-          path: pathname,
-          element: (
-            <PersonPage
-              person={named}
-              isPending={false}
-              error={null}
-              isNotFound={false}
-              onRetry={() => {}}
-              retryRef={null}
-              backLinkRef={null}
-            />
-          ),
-        },
-        { path: "/movie/:id", element: <Destination /> },
-      ],
-      { initialEntries: [pathname + search] },
-    );
-    const link = filmLink();
-    if (!link) throw new Error("Expected a film link in the biography");
-    vi.spyOn(link, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 312.5, 80, 20),
-    );
+  afterEach(() => clearFilmOpening(film.tmdb_id));
 
-    await userEvent.setup().click(link);
-
-    expect(
-      JSON.parse(screen.getByRole("status").textContent ?? "null"),
-    ).toEqual([
-      `/movie/42${query}`,
-      {
-        steps: [
+  it.each(["click", "Enter"])(
+    "records a note and a Back step with %s",
+    async (method) => {
+      scrollHeight = 2 * lineHeight;
+      const pathname = `/person/${person.id}`;
+      const query = "?from=browse&genres=28";
+      const search = `${query}&role=director&page=4&tmdb_page_start=7`;
+      function Destination() {
+        const { pathname, search, state } = useLocation();
+        return <output>{JSON.stringify([pathname + search, state])}</output>;
+      }
+      renderWithRoutes(
+        [
           {
-            address: pathname + search,
-            name: person.name,
-            link: { place: "biography", id: 42 },
-            top: 312.5,
+            path: pathname,
+            element: (
+              <PersonPage
+                person={named}
+                isPending={false}
+                error={null}
+                isNotFound={false}
+                onRetry={() => {}}
+                retryRef={null}
+                backLinkRef={null}
+              />
+            ),
           },
+          { path: "/movie/:id", element: <Destination /> },
         ],
-      },
-    ]);
-  });
+        { initialEntries: [pathname + search] },
+      );
+      const link = filmLink();
+      if (!link) throw new Error("Expected a film link in the biography");
+      vi.spyOn(link, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 312.5, 80, 20),
+      );
+
+      const user = userEvent.setup();
+      if (method === "Enter") {
+        link.focus();
+        await user.keyboard("{Enter}");
+      } else {
+        await user.click(link);
+      }
+
+      expect(
+        JSON.parse(screen.getByRole("status").textContent ?? "null"),
+      ).toEqual([
+        `/movie/42${query}`,
+        {
+          steps: [
+            {
+              address: pathname + search,
+              name: person.name,
+              link: { place: "biography", id: 42 },
+              top: 312.5,
+            },
+          ],
+        },
+      ]);
+      expect(readFilmOpening(film.tmdb_id)).toStrictEqual({
+        tmdb_id: film.tmdb_id,
+        title: film.title,
+        poster_path: film.poster_path,
+        backdrop_path: film.backdrop_path,
+      });
+    },
+  );
 });

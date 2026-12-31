@@ -1,43 +1,49 @@
-import {
-  Box,
-  Button,
-  Container,
-  Heading,
-  Text,
-  type BoxProps,
-} from "@chakra-ui/react";
-import type { ReactNode, Ref } from "react";
+import { Box, Button, Container, Heading, Text } from "@chakra-ui/react";
+import { useContext, type ReactNode, type Ref } from "react";
 import { useSearchParams } from "react-router";
 import { BackToCollectionLink } from "@/components/navigation";
 import { pressArea } from "@/theme/touch-target";
 import { pageContainerProps } from "./pageContainer";
+import { ShownWhileWaiting } from "./usePageFade";
 
-interface DetailPageStateProps {
-  children: ReactNode;
-  minH: BoxProps["minH"];
+interface DetailPageProps {
   backLinkRef?: Ref<HTMLAnchorElement>;
+  children: ReactNode;
 }
 
-export function DetailPageState({
-  children,
-  minH,
-  backLinkRef,
-}: DetailPageStateProps) {
+export function DetailPageState({ children, backLinkRef }: DetailPageProps) {
+  return (
+    <DetailPageFrame backLinkRef={backLinkRef}>
+      <DetailPageNotice>{children}</DetailPageNotice>
+    </DetailPageFrame>
+  );
+}
+
+export function DetailPageFrame({ backLinkRef, children }: DetailPageProps) {
   const [searchParams] = useSearchParams();
+  const shownWhileWaiting = useContext(ShownWhileWaiting);
 
   return (
     <Container {...pageContainerProps} flex="1" py={4}>
-      <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
-      <Box
-        display="flex"
-        flexDirection="column"
-        alignItems="center"
-        justifyContent="center"
-        minH={minH}
-      >
-        {children}
+      <Box ref={shownWhileWaiting}>
+        <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
       </Box>
+      {children}
     </Container>
+  );
+}
+
+export function DetailPageNotice({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      display="flex"
+      flexDirection="column"
+      alignItems="center"
+      justifyContent="center"
+      minH="40vh"
+    >
+      {children}
+    </Box>
   );
 }
 

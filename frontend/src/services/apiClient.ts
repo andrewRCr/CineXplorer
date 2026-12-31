@@ -28,6 +28,8 @@ declare module "axios" {
         shouldReportServerError?: () => boolean;
         /** session-independent operations must not renew a previous session */
         skipAuthRefresh?: boolean;
+        /** nobody is waiting for this request, so it must fail silently */
+        noOneWaiting?: boolean;
     }
 }
 
@@ -328,20 +330,18 @@ apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
     // OAuth users authenticate via session cookie automatically (no Authorization header needed).
     let { access_token } = getAuthTokens();
     const expiration = access_token ? getTokenExpiration(access_token) : null;
-    if (
-        access_token &&
-        expiration &&
-        expiration.getTime() <= Date.now() &&
-        !config._retry &&
-        !config.skipAuthRefresh
-    ) {
-        // this request has used its one renewal, even if the server later refuses it
-        config._retry = true;
-        access_token = await refreshRequestToken(
-            sessionVersion,
-            config,
-            access_token,
-        );
+    if (access_token && expiration && expiration.getTime() <= Date.now()) {
+        if (config.noOneWaiting)
+            throw new CanceledError("Password sign-in needs renewing");
+        if (!config._retry && !config.skipAuthRefresh) {
+            // this request has used its one renewal, even if the server later refuses it
+            config._retry = true;
+            access_token = await refreshRequestToken(
+                sessionVersion,
+                config,
+                access_token,
+            );
+        }
     }
     if (access_token) {
         config.headers.Authorization = `Bearer ${access_token}`;
@@ -393,6 +393,7 @@ apiClient.interceptors.response.use(
         }
 
         if (!axios.isAxiosError<unknown>(error)) throw error;
+        if (error.config?.noOneWaiting) throw error;
 
         // check for server errors (5xx) and show toast notification.
         // this provides consistent user feedback for infrastructure/backend failures.

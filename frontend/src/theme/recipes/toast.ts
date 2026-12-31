@@ -51,6 +51,21 @@ export const toastRecipe = defineSlotRecipe({
             // as long as Chakra's slide into place
             animationName: "toast-arrival",
             animationDuration: "400ms",
+            // it fades where it stands, not sliding over what is below it, such as the footer. as another notice goes,
+            // its own move waits longer than it takes to leave, so its buttons stay under a second press. the whole
+            // group can still move and take it along, at a page's end in a short window or beside an open pop-up.
+            "&[data-state=closed]": {
+                "--y": "calc(var(--lift) * var(--offset)) !important",
+                transitionDelay: "1s, 0s, 0s !important",
+            },
+            // an unseen layer catches presses while it leaves, so while the group stays put, a second one on its buttons
+            // doesn't reach the page. it is made to reach well past the notice. here it covers the notice and what the
+            // close button's press area adds above it and to its right.
+            "& > [data-ghost=before]": {
+                inset: "-10px -10px 0 0 !important",
+                scale: "1 !important",
+                height: "auto !important",
+            },
             // Chakra gives these types a solid status fill with white text, action border and action hover;
             // they stay on the toast's surface, so they draw what an info toast does
             "&[data-type=warning], &[data-type=success], &[data-type=error]": {

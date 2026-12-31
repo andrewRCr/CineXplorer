@@ -1443,11 +1443,7 @@ for (const { size, test } of atTextSizes(12, 14, 16)) {
             await test.step(`${width}px wide`, async () => {
                 await page.setViewportSize({ width, height: 844 });
                 await scanPage(page, info);
-                for (const name of [
-                    "Privacy Policy",
-                    "Terms of Service",
-                    "TMDB API Documentation",
-                ])
+                for (const name of ["Privacy", "Terms"])
                     expect
                         .soft(
                             (
@@ -1473,7 +1469,16 @@ for (const { size, test } of atTextSizes(12, 14, 16)) {
                         ).height,
                         "the logo's height",
                     )
-                    .toBe(18);
+                    .toBe(12);
+                await expect(
+                    footer.getByRole("link").filter({
+                        // looked for inside each link, so it can't start from the footer
+                        has: page.getByRole("img", {
+                            name: "TMDB logo",
+                            exact: true,
+                        }),
+                    }),
+                ).toHaveCount(0);
             });
     });
 }

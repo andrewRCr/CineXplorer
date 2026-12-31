@@ -1,12 +1,22 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
+import { render } from "@tests/helpers/test-renderer";
+import HistoryEntryRow from "@/components/movie/library/HistoryEntryRow";
 import { useState } from "react";
 import { Route, Routes, useNavigate, useSearchParams } from "react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { BackToCollectionLink } from "@/components/navigation/BackToCollectionLink";
 import { clearLibraryScrollMemory } from "@/components/movie/library/libraryScrollMemory";
 import { beginUserChange } from "@/lib/session";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -23,13 +33,17 @@ import {
   mockEntryCreate,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
+import { expectPlaceholders } from "@tests/helpers/placeholders";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import LibraryHistory from "@/pages/user/LibraryHistory";
 
 const url = `${apiBaseUrl}/user-movie-data/history`;
 beforeEach(prepareLibrary);
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  onlineManager.setOnline(true);
+  vi.unstubAllGlobals();
+});
 function SaveProbe() {
   const { save } = useUserMovieState(
     1,
@@ -121,6 +135,10 @@ it("draws month headings, dates, viewing fields and undated reviews as plain tex
     "/movie/1?from=history",
   );
 });
+/** the placeholders' box is as tall as the window with nothing in it, so what it holds is checked too */
+function expectLoadingRows() {
+  expectPlaceholders(screen.getByRole("status", { name: "Loading history" }));
+}
 it("shows placeholders then retries a failed first read", async () => {
   const pending = gate();
   let fail = true;
@@ -133,12 +151,36 @@ it("shows placeholders then retries a failed first read", async () => {
     }),
   );
   page();
-  expect(screen.getByRole("status", { name: "Loading history" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "History" })).toBeVisible();
+  expectLoadingRows();
   pending.release();
   await screen.findByText("Couldn't load your history.");
   fail = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("link", { name: "Entry 1" })).toBeVisible();
+});
+it("waits for the first history read offline and reads once when online", async () => {
+  const reads: string[] = [];
+  server.use(
+    http.get(url, ({ request }) => {
+      reads.push(request.url);
+      return HttpResponse.json(historyPage([historyEntry(1)]));
+    }),
+  );
+  onlineManager.setOnline(false);
+  page();
+
+  expect(screen.getByRole("heading", { name: "History" })).toBeVisible();
+  expectLoadingRows();
+  expect(screen.queryByText("Your history is empty")).not.toBeInTheDocument();
+  expect(reads).toHaveLength(0);
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Entry 1" })).toBeVisible();
+  expect(
+    screen.queryByRole("status", { name: "Loading history" }),
+  ).not.toBeInTheDocument();
+  expect(reads).toHaveLength(1);
 });
 it("ends an empty history on its first page and offers Explore", async () => {
   const reads: number[] = [];
@@ -434,6 +476,28 @@ describe("measured History returns", () => {
       transform: "translateY(6000px)",
     });
   });
+  it("restores a deep position when every row is as tall as its estimate", async () => {
+    measuredCollectionGeometry(undefined, 100);
+    journey();
+    await screen.findByRole("link", { name: "Entry 1" });
+    for (let offset = 500; offset <= 2000; offset += 500)
+      await scrollLibrary(offset);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    });
+    expect(entryRow("Entry 20")).toHaveStyle({
+      transform: "translateY(2000px)",
+    });
+    await userEvent
+      .setup()
+      .click(screen.getByRole("link", { name: "Entry 20" }));
+    await screen.findByRole("heading", { name: "Film detail" });
+    await scrollLibrary(0);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("link", { name: "Back to History" }));
+    await waitFor(() => expect(window.scrollY).toBe(2000));
+  });
   it("keeps an entry's measured height when a logged viewing adds a row before it", async () => {
     let changed = false;
     server.use(
@@ -524,4 +588,17 @@ describe("measured History returns", () => {
       }
     },
   );
+});
+
+it("keeps a failed history-entry poster's box with a decorative placeholder", () => {
+  const entry = historyEntry(5, { poster_path: "/history-entry-poster.jpg" });
+  render(<HistoryEntryRow entry={entry} showDay />, { system: styleSystem });
+  const row = screen.getByRole("article", { name: entry.title });
+  const image = within(row).getByAltText("");
+  const box = expectWaitingPicture(image);
+  fireEvent.error(image);
+  expect(within(row).queryByAltText("")).not.toBeInTheDocument();
+  const placeholder = within(box).getByRole("img", { hidden: true });
+  expect(placeholder).toHaveAttribute("aria-hidden", "true");
+  expect(placeholder).toBeVisible();
 });

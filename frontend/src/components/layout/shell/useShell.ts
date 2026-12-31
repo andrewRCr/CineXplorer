@@ -23,12 +23,16 @@ interface Shell {
     isOutOfReach: boolean;
     /** whether the bottom bar's links are out of reach: with the rest, and while open filters cover them */
     areLinksOutOfReach: boolean;
+    /** how far open filters reach down over the bottom bar (px) */
+    filtersOverBottomBar: number;
     /** whether the folded button is there, so that focus can move to it, or from it, before the other goes */
     isButtonShown: boolean;
     /** opens the bars at once; they then fold only after 15px more */
     open: () => void;
     /** opens them for a press of the folded button, whose focus goes on to the current page's link */
     openFromButton: () => void;
+    /** whether the top bar is holding its controls for the first sign-in read */
+    isTopBarWaiting: boolean;
     /** whether the search field has taken the narrow top bar's row, which keeps the bars open */
     isSearchOpen: boolean;
     setSearchOpen: (open: boolean) => void;
@@ -57,9 +61,11 @@ export const ShellContext = createContext<Shell>({
     isFolded: false,
     isOutOfReach: false,
     areLinksOutOfReach: false,
+    filtersOverBottomBar: 0,
     isButtonShown: false,
     open: () => {},
     openFromButton: () => {},
+    isTopBarWaiting: false,
     isSearchOpen: false,
     setSearchOpen: () => {},
     setBarSearch: () => {},

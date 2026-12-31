@@ -59,7 +59,7 @@ export interface UseInfiniteMoviesResult {
     /** whether there are more pages to fetch */
     hasNextPage: boolean;
 
-    /** whether the initial load is in progress */
+    /** whether the first read has brought neither data nor an error */
     isLoading: boolean;
 
     /** whether any fetch is in progress (initial or subsequent) */
@@ -72,6 +72,9 @@ export interface UseInfiniteMoviesResult {
 
     /** whether the query is in an error state */
     isError: boolean;
+
+    /** whether the query is in a success state */
+    isSuccess: boolean;
 
     /** refetch the query */
     refetch: MovieInfiniteQueryResult["refetch"];
@@ -133,11 +136,12 @@ export function useInfiniteMovies({
         totalResults,
         fetchNextPage: query.fetchNextPage,
         hasNextPage: query.hasNextPage ?? false,
-        isLoading: query.isLoading,
+        isLoading: query.isPending,
         isFetching: query.isFetching,
         isFetchingNextPage: query.isFetchingNextPage,
         isFetchNextPageError: query.isFetchNextPageError,
         isError: query.isError,
+        isSuccess: query.isSuccess,
         refetch: query.refetch,
     };
 }

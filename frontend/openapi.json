@@ -2954,6 +2954,16 @@
               "type": "integer"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "early",
+            "schema": {
+              "default": false,
+              "title": "Early",
+              "type": "boolean"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -2968,7 +2978,7 @@
             }
           }
         },
-        "description": "Retrieve detailed information for a specific movie by TMDB ID.\n\nThis endpoint fetches comprehensive movie details including cast, crew,\ngenres, production companies, and user-specific data if authenticated.\n\nArgs:\n    request: HTTP request object for user context\n    tmdb_id: The TMDB ID of the movie to retrieve\n\nReturns:\n    MovieDetailSchema: Complete movie details with user data if authenticated\n\nRaises:\n    HttpError: 404 if movie not found, or 502, 503 or 504 when TMDB fails,\n        is busy or times out",
+        "description": "Retrieve detailed information for a specific movie by TMDB ID.\n\nThis endpoint fetches comprehensive movie details including cast, crew,\ngenres, production companies, and user-specific data if authenticated.\n\nArgs:\n    request: HTTP request object for user context\n    tmdb_id: The TMDB ID of the movie to retrieve\n    early: Whether the film is asked for before a visitor opens it\n\nReturns:\n    MovieDetailSchema: Complete movie details with user data if authenticated\n\nRaises:\n    HttpError: 404 if movie not found, or 502, 503 or 504 when TMDB fails,\n        is busy or times out",
         "tags": [
           "movies"
         ]

@@ -25,6 +25,7 @@ import { createUnifiedTheme } from "./index";
 export const marqueeTheme: Theme = {
     name: "marquee",
     label: "Marquee",
+    shortLabel: "Marquee",
     lightUnified: createUnifiedTheme("marquee", "light"),
     darkUnified: createUnifiedTheme("marquee", "dark"),
 } as const;
@@ -45,6 +46,7 @@ export const marqueeTheme: Theme = {
 export const githubTheme: Theme = {
     name: "github-primer",
     label: "GitHub Primer",
+    shortLabel: "Primer",
     lightUnified: createUnifiedTheme("github-primer", "light"),
     darkUnified: createUnifiedTheme("github-primer", "dark"),
 } as const;
@@ -66,6 +68,7 @@ export const githubTheme: Theme = {
 export const ibmCarbonTheme: Theme = {
     name: "ibm-carbon",
     label: "IBM Carbon",
+    shortLabel: "Carbon",
     lightUnified: createUnifiedTheme("ibm-carbon", "light"),
     darkUnified: createUnifiedTheme("ibm-carbon", "dark"),
 } as const;
@@ -86,6 +89,7 @@ export const ibmCarbonTheme: Theme = {
 export const gitlabPajamasTheme: Theme = {
     name: "gitlab-pajamas",
     label: "GitLab Pajamas",
+    shortLabel: "Pajamas",
     lightUnified: createUnifiedTheme("gitlab-pajamas", "light"),
     darkUnified: createUnifiedTheme("gitlab-pajamas", "dark"),
 } as const;
@@ -111,6 +115,7 @@ export const gitlabPajamasTheme: Theme = {
 export const materialDesign3Theme: Theme = {
     name: "material-design-3",
     label: "Material Design 3",
+    shortLabel: "Material",
     lightUnified: createUnifiedTheme("material-design-3", "light"),
     darkUnified: createUnifiedTheme("material-design-3", "dark"),
 } as const;

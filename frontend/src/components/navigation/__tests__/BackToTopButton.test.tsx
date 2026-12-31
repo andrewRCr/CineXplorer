@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 /**
  * tests for BackToTopButton component
  *
- * a fixed-position button that appears after scrolling down and allows users
+ * a floating button that appears after scrolling down and allows users
  * to smoothly scroll back to the top of the page. integrates with CollapsibleSubNav
  * via callback to expand sub-navigation when scrolling to top.
  *
@@ -13,7 +13,7 @@ import userEvent from "@testing-library/user-event";
  * - click scrolls to top smoothly
  * - click triggers onScrollToTop callback (for sub-nav expand)
  * - proper accessibility (aria-label, keyboard accessible)
- * - fixed positioning with appropriate z-index.
+ * - its place at the window's foot, in from the page's edge.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -24,6 +24,7 @@ import {
   act,
   renderHook,
 } from "@tests/helpers/test-renderer";
+import { Toaster } from "@/components/core/chakra/toaster";
 import { useBackToTopShown } from "@/components/core/noticePlacement";
 import { mockViewport } from "@tests/helpers/viewport";
 import { BackToTopButton } from "../BackToTopButton";
@@ -180,6 +181,32 @@ describe("BackToTopButton", () => {
       expect(page.shown()).toBe(false);
     });
 
+    it("tells the notices how far up it stands, and leaves the page's own style alone", async () => {
+      const pageStyle = document.documentElement.style.cssText;
+      simulateScrollTo(300);
+      render(
+        <>
+          <Toaster />
+          <BackToTopButton />
+        </>,
+      );
+      const notices = screen.getByRole("region", { name: /^Notifications/ });
+      const reach = () => notices.style.getPropertyValue("--back-to-top-reach");
+      const button = screen.getByRole("button", { name: /scroll to top/i });
+      const place = vi.spyOn(button, "getBoundingClientRect");
+      for (const above of [64, 180]) {
+        place.mockReturnValue(
+          new DOMRect(0, window.innerHeight - above, 48, 48),
+        );
+        await scrollTo(300 + above);
+        expect(reach()).toBe(`${above}px`);
+      }
+      expect(document.documentElement.style.cssText).toBe(pageStyle);
+
+      await scrollTo(0);
+      expect(reach()).toBe("0px");
+    });
+
     it("goes while the filters are open in a narrow window, and comes back as they close", () => {
       mockViewport(390, 664);
       simulateScrollTo(300);
@@ -297,39 +324,32 @@ describe("BackToTopButton", () => {
   });
 
   describe("Positioning", () => {
-    it("has fixed position", () => {
+    it("sticks to the window's foot until the page's column ends", () => {
       simulateScrollTo(300);
 
       render(<BackToTopButton />);
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
 
-      expect(button).toHaveStyle({ position: "fixed" });
+      expect(button).toHaveStyle({ position: "sticky", order: "1" });
     });
 
-    it("is positioned in bottom-right corner with padding", () => {
+    it("stands up from the window's foot", () => {
       simulateScrollTo(300);
 
       render(<BackToTopButton />);
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
-      const computedStyle = window.getComputedStyle(button);
-
-      // should have bottom and right positioning
-      expect(computedStyle.bottom).not.toBe("0px");
-      expect(computedStyle.right).not.toBe("0px");
+      expect(window.getComputedStyle(button).bottom).not.toBe("0px");
     });
 
     it("stands in from the page's content by a card's 48px menu button and 8px more", () => {
       simulateScrollTo(300);
       render(<BackToTopButton />);
 
-      // past 90rem, half of what the window has over the page. the 88px is the page's own 32px at its side, then 56px.
       expect(
-        window.getComputedStyle(
-          screen.getByRole("button", { name: /scroll to top/i }),
-        ).right,
-      ).toBe("calc(88px + max(0px, 50% - 720px))");
+        screen.getByRole("button", { name: /scroll to top/i }),
+      ).toHaveStyle({ marginInlineEnd: "56px" });
     });
 
     it("has z-index applied for floating element", () => {
@@ -339,10 +359,10 @@ describe("BackToTopButton", () => {
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
 
-      // in jsdom, Chakra's semantic z-index tokens (like "docked") are applied
+      // in jsdom, Chakra's semantic z-index tokens (like "back-to-top") are applied
       // via CSS-in-JS but don't resolve to numeric values. verify component
       // structure is correct - actual z-index renders properly in browser.
-      expect(button).toHaveStyle({ position: "fixed" });
+      expect(button).toHaveStyle({ position: "sticky" });
     });
   });
 

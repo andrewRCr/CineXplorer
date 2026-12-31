@@ -179,6 +179,9 @@ frontend/
     ├── background.spec.ts
     ├── axe-motion.spec.ts
     ├── legal-pages.spec.ts
+    ├── footer.spec.ts
+    ├── page-opening.spec.ts
+    ├── film-early.spec.ts
     ├── tracking-journey.spec.ts
     ├── rating-selection.spec.ts
     ├── card-layout.spec.ts
@@ -893,12 +896,20 @@ and account scenarios use 1280×800. Six specs start at 360×800 and cover the p
 - `phone-fold-holds.spec.ts`: what holds the shell open, a filter field being typed in included, and the account menu
   closing on a scroll
 
-The top bar's and the bottom bar's also check 320px widths and enlarged text. Five specs use the local stack
+The top bar's and the bottom bar's also check 320px widths and enlarged text. Eight specs use the local stack
 for responsive layout and feedback:
 
 - `text-size.spec.ts` checks breakpoints, wrapping, text spacing and control sizes across browser text sizes.
 - `press-areas.spec.ts` presses the enlarged hit areas and checks that neighboring controls remain reachable. At 1180px
   with touch it also presses the arrows of the cast, crew and "Known for" rows.
+- `footer.spec.ts` checks the footer's rows on each side of `lg`, its fit and its press areas at each text size, its edges
+  and its height in every palette at the usual one, and that Back to top and notices stand clear of it at a page's end.
+- `page-opening.spec.ts` holds back replies, fonts and pictures to check how pages wait, open and return. In every frame
+  it reads the footer's place and which parts of the page are there, and where (`samplePageFrames` in
+  `page-geometry.ts`), and the animations that reach them (`samplePageFades` and `samplePartFades`).
+- `film-early.spec.ts` records the film requests the browser sends while a pointer rests on posters, passes over them and
+  presses one, and answers them itself: held, answered or refused. The server's limit on early requests has backend
+  tests.
 - `phone-dialogs.spec.ts` checks space around small dialogs, scrolling inside them and their wider layouts.
   It also checks Arrange and the phone's film pop-up backdrops.
 - `notice-fit.spec.ts` checks copy wrapping, action placement, stack height, dismissal and short-window placement.

@@ -5,6 +5,20 @@
     <link rel="icon" sizes="32x32" href="/favicon.ico" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/Work_Sans/WorkSans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/Space_Grotesk/SpaceGrotesk-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Theme color for browser UI (address bar, etc.) - helps with visual continuity -->
     <meta
@@ -61,6 +75,9 @@
         opacity: 0;
         pointer-events: none;
       }
+      #preload-overlay:not(.visible, .fade-out) {
+        visibility: hidden;
+      }
       #preload-overlay.visible {
         opacity: 1;
         pointer-events: auto;
@@ -69,6 +86,12 @@
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.2s ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #preload-overlay.fade-out {
+          transition: none;
+          visibility: hidden;
+        }
       }
       #preload-overlay.hidden {
         display: none;

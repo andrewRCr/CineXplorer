@@ -1,16 +1,36 @@
-import { afterEach, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import {
+  expectWaitingPicture,
+  loadPicture,
+  pictureBox,
+} from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
+import MovieCard from "@/components/movie/MovieCard";
+import { FilmPoster } from "@/components/movie/sections/FilmPoster";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
+import {
+  clearFilmOpening,
+  filmOpeningClick,
+  recordFilmOpening,
+} from "@/components/navigation/filmOpeningNote";
+import { gate } from "@tests/helpers/web-locks";
 import {
   fireEvent,
   renderWithRoute,
+  renderWithRoutes,
   screen,
   waitFor,
+  within,
 } from "@tests/helpers/test-renderer-with-routes";
 import { mockViewport } from "@tests/helpers/viewport";
-import { createMockMovieDetail } from "@tests/mocks/movieData";
+import {
+  createMockMovieDetail,
+  createMockMovieListItem,
+} from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import MovieDetail from "@/pages/movie/MovieDetail";
@@ -51,6 +71,7 @@ async function show(width: number, movie = film) {
   serve(movie);
   renderWithRoute("/movie/:id", <MovieDetail />, {
     initialRoute: filmPath(movie),
+    system: styleSystem,
   });
   await filmHeading(movie);
 }
@@ -89,6 +110,7 @@ it.each([1280, 800])(
 
     expect(screen.queryByAltText("")).toHaveAttribute("src", stillUrl);
     const image = screen.getByAltText("");
+    expectWaitingPicture(image, "background");
     expect(image).toHaveAttribute("alt", "");
     expect(image).not.toHaveAttribute("srcset");
     const sources = pictureSources();
@@ -125,11 +147,9 @@ it("places the band's still by the film's aim before it loads", async () => {
   await show(width, { ...film, backdrop_aim: aim });
 
   const image = screen.getByAltText("");
-  // eslint-disable-next-line testing-library/no-node-access -- the picture sets the frame for the still
-  const picture = image.parentElement;
-  if (!picture) throw new Error("Expected the still's picture");
-  picture.style.width = `${width}px`;
-  picture.style.height = `${height}px`;
+  const box = pictureBox(image);
+  box.style.width = `${width}px`;
+  box.style.height = `${height}px`;
 
   const scaledHeight = width / aim.aspect;
   const top = Math.max(
@@ -171,8 +191,12 @@ it("tries the next film's still when returning directly to a previously read fil
   renderWithRoute(
     "/movie/:id",
     <>
-      <Link to={filmPath(film)}>Open {film.title}</Link>
-      <Link to={filmPath(nextFilm)}>Open {nextFilm.title}</Link>
+      <Link to={filmPath(film)} onClick={filmOpeningClick(film)}>
+        Open {film.title}
+      </Link>
+      <Link to={filmPath(nextFilm)} onClick={filmOpeningClick(nextFilm)}>
+        Open {nextFilm.title}
+      </Link>
       <MovieDetail />
     </>,
     { initialRoute: filmPath(nextFilm) },
@@ -181,6 +205,7 @@ it("tries the next film's still when returning directly to a previously read fil
 
   await user.click(screen.getByRole("link", { name: `Open ${film.title}` }));
   await filmHeading(film);
+  await screen.findByRole("region", { name: "Your film" });
   expect(screen.queryByAltText("")).toHaveAttribute("src", stillUrl);
   fireEvent.error(screen.getByAltText(""));
   await waitFor(() =>
@@ -191,6 +216,7 @@ it("tries the next film's still when returning directly to a previously read fil
     screen.getByRole("link", { name: `Open ${nextFilm.title}` }),
   );
   await filmHeading(nextFilm);
+  await screen.findByRole("region", { name: "Your film" });
   expect(screen.queryByAltText("")).toHaveAttribute(
     "src",
     tmdb("w1280", "/second-film-still.jpg"),
@@ -240,6 +266,7 @@ it.each([1280, 800])(
   async (width) => {
     await show(width);
 
+    expectWaitingPicture(poster());
     expect(poster()).toHaveAttribute("alt", posterName);
   },
 );
@@ -261,6 +288,100 @@ it.each([1280, 800, 390])(
   },
 );
 
+type PosterSource = "card" | "calendar" | "row";
+
+function openFromPoster(source: PosterSource, seen: boolean) {
+  const movie = {
+    ...film,
+    backdrop_path: null,
+    poster_path: `/${source}-${seen}-opening.jpg`,
+  };
+  const card = createMockMovieListItem(movie);
+  mockViewport(1280, 900);
+  const matchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+  if (!matchMedia) throw new Error("Expected a viewport media mock");
+  vi.mocked(window.matchMedia).mockImplementation((query) =>
+    query === "(min-resolution: 2dppx)"
+      ? { ...matchMedia(query), matches: true }
+      : matchMedia(query),
+  );
+  serve(movie);
+  onTestFinished(() => clearFilmOpening(movie.tmdb_id));
+  const small = tmdb("w342", movie.poster_path);
+  const large = tmdb("w500", movie.poster_path);
+  renderWithRoutes(
+    [
+      {
+        path: "/",
+        element:
+          source === "card" ? (
+            <MovieCard movie={card} showControls={false} />
+          ) : (
+            <>
+              {source === "row" && seen && (
+                <FilmPoster film={{ ...card, title: "Earlier poster" }} />
+              )}
+              <Link to={filmPath(movie)} onClick={filmOpeningClick(card)}>
+                {source === "calendar" ? (
+                  <FilmPoster film={card} />
+                ) : (
+                  <TmdbPicture
+                    src={tmdb("w92", movie.poster_path)}
+                    alt={movie.title}
+                  />
+                )}
+                Open film
+              </Link>
+            </>
+          ),
+      },
+      { path: "/movie/:id", element: <MovieDetail /> },
+    ],
+    { system: styleSystem },
+  );
+  if (source === "row" && seen) {
+    loadPicture(screen.getByRole("img", { name: "Earlier poster" }));
+  }
+  loadPicture(screen.getByRole("img", { name: movie.title }));
+  fireEvent.click(
+    screen.getByRole("link", {
+      name: source === "card" ? movie.title : /Open film/,
+    }),
+  );
+  expect(
+    screen.getByRole("heading", { name: movie.title, level: 1 }),
+  ).toBeVisible();
+  return { small, large };
+}
+
+it.each(["card", "calendar", "row"] satisfies PosterSource[])(
+  "opens from a %s on the previously shown w342 until w500 covers it",
+  async (source) => {
+    const { small, large } = openFromPoster(source, true);
+    const replacement = poster();
+    const box = expectWaitingPicture(replacement);
+    const underneath = within(box).getByAltText("");
+    expect(underneath).toHaveAttribute("src", small);
+    expect(underneath).not.toHaveAttribute("srcset");
+    expect(underneath).toBeVisible();
+    expect(within(box).getAllByRole("img")).toEqual([replacement]);
+
+    loadPicture(replacement, large);
+    expect(replacement).toBeVisible();
+    expect(underneath).not.toBeInTheDocument();
+    await screen.findByRole("region", { name: "Your film" });
+  },
+);
+
+it("keeps the plain box for a w92 row until the film's own poster loads or fails", async () => {
+  openFromPoster("row", false);
+  const box = expectWaitingPicture(poster());
+  expect(within(box).queryByAltText("")).toBeNull();
+  await screen.findByRole("region", { name: "Your film" });
+  fireEvent.error(poster());
+  expect(poster()).not.toHaveAttribute("src");
+});
+
 it.each([1280, 800])(
   "shows a named placeholder when there is no poster at %i px",
   async (width) => {
@@ -279,3 +400,121 @@ it.each([1280, 800])(
     await waitFor(() => expect(poster()).not.toHaveAttribute("src"));
   },
 );
+
+it.each([
+  { notePath: null, detailPath: null, before: false, after: false },
+  { notePath: undefined, detailPath: null, before: true, after: false },
+  {
+    notePath: null,
+    detailPath: film.backdrop_path,
+    before: false,
+    after: true,
+  },
+  {
+    notePath: film.backdrop_path,
+    detailPath: film.backdrop_path,
+    before: true,
+    after: false,
+  },
+])(
+  "settles the still's room from $notePath to $detailPath",
+  async ({ notePath, detailPath, before, after }) => {
+    mockViewport(1280, 900);
+    const details = gate();
+    const movie = { ...film, backdrop_path: detailPath };
+    server.use(
+      http.get(`${apiBaseUrl}/movies/550`, async () => {
+        await details.wait;
+        return HttpResponse.json(movie);
+      }),
+    );
+    recordFilmOpening({ ...movie, backdrop_path: notePath });
+    onTestFinished(() => clearFilmOpening(movie.tmdb_id));
+    renderWithRoute("/movie/:id", <MovieDetail />, {
+      initialRoute: filmPath(movie),
+      system: styleSystem,
+    });
+    try {
+      expect(
+        screen.getByRole("heading", { name: film.title, level: 1 }),
+      ).toBeVisible();
+      const back = screen.getByRole("link", { name: "Back to Results" });
+      // the link's backing is absolutely placed over the band and in the grid when the band is absent
+      // eslint-disable-next-line testing-library/no-node-access
+      const backing = back.parentElement?.parentElement;
+      if (!backing) throw new Error("Expected the Back link's backing");
+      if (before) {
+        expect(backing).toHaveStyle({ position: "absolute" });
+      } else {
+        expect(backing).not.toHaveStyle({ position: "absolute" });
+      }
+      if (notePath) {
+        fireEvent.error(screen.getByAltText(""));
+        expect(screen.queryByAltText("")).not.toBeInTheDocument();
+        expect(backing).toHaveStyle({ position: "absolute" });
+      } else {
+        expect(screen.queryByAltText("")).not.toBeInTheDocument();
+      }
+      details.release();
+      await screen.findByRole("region", { name: "Your film" });
+      expect(screen.getByRole("link", { name: "Back to Results" })).toBe(back);
+      if (after) {
+        expect(backing).toHaveStyle({ position: "absolute" });
+        expect(screen.getByAltText("")).toHaveAttribute("src", stillUrl);
+        expect(screen.getByAltText("")).toHaveStyle({ opacity: "0" });
+        loadPicture(screen.getByAltText(""), stillUrl);
+        expect(backing).toHaveStyle({ position: "absolute" });
+      } else {
+        expect(backing).not.toHaveStyle({ position: "absolute" });
+      }
+    } finally {
+      details.release();
+    }
+  },
+);
+
+it("keeps a shown still and its framing through a delayed and failed refresh", async () => {
+  const movie = {
+    ...film,
+    backdrop_path: "/refreshed-still.jpg",
+    backdrop_aim: { x: 0.5, y: 0.5, aspect: 1.5 },
+  };
+  mockViewport(390, 900);
+  serve(film);
+  renderWithRoute(
+    "/movie/:id",
+    <>
+      <Refresh />
+      <MovieDetail />
+    </>,
+    { initialRoute: filmPath(film), system: styleSystem },
+  );
+  await filmHeading(film);
+  const shown = screen.getByAltText("");
+  loadPicture(shown, stillUrl);
+  const box = pictureBox(shown);
+  box.style.width = "390px";
+  box.style.height = "180px";
+  const user = userEvent.setup();
+  const refresh = screen.getByRole("button", { name: "Refresh" });
+  serve({ ...film, backdrop_aim: { x: 0.5, y: 0.4, aspect: 1.5 } });
+  await user.click(refresh);
+  await waitFor(() =>
+    expect(getComputedStyle(shown).objectPosition).toBe("0px -44px"),
+  );
+
+  serve(movie);
+  await user.click(refresh);
+  const replacement = await screen.findByAltText(
+    (alt, image) =>
+      alt === "" &&
+      image?.getAttribute("src") === tmdb("w1280", movie.backdrop_path),
+  );
+  expect(shown).toBeVisible();
+  expect(getComputedStyle(shown).objectPosition).toBe("0px -44px");
+  expect(replacement).toHaveStyle({ opacity: "0" });
+  expect(getComputedStyle(replacement).objectPosition).toBe("0px -70px");
+  fireEvent.error(replacement);
+  expect(screen.getByAltText("")).toBe(shown);
+  expect(shown).toBeVisible();
+});

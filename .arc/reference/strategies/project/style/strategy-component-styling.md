@@ -37,9 +37,10 @@ Organized by component type ("what are you building?") rather than token categor
 4. [Building Status Indicators](#building-status-indicators)
 5. [Building Interactive Elements](#building-interactive-elements)
 6. [Building Movie-Specific UI](#building-movie-specific-ui)
-7. [Common Patterns](#common-patterns)
-8. [Common Mistakes and Anti-Patterns](#common-mistakes-and-anti-patterns)
-9. [Related Documentation](#related-documentation)
+7. [Building Pages That Load](#building-pages-that-load)
+8. [Common Patterns](#common-patterns)
+9. [Common Mistakes and Anti-Patterns](#common-mistakes-and-anti-patterns)
+10. [Related Documentation](#related-documentation)
 
 ---
 
@@ -79,10 +80,15 @@ What am I styling?
 │  ├─ Radio: Chakra RadioGroup with recipe
 │  └─ Switch: Chakra Switch with recipe
 │
-└─ Movie rating/badge? → [Movie UI](#building-movie-specific-ui)
-   ├─ TMDB scores: Plain dot and number or dash on cards; outlined or filled chip on the film page
-   ├─ User ratings, marks and selected filters: imdb-gold
-   └─ Genre tags: Badge variant="neutral"
+├─ Movie rating/badge? → [Movie UI](#building-movie-specific-ui)
+│  ├─ TMDB scores: Plain dot and number or dash on cards; outlined or filled chip on the film page
+│  ├─ User ratings, marks and selected filters: imdb-gold
+│  └─ Genre tags: Badge variant="neutral"
+│
+└─ Page or picture that loads? → [Pages That Load](#building-pages-that-load)
+   ├─ Page with no placeholders: LoadingContent
+   ├─ List: its placeholders, at least 100svh tall
+   └─ Picture from TMDB: TmdbPicture
 ```
 
 **Still unsure?** Check the [Color Token System](./strategy-color-tokens.md) for detailed token reference.
@@ -534,16 +540,19 @@ priorityToaster.error({
 });
 ```
 
-`toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens and clears Back to
-top while it shows. In a short window the notice can overlap those controls so the newest notice fits. Beside an open
-film pop-up or the log dialog, it keeps clear of the controls the pop-up or dialog reports with `usePlaceForNotices`:
-the pop-up's own, and the row that holds the dialog's Save. `priorityToaster` puts important feedback at the top right,
-below the top bar, including confirmation when a password reset signs the visitor in.
+`toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens, Back to top while
+it shows, and the footer on every page once that is in view. In a short window the notice can overlap those controls so
+the newest notice fits. Beside an open film pop-up, the footer's open palette menu or the log dialog, it keeps clear of
+the controls each reports with `usePlaceForNotices`: the pop-up's or the menu's own, and the row that holds the dialog's
+Save. `priorityToaster` puts important feedback at the top right, below the top bar, including confirmation when a
+password reset signs the visitor in.
 
 Notices use a solid `layer-03` surface with a status accent. They fit the window with side margins, up to 24rem
 wide. Undo shares the row when the text keeps enough room. Longer actions and Undo in tighter widths sit below the
 text. Each stack sheds its oldest timed notices when it exceeds half the window's height, keeping the newest and
-any notices that wait to be closed.
+any notices that wait to be closed. A notice that leaves fades where it stands, even as another goes, so it never
+crosses what is below it and catches a second press on its buttons. The whole stack can still move and take it along,
+as at a page's end in a short window or beside an open pop-up.
 
 Film-save confirmations stay for four seconds, or eight with a button. Errors default to eight seconds, info to five,
 and warnings to six. A film's failed Undo stays until closed, unless the server refuses to turn Watched off. That
@@ -1237,6 +1246,84 @@ swatches.
 
 ---
 
+## Building Pages That Load
+
+A page opens in one step: it holds its height while it waits, and nothing in it jumps or pops in. See
+[ADR-081](../../../adr/adr-081-open-pages-in-one-step-and-ask-for-a-film-early.md).
+
+### How a Page Waits
+
+**A page waits while its own first read has brought neither data nor an error,** being offline included. Read that from
+the query's `isPending`. Its `isLoading` turns false when the browser is offline, and the page would then say it is empty.
+
+- **A page with no placeholders** draws `LoadingContent`. It keeps `100svh` below the top bar, so the footer stays out
+  of view, and stands at the top of the page. It is empty for a second. Then a spinner fades in and its `message` is
+  said once through the live region. The spinner stands in the middle, or higher where the bottom bar would lie over it.
+  A person's stays below the page's Back link, so in a very short window the bar still covers it. The film page places
+  its own: in the middle of the room between the bars until it has a title to show, and with one, under it, or above it
+  in a window with too little height for that. In a short upright window, browser text under 16px or a title of about
+  100 characters can still leave it behind the bottom bar. It has a round of the page's color behind it, since the
+  still's room is dark in a light palette too
+- **A list** draws placeholders the size of what is coming, inside a wrapper at least `100svh` tall, with no spinner
+- **An empty message** shows only once the read has succeeded (`isSuccess`)
+
+```tsx
+if (query.isPending) return <LoadingContent message="Loading person" />;
+```
+
+The second covers the page's whole wait, however many components it passes through, so each of them can draw
+`LoadingContent` without counting for itself. A page that needs a Back link above the area draws the area in
+`DetailPageFrame`, inside `HeldPageContent`.
+
+**A page that returns a visitor to a place** stands at its top while it waits, and goes to the place once its content is
+in.
+
+### How Late Content Comes In
+
+**A new page fades in once.** `PageFade`, around every page in `BaseLayout`, does it, so a page adds nothing of its own.
+A return, by the browser or by a Back link, shows at once. What takes an empty area's place fades in, and what takes
+placeholders' place doesn't.
+
+- **Part of a page can be left out of the fade after a wait,** such as a Back link that was there all along: put the rest
+  inside `HeldPageContent`, `LoadingContent` included. That part fades in as the page opens instead, by the ref in
+  `ShownWhileWaiting`. A page in `DetailPageFrame` gets that ref on its Back link, and puts what it waits for in
+  `HeldPageContent` itself, as `PersonPage` does, or the link would fade again
+- **A page that fades its own parts** calls `useOpensPage`, and `PageFade` leaves it alone
+
+**Times come from `theme/page-motion.ts`,** never from a component:
+
+| What | Time |
+| --- | --- |
+| A page, and what takes an empty area's place | `pageMotion.pageFade`, 200ms |
+| A picture | `pageMotion.pictureFade`, 400ms |
+| A pressed poster going to its place | `pageMotion.posterTravel`, 240ms |
+
+Fade with `Element.animate`, which leaves no style behind, and ask `prefersReducedMotion()` first. With reduced motion on,
+nothing fades or moves, placeholders don't pulse, and a spinner still turns.
+
+### Pictures from TMDB
+
+**Every picture from TMDB goes through `TmdbPicture`,** never Chakra's `Image`. It draws a plain box first and fades the
+picture in once it has loaded. A picture this tab has already shown is there at once. Two copies that load together both
+fade in.
+
+```tsx
+<TmdbPicture
+  src={film.poster_path ? `https://image.tmdb.org/t/p/w92${film.poster_path}` : undefined}
+  alt=""
+  boxProps={{ w: "12", aspectRatio: "2 / 3", borderRadius: "sm" }}
+  fallback={<PosterPlaceholder w="full" h="full" aria-hidden="true" />}
+/>
+```
+
+- **Size and corners go on the box** (`boxProps`), so nothing moves when the picture comes. Give it a width and the
+  picture's `aspectRatio`, or two sizes the theme has. Its color is `layer-02` unless the owner gives another
+- **`fallback` is what a missing or failed picture leaves.** Without one the box stays, empty
+- **`onShow` and `onError`** tell the owner, for a caption that comes with the picture or a layout that does without it
+- **In a component test,** jsdom loads no picture: call `loadPicture` from `tests/helpers/picture.ts` first
+
+---
+
 ## Common Patterns
 
 Reusable patterns for interaction states, opacity overlays, and responsive design.
@@ -1557,6 +1644,9 @@ don't exist in the UnifiedTheme interface and should be avoided.
 - `frontend/src/components/common/StyledInput.tsx` - Text input wrapper
 - `frontend/src/components/common/StyledTextarea.tsx` - Textarea wrapper
 - `frontend/src/components/common/TextLink.tsx` - React Router link wrapper
+- `frontend/src/components/layout/LoadingContent.tsx` - What a waiting page shows
+- `frontend/src/components/layout/PageFade.tsx` - How a page and what it waited for fade in
+- `frontend/src/components/movie/TmdbPicture.tsx` - Pictures from TMDB
 
 **For architectural context:**
 

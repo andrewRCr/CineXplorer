@@ -1,5 +1,10 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { expectPlaceholders } from "@tests/helpers/placeholders";
+import { styleSystem } from "@tests/helpers/theme-styles";
+import { FilmPoster } from "@/components/movie/sections/FilmPoster";
 import { it, expect, beforeEach, afterEach, onTestFinished, vi } from "vitest";
 import {
+  fireEvent,
   render,
   screen,
   within,
@@ -64,8 +69,7 @@ it("keeps its named heading and loading placeholders until opening films arrive"
   const loading = within(region).getByRole("status", {
     name: "Loading Most anticipated",
   });
-  expect(loading).toBeVisible();
-  expect(loading).not.toBeEmptyDOMElement();
+  expectPlaceholders(loading);
   expect(
     within(region).queryByRole("heading", { level: 3 }),
   ).not.toBeInTheDocument();
@@ -267,4 +271,19 @@ it("lists the opening weeks soonest first", async () => {
     "Week of November 30",
     "Week of December 7",
   ]);
+});
+
+it("holds the release poster's box and shows its named placeholder if it fails", () => {
+  const film = createMockCatalogueFilm({
+    title: "Opening film",
+    poster_path: "/opening-test.jpg",
+  });
+  render(<FilmPoster film={film} />, { system: styleSystem });
+  const poster = screen.getByRole("img", { name: film.title });
+  const box = expectWaitingPicture(poster);
+  fireEvent.error(poster);
+  const placeholder = screen.getByRole("img", { name: film.title });
+  expect(placeholder).not.toHaveAttribute("src");
+  expect(box).toContainElement(placeholder);
+  expect(placeholder).toBeVisible();
 });

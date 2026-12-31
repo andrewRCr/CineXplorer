@@ -10,6 +10,7 @@ import {
   BackStepPlace,
   useBackStepLink,
 } from "@/components/navigation/useBackStepLink";
+import { filmOpeningClick } from "@/components/navigation/filmOpeningNote";
 import { detailLinkQuery } from "@/lib/detailLinkQuery";
 import { onTouch, pressArea } from "@/theme/touch-target";
 import type { PersonDetail } from "@/types/movie";
@@ -81,19 +82,24 @@ function WikipediaCredit({
   );
 }
 
-function FilmTitle({ id, title }: { id: number; title: string }) {
+function FilmTitle({ film }: { film: PersonDetail["films"][number] }) {
   const [searchParams] = useSearchParams();
-  const to = `/movie/${id}${detailLinkQuery(searchParams)}`;
-  const stepLink = useBackStepLink(to, id);
+  const to = `/movie/${film.tmdb_id}${detailLinkQuery(searchParams)}`;
+  const stepLink = useBackStepLink(to, film.tmdb_id);
+  const noteOpening = filmOpeningClick(film);
   return (
     <TextLink
       to={to}
       {...stepLink}
+      onClick={(event) => {
+        noteOpening(event);
+        stepLink?.onClick(event);
+      }}
       color="inherit"
       display="inline"
       _hover={{ color: "inherit" }}
     >
-      {title}
+      {film.title}
     </TextLink>
   );
 }
@@ -106,11 +112,7 @@ function LinkedBiography({
     <BackStepPlace value="biography">
       {biographyLinks(biography, films).map((part) =>
         part.type === "film" ? (
-          <FilmTitle
-            key={part.film.tmdb_id}
-            id={part.film.tmdb_id}
-            title={part.text}
-          />
+          <FilmTitle key={part.film.tmdb_id} film={part.film} />
         ) : (
           part.text
         ),

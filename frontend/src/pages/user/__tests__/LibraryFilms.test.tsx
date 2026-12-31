@@ -1,7 +1,8 @@
+import { onlineManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
@@ -12,12 +13,14 @@ import {
   storedFilm,
 } from "@tests/helpers/library";
 import { gate } from "@tests/helpers/web-locks";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { server } from "@tests/mocks/server";
 import { createMockUserMovieData } from "@tests/mocks/movieData";
 import Library from "@/pages/user/Library";
 
 const url = `${apiBaseUrl}/user-movie-data/movies`;
 beforeEach(prepareLibrary);
+afterEach(() => onlineManager.setOnline(true));
 
 function readGrid(respond: (params: URLSearchParams) => Response) {
   return http.get(url, ({ request }) => {
@@ -27,6 +30,18 @@ function readGrid(respond: (params: URLSearchParams) => Response) {
     return params.get("watched") === "true" ? respond(params) : undefined;
   });
 }
+
+const watchedFilm = (
+  id: number,
+  marks: Parameters<typeof createMockUserMovieData>[0] = {},
+) => ({
+  ...storedFilm(id),
+  user_movie_data: createMockUserMovieData({
+    tmdb_id: id,
+    user_watched: true,
+    ...marks,
+  }),
+});
 
 function Location() {
   const location = useLocation();
@@ -298,17 +313,22 @@ it("corrects invalid sorting", async () => {
 it("shows loading cards from the first moment, then Favorites above them, then the films", async () => {
   const favorites = gate();
   const films = gate();
+  const saved = [
+    watchedFilm(1),
+    watchedFilm(2, { user_liked: true, user_favorite: true }),
+  ];
   server.use(
     http.get(url, async ({ request }) => {
       const isFavorites =
         new URL(request.url).searchParams.get("favorite") === "true";
       await (isFavorites ? favorites : films).wait;
-      return HttpResponse.json(filmPage([isFavorites ? 2 : 1]));
+      return libraryMoviesResponse(request, saved);
     }),
   );
   page();
   const loading = { name: "Loading films" };
   try {
+    expect(screen.getByRole("heading", { name: "Library" })).toBeVisible();
     await screen.findByRole("status", loading);
     expectLoadingCards();
     expect(
@@ -330,6 +350,62 @@ it("shows loading cards from the first moment, then Favorites above them, then t
     await within(grid).findByRole("article", { name: "Film 1" }),
   ).toBeVisible();
   expect(screen.queryByRole("status", loading)).not.toBeInTheDocument();
+});
+
+it("waits offline for an unread Library filter and reads it once when online", async () => {
+  const filteredReads: string[] = [];
+  const saved = [watchedFilm(1), watchedFilm(2, { user_liked: true })];
+  server.use(
+    http.get(url, ({ request }) => {
+      const liked = new URL(request.url).searchParams.get("liked");
+      if (liked !== null) filteredReads.push(liked);
+      return libraryMoviesResponse(request, saved);
+    }),
+  );
+  page();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+  onlineManager.setOnline(false);
+  await userEvent.setup().click(screen.getByRole("button", { name: "Liked" }));
+
+  expect(screen.getByRole("heading", { name: "Watched" })).toBeVisible();
+  expectLoadingCards();
+  expect(
+    screen.queryByText(/Your Library is empty|No films match|^0 films$/),
+  ).not.toBeInTheDocument();
+  expect(filteredReads).toHaveLength(0);
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Film 2" })).toBeVisible();
+  expect(
+    screen.queryByRole("status", { name: "Loading films" }),
+  ).not.toBeInTheDocument();
+  expect(filteredReads).toEqual(["true"]);
+});
+
+it("leaves an empty Library when navigation opens a sort it has never read", async () => {
+  server.use(
+    readGrid((params) =>
+      HttpResponse.json(filmPage(params.get("sort") === "title" ? [1] : [])),
+    ),
+  );
+  renderLibrary(
+    <>
+      <Link to="/library?sort=title&direction=asc">Library by title</Link>
+      <Library />
+    </>,
+    "/library",
+  );
+  expect(await screen.findByText("Your Library is empty")).toBeVisible();
+
+  onlineManager.setOnline(false);
+  await userEvent
+    .setup()
+    .click(screen.getByRole("link", { name: "Library by title" }));
+  expect(screen.queryByText("Your Library is empty")).not.toBeInTheDocument();
+  expectLoadingCards();
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
 });
 
 it("retries a failed first read", async () => {

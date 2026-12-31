@@ -93,6 +93,7 @@ export function BottomBar() {
   const {
     isFolded,
     areLinksOutOfReach,
+    filtersOverBottomBar,
     isButtonShown,
     openFromButton,
     foldedButton,
@@ -111,6 +112,12 @@ export function BottomBar() {
       bottom="calc(12px + env(safe-area-inset-bottom, 0px))"
       w={isFolded ? "layout-bottom-bar" : openWidth}
       h="layout-bottom-bar"
+      // cut off where filters lie over it, since a page that fades in is drawn under it. the rest keeps its presses.
+      clipPath={
+        filtersOverBottomBar && !isFolded
+          ? `inset(${filtersOverBottomBar}px -100vw -100vh)`
+          : undefined
+      }
       borderWidth="1px"
       borderColor="border-strong-01"
       borderRadius="full"

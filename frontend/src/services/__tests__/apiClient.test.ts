@@ -24,7 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
 import type { AxiosInstance } from "axios";
 import { HttpResponse, http } from "msw/http";
-import apiClient, { refreshAccessToken } from "../apiClient";
+import apiClient, { refreshAccessToken, setShownUser } from "../apiClient";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { server } from "@tests/mocks/server";
@@ -351,6 +351,31 @@ describe("email failures and the global server-error toast", () => {
             priorityToaster.remove();
         });
     });
+    it.each([503, 429, "network"])(
+        "rejects a %s failure silently when nobody is waiting",
+        async (failure) => {
+            server.use(
+                http.get(`${apiBaseUrl}/failing-read`, () =>
+                    typeof failure === "number"
+                        ? HttpResponse.json({}, { status: failure })
+                        : HttpResponse.error(),
+                ),
+            );
+            render(createElement(Toaster));
+            await act(async () => {
+                await expect(
+                    apiClient.get("/failing-read", { noOneWaiting: true }),
+                ).rejects.toMatchObject(
+                    typeof failure === "number"
+                        ? { response: { status: failure } }
+                        : { code: "ERR_NETWORK" },
+                );
+            });
+            expect(
+                screen.queryByText("Something went wrong."),
+            ).not.toBeInTheDocument();
+        },
+    );
     it.each([
         ["reset", 503, false],
         ["resend", 503, false],
@@ -397,6 +422,44 @@ describe("email failures and the global server-error toast", () => {
 });
 
 describe("authorization and pagination responses", () => {
+    it("sends the shown user and credentials on a read nobody is waiting for, and rejects a mismatch without reloading", async () => {
+        const accessToken = token();
+        setAuthTokens(accessToken);
+        setShownUser(() => "8");
+        const reloaded = gate();
+        vi.mocked(window.location.reload).mockImplementationOnce(
+            reloaded.release,
+        );
+        server.use(
+            http.get(`${apiBaseUrl}/movies/550`, ({ request }) => {
+                const expectedHeaders =
+                    request.headers.get("X-Shown-User") === "8" &&
+                    request.headers.get("Authorization") ===
+                        `Bearer ${accessToken}` &&
+                    request.headers.get("Accept")?.includes("application/json");
+                return HttpResponse.json(
+                    {},
+                    { status: expectedHeaders ? 412 : 400 },
+                );
+            }),
+        );
+        try {
+            const outcome = await Promise.race([
+                Promise.allSettled([
+                    apiClient.get("/movies/550", { noOneWaiting: true }),
+                ]),
+                reloaded.wait,
+            ]);
+            expect(window.location.reload).not.toHaveBeenCalled();
+            expect(outcome).toMatchObject([
+                { status: "rejected", reason: { response: { status: 412 } } },
+            ]);
+        } finally {
+            vi.mocked(window.location.reload).mockReset();
+            setShownUser(() => undefined);
+        }
+    });
+
     it("preserves a forbidden response and the current signed-in session", async () => {
         document.cookie = "csrftoken=authorization-csrf; path=/";
         const access = token();

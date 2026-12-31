@@ -38,6 +38,7 @@ import {
     useState,
 } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { scrollToPageTop } from "@/components/layout/usePageWait";
 import {
     getScrollStorageKey,
     getSavedScrollPosition,
@@ -202,11 +203,10 @@ export const useScrollPersistence = ({
     const isLoadingRef = useRef(isLoading);
     useLayoutEffect(() => {
         isLoadingRef.current = isLoading;
-    }, [isLoading]);
+        if (isLoading) scrollToPageTop(location.pathname);
+    }, [isLoading, location.pathname, scrollStorageKey]);
 
-    // a return still waiting for its results. the page sits at the end of the shorter loading grid meanwhile (the grid
-    // places itself at the position, and the browser stops there), so nothing saved then replaces the position, and
-    // nothing ends the return: it lands at the position once the results arrive.
+    // a waiting return stands at the top. keep its saved place until there are results to land on.
     const returnPending = useCallback(
         () =>
             shouldRestoreScrollRef.current &&
@@ -259,7 +259,8 @@ export const useScrollPersistence = ({
                 clearTimeout(restorationGuardTimeoutRef.current);
             if (keyChanged || !restoreScroll) {
                 onFreshVisit?.(scrollStorageKey);
-                if (keyChanged || onFreshVisit) window.scrollTo(0, 0);
+                if ((keyChanged || onFreshVisit) && !isLoadingRef.current)
+                    window.scrollTo(0, 0);
             }
         }
     }, [
@@ -411,17 +412,20 @@ export const useScrollPersistence = ({
     // --------------------------------------------------------------------------
 
     // get initial offset for virtualizer.
-    // only use saved position for back-navigation (explicit signal), not refresh.
+    // seed a return at its saved position only when its results are already there.
     const [initialRestoration, setInitialRestoration] = useState(() => ({
         key: scrollStorageKey,
         offset:
-            restoreScroll && (canRestore?.(scrollStorageKey) ?? true)
+            !isLoading &&
+            restoreScroll &&
+            (canRestore?.(scrollStorageKey) ?? true)
                 ? getSavedScrollPosition(scrollStorageKey)
                 : 0,
     }));
     const keyChanged = initialRestoration.key !== scrollStorageKey;
     if (keyChanged) setInitialRestoration({ key: scrollStorageKey, offset: 0 });
-    const initialOffset = keyChanged ? 0 : initialRestoration.offset;
+    const initialOffset =
+        isLoading || keyChanged ? 0 : initialRestoration.offset;
 
     // --------------------------------------------------------------------------
     // scroll position saving

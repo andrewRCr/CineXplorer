@@ -6,6 +6,7 @@ import { browseMovies } from "@/services/movieService";
 import apiClient from "@/services/apiClient";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { gate } from "@tests/helpers/web-locks";
+import { loadPicture } from "@tests/helpers/picture";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
@@ -111,9 +112,9 @@ describe("MovieCard Component", () => {
     });
     const poster = posterLink(movie.title);
     expect(within(card).getAllByRole("link")).toEqual([poster]);
-    expect(
-      within(poster).getByRole("img", { name: movie.title }),
-    ).toBeVisible();
+    const image = within(poster).getByRole("img", { name: movie.title });
+    loadPicture(image);
+    expect(image).toBeVisible();
   });
 
   describe("Basic Rendering", () => {
@@ -139,19 +140,28 @@ describe("MovieCard Component", () => {
       ).toBeInTheDocument();
     });
 
-    it("displays movie poster with correct src", () => {
+    it("passes the poster address, loading and dragging to the image", () => {
       const testMovie = createMockMovieListItem({
         poster_path: "/test-poster.jpg",
         title: "Test Movie",
       });
 
-      render(<MovieCard {...defaultProps} movie={testMovie} />);
+      render(
+        <MovieCard
+          {...defaultProps}
+          movie={testMovie}
+          posterLoading="lazy"
+          draggable={false}
+        />,
+      );
 
-      const posterImage = screen.getByAltText("Test Movie") as HTMLImageElement;
-      expect(posterImage).toBeInTheDocument();
-      expect(posterImage.src).toBe(
+      const posterImage = screen.getByRole("img", { name: "Test Movie" });
+      expect(posterImage).toHaveAttribute(
+        "src",
         "https://image.tmdb.org/t/p/w342/test-poster.jpg",
       );
+      expect(posterImage).toHaveAttribute("loading", "lazy");
+      expect(posterImage).toHaveAttribute("draggable", "false");
     });
 
     it.each([null, ""])(
@@ -206,7 +216,9 @@ describe("MovieCard Component", () => {
         "src",
         "https://image.tmdb.org/t/p/w342/replacement.jpg",
       );
-      fireEvent.load(replacement);
+      expect(replacement).toHaveStyle({ opacity: "0" });
+      loadPicture(replacement);
+      expect(replacement).toBeVisible();
       expect(within(link).getByRole("img", { name: movie.title })).toBe(
         replacement,
       );

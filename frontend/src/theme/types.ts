@@ -24,6 +24,9 @@ export interface Theme {
     /** human-readable theme name for display (e.g., "GitHub", "IBM Carbon") */
     readonly label: string;
 
+    /** compact display name contained in the full label */
+    readonly shortLabel: string;
+
     /**
      * light mode unified adapter tokens.
      *

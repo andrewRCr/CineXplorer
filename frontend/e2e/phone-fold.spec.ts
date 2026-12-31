@@ -20,11 +20,13 @@ import {
     bottomBar,
     expectShellOpen,
     filterBar,
+    filterDrawer,
     foldShell,
     foldedButton,
     gapsBetweenFilms,
     isFocusInShell,
     openExplore,
+    openShell,
     pageLink,
     pathOf,
     readScroll,
@@ -378,6 +380,60 @@ for (const { kind, covered, text, clear } of [
         expect(await focusLink()).toBe(true);
     });
 
+for (const { width, height } of [
+    { width: 390, height: 628 },
+    { width: 667, height: 375 },
+    { width: 740, height: 360 },
+    { width: 812, height: 375 },
+])
+    test(`a bottom bar partly under open filters keeps its own presses at ${width}×${height}`, async ({
+        page,
+    }) => {
+        await serveFilmImages(page);
+        await page.setViewportSize({ width, height });
+        await openExplore(page);
+        // past the page's start, so that films stand behind the bar
+        await foldShell(page, 500);
+        await openShell(page);
+        const advanced = filterBar(page).getByRole("button", {
+            name: "Advanced filters",
+            exact: true,
+        });
+        if ((await advanced.getAttribute("aria-expanded")) !== "true")
+            await advanced.click();
+        await expect(filterDrawer(page)).toBeVisible();
+        await settledShell(page);
+        const filtersFoot = await footOf(filterBar(page));
+        const bar = await boxOf(bottomBar(page));
+        expect(filtersFoot).toBeGreaterThan(bar.y);
+        expect(filtersFoot).toBeLessThan(bar.y + bar.height / 2);
+        const pressed = (x: number, y: number) =>
+            page.evaluate(
+                ([x, y]) => {
+                    const at = document.elementFromPoint(x, y);
+                    const layer = at?.closest("nav, article, main");
+                    return layer?.getAttribute("aria-label") ?? layer?.tagName;
+                },
+                [x, y] as const,
+            );
+        for (const link of await bottomBar(page)
+            .getByRole("link", { includeHidden: true })
+            .all()) {
+            const { x, y, width: across, height: down } = await boxOf(link);
+            const middle = x + across / 2;
+            expect(await pressed(middle, y + down / 2)).toBe("Main");
+            expect(await pressed(middle, (bar.y + filtersFoot) / 2)).toBe(
+                "Film filters",
+            );
+        }
+        await page.mouse.click(
+            bar.x + bar.width / 2,
+            (filtersFoot + bar.y + bar.height) / 2,
+        );
+        expect(pathOf(page)).toBe("/browse");
+        await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    });
+
 test("a phone turned under a dialog onto a page too short to scroll has its bars open and solid", async ({
     page,
 }, info) => {
@@ -390,7 +446,7 @@ test("a phone turned under a dialog onto a page too short to scroll has its bars
         { down: 72, from: history },
     ]) {
         // short enough that the empty page scrolls well past where its bars fold
-        await page.setViewportSize({ width: 844, height: 340 });
+        await page.setViewportSize({ width: 844, height: 300 });
         await page.goto("/history");
         await expect(page.getByText("Your history is empty")).toBeVisible();
         await scrollPageBy(page, down);

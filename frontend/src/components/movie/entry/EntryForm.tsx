@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, Button, HStack, Image, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, HStack, Stack, Text } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { MoviePicker } from "@/components/movie/MoviePicker";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import {
   isReviewConflict,
   mayHaveLanded,
@@ -392,10 +393,17 @@ export function EntryForm({
         {film ? (
           <HStack>
             {film.posterPath ? (
-              <Image
+              <TmdbPicture
                 src={`https://image.tmdb.org/t/p/w92${film.posterPath}`}
                 alt=""
-                w="12"
+                boxProps={{ w: "12", aspectRatio: "2 / 3" }}
+                fallback={
+                  <PosterPlaceholder
+                    aria-label="Poster unavailable"
+                    w="full"
+                    h="full"
+                  />
+                }
               />
             ) : (
               <PosterPlaceholder aria-label="Poster unavailable" w="12" />

@@ -3,10 +3,13 @@ import {
   toaster,
   priorityToaster,
 } from "@/components/core/chakra/toaster";
+import { expectPlaceholders } from "@tests/helpers/placeholders";
 import { act } from "@tests/helpers/test-renderer";
 import { StrictMode, useState } from "react";
-import { QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient, useQuery } from "@tanstack/react-query";
+import { homeActivityQuery, homeWatchlistQuery } from "@/lib/queries";
 import { beginUserChange } from "@/lib/session";
+import type { components } from "@/types/api";
 import { Link, Routes, Route, useNavigate } from "react-router";
 import { escapeRegExp } from "lodash";
 import userEvent from "@testing-library/user-event";
@@ -27,6 +30,7 @@ import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { gate } from "@tests/helpers/web-locks";
+import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import Home from "@/pages/home/Home";
 import { homeHandlers } from "./homeFixtures";
@@ -64,7 +68,7 @@ it("holds the loading state without a headline while the session resolves", () =
       <Home />
     </AuthContextProvider>,
   );
-  expect(screen.getByText("Loading...")).toBeInTheDocument();
+  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   pending.release();
 });
@@ -213,11 +217,15 @@ it.each(["Ada", ""])(
   },
 );
 it.each(["session", "watchlist", "viewings"])(
-  "waits for the first %s read before choosing signed-in Home",
+  "waits for the first %s read before showing signed-in Home with its row placeholders",
   async (kind) => {
     setAuthTokens(token());
     const pending = gate();
-    onTestFinished(() => pending.release());
+    const rows = gate();
+    onTestFinished(() => {
+      pending.release();
+      rows.release();
+    });
     server.use(
       http.get(`${apiBaseUrl}/profile/`, async () => {
         if (kind === "session") await pending.wait;
@@ -236,22 +244,39 @@ it.each(["session", "watchlist", "viewings"])(
           results: [],
         });
       }),
+      ...["now-playing", "upcoming"].map((window) =>
+        http.get(`${apiBaseUrl}/movies/${window}`, async () => {
+          // let the regular Home handler answer once this row's read is released
+          await rows.wait;
+        }),
+      ),
     );
     render(
       <AuthContextProvider>
         <Home />
       </AuthContextProvider>,
     );
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Loading...", {}, { timeout: 3000 }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: /^Loading/ })).toBeNull();
     pending.release();
     expect(
       await screen.findByRole("heading", { name: "Welcome back, Movie" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Your watchlist" }),
+    ).toBeVisible();
+    for (const title of ["Popular in theaters", "Most anticipated"]) {
+      const row = within(screen.getByRole("region", { name: title }));
+      expectPlaceholders(row.getByRole("status", { name: `Loading ${title}` }));
+    }
+    rows.release();
+    await screen.findByRole("link", { name: homeFilm.title });
+    await screen.findByRole("link", { name: /Opening soon/ });
   },
 );
 it("keeps the greeting and chosen set through Retry under StrictMode, then hides the greeting on return", async () => {
@@ -329,10 +354,9 @@ function BrowserBack() {
   return <button onClick={() => void navigate(-1)}>Browser back</button>;
 }
 
-it("opens at its top on a new visit, and leaves the page where it is on a return or a press of its own link", async () => {
+it("opens at its top on every visit and keeps its place when its own link is pressed", async () => {
   const user = userEvent.setup();
-  const scrolled = vi.mocked(window.scrollTo);
-  scrolled.mockClear();
+  measuredCollectionGeometry();
   render(
     <AuthContextProvider>
       <Routes>
@@ -347,18 +371,21 @@ it("opens at its top on a new visit, and leaves the page where it is on a return
   const settled = () =>
     screen.findByRole("heading", { name: "Popular in theaters" });
   await settled();
-  expect(scrolled).not.toHaveBeenCalled();
-
   await user.click(screen.getByRole("link", { name: "Leave Home" }));
+  window.scrollTo(0, 600);
   await user.click(screen.getByRole("link", { name: "Go Home" }));
   await settled();
-  expect(scrolled.mock.calls).toEqual([[0, 0]]);
+  expect(window.scrollY).toBe(0);
 
+  window.scrollTo(0, 250);
   await user.click(screen.getByRole("link", { name: "Go Home" }));
+  expect(window.scrollY).toBe(250);
+
   await user.click(screen.getByRole("link", { name: "Leave Home" }));
+  window.scrollTo(0, 600);
   await user.click(screen.getByRole("button", { name: "Browser back" }));
   await settled();
-  expect(scrolled).toHaveBeenCalledTimes(1);
+  expect(window.scrollY).toBe(0);
 });
 
 it("holds the nothing-saved set after a first save and shows the watchlist on the next visit", async () => {
@@ -395,7 +422,7 @@ it("holds the nothing-saved set after a first save and shows the watchlist on th
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole("link", { name: "Leave Home" }));
   await user.click(screen.getByRole("link", { name: "Return Home" }));
-  expect(screen.getByText("Loading...")).toBeInTheDocument();
+  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   savedRead.release();
   const watchlist = within(
     await screen.findByRole("region", { name: "Your watchlist" }),
@@ -492,7 +519,7 @@ it("does not choose a new user's page from the previous user's cached watchlist"
   expect(
     screen.queryByRole("region", { name: "Your watchlist" }),
   ).not.toBeInTheDocument();
-  expect(screen.getByText("Loading...")).toBeInTheDocument();
+  expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   listRead.release();
   expect(
     await screen.findByRole("heading", { name: "Welcome, Second" }),
@@ -501,3 +528,80 @@ it("does not choose a new user's page from the previous user's cached watchlist"
     screen.getByText("Films you add to your watchlist will show up here."),
   ).toBeInTheDocument();
 });
+
+/** reads one of signed-in Home's lists before Home is there */
+function ReadAhead({ list }: { list: "watchlist" | "viewings" }) {
+  const isKnown = Boolean(useAuthContext()?.user);
+  const watchlist = useQuery({
+    ...homeWatchlistQuery(),
+    enabled: isKnown && list === "watchlist",
+  });
+  const viewings = useQuery({
+    ...homeActivityQuery(),
+    enabled: isKnown && list === "viewings",
+  });
+  return watchlist.isSuccess || viewings.isSuccess ? <p>Read ahead</p> : null;
+}
+const viewing: components["schemas"]["ActivityEntrySchema"] = {
+  id: 1,
+  tmdb_id: homeFilm.tmdb_id,
+  title: homeFilm.title,
+  watched_on: "2026-11-14",
+  rewatch: false,
+  rating: null,
+  review: null,
+  poster_path: null,
+  release_date: "1962-12-11",
+};
+// Home chooses its page once, so a list it can't read yet must not pass for an empty one
+it.each([
+  { unread: "watchlist", read: "viewings", section: "Your watchlist" },
+  { unread: "viewings", read: "watchlist", section: "Recently watched" },
+] as const)(
+  "holds signed-in Home offline until its $unread can be read",
+  async ({ unread, read, section }) => {
+    setAuthTokens(token());
+    const viewings = unread === "viewings" ? [viewing] : [];
+    server.use(
+      http.get(libraryUrl, () =>
+        HttpResponse.json(
+          createMockMoviePage(unread === "watchlist" ? [savedFilm] : []),
+        ),
+      ),
+      http.get(`${apiBaseUrl}/user-movie-data/entries`, () =>
+        HttpResponse.json({
+          page: 1,
+          total_pages: viewings.length,
+          total_results: viewings.length,
+          results: viewings,
+        }),
+      ),
+    );
+    onTestFinished(() => onlineManager.setOnline(true));
+    const { rerender } = render(
+      <AuthContextProvider>
+        <ReadAhead list={read} />
+      </AuthContextProvider>,
+    );
+    expect(await screen.findByText("Read ahead")).toBeVisible();
+    act(() => onlineManager.setOnline(false));
+    rerender(
+      <AuthContextProvider>
+        <ReadAhead list={read} />
+        <Home />
+      </AuthContextProvider>,
+    );
+    expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+    expect(
+      await screen.findByText("Loading...", {}, { timeout: 3000 }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    act(() => onlineManager.setOnline(true));
+    // the section keeps its name when its read fails, so look for the film in it
+    const films = await screen.findByRole("region", { name: section });
+    expect(
+      await within(films).findByRole("link", { name: homeFilm.title }),
+    ).toBeVisible();
+  },
+);

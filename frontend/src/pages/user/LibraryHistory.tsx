@@ -52,7 +52,7 @@ export default function LibraryHistory() {
   const virtualizer = useMeasuredLibrary({
     source: "history",
     params: {},
-    isLoading: query.isLoading,
+    isLoading: query.isPending,
     hasContent: items.length > 0,
     isError: query.isError && !query.data,
     count: items.length,
@@ -106,15 +106,15 @@ export default function LibraryHistory() {
     <Box py={4}>
       <FilmPageHeading ref={heading}>History</FilmPageHeading>
       <Box as="section" aria-label="History" ref={container}>
-        {query.isLoading && (
-          <Box role="status" aria-label="Loading history">
+        {query.isPending && (
+          <Box role="status" aria-label="Loading history" minH="100svh">
             {Array.from({ length: 5 }, (_, index) => (
               <Skeleton key={index} h="20" mb={3} bg="layer-02" />
             ))}
           </Box>
         )}
         {query.isError && !query.data && error}
-        {!query.isLoading && !query.isError && !items.length && (
+        {query.isSuccess && !items.length && (
           <Box>
             <Text>Your history is empty</Text>
             <HStack gap={3} mt={`max({spacing.2}, ${pressRoom("{sizes.10}")})`}>

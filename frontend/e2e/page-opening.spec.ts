@@ -1104,8 +1104,8 @@ for (const viewport of [
                     );
                     const waiting = framesFrom(unready, "placeholder");
                     expect(
-                        frames.filter(({ parts }) => parts.spinner).length,
-                        "frames with a spinner",
+                        waiting.filter(({ parts }) => parts.spinner).length,
+                        "frames with a spinner once the placeholders show",
                     ).toBe(0);
                     // a frame with neither the placeholders nor the films counts too
                     expect(

@@ -76,8 +76,10 @@ const arrangements = {
   },
 } as const;
 
-// too little height to show anything under the title, which can wrap, and the still, which grows with the width
-const shortWindow = "@media (max-height: 37em), (min-aspect-ratio: 5/2)";
+// too little height to show anything under the title, which wraps most on a narrow phone, and the still, which grows with
+// the width
+const shortWindow =
+  "@media (max-height: 37em), (max-width: 24em) and (max-height: 45em), (min-aspect-ratio: 5/2)";
 
 interface FilmDetailProps {
   filmId: number;

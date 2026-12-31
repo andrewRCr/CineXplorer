@@ -878,8 +878,8 @@ is in § 6.
     - _Met:_ `LoadingContent.test.tsx` (nothing for a second, then shown and said once across handovers, and the
       provider's logo at once), with the quiet waits in `MovieDetail.headings.test.tsx` and `PersonDetail.test.tsx`.
       `page-opening.spec.ts` finds no loading status in the unused overlay, and keeps the spinner of Home, a person and
-      a film, opened from an address or a card, between the bars on a phone held sideways, and in sight on what is
-      behind it.
+      a film, opened from an address or a card, between the bars on a phone held sideways and on a narrow one under a
+      long title, and in sight on what is behind it.
 - [x] 3. **Offline waits.** With the browser offline before the first read, History, Explore, the Watchlist and the
    Library keep their placeholders and say nothing is empty, and fill in once it is back online. (R5)
     - _Met:_ The offline cases of `LibraryHistory.test.tsx`, `VirtualizedMovieGrid.test.tsx`, `Watchlist.test.tsx` and

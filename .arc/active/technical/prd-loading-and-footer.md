@@ -249,7 +249,8 @@ poster and still if it has them. Every link to a film page in the site makes one
 - If they are late, R3's spinner shows in the text's place after 1 second. In a window with too little height for that
   place to show, as on a phone held sideways, it stands above the title instead: in the middle of what shows of the
   still's empty room, or in the Back link's row for a film with no still. That is a window at most 37em tall, 592px at
-  the usual text size, or one at least two and a half times as wide as it is tall. The still's room is dark in a light
+  the usual text size, or one at least two and a half times as wide as it is tall. On a phone at most 24em wide, 384px,
+  where a long title takes the most lines, it is a window at most 45em tall, 720px. The still's room is dark in a light
   palette too, so the spinner has a round of the page's color behind it, as the Back link does.
 - The controls act once the sign-in is known, as today. **The limit:** below `lg` their button reads "Mark, rate or log"
   until then, so on a film opened from an address it can change width after the text is in.
@@ -871,3 +872,7 @@ None.
   of itself. R18 now has it in the middle of the room between the bars for a film opened from an address. For one opened
   from a link, R15 has it above the title in a window with that little height. Either can be over the still's dark
   room, so R15 gives the spinner a background of its own (Owner, 2026-12-30). ADR disposition: covered by ADR-081.
+- **2026-12-31, a film's spinner on a narrow phone:** R15 put the spinner under the title in any upright window over
+  37em tall. On a phone 320px wide a 68-character title takes eight lines, so in a window from 596px to at least 630px
+  tall its spinner was behind the bottom bar, wholly or in part. R15 now has it above the title in a window at most
+  24em wide and 45em tall (Owner, 2026-12-31). ADR disposition: covered by ADR-081.

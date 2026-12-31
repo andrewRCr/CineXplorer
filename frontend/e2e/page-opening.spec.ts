@@ -650,7 +650,7 @@ for (const viewport of [
     });
 }
 
-/** phones held sideways, then other windows with little height for their width */
+/** phones held sideways, other windows with little height for their width, then narrow phones, where a title wraps most */
 const shortWindows = [
     [568, 320],
     [667, 375],
@@ -661,12 +661,40 @@ const shortWindows = [
     [900, 520],
     [1024, 500],
     [1920, 600],
+    [320, 630],
+    [384, 720],
 ] as const;
 const usualWindows = [
     [390, 844],
+    [320, 725],
+    [390, 630],
     [1024, 600],
     [1280, 800],
 ] as const;
+
+/**
+ * waits until a turning spinner has stood in one place for a few frames. a page whose layout is chosen in code takes a
+ * new width's layout a moment after the window does, and moves the spinner then.
+ */
+function spinnerAtRest(spinner: Locator) {
+    return spinner.evaluate(
+        (ring) =>
+            new Promise<void>((resolve) => {
+                let place = "";
+                let frames = 0;
+                const look = () => {
+                    const { left, top, right, bottom } =
+                        ring.getBoundingClientRect();
+                    const middle = `${Math.round(left + right)},${Math.round(top + bottom)}`;
+                    frames = middle === place ? frames + 1 : 0;
+                    place = middle;
+                    if (frames === 5) resolve();
+                    else requestAnimationFrame(look);
+                };
+                look();
+            }),
+    );
+}
 
 test.describe("a waiting page on a phone held sideways", () => {
     test.use({ hasTouch: true, reducedMotion: "reduce", colorScheme: "light" });
@@ -715,6 +743,7 @@ test.describe("a waiting page on a phone held sideways", () => {
                     ...usualWindows.map((size) => [...size, false] as const),
                 ]) {
                     await page.setViewportSize({ width, height });
+                    await spinnerAtRest(spinner);
                     await expect(async () => {
                         const [top, ring] = await boxesAtOnce(page, [
                             page.getByRole("banner"),

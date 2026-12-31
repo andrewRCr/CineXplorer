@@ -998,9 +998,9 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
     has its content, or its error, and every picture then in view has shown or failed. (R1, R2, R11, R13, R15)
     - _Met:_ 0 at 1280px on every case, and at most 0.0074 at 390px, where the bottom bar slides back in, signed in and
       out. A sign-in and the visitor's lists were stood in for. Back to a History of two films leaves 0 and 0.0072 once
-      the footer's arrival is taken off. The browser reports no shift under a page that is still fading in, so it was
-      measured again with every picture half a second late and films watched with no rating: at most 0.0075, and 0 on
-      opening Home, which had been 0.0152 before those films' posters kept their room.
+      the footer's arrival is taken off. The browser had not reported a move in what first came in with the page's
+      fade while that fade ran, so it was measured again with every picture half a second late and films watched with no
+      rating: at most 0.0075, and 0 on opening Home, which had been 0.0152 before those films' posters kept their room.
 
 ### Proven live
 

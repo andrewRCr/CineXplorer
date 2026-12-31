@@ -60,8 +60,9 @@ in one fade. The footer is one line, less than half as tall as it was, or two sh
 - A test that presses something still moving has to read what it needs at the press itself. Playwright scrolls a link
   that is settling before it presses, and a slow machine can bring a tap after the motion it was meant to meet.
 - The production build, not the development one, has to be measured for times, layout shift and files requested.
-- The browser's layout-shift score leaves out what moves under a page that is still fading in. Delay the pictures past the
-  fade when measuring, and compare positions in the browser specs.
+- The browser's layout-shift score missed a move in content that had just come in with its page's fade, while that fade
+  ran. It does count one in content that was there before. Delay the pictures past the fade when measuring, and compare
+  positions in the browser specs.
 
 ## Related Documentation
 

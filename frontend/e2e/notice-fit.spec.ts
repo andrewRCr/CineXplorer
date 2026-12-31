@@ -467,7 +467,10 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
                     status: 409,
                     json: { detail: "Refused" },
                 });
-            const before = createMockUserMovieData();
+            const { pathname } = new URL(route.request().url());
+            const before = createMockUserMovieData({
+                tmdb_id: Number(pathname.split("/").at(-1)),
+            });
             const after = { ...before, user_on_watchlist: true };
             return route.fulfill({
                 json: { ...mockMovieSave(after, before), reversed: false },

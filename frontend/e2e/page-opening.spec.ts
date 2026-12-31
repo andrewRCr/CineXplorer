@@ -456,6 +456,54 @@ const waits = [
     { name: "the Watchlist redirect", path: "/watchlist", title: "Sign in" },
 ];
 
+type FilmLog = components["schemas"]["MovieEntriesSchema"];
+
+/** a visitor's marks on a film and its log, with an entry for each day given */
+function loggedFilm(
+    tmdb_id: number,
+    marks: Partial<FilmLog["record"]>,
+    days: string[] = [],
+): FilmLog {
+    return {
+        record: createMockUserMovieData({
+            ...marks,
+            tmdb_id,
+            has_entries: days.length > 0,
+            last_logged_on: days[0] ?? null,
+        }),
+        entries: days.map((watched_on, index) => ({
+            id: index + 1,
+            tmdb_id,
+            watched_on,
+            rating: null,
+            review: null,
+            rewatch: false,
+        })),
+    };
+}
+
+/** answers a signed-in film page's read of the log. its marks come inside the film's details. */
+const serveFilmLog = (page: Page, log: FilmLog) =>
+    page.route(
+        `**/api/user-movie-data/${log.record.tmdb_id}/entries`,
+        (route) => route.fulfill({ json: log }),
+    );
+
+/** a signed-in film page in a wide window shows the film's marks and its log, with no error in their place */
+async function expectFilmLog(page: Page, { record, entries }: FilmLog) {
+    for (const [name, isOn] of [
+        ["Watched", record.user_watched],
+        ["Watchlist", record.user_on_watchlist],
+    ] as const)
+        await expect(
+            filmControls(page).getByRole("button", { name, exact: true }),
+        ).toHaveAttribute("aria-pressed", String(isOn));
+    const log = page.getByRole("region", { name: "Your log", exact: true });
+    if (entries.length)
+        await expect(log.getByRole("listitem")).toHaveCount(entries.length);
+    else await expect(log).toHaveCount(0);
+}
+
 /** signed-in Home's one saved film, with the record that puts it there */
 const watchlisted = () => savedMoviePage(1, 1, { user_on_watchlist: true });
 
@@ -782,6 +830,46 @@ test.describe("a waiting page on a phone held sideways", () => {
         });
 });
 
+// large text makes the ring wide enough to reach the poster's empty box on a narrow phone
+for (const { size, test } of atTextSizes(24))
+    test(`a film opened from its address keeps its spinner in front of the empty poster at ${size}px text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await serveFilmImages(page);
+        const release = await holdPage(page, "a film");
+        try {
+            await page.goto("/movie/1");
+            const spinner = pageSpinner(page);
+            await expect(spinner).toBeVisible();
+            await spinnerAtRest(spinner);
+            const [ring, poster] = await boxesAtOnce(page, [
+                spinner,
+                page
+                    .getByRole("main")
+                    .locator("span:empty:not(.chakra-spinner)"),
+            ]);
+            expect(overlaps(ring, poster)).toBe(true);
+            const covered = await spinner.evaluate((ring) => {
+                const { left, top, right, bottom } =
+                    ring.getBoundingClientRect();
+                const reach =
+                    ring instanceof HTMLElement ? ring.offsetWidth / 2 - 1 : 0;
+                return Array.from({ length: 36 }, (_, step) => {
+                    const angle = (step * Math.PI) / 18;
+                    return document.elementFromPoint(
+                        (left + right) / 2 + reach * Math.cos(angle),
+                        (top + bottom) / 2 + reach * Math.sin(angle),
+                    );
+                }).filter((hit) => !ring.parentElement?.contains(hit)).length;
+            });
+            expect(covered, "points of the ring behind something").toBe(0);
+            await scanPage(page, info, { waiting: true });
+        } finally {
+            release();
+        }
+    });
+
 /** two watched films, the newest first, with no rating or review, whose rows are shorter than their posters */
 const watchedFilms = [3, 2].map((id) => ({
     id,
@@ -830,46 +918,6 @@ for (const { width, height } of [
                         })),
                     } satisfies components["schemas"]["PaginatedResponse_Union_HistoryEntrySchema__HistoryChangesSchema__"],
                 }),
-// large text makes the ring wide enough to reach the poster's empty box on a narrow phone
-for (const { size, test } of atTextSizes(24))
-    test(`a film opened from its address keeps its spinner in front of the empty poster at ${size}px text`, async ({
-        page,
-    }, info) => {
-        await page.setViewportSize({ width: 320, height: 568 });
-        await serveFilmImages(page);
-        const release = await holdPage(page, "a film");
-        try {
-            await page.goto("/movie/1");
-            const spinner = pageSpinner(page);
-            await expect(spinner).toBeVisible();
-            await spinnerAtRest(spinner);
-            const [ring, poster] = await boxesAtOnce(page, [
-                spinner,
-                page
-                    .getByRole("main")
-                    .locator("span:empty:not(.chakra-spinner)"),
-            ]);
-            expect(overlaps(ring, poster)).toBe(true);
-            const covered = await spinner.evaluate((ring) => {
-                const { left, top, right, bottom } =
-                    ring.getBoundingClientRect();
-                const reach =
-                    ring instanceof HTMLElement ? ring.offsetWidth / 2 - 1 : 0;
-                return Array.from({ length: 36 }, (_, step) => {
-                    const angle = (step * Math.PI) / 18;
-                    return document.elementFromPoint(
-                        (left + right) / 2 + reach * Math.cos(angle),
-                        (top + bottom) / 2 + reach * Math.sin(angle),
-                    );
-                }).filter((hit) => !ring.parentElement?.contains(hit)).length;
-            });
-            expect(covered, "points of the ring behind something").toBe(0);
-            await scanPage(page, info, { waiting: true });
-        } finally {
-            release();
-        }
-    });
-
             );
             const pictures = gate();
             await page.route("**/w92/watched-*.jpg", async (route) => {
@@ -1609,6 +1657,18 @@ test.describe("returning to a saved place after a held read", () => {
                             : answer,
                     ),
             );
+            const log = loggedFilm(9, { user_on_watchlist: true });
+            if (measured) {
+                await serveFilmLog(page, log);
+                await page.route("**/api/movies/9", (route) =>
+                    route.fulfill({
+                        json: {
+                            ...fullMovieDetail(9),
+                            user_movie_data: log.record,
+                        },
+                    }),
+                );
+            }
             await page.goto(measured ? "/watchlist" : "/browse");
             const main = page.getByRole("main");
             const poster = main.getByRole("link", {
@@ -1640,6 +1700,7 @@ test.describe("returning to a saved place after a held read", () => {
             await expect(source).toBeVisible();
 
             await waitForFilmReady(page);
+            if (measured) await expectFilmLog(page, log);
             const release = await holdRead(page, endpoint, answer);
             if (measured) {
                 await page.route(
@@ -2297,7 +2358,8 @@ const noteSources: {
     title: string;
     poster: string | null;
     still?: string;
-    signedIn?: boolean;
+    /** what a signed-in visitor has saved for the film. without it, the visitor is signed out. */
+    log?: FilmLog;
     open: (page: Page) => Promise<void>;
 }[] = [
     {
@@ -2306,7 +2368,7 @@ const noteSources: {
         title: "Large card film",
         poster: null,
         still: "/home-watchlist-still.svg",
-        signedIn: true,
+        log: loggedFilm(1, { user_on_watchlist: true, user_next_up: true }),
         async open(page) {
             (await holdPage(page, "signed-in Home"))();
             await supplyWatchlist(page, () => [
@@ -2367,7 +2429,7 @@ const noteSources: {
         id: 1,
         title: "Entry 1",
         poster: "/poster-1.jpg",
-        signedIn: true,
+        log: loggedFilm(1, { user_watched: true }, ["2026-11-14"]),
         async open(page) {
             await page.route("**/api/user-movie-data/history?*", (route) =>
                 route.fulfill({
@@ -2387,7 +2449,7 @@ const noteSources: {
         id: 2,
         title: "Film 2",
         poster: "/film-2.jpg",
-        signedIn: true,
+        log: loggedFilm(2, { user_watched: true, user_rating: 8 }),
         async open(page) {
             await page.route("**/api/user-movie-data/history?*", (route) =>
                 route.fulfill({
@@ -2405,7 +2467,7 @@ const noteSources: {
         id: 2,
         title: "Movie 2",
         poster: null,
-        signedIn: true,
+        log: loggedFilm(2, { user_watched: true }, ["2026-12-12"]),
         async open(page) {
             (await holdPage(page, "signed-in Home"))();
             await page.goto("/");
@@ -2443,6 +2505,13 @@ const noteSources: {
     },
 ];
 
+/** a film's details as the server gives them to the visitor who opens it */
+const detailOf = ({ id, title, log }: (typeof noteSources)[number]) => ({
+    ...fullMovieDetail(id),
+    title,
+    user_movie_data: log?.record ?? null,
+});
+
 test.describe("opening from a film link", () => {
     test.use({
         viewport: { width: 1280, height: 800 },
@@ -2455,10 +2524,11 @@ test.describe("opening from a film link", () => {
         }, info) => {
             await serveFilmImages(page);
             await page.route(`**${sessionPath}`, (route) =>
-                route.fulfill(source.signedIn ? signedIn : anonymous),
+                route.fulfill(source.log ? signedIn : anonymous),
             );
+            if (source.log) await serveFilmLog(page, source.log);
             const release = await holdRead(page, `/api/movies/${source.id}`, {
-                json: { ...fullMovieDetail(source.id), title: source.title },
+                json: detailOf(source),
             });
             const heading = page.getByRole("heading", {
                 level: 1,
@@ -2487,6 +2557,7 @@ test.describe("opening from a film link", () => {
                 await expect(filmControls(page)).toHaveCount(0);
                 release();
                 await waitForFilmReady(page);
+                if (source.log) await expectFilmLog(page, source.log);
                 await scanPage(page, info);
             } finally {
                 release();
@@ -3230,10 +3301,11 @@ for (const source of noteSources) {
     }, info) => {
         await serveFilmImages(page);
         await page.route(`**${sessionPath}`, (route) =>
-            route.fulfill(source.signedIn ? signedIn : anonymous),
+            route.fulfill(source.log ? signedIn : anonymous),
         );
+        if (source.log) await serveFilmLog(page, source.log);
         const answer = await holdRead(page, `/api/movies/${source.id}`, {
-            json: { ...fullMovieDetail(source.id), title: source.title },
+            json: detailOf(source),
         });
         try {
             // frame sampling follows openers that begin with a document navigation
@@ -3269,6 +3341,7 @@ for (const source of noteSources) {
             );
             answer();
             await waitForFilmReady(page);
+            if (source.log) await expectFilmLog(page, source.log);
             await scanPage(page, info);
             expect(await readTravels()).toEqual([]);
         } finally {
@@ -3873,10 +3946,9 @@ for (const arrival of ["Back", "the Home link"]) {
         test.setTimeout(60_000);
         await serveFilmImages(page);
         (await holdPage(page, "signed-in Home"))();
-        const record = createMockUserMovieData({
-            tmdb_id: 1,
-            user_on_watchlist: true,
-        });
+        const log = loggedFilm(1, { user_on_watchlist: true });
+        const { record } = log;
+        await serveFilmLog(page, log);
         const film = { ...fullMovieDetail(1), user_movie_data: record };
         await page.route(
             (url) => url.pathname === "/api/movies/1",
@@ -3910,7 +3982,7 @@ for (const arrival of ["Back", "the Home link"]) {
             name: "Watchlist",
             exact: true,
         });
-        await expect(mark).toHaveAttribute("aria-pressed", "true");
+        await expectFilmLog(page, log);
         await scanPage(page, info);
 
         const release = await holdRead(page, "/api/user-movie-data/movies", {
@@ -3966,13 +4038,11 @@ test("cached signed-in Home returns without drawing a held frame or fading", asy
 }, info) => {
     await serveFilmImages(page);
     (await holdPage(page, "signed-in Home"))();
-    const [saved] = watchlisted().results;
+    const log = loggedFilm(1, { user_on_watchlist: true });
+    await serveFilmLog(page, log);
     await page.route("**/api/movies/1", (route) =>
         route.fulfill({
-            json: {
-                ...fullMovieDetail(1),
-                user_movie_data: saved?.user_movie_data,
-            },
+            json: { ...fullMovieDetail(1), user_movie_data: log.record },
         }),
     );
     const watchlist = page.getByRole("region", { name: "Your watchlist" });
@@ -3985,6 +4055,7 @@ test("cached signed-in Home returns without drawing a held frame or fading", asy
     await scanPage(page, info);
     await savedFilm.click();
     await waitForFilmReady(page);
+    await expectFilmLog(page, log);
     await scanPage(page, info);
 
     const readFrames = await samplePageFrames(page, {

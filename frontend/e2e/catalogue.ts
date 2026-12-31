@@ -59,6 +59,9 @@ export function savedMoviePage(
         total_pages: Math.min(count, 1),
         results: page.results.map((film) => ({
             ...film,
+            // a saved film keeps no running time that TMDB doesn't give, and no still's aim
+            runtime: null,
+            backdrop_aim: null,
             user_movie_data: createMockUserMovieData({
                 ...marks,
                 tmdb_id: film.tmdb_id,

@@ -202,8 +202,8 @@ fade.
         - `HeldPageArea.tsx` keeps `100svh` below the top bar. `usePageWait.ts` holds the one clock: an area joins as it
           mounts, and the wait ends when a finished commit leaves none joined, which it settles in a microtask after the
           commit's own effects
-        - `LoadingContent` has one form and is what draws both. `DetailPageState` uses it for a person, and until 3.3 for
-          a film, below the Back link, with a spinner alone and the words announced. Their errors keep `40vh`
+        - `LoadingContent` has one form and is what draws both. A person's page uses it below the Back link, as a film's did
+          until 3.3, with a spinner alone and the words announced. Their errors keep `40vh`
         - The spinner keeps above the bottom bar, which on a phone held sideways would lie over the area's middle. On the
           way back from Google or GitHub the bar can cover part of it there, under the logo and words, which show
         - The words on screen are ordinary text, so a screen reader can still find them. The live region alone speaks by

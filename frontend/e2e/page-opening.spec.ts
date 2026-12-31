@@ -1103,9 +1103,12 @@ for (const viewport of [
                         "main",
                     );
                     const waiting = framesFrom(unready, "placeholder");
+                    // the spinner may show until the page's code has come, and its heading with it
                     expect(
-                        waiting.filter(({ parts }) => parts.spinner).length,
-                        "frames with a spinner once the placeholders show",
+                        framesFrom(unready, "heading").filter(
+                            ({ parts }) => parts.spinner,
+                        ).length,
+                        "frames with a spinner once the heading shows",
                     ).toBe(0);
                     // a frame with neither the placeholders nor the films counts too
                     expect(

@@ -226,8 +226,8 @@ export function FilmDetail({
   } as const;
   const waitingPlace: BoxProps =
     title === undefined
-      ? // with nothing else to show yet, the middle of the room between the bars
-        { ...fromStillTop, h: `calc(${roomBetweenBars})` }
+      ? // with nothing else to show yet, the middle of the room between the bars, in front of the empty poster
+        { ...fromStillTop, h: `calc(${roomBetweenBars})`, zIndex: 1 }
       : {
           gridColumn: overviewColumn,
           gridRow: overviewRow,

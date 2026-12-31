@@ -830,6 +830,46 @@ for (const { width, height } of [
                         })),
                     } satisfies components["schemas"]["PaginatedResponse_Union_HistoryEntrySchema__HistoryChangesSchema__"],
                 }),
+// large text makes the ring wide enough to reach the poster's empty box on a narrow phone
+for (const { size, test } of atTextSizes(24))
+    test(`a film opened from its address keeps its spinner in front of the empty poster at ${size}px text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await serveFilmImages(page);
+        const release = await holdPage(page, "a film");
+        try {
+            await page.goto("/movie/1");
+            const spinner = pageSpinner(page);
+            await expect(spinner).toBeVisible();
+            await spinnerAtRest(spinner);
+            const [ring, poster] = await boxesAtOnce(page, [
+                spinner,
+                page
+                    .getByRole("main")
+                    .locator("span:empty:not(.chakra-spinner)"),
+            ]);
+            expect(overlaps(ring, poster)).toBe(true);
+            const covered = await spinner.evaluate((ring) => {
+                const { left, top, right, bottom } =
+                    ring.getBoundingClientRect();
+                const reach =
+                    ring instanceof HTMLElement ? ring.offsetWidth / 2 - 1 : 0;
+                return Array.from({ length: 36 }, (_, step) => {
+                    const angle = (step * Math.PI) / 18;
+                    return document.elementFromPoint(
+                        (left + right) / 2 + reach * Math.cos(angle),
+                        (top + bottom) / 2 + reach * Math.sin(angle),
+                    );
+                }).filter((hit) => !ring.parentElement?.contains(hit)).length;
+            });
+            expect(covered, "points of the ring behind something").toBe(0);
+            await scanPage(page, info, { waiting: true });
+        } finally {
+            release();
+        }
+    });
+
             );
             const pictures = gate();
             await page.route("**/w92/watched-*.jpg", async (route) => {

@@ -649,32 +649,70 @@ for (const viewport of [
     });
 }
 
+/** phones held sideways, then other windows with little height for their width */
+const shortWindows = [
+    [568, 320],
+    [667, 375],
+    [740, 360],
+    [812, 375],
+    [844, 390],
+    [932, 430],
+    [900, 520],
+    [1024, 500],
+    [1920, 600],
+] as const;
+const usualWindows = [
+    [390, 844],
+    [1024, 600],
+    [1280, 800],
+] as const;
+
 test.describe("a waiting page on a phone held sideways", () => {
     test.use({ hasTouch: true, reducedMotion: "reduce" });
 
     // signed-in Home's words stand over its spinner, so it needs the most room
-    for (const name of ["signed-in Home", "a film", "a person"])
+    for (const name of [
+        "signed-in Home",
+        "a film",
+        "a person",
+        "a film from its card",
+        "a film with no still from its card",
+    ])
         test(`${name} keeps its spinner between the bars`, async ({
             page,
         }, info) => {
+            const card = name.endsWith("from its card");
             await page.setViewportSize({ width: 568, height: 320 });
             await serveFilmImages(page);
-            const release = await holdPage(page, name);
+            const release = await holdPage(page, card ? "a film" : name);
             const path = waits.find((wait) => wait.name === name)?.path ?? "/";
             try {
-                await page.goto(path);
+                if (card) {
+                    // a title that takes two lines or more leaves the least room under it
+                    const title =
+                        "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb";
+                    await serveBrowse(page, {
+                        title,
+                        ...(name.includes("no still") && {
+                            backdrop_path: null,
+                        }),
+                    });
+                    await page.route(`**${sessionPath}`, (route) =>
+                        route.fulfill(anonymous),
+                    );
+                    await page.goto("/browse");
+                    await page
+                        .getByRole("main")
+                        .getByRole("link", { name: title, exact: true })
+                        .click();
+                } else await page.goto(path);
                 const spinner = pageSpinner(page);
                 await expect(spinner).toBeVisible();
-                await scanPage(page, info, { waiting: true });
-                for (const [width, height] of [
-                    [568, 320],
-                    [667, 375],
-                    [740, 360],
-                    [812, 375],
-                    [844, 390],
-                    [932, 430],
-                    [1024, 600],
-                ] as const) {
+                await scanPage(page, info, { waiting: !card });
+                for (const [width, height, short] of [
+                    ...shortWindows.map((size) => [...size, true] as const),
+                    ...usualWindows.map((size) => [...size, false] as const),
+                ]) {
                     await page.setViewportSize({ width, height });
                     await expect(async () => {
                         const [top, ring] = await boxesAtOnce(page, [
@@ -687,6 +725,20 @@ test.describe("a waiting page on a phone held sideways", () => {
                                 : height;
                         expect(ring.top).toBeGreaterThan(top.bottom);
                         expect(ring.bottom).toBeLessThan(foot);
+                        if (name === "a film")
+                            expect(
+                                (ring.top + ring.bottom) / 2,
+                                "the middle of the room between the bars",
+                            ).toBeCloseTo((top.bottom + foot) / 2, 0);
+                        if (!card) return;
+                        const [back, title] = await boxesAtOnce(page, [
+                            filmBack(page),
+                            page.getByRole("heading", { level: 1 }),
+                        ]);
+                        expect(overlaps(ring, back)).toBe(false);
+                        // under the title where there is room for it, and above it where there isn't
+                        if (short) expect(ring.bottom).toBeLessThan(title.top);
+                        else expect(ring.top).toBeGreaterThan(title.bottom);
                     }, `${width}×${height}`).toPass({ timeout: 3000 });
                 }
             } finally {
@@ -1823,10 +1875,10 @@ const filmPoster = (page: Page) =>
 const filmLink = (page: Page) =>
     page.getByRole("main").getByRole("link", { name: "Movie 1", exact: true });
 
-/** serves Explore's first page, with the same still for its first film as that film's details have */
+/** serves Explore's first page, with the same still for its first film as that film's details have, but for `film` */
 async function serveBrowse(
     page: Page,
-    still = fullMovieDetail(1).backdrop_path,
+    film: Partial<ReturnType<typeof moviePage>["results"][number]> = {},
 ) {
     const list = moviePage(1, 20);
     const [first, ...rest] = list.results;
@@ -1835,7 +1887,14 @@ async function serveBrowse(
         route.fulfill({
             json: {
                 ...list,
-                results: [{ ...first, backdrop_path: still }, ...rest],
+                results: [
+                    {
+                        ...first,
+                        backdrop_path: fullMovieDetail(1).backdrop_path,
+                        ...film,
+                    },
+                    ...rest,
+                ],
             },
         }),
     );
@@ -2703,7 +2762,7 @@ test.describe("poster travel to a film with no still", () => {
     }, info) => {
         await serveFilmImages(page);
         const film = { ...fullMovieDetail(1), backdrop_path: null };
-        await serveBrowse(page, null);
+        await serveBrowse(page, { backdrop_path: null });
         await page.route(`**${sessionPath}`, (route) =>
             route.fulfill(anonymous),
         );

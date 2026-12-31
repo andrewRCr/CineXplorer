@@ -76,6 +76,9 @@ const arrangements = {
   },
 } as const;
 
+// too little height to show anything under the title, which can wrap, and the still, which grows with the width
+const shortWindow = "@media (max-height: 37em), (min-aspect-ratio: 5/2)";
+
 interface FilmDetailProps {
   filmId: number;
   note?: FilmOpeningNote;
@@ -213,6 +216,32 @@ export function FilmDetail({
   const columns = `${posterWidth}px minmax(0, 1fr)`;
   // the last track absorbs the height of the spanning left column without stretching the auto rows
   const rows = `repeat(${desktop ? overviewRow : controlsRow}, auto) 1fr`;
+  const roomBetweenBars = `100svh - var(--chakra-sizes-layout-navbar)${desktop ? "" : " - var(--chakra-sizes-layout-bottom-bar-clearance)"}`;
+  const fromStillTop = {
+    position: "absolute",
+    top: `calc(0px - ${stillHeight})`,
+    insetX: 0,
+  } as const;
+  const waitingPlace: BoxProps =
+    title === undefined
+      ? // with nothing else to show yet, the middle of the room between the bars
+        { ...fromStillTop, h: `calc(${roomBetweenBars})` }
+      : {
+          gridColumn: overviewColumn,
+          gridRow: overviewRow,
+          pb: 4,
+          // above the title instead: in what shows of the still's empty room, or beside the Back link
+          css: {
+            [shortWindow]: {
+              pb: 0,
+              gridArea: hasStillRoom ? "auto" : "1 / 1 / auto / -1",
+              ...(hasStillRoom && {
+                ...fromStillTop,
+                h: `min(${stillHeight}, ${roomBetweenBars})`,
+              }),
+            },
+          },
+        };
 
   return (
     <Box
@@ -400,20 +429,7 @@ export function FilmDetail({
               </Box>
             </>
           ) : (
-            <FilmWaiting
-              place={
-                title === undefined
-                  ? {
-                      // with nothing else to show yet, the middle of the room between the bars
-                      position: "absolute",
-                      top: `calc(0px - ${stillHeight})`,
-                      insetX: 0,
-                      h: "calc(100svh - var(--chakra-sizes-layout-navbar) - var(--chakra-sizes-layout-bottom-bar-clearance))",
-                    }
-                  : { gridColumn: overviewColumn, gridRow: overviewRow, pb: 4 }
-              }
-              fadeDetails={fadeDetails}
-            />
+            <FilmWaiting place={waitingPlace} fadeDetails={fadeDetails} />
           )}
         </Grid>
       </Container>

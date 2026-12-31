@@ -8,8 +8,13 @@ export default defineConfig({
     retries: 0,
     workers: 1,
     reporter: staging
-        ? [["list"], ["./e2e/axe-reporter.ts"]]
-        : [["list"], ["html", { open: "never" }], ["./e2e/axe-reporter.ts"]],
+        ? [["list"], ["./e2e/axe-reporter.ts"], ["./e2e/shard-reporter.ts"]]
+        : [
+              ["list"],
+              ["html", { open: "never" }],
+              ["./e2e/axe-reporter.ts"],
+              ["./e2e/shard-reporter.ts"],
+          ],
     use: {
         browserName: "chromium",
         viewport: { width: 1280, height: 800 },

@@ -51,9 +51,11 @@ export const toastRecipe = defineSlotRecipe({
             // as long as Chakra's slide into place
             animationName: "toast-arrival",
             animationDuration: "400ms",
-            // it fades in its place in the stack, not sliding over what is below it, such as the footer
+            // it fades where it stands, not sliding over what is below it, such as the footer. if the stack moves
+            // meanwhile, the delay is longer than it takes to leave, so its buttons stay under a second press.
             "&[data-state=closed]": {
                 "--y": "calc(var(--lift) * var(--offset)) !important",
+                transitionDelay: "1s, 0s, 0s !important",
             },
             // an unseen layer catches presses while it leaves, so a second one on its buttons doesn't reach the page. it is
             // made to reach well past the notice. here it covers the notice and what the close button's press area adds

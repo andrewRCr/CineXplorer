@@ -360,14 +360,20 @@ for (const { size, test } of atTextSizes(12, 14))
     });
 
 /**
- * presses a notice's close button, and gives how far the button takes a press above the notice and to its right, with
- * the sides of the button where another press there met the page before the notice was gone
+ * presses a notice's close button, a moment after a newer notice's if one is given. gives how far the button takes a
+ * press above the notice and to its right, and the sides of the button where another press there met the page, in each
+ * frame before the notice was gone. `alone` counts the frames after the newer one had gone.
  */
-async function closeTwice(notice: Locator) {
-    const close = await notice
-        .getByRole("button", { name: "Dismiss notification" })
-        .elementHandle();
-    return notice.evaluate(async (element, close) => {
+async function closeTwice(notice: Locator, newer?: Locator) {
+    const closeOf = (from: Locator) =>
+        from
+            .getByRole("button", { name: "Dismiss notification" })
+            .elementHandle();
+    const buttons = {
+        close: await closeOf(notice),
+        first: newer ? await closeOf(newer) : null,
+    };
+    return notice.evaluate(async (element, { close, first }) => {
         if (!(close instanceof HTMLElement))
             throw new Error("Expected a close button");
         await Promise.allSettled(
@@ -397,10 +403,16 @@ async function closeTwice(notice: Locator) {
             top: box.top - sides.top.y,
             right: sides.right.x - box.right,
         };
+        if (first instanceof HTMLElement) {
+            first.click();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        }
         close.click();
         const frames: string[][] = [];
+        let alone = 0;
         while (element.isConnected) {
-            if (element.getAttribute("data-state") === "closed")
+            if (element.getAttribute("data-state") === "closed") {
+                if (first && !first.isConnected) alone++;
                 frames.push(
                     Object.entries(sides).flatMap(([side, { x, y }]) =>
                         element.contains(document.elementFromPoint(x, y))
@@ -408,10 +420,11 @@ async function closeTwice(notice: Locator) {
                             : [side],
                     ),
                 );
+            }
             await new Promise(requestAnimationFrame);
         }
-        return { past, frames };
-    }, close);
+        return { past, frames, alone };
+    }, buttons);
 }
 
 // at 12px text the button reaches furthest past its notice
@@ -431,9 +444,55 @@ for (const { size, test } of atTextSizes(12, 16))
         );
         await scanPage(page, info);
         const { past, frames } = await closeTwice(failed);
-        expect(past.top).toBeGreaterThan(5);
-        expect(past.right).toBeGreaterThan(5);
+        // larger text makes the notice's own room for the button larger too
+        if (size <= 16) {
+            expect(past.top).toBeGreaterThan(5);
+            expect(past.right).toBeGreaterThan(5);
+        }
         expect(frames.length).toBeGreaterThan(1);
+        expect(frames.filter((missed) => missed.length)).toEqual([]);
+    });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+    test(`a leaving notice keeps its place as a newer one goes, with ${reducedMotion === "reduce" ? "reduced" : "full"} motion`, async ({
+        page,
+    }) => {
+        await page.emulateMedia({ reducedMotion });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openFilm(page);
+        // two films, since a film's newer notice takes the place of its last
+        await page.route(/\/api\/user-movie-data\/[12]$/, (route) => {
+            if (route.request().postDataJSON().undo)
+                return route.fulfill({
+                    status: 409,
+                    json: { detail: "Refused" },
+                });
+            const before = createMockUserMovieData();
+            const after = { ...before, user_on_watchlist: true };
+            return route.fulfill({
+                json: { ...mockMovieSave(after, before), reversed: false },
+            });
+        });
+        const refused = footNotices(page).and(
+            page.getByRole("status", {
+                name: "Couldn't update your watchlist.",
+            }),
+        );
+        for (const [index, name] of [title, "Movie 2"].entries()) {
+            await page
+                .getByRole("article", { name, exact: true })
+                .getByRole("button", { name: "Watchlist", exact: true })
+                .press("Enter");
+            await page
+                .getByRole("button", { name: `Undo, ${name}`, exact: true })
+                .click();
+            await expect(refused).toHaveCount(index + 1);
+            // the stack comes to rest once the notice with Undo has gone from it
+            await expect(footNotices(page)).toHaveCount(index + 1);
+        }
+        const [newer, older] = [refused.first(), refused.last()];
+        const { frames, alone } = await closeTwice(older, newer);
+        expect(alone).toBeGreaterThan(1);
         expect(frames.filter((missed) => missed.length)).toEqual([]);
     });
 

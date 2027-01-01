@@ -40,9 +40,10 @@ class NewerCopy:
     def has(self, account: User) -> bool:
         """whether the copy has this account, and not a later one with the same ID.
 
-        after a restore, a new account can get the ID of one that was deleted.
+        after a restore, a new account can get the ID of one that was deleted. the join times are
+        compared to the second, since saving an account in the admin drops the rest.
         """
-        return self.joined.get(account.pk) == account.date_joined
+        return self.joined.get(account.pk) == account.date_joined.replace(microsecond=0)
 
 
 @dataclass(frozen=True)
@@ -93,7 +94,6 @@ def read_newer_copy(sent: Iterable[str]) -> NewerCopy:
         read >= {"users_user", "account_emailaddress", _LISTS_END},
         "The copy's lists are cut short",
     )
-    _require(bool(accounts), "The copy has no accounts")
     return NewerCopy(
         made=made[1],
         joined=dict(accounts),
@@ -105,8 +105,15 @@ def changes_since_backup(copy: NewerCopy) -> AccountChanges:
     """compare the restored accounts with the copy's.
 
     an account made after the copy is left alone: the site was already back when it was made.
+
+    Raises:
+        UntrustedCopyError: the copy is of another database, such as a rebuilt server's new one
     """
     accounts = cast("list[User]", list(User.objects.order_by("pk")))
+    _require(
+        any(copy.has(account) for account in accounts),
+        "The copy has none of the restored accounts",
+    )
     unverified = EmailAddress.objects.filter(verified=False).select_related("user").order_by("pk")
     return AccountChanges(
         to_delete=[
@@ -164,7 +171,7 @@ def _account(row: dict[str, str]) -> tuple[int, datetime]:
     joined = datetime.fromisoformat(row["date_joined"])
     if joined.tzinfo is None:
         raise ValueError("no offset")
-    return int(row["id"]), joined
+    return int(row["id"]), joined.replace(microsecond=0)
 
 
 def _address(row: dict[str, str]) -> tuple[int, str, bool]:

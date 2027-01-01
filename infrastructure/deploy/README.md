@@ -1080,11 +1080,22 @@ compose stop backend &&
 For a restore, run `verify_restore_target` again after the full read succeeds. Record this recovery copy's path
 with the same cluster identifier before continuing. For a rollback, return to the rollback procedure.
 
-If the live database is lost or can't be read, as on a rebuilt server, the newest backup stands in for the recovery
-copy. Download it and check it [as you did the archive](#lock-operations-and-validate-the-download), under its own name,
-and set `safety_copy` to its path. Accounts deleted after it was made aren't in any copy. Nightly maintenance deletes
-the demos and the never-verified accounts among them again. If you deleted one on request since then, delete it again
-once the site is back. If the newest backup is the archive you are restoring, set `safety_copy` to the same path.
+If the live database is lost or can't be read, as on a rebuilt server, the newest backup of that database stands in for
+the recovery copy. Never use a backup that the rebuilt server made: its first deploy uploads one of its own empty
+database, which is newer than every backup of the lost one. Set `newest` to the last name from before the loss. This
+block leaves the archive you are restoring as it is:
+
+```sh
+newest='cinexplorer-UTC_TIMESTAMP.dump'
+safety_copy="/opt/cinexplorer/backups/$newest"
+r2 copyto "r2:$R2_BUCKET/${R2_PREFIX%/}/$newest" "/data/$newest" &&
+    check_archive "$safety_copy"
+```
+
+If that is the archive you are restoring, set `safety_copy` to its path and skip the download. The newest backup doesn't
+show which accounts were deleted after it was made, so a restore brings those back. The maintenance run that ends the
+restore deletes the demos and the never-verified accounts among them again. If you deleted one on request since then,
+delete it again once the site is back.
 
 ### Replace the schema and restore
 
@@ -1199,36 +1210,46 @@ Continue to [reapply account changes before restarting](#reapply-account-changes
 Follow this step after either archive has been restored and the offline commands have succeeded. Keep backend stopped.
 
 If you restored the recovery copy itself, or the newest backup with no newer copy to compare, go straight to the restart
-below. Never compare the recovery copy with a database that an older archive was restored into: accounts made between
-the two are missing from that database, and would be taken for deleted ones.
+below. A dump of the database that the recovery copy replaced can't serve as the newer copy. That database came from the
+older archive, so accounts made between the two are missing from it and would be taken for deleted ones.
 
-Otherwise compare the restored database with the recovery copy, in the same locked shell:
+Otherwise compare the database you restored from the archive with the recovery copy, in the same locked shell:
 
 ```sh
+keep=()
 account_changes() {
     {
         compose exec -T db pg_restore --list < "$restored_archive" &&
             compose exec -T db pg_restore --list < "$safety_copy" &&
             compose exec -T db pg_restore --data-only --table=users_user --table=account_emailaddress --file=- < "$safety_copy"
-    } | compose run --rm -T --pull never backend python manage.py reapply_account_changes "$@"
+    } | compose run --rm -T --pull never backend python manage.py reapply_account_changes "${keep[@]}" "$@"
 }
 account_changes
 ```
 
 It changes nothing yet. It lists each account in the archive that the recovery copy doesn't have, with its ID, when it
 was made, whether it is a demo and how many films it holds, and then each address to mark verified. Every one of those
-accounts was deleted after the archive was made, or lost some other way. Check that the number is what you expect. Add
-`--keep ID`, once for each, to leave out an account that wasn't deleted on purpose: one this restore is meant to bring
-back, or one that an earlier restore lost. Then make the changes, with the same options:
+accounts was deleted after the archive was made, or lost some other way. Check that the number is what you expect.
+
+To leave out an account that wasn't deleted on purpose, such as one this restore is meant to bring back or one that an
+earlier restore lost, put its ID in `keep` and list the changes again. Record those IDs with the archive paths, since a
+new shell starts without them:
+
+```sh
+keep=(--keep FIRST_ID --keep SECOND_ID)
+account_changes
+```
+
+Then make the changes. Every run leaves out the accounts in `keep`:
 
 ```sh
 account_changes --apply
 ```
 
-Run `account_changes` once more, and confirm that it lists only what you chose to keep. The command refuses a copy that
-isn't newer than the archive or that didn't arrive whole, and says why. It changes everything or nothing. Stop and keep
-both archives if it fails or the list isn't one you can explain. The lists hold addresses and password hashes, so leave
-them in the pipe and save them nowhere.
+Run `account_changes` once more, and confirm that it lists nothing. The command refuses a copy that isn't newer than the
+archive, that didn't arrive whole or that has none of the restored accounts, and says why. It changes everything or
+nothing. Stop and keep both archives if it fails or the list isn't one you can explain. The lists hold addresses and
+password hashes, so leave them in the pipe and save them nowhere.
 
 Only after that, or if this step doesn't apply, set the confirmation to the exact loaded archive path. Use the same
 locked shell.

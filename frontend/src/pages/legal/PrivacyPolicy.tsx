@@ -525,6 +525,9 @@ export default function PrivacyPolicy() {
           until they expire. If we restore the site from one, we delete again,
           before the site reopens, every account that our newest copy of the
           database shows was deleted after that backup was made, demos included.
+          If the database itself is lost, that newest copy is a backup too, and
+          an account deleted after it was made can come back until we delete it
+          again, soon after the site reopens.
         </List.Item>
         <List.Item>
           <strong>Deployment logs:</strong> these can include record details

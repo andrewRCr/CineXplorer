@@ -74,9 +74,8 @@ it("keeps every database copy for 30 days, and deletes accounts again after a re
   );
   expect(backups).not.toHaveTextContent("removed by hand");
   expect(backups).toHaveTextContent(
-    "If we restore the site from one, we delete again, before the site reopens, every account that our newest copy of the database shows was deleted after that backup was made, demos included.",
+    "If we restore the site from one, we delete again, before the site reopens, every account that our newest copy of the database shows was deleted after that backup was made, demos included. If the database itself is lost, that newest copy is a backup too, and an account deleted after it was made can come back until we delete it again, soon after the site reopens.",
   );
-  expect(legalDocument()).not.toHaveTextContent("can come back");
   expect(document.body).toHaveTextContent(
     "Copies remain in backups for 30 days, then are deleted within about a day, and remain in server logs until they're overwritten.",
   );

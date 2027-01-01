@@ -9,6 +9,8 @@ import pytest
 from allauth.account.models import EmailAddress
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.test import Client
+from django.urls import reverse
 
 from apps.user_movie_data.models import UserMovieData
 from apps.user_movie_data.tests.test_helpers import create_movie, create_user_movie_data
@@ -133,23 +135,43 @@ def test_accounts_deleted_since_the_backup_are_listed_then_deleted_with_their_fi
 
 
 def test_an_account_whose_id_another_has_taken_since_is_deleted() -> None:
-    account = add_account("gone")
+    account, staying = add_account("gone"), add_account("staying")
     later = (account.pk, "2027-03-10 12:00:00+00")
 
-    reapply(newer_copy(account_rows(later)), "--apply")
+    reapply(newer_copy(account_rows(later, staying)), "--apply")
 
-    assert names() == set()
+    assert names() == {"staying"}
+
+
+def test_an_account_edited_in_the_admin_since_is_the_same_one(admin_client: Client) -> None:
+    account = add_account("edited", verified=False)
+    page = reverse("admin:users_user_change", args=[account.pk])
+    joined = admin_client.get(page).context["adminform"].form["date_joined"].value()
+    edit = {"username": "renamed", "is_active": "on", "date_joined_0": joined.date()}
+    admin_client.post(page, {**edit, "date_joined_1": joined.time()})
+    account.refresh_from_db()
+    # saving the page drops the fraction of a second that the page doesn't show
+    assert (account.username, account.date_joined) == ("renamed", JOINED.replace(microsecond=0))
+    sent = newer_copy(
+        account_rows(account), address_rows((account.pk, "edited@example.com", True))
+    )
+    User.objects.filter(pk=account.pk).update(username="edited", date_joined=JOINED)
+    User.objects.filter(is_superuser=True).delete()
+
+    applied = reapply(sent, "--apply")
+
+    assert "Accounts deleted: 0" in applied
+    assert names() == {"edited"}
+    assert is_verified(account)
 
 
 def test_an_account_made_after_the_copy_is_left_alone() -> None:
-    gone, new = (
-        add_account("gone"),
-        add_account("new", joined=datetime(2027, 3, 10, 17, tzinfo=UTC)),
-    )
+    gone, staying = add_account("gone"), add_account("staying")
+    new = add_account("new", joined=datetime(2027, 3, 10, 17, tzinfo=UTC))
 
-    listed = reapply(newer_copy(account_rows((900, "2027-02-01 08:00:00+00"))), "--apply")
+    listed = reapply(newer_copy(account_rows(staying)), "--apply")
 
-    assert names() == {"new"}
+    assert names() == {"new", "staying"}
     assert f"ID {gone.pk}," in listed
     assert f"ID {new.pk}," not in listed
 
@@ -201,9 +223,9 @@ def test_an_address_verified_since_the_backup_is_verified_again() -> None:
 
 def test_an_address_is_not_verified_for_an_earlier_account_that_gave_it() -> None:
     # the later account has the earlier one's ID and address, as after an earlier restore
-    earlier = add_account("earlier", verified=False)
+    earlier, staying = add_account("earlier", verified=False), add_account("staying")
     sent = newer_copy(
-        account_rows((earlier.pk, "2027-03-10 12:00:00+00")),
+        account_rows((earlier.pk, "2027-03-10 12:00:00+00"), staying),
         address_rows((earlier.pk, earlier.email, True)),
     )
 
@@ -287,7 +309,8 @@ WHOLE = newer_copy(account_rows((7, "2027-03-01 09:30:15+00")))
             "cut short",
             id="no list of addresses",
         ),
-        pytest.param(WHOLE.replace(STAYS, ""), "no accounts", id="no accounts"),
+        pytest.param(WHOLE.replace(STAYS, ""), "none of the restored", id="no accounts"),
+        pytest.param(WHOLE, "none of the restored", id="a copy of another database"),
         pytest.param(WHOLE.replace("\t2027-03-01 09:30:15+00", ""), "Line", id="a short row"),
         pytest.param(
             WHOLE.replace("2027-03-01 09:30:15+00", "name7@example.com"),

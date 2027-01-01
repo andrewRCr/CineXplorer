@@ -793,7 +793,11 @@ once shown, and criterion 23's layout shift holds.
         - A late tap has to open its page too, and another is then tried, up to three. With every tap made late, both
           cases fail
 
-- [ ] **6.2 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **6.2 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
+    - Measured on staging at `40e2bc7b`, with the evidence under criterion 21
+    - Staging's browser smoke failed on one check after that deploy, Back to top's name in `tooltip.spec.ts`. It pointed
+      at the button before more films had moved the footer, and the button above it, away. The site is as designed, and
+      the check is corrected in a pull request of its own
 
 ## Implementation Notes
 
@@ -1020,8 +1024,19 @@ timed is one its tab hasn't read yet, so no answer comes from the browser's own 
 
 ### Proven live
 
-- [ ] 21. **On staging after the merge,** the measurements of criteria 18 to 20 hold with the same scripts, on a wide
+- [x] 21. **On staging after the merge,** the measurements of criteria 18 to 20 hold with the same scripts, on a wide
     window and a phone's. Read frame by frame, the footer is never in view between the new page's first frame and that
     page being ready, on criterion 18's openings and returns, but for R2's limit. A film opened from a card in the
     Watchlist, signed in, opens the same way. The request log shows early requests marked and none refused in ordinary
     browsing. (R1, R15, R21, R22)
+    - _Met:_ on staging at `40e2bc7b`, signed out and with a sign-in and lists stood in for. Nothing shifts at 1280px,
+      and at most 0.0075 at 390px; the site before this work gave up to 0.59. The footer is in view in no waiting frame
+      of any opening or return, where before it was on all six openings read.
+    - Poster and title come 46 ms after the press at 1280px and 55 ms at 390px, and 38 and 46 ms on the slow line. After
+      a 0.3 s rest, the whole text comes in 94 ms for a film TMDB had just answered. For others it takes 373 ms, against
+      737 ms with no rest. Each rested film's only request was the early one.
+    - Really signed in, with five films in the Watchlist: poster and title come 32 and 43 ms after the press. Opening a
+      film shifts at most 0.0075, and the footer is in view in no frame of the film's page, at either size. That list is
+      shorter than a wide window, so the footer comes in with it, which criterion 23 doesn't count.
+    - The request log since the deploy has 35 early film requests, each marked and answered 200. Two minutes of ordinary
+      browsing made 21 of them, as the browser counted.

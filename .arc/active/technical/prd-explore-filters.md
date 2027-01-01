@@ -10,9 +10,9 @@
 
 - ✅ Builds on: the responsive finish (ADR-071 to ADR-073), for the look of what is on, the 48px press and the pages'
   words, merged 2026-12-29
-- ⏳ Depends on, in part: button text kept readable when hovered and pressed in every palette, which changes the
-  contrast check first
-- ⏳ Merges after: loading and the footer (`technical/loading-and-footer`), which changes some of the same files
+- ✅ Builds on, in part: button text kept readable when hovered and pressed in every palette, which changed the contrast
+  check first, merged 2026-12-30
+- ✅ Builds on: loading and the footer (ADR-081, ADR-082), which changed some of the same files, merged 2026-12-31
 - ✅ Builds on: the bottom bar for phones and tablets and its fold (ADR-068), merged 2026-12-22
 
 ---

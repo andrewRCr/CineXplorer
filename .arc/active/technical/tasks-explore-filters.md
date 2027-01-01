@@ -3,8 +3,9 @@
 **PRD:** `prd-explore-filters.md`
 **Created:** 2026-12-28
 **Branch:** `technical/explore-filters`
-**Base Branch:** `main` (built on `technical/responsive-finish` until that merges)
+**Base Branch:** `main`
 **Status:** Complete
+**Completed:** 2026-12-31
 
 ## Overview
 
@@ -61,7 +62,6 @@ filter's choices work by themselves in component tests. The controls show those 
         - An address the filters would write comes back unchanged and counts as exact, whatever its keys' order or
           encoding
         - `parseBrowseParamsFromUrl`'s own cases stay as they are, since Search and `/browse/sequential` keep it
-        - Expect tests to FAIL initially
 
     - [x] **1.1.c Write the page's tests**
         - On Explore's own route with its requests served, as `grid-test-utils.tsx` does, since
@@ -72,7 +72,6 @@ filter's choices work by themselves in component tests. The controls show those 
           without a language in Latin script. An exact address that needs no reset is never replaced
         - The replacement carries `urlNormalization`'s state. Search reads its address, and resets its sort, as today
         - `catalogTitle.test.ts` reads its addresses through the new reader
-        - Expect tests to FAIL initially
         - In `ExploreAddress.test.tsx`, beside the grid's own tests
 
     - [x] **1.1.d Build the reader and use it on the three pages**
@@ -81,7 +80,6 @@ filter's choices work by themselves in component tests. The controls show those 
         - `useMovieCollectionState` uses it where `releaseWindow` is set. `needsYearReset`, `needsSortReset` and an
           address that isn't exact share the one effect that calls `urlHandleBrowseParamsChange(…, "normalize")`
         - The last year To offers, the end of this decade, comes from one place that 1.2 and 1.3 read too
-        - Tests should now PASS
         - `readBrowseParams` in `browseUrlSync.ts`. Other keys in the address stay, repeated ones too. A replacement
           already on its way isn't sent again
 
@@ -104,7 +102,6 @@ filter's choices work by themselves in component tests. The controls show those 
           alone, both, both the same, and 7.3 from a link
         - Each quick pick: the range it sets, when it counts as on, and that pressing it then clears the range
         - Which filters a page has: In theaters and Coming soon have no Year
-        - Expect tests to FAIL initially
 
     - [x] **1.2.b Write the values and the quick picks**
         - Plain functions in one file in `utilities/`; the contract is under "A filter's value" in the Implementation
@@ -114,7 +111,6 @@ filter's choices work by themselves in component tests. The controls show those 
         - The quick picks are lists of their own, with the decades written "1990s". `yearOptions` keeps "1990's", which
           the old row and `yearFilterAnalysis.ts` read as a value, and `coreGenreOptions` stays too. Both go in 4.3,
           once 3.2 and 3.3 have replaced that row
-        - Tests should now PASS
         - `filterValues.ts` and `filterBounds.ts`. The six decades are counted back from this one, so the picks stay
           eight
 
@@ -129,14 +125,12 @@ filter's choices work by themselves in component tests. The controls show those 
         - With the list closed: Enter, Space, Up and Down open it; Home, End, Left and Right do nothing; typing 2005
           opens it with 2005 marked and changes nothing; Enter then applies 2005 once
         - Escape and a choice close the list alone, inside a dialog that stays open
-        - Expect tests to FAIL initially
 
     - [x] **1.3.b Build the range menu**
         - A `Select` with the four accessible names R4 gives. The contract is under "The range menu" in the
           Implementation Notes
         - It fills with `field-03` and takes `border-strong-02`, with `browseSelectTriggerProps`' focus; 2rem tall, or
           48px where touch applies, its rows too
-        - Tests should now PASS
         - `RangeMenu.tsx`. A closed list's keys are taken on the way down. It opens towards the side with more room
         - It finds what is typed by itself, and keeps it for a second between keys. The library forgets it after 350ms,
           so a year typed slowly, or on a slow phone, was marked by its last digits alone
@@ -164,7 +158,6 @@ filter's choices work by themselves in component tests. The controls show those 
           replacing a range and pressed again clearing it, and a second language replacing the first
         - The NC-17 note shows only while NC-17 is on
         - Tab stops at every choice, and Space or Enter presses a button
-        - Expect tests to FAIL initially
 
     - [x] **1.4.b Build the choices**
         - The contract is under "The choices" in the Implementation Notes. Buttons take the subtle variant's `selected`,
@@ -174,7 +167,6 @@ filter's choices work by themselves in component tests. The controls show those 
         - The focus ring is 2px, 2px outside, and the scrolling area round the choices leaves room for it
         - Where touch applies, a choice is at least 2.5rem tall with its center at least 48px from a neighbor's, both
           ways, at every text size
-        - Tests should now PASS
         - `FilterChoices.tsx`. Built, some of R10's numbers had to move for a word to fit: genres go to 2 columns at
           15rem and to 3 at 22.375rem, years to 4 at 14rem and languages to 3 at 17.125rem. The room they measure
           includes the .25rem the choices keep inside their own edges for the focus ring
@@ -204,7 +196,6 @@ pinned, and the sheet has had its first look on an iPhone.
           keeps focus
         - Close, Escape and a press outside each close it and keep every choice
         - No Year row on In theaters and Coming soon
-        - Expect tests to FAIL initially
 
     - [x] **2.1.b Build the rows and the sheet**
         - The five rows are one component, which 3.3's pop-up uses too. The sheet is Chakra's `Drawer` from the bottom
@@ -213,7 +204,6 @@ pinned, and the sheet has had its first look on an iPhone.
         - With reduced motion the sheet and its rows come and go at once
         - Its button reads "Show films" until 2.3
         - No page draws it until 2.2
-        - Tests should now PASS
         - `FilterRows.tsx` and `FilterSheet.tsx`, with `clearedFilters` in `browseDefaults.ts`. From's and To's lists
           are drawn in the dialog, outside the rows that scroll, so neither those nor the sheet's edge cuts them
 
@@ -237,7 +227,6 @@ pinned, and the sheet has had its first look on an iPhone.
           by keyboard, mouse and touch, by its button, Close, Escape and a press outside, with focus where R9 and R11
           put it; Tab through the rows and an open row's choices; and criterion 3 in Year's row, its closed list's keys
           and Escape in an open one among them
-        - Expect tests to FAIL initially
         - Every choice's fit and press area are measured in every window with each set of filters. Each is also tapped,
           and From and To used, once at each text size at 320px wide, which keeps the spec to a few minutes
 
@@ -254,7 +243,6 @@ pinned, and the sheet has had its first look on an iPhone.
           `queryClient.ts`, which `TestProviders` leaves out
         - Each address 1.1.c reads shows its corrected values in the sheet's rows
         - "Filters" with none on, "Filters, 2 on" with two; and a sort chosen on the page
-        - Expect tests to FAIL initially
 
     - [x] **2.2.c Bring the phone's own tests to the new controls**
         - `phone-fold.spec.ts`: "a fold at the end of a list" keeps its check that every row is drawn. The panel it
@@ -274,7 +262,6 @@ pinned, and the sheet has had its first look on an iPhone.
           it closes
         - `field-text.spec.ts` counts no fields in Explore on a phone. What it says of fields elsewhere stays
         - `phone-shell.ts`: `filterDrawer` goes once nothing uses it, and `filterBarTransitions` follows the bar alone
-        - Expect these tests to FAIL initially
 
     - [x] **2.2.d Build the bar**
         - One component picks the form in place of `QuickBrowseBar`. Until 3.2 and 3.3, wider windows keep the old row
@@ -286,7 +273,6 @@ pinned, and the sheet has had its first look on an iPhone.
         - Filters is at the left and the sort menu at the right, with "Sort by" as its accessible name alone. Whether
           the word fits is a container query in `rem`
         - The count's badge is gold with its number in the bar's surface color
-        - Tests should now PASS, those of 2.2.c among them
         - `FilterBar.tsx`. Filters loses its word where the bar is under 14.75rem wide
         - On a phone the bar takes the top bar's surface (`useNarrowBarSurface.ts`), as the PRD's amendment says, with a
           solid base under each control
@@ -305,14 +291,12 @@ pinned, and the sheet has had its first look on an iPhone.
         - The button's words for each row of R11's table, "Show 1 film" and "10,000+" included, and a press on each
           closes the sheet
         - A page that reports nothing, as `/browse/sequential` does, reads "Show films"
-        - Expect tests to FAIL initially
         - `VirtualizedMovieGrid.test.tsx`, `shownFilms.test.ts` and `FilterSheetCount.test.tsx`, which presses the button
 
     - [x] **2.3.b Report the list to the layout, and write the button**
         - The contract is under "What the page shows" in the Implementation Notes. `useResultsText.ts`' own number
           format gives the total
         - The empty message still shows offline before a read until 5.1 brings `main`'s rule, so that case waits for 5.2
-        - Tests should now PASS
         - The report is `reportShown` in the outlet's context, and the words are in `shownFilms.ts`
 
 - [x] **2.4 The films stay drawn behind the sheet, and a change takes them to the top — R23**
@@ -328,12 +312,10 @@ pinned, and the sheet has had its first look on an iPhone.
           films in view once it closes, with one more page having arrived meanwhile; and after a change the first films
           at the top, behind the sheet and once it has closed
         - The same change on a phone that isn't an iPhone
-        - Expect the iPhone's cases to FAIL initially
 
     - [x] **2.4.b Write `pageHold.ts`'s tests**
         - How far down the page is, pinned and not; a pinned page moved to its top says so to the grid at once, and
           stays there as it is let go; and a page let go unmoved goes back to its place
-        - Expect tests to FAIL initially
 
     - [x] **2.4.c Read and move a pinned page**
         - The contract is under "A pinned page" in the Implementation Notes. `CardGrid` reads both its scroll position
@@ -343,7 +325,6 @@ pinned, and the sheet has had its first look on an iPhone.
         - A person's page draws its films in the same grid, with a taller row and a way to a film of its own
           (`PersonFilms.tsx`). Run `person-page.spec.ts` and `back-steps.spec.ts` for it, with `card-layout.spec.ts` and
           `back-to-results.spec.ts`
-        - Tests should now PASS
         - `pageScrollY` and `movePageToTop`, with `CardGrid` reading both its places through the first. The four specs
           above pass. `useFoldOnScroll` needed no change
 
@@ -387,7 +368,6 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           press or a Tab that leaves
         - One open at a time: pressing another control closes the first and opens the second
         - A list of From's or To's inside it: a choice, Escape and a press in the list leave the pop-up open
-        - Expect tests to FAIL initially
 
     - [x] **3.1.b Build the pop-up**
         - Chakra's `Popover`, anchored to its control, with R13's grid and widths given by the form. Its own way in and
@@ -396,7 +376,6 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           a tap may still press. The menus keep their component, now built on it, with nothing else changed
         - Run `card-touch.spec.ts` and `card-menu-scroll.spec.ts`, which drive the menus' use of it
         - No page draws a pop-up until 3.2, so what needs a browser is tested there and in 3.3
-        - Tests should now PASS
         - `RangeMenu` keeps its list inside the dialog it finds round it. Only a modal one, the sheet, bounds where the
           list goes; in a pop-up, which is shorter than a list, the window alone does
         - The pop-up (`FilterPopover`) is drawn inside the bar, beside its control, and not in a portal. The bar is its
@@ -415,7 +394,6 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           same component
         - Clear all is there while a filter is on and keeps its room while none is. A press closes an open pop-up,
           clears the five, keeps the sort and moves focus to Genre's control
-        - Expect tests to FAIL initially
 
     - [x] **3.2.b Rewrite `filter-row.spec.ts` for the row**
         - Its cases for the row's folding, holding and reach stay, driven through the new controls. Those of an open
@@ -438,7 +416,6 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           closed by keyboard, mouse and touch, with focus where R14 puts it; Tab through its choices and out; and
           criterion 3 in Year's pop-up. A click outside closes it and presses what it lands on. A tap outside only
           closes it, a tap on another control in the bar opens that one, and a scroll closes nothing
-        - Expect tests to FAIL initially
         - At 12px text with touch, Year's pop-up is 398px wide and Certification's 302px, for a 48px pitch. R13's widths
           come to 390px and 300px there, and R8 lets them grow
 
@@ -450,14 +427,12 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           the panel's and move: the two on "Loading results..." to `browse.spec.ts`, and Tab's way from the row to the
           page's windows to `filter-row.spec.ts`
         - `field-text.spec.ts` counts no fields in Explore where the pointer hovers either
-        - Expect tests to FAIL initially
 
     - [x] **3.2.d Build the row, with no old panel under it, as 2.2.d has it**
         - `CollapsibleSubNav`'s `CONTENT_MAX_WIDTH` and the row's sizes go to `rem`
         - A pop-up stays open while its control's words change, and its place follows
         - The row (`WideFilterRow`) measures its own contents, since R12's steps depend on how long the values are and not
           on the window's width
-        - Tests should now PASS
 
 - [x] **3.3 A tablet's Filters opens the five rows — R1, R16, R17, R18**
 
@@ -474,7 +449,6 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
           as it opens
         - `phone-fold.spec.ts` and `ShellProvider.test.tsx` lose the tablet's cases of links under open filters, since a
           pop-up adds nothing to the bar's height
-        - Expect tests to FAIL initially
 
     - [x] **3.3.b Build it from 2.1's rows and 3.1's pop-up**
         - No window uses the old row or the panel after this
@@ -482,7 +456,6 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
         - In a short window From's and To's lists open upwards, over both bars. The bar comes in front of the top bar while
           one is open, in the wide row too, where part of the list was hidden
         - The pop-up leaves .5rem above the bottom bar at its tallest
-        - Tests should now PASS
 
 - [x] **3.4 An open pop-up keeps its bar, and a window that changes form closes it — R1, R15, R26**
 
@@ -495,7 +468,6 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
         - Each form changed for each other, once with its filters open and once with the sort menu open: nothing stays
           open, the page isn't held, and focus that was inside is on Filters, or on Genre's control in a wide window.
           Focus elsewhere stays
-        - Expect tests to FAIL initially
 
     - [x] **3.4.b Hold the bar for a pop-up, and close what a new form leaves behind**
         - `isRowHeld` and its observer count an open pop-up's control as they count an open list's
@@ -504,7 +476,6 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
         - Run `phone-fold.spec.ts`, whose window that becomes a phone's under a dialog is close to this
         - `FilterBar` keeps the old form until its controls have closed and focus is known, then draws the new one before
           the page paints. Whether the sort menu is open is the bar's to say now
-        - Tests should now PASS
 
 ### **Phase 4:** Only the new filters are left
 
@@ -522,12 +493,10 @@ test names the old panel, its fields or its stored key.
           server errors in a row, and for a retry of a list that had nothing to show, one that fails again among them
         - Silent as a page opens, for a later page and its retry, for a refresh, one that fails on an empty list among
           them, for a list left before it loaded, and for an address corrected on arrival
-        - Expect tests to FAIL initially
 
     - [x] **4.1.b Announce from what 2.3 reports**
         - One hook in the layout, through `announce`. Its words are the tablet's count's (R16)
         - A case in `filter-sheet.spec.ts` and one in `filter-row.spec.ts` read the live region after a choice
-        - Tests should now PASS
 
 - [x] **4.2 Notices and Back to top make room for open filters — R21**
 
@@ -538,7 +507,6 @@ test names the old panel, its fields or its stored key.
           pop-up and a wide one open sits clear of it where there is room, and goes back to its place as that closes
         - `BackToTopButton.test.tsx`: it stays while filters are open. In the browser, a pop-up that meets it lies over
           it
-        - Expect tests to FAIL initially
 
     - [x] **4.2.b Tell the notices where the filters are**
         - `usePlaceForNotices` and its two places move out of `FilmControlsPopup.tsx` into `components/core/`, so both
@@ -546,7 +514,6 @@ test names the old panel, its fields or its stored key.
         - `BackToTopButton` loses `filtersOpen`
         - Run `notice-fit.spec.ts` and `notice-keyboard.spec.ts`, and `rating-selection.spec.ts`, which checks where a
           notice sits beside the film pop-up
-        - Tests should now PASS
         - The sheet holds the keyboard through `useNoticeFocus`, as the film pop-up's does, so Tab goes on from its last
           control to a notice over it
         - Back to top has a layer of its own, 8, between the bottom bar, now 7, and the filter bar's 9
@@ -646,6 +613,10 @@ browsers, and R27's list is recorded.
           over the old panel, which could lie on the bottom bar. No filters can now: the sheet covers the page and the
           tablet's pop-up ends above the bar, so the bar's cut and its tests are left out. Two of its browser cases that
           drove the panel follow the new controls, in `footer.spec.ts` and `page-opening.spec.ts`
+        - Merged from `main` once more with the demo accounts in it, as the last of what the pull request is built on. One
+          file conflicted, `PrivacyPolicy.test.tsx`, where each side had added tests in one place, and both are kept. On
+          the merged code every frontend check and unit test passes, as do the three filter specs in Chromium, WebKit and
+          Firefox, and in Chromium the specs nearest to what both sides changed. A search finds nothing new of the panel
 
     - [x] **5.1.b Read what the merge changed under these tasks**
         - `isLoading` means "neither films nor an error yet", so a first read waiting for a connection counts, and the
@@ -705,8 +676,8 @@ browsers, and R27's list is recorded.
           row in view"), as it did before this work: Firefox never matches `:focus-visible` on a control the mouse
           focused, whatever keys follow, so the row let go. A key pressed in the row now counts as the keyboard's focus
           until the next mouse press there (`BrowseControlsSection`), with a component test
-        - Run again on the code with loading and the footer in, where every case passes in both. It is run once more if
-          another merge comes before the pull request
+        - Run again on the code with loading and the footer in, and once more after the last merge of `main`. Every case
+          passes in both each time
 
     - [x] **5.4.b R27's list, as a table to fill in**
         - Done once, with the fixes from loading and the footer's code review in, on Safari 27.2
@@ -792,14 +763,9 @@ browsers, and R27's list is recorded.
 
 ## Implementation Notes
 
-**What these tasks were written against.** `technical/responsive-finish` at `e6cea31d`, which holds `main` as of
-2026-12-28. File names are given short where only one file has the name.
-
-**What waits for what.** Phases run in order. Phases 1 to 4 need only the responsive finish's branch. 5.1, 5.2
-and 5.4 build on loading and the footer's branch, once it holds `main` with the responsive finish; 5.3 waits for the
-button text fix. 5.5 is done on the code that will merge, so once loading and the footer is in `main`. The pull request
-follows it, and 5.6 waits for the day it merges. Before touching a file another branch also changes, run
-`node scripts/worktree.mjs overlap <files>`.
+**What this was built on.** The tasks were written against `technical/responsive-finish` at `e6cea31d`, and the build
+started on that branch before it merged, then took in loading and the footer's before that merged too. `main` holds both
+now and is merged in here. File names are given short where only one file has the name.
 
 **Shared with loading and the footer** (`tasks-loading-and-footer.md`, 2.3 and 2.4). That work goes first in
 `useScrollPersistence`, `useInfiniteMovies` and the grid's empty message, so what these filters need there is in 5.2. The
@@ -852,7 +818,7 @@ reads; `click()` never does.
 **Tests these tasks don't name** can still find Genre or Year as a menu, or open "Advanced filters". Each follows the
 new control, and what it checks is never loosened or dropped, but where the PRD's R26 says it goes.
 
-**One Playwright run at a time in this checkout.** Two at once write to the same results folder, and both fail.
+**One Playwright run at a time in a checkout.** Two at once write to the same results folder, and both fail.
 
 ## Success Criteria
 

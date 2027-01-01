@@ -39,6 +39,7 @@ import {
     drawnStar,
     letters,
     menuOpened,
+    motionEnded,
     overlaps,
     pageWidth,
     type Rect,
@@ -2165,10 +2166,10 @@ for (const { size, test } of atTextSizes(12, 24)) {
         });
         await expect(watched).toBeFocused();
         await expect(watched).toBeInViewport({ ratio: 1 });
+        const popup = page.getByRole("dialog", { name: "Your film" });
+        await motionEnded(popup);
         await watched.click({ force: true });
-        const note = page
-            .getByRole("dialog", { name: "Your film" })
-            .getByText(/^Sign in to mark films watched/);
+        const note = popup.getByText(/^Sign in to mark films watched/);
         await expectFits(note);
         await scanPage(page, info);
         await note.getByRole("button", { name: "try the demo" }).click();

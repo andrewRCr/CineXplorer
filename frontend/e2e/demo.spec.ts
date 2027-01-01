@@ -6,7 +6,7 @@ import { deleteDemos } from "./demo-accounts";
 import { filmControls } from "./film-ready";
 import { expect, test } from "./fixtures";
 import { fillSignIn, signInToHome, submitLogin } from "./login";
-import { boxOf, menuOpened } from "./page-geometry";
+import { boxOf, menuOpened, motionEnded } from "./page-geometry";
 import { pageLink } from "./phone-shell";
 import { target } from "./target";
 import { controls, tabTo } from "./tracking-input";
@@ -220,6 +220,9 @@ for (const { mode, width } of [
             if (mode === "touch") {
                 await expect(watched).toBeFocused();
                 await expect(watched).toBeInViewport({ ratio: 1 });
+                await motionEnded(
+                    page.getByRole("dialog", { name: "Your film" }),
+                );
                 await watched.tap({ force: true });
             } else {
                 await tabTo(page, watched);

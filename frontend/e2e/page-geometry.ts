@@ -145,9 +145,14 @@ export function underPointer(element: Locator) {
 export async function menuOpened(menu: Locator) {
     // the menu is first drawn above the window, before it is placed
     await expect(menu).toBeInViewport({ ratio: 1 });
-    await menu.evaluate((element) =>
+    await motionEnded(menu);
+}
+
+/** waits for an element that is sliding or fading in to stop, which a forced press doesn't do by itself */
+export async function motionEnded(element: Locator) {
+    await element.evaluate((target) =>
         Promise.allSettled(
-            element.getAnimations().map((animation) => animation.finished),
+            target.getAnimations().map((animation) => animation.finished),
         ),
     );
 }

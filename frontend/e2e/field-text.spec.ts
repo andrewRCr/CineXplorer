@@ -90,7 +90,7 @@ for (const phone of [true, false]) {
                 "Firefox can't emulate a phone",
             );
 
-            test(`sign-in, the filters, search and Log use ${size} text`, async ({
+            test(`sign-in, search and Log use ${size} text`, async ({
                 page,
             }, info) => {
                 await page.goto("/login?next=%2Fbrowse");
@@ -126,14 +126,12 @@ for (const phone of [true, false]) {
                 const filters = page.getByRole("navigation", {
                     name: "Film filters",
                 });
-                await filters
-                    .getByRole("button", {
-                        name: "Advanced filters",
-                        exact: true,
-                    })
-                    .click();
-                await expect(filters.getByRole("spinbutton")).toHaveCount(4);
-                await expectFieldText(filters, size, "Explore", 4);
+                await expect(filters).toBeVisible();
+                if (!phone)
+                    await expect(
+                        filters.getByRole("button", { name: "Genre" }),
+                    ).toBeVisible();
+                await expect.poll(() => shownFields(filters)).toEqual([]);
 
                 const banner = await openSearch(page, phone);
                 await expectFieldText(banner, size, "the top bar", 1);
@@ -175,11 +173,8 @@ for (const { size, test } of atTextSizes(12, 24)) {
             const filters = page.getByRole("navigation", {
                 name: "Film filters",
             });
-            await filters
-                .getByRole("button", { name: "Advanced filters", exact: true })
-                .click();
-            await expect(filters.getByRole("spinbutton")).toHaveCount(4);
-            await expectFieldText(filters, expected, "Explore", 4);
+            await expect(filters).toBeVisible();
+            await expect.poll(() => shownFields(filters)).toEqual([]);
             const banner = await openSearch(page, true);
             await expectFieldText(banner, expected, "the top bar", 1);
             await scanPage(page, info);

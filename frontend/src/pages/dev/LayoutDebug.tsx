@@ -25,10 +25,16 @@ export default function LayoutDebug() {
   });
 
   // get z-index values
-  const [zBase, zDebug, zFooter, zBottomBar, zNavbar, zDropdown] = useToken(
-    "zIndex",
-    ["base", "layout-debug", "footer", "bottom-bar", "navbar", "dropdown"],
-  );
+  const [zBase, zDebug, zFooter, zBottomBar, zBackToTop, zNavbar, zDropdown] =
+    useToken("zIndex", [
+      "base",
+      "layout-debug",
+      "footer",
+      "bottom-bar",
+      "back-to-top",
+      "navbar",
+      "dropdown",
+    ]);
 
   // the filter bar sets its own level, one under the navbar's, in CollapsibleSubNav
   const zFilterBar = 9;
@@ -202,6 +208,17 @@ export default function LayoutDebug() {
               <Text fontWeight="medium">filter bar</Text>
               <Text fontFamily="mono" color="tertiary">
                 {zFilterBar}
+              </Text>
+            </HStack>
+            <HStack
+              justify="space-between"
+              p={3}
+              bg="layer-02"
+              borderRadius="sm"
+            >
+              <Text fontWeight="medium">back-to-top</Text>
+              <Text fontFamily="mono" color="tertiary">
+                {zBackToTop}
               </Text>
             </HStack>
             <HStack

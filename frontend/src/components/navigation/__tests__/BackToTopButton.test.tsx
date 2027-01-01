@@ -1,5 +1,6 @@
 import { within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useRef, useState } from "react";
 /**
  * tests for BackToTopButton component
  *
@@ -27,6 +28,8 @@ import {
 import { Toaster } from "@/components/core/chakra/toaster";
 import { useBackToTopShown } from "@/components/core/noticePlacement";
 import { mockViewport } from "@tests/helpers/viewport";
+import FilterSheet from "@/components/movie/browse/FilterSheet";
+import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import { BackToTopButton } from "../BackToTopButton";
 
 // =============================================================================
@@ -141,6 +144,41 @@ describe("BackToTopButton", () => {
       const button = screen.getByRole("button", { name: /scroll to top/i });
       expect(button).toBeInTheDocument();
     });
+
+    it("stays drawn while the filter sheet is open", async () => {
+      function PageWithFilters() {
+        const [open, setOpen] = useState(false);
+        const opener = useRef<HTMLButtonElement>(null);
+        return (
+          <>
+            <button ref={opener} onClick={() => setOpen(true)}>
+              Filters
+            </button>
+            <BackToTopButton />
+            <FilterSheet
+              filters={["genre"]}
+              browseParams={DEFAULT_BROWSE_PARAMS}
+              onChange={() => {}}
+              open={open}
+              onClose={() => setOpen(false)}
+              openerRef={opener}
+              buttonWords="Show films"
+            />
+          </>
+        );
+      }
+
+      mockViewport(390, 844);
+      simulateScrollTo(300);
+      const user = userEvent.setup();
+      render(<PageWithFilters />);
+      const backToTop = screen.getByRole("button", { name: "Scroll to top" });
+      await user.click(screen.getByRole("button", { name: "Filters" }));
+      expect(
+        await screen.findByRole("dialog", { name: "Filters" }),
+      ).toBeVisible();
+      expect(backToTop).toBeVisible();
+    });
   });
 
   describe("What notices are told", () => {
@@ -148,13 +186,11 @@ describe("BackToTopButton", () => {
       screen.queryByRole("button", { name: /scroll to top/i });
 
     /** the button beside a reader of what it reports */
-    function renderReported(filtersOpen = false) {
+    function renderReported() {
       const { result } = renderHook(() => useBackToTopShown());
-      const view = render(<BackToTopButton filtersOpen={filtersOpen} />);
+      const view = render(<BackToTopButton />);
       return {
         shown: () => result.current,
-        setFiltersOpen: (open: boolean) =>
-          view.rerender(<BackToTopButton filtersOpen={open} />),
         unmount: view.unmount,
       };
     }
@@ -205,27 +241,6 @@ describe("BackToTopButton", () => {
 
       await scrollTo(0);
       expect(reach()).toBe("0px");
-    });
-
-    it("goes while the filters are open in a narrow window, and comes back as they close", () => {
-      mockViewport(390, 664);
-      simulateScrollTo(300);
-      const page = renderReported();
-      expect(page.shown()).toBe(true);
-      page.setFiltersOpen(true);
-      expect(button()).not.toBeInTheDocument();
-      expect(page.shown()).toBe(false);
-      page.setFiltersOpen(false);
-      expect(button()).toBeInTheDocument();
-      expect(page.shown()).toBe(true);
-    });
-
-    it("stays while the filters are open in a wide window", () => {
-      mockViewport(1280, 800);
-      simulateScrollTo(300);
-      const page = renderReported(true);
-      expect(button()).toBeInTheDocument();
-      expect(page.shown()).toBe(true);
     });
 
     it("stays as it was while a dialog holds the page still", async () => {

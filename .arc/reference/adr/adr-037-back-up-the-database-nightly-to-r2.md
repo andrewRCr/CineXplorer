@@ -71,7 +71,7 @@ and, on a version with the film-card refresh, leaves the operations lock only on
 found no restored film card more than seven days old. On the previous published version, which has no card refresh,
 maintenance always fails at that step, and the restore leaves the lock after it.
 
-**Amendment (2027-01-02):** A restore deletes again the accounts that were deleted after its archive was made, and marks
+**Amendment (2027-01-01):** A restore deletes again the accounts that were deleted after its archive was made, and marks
 verified again the addresses verified since. It needs no record of them: the safety copy, taken just before the schema
 is replaced, lacks the deleted accounts and has the addresses as verified. `reapply_account_changes` compares the two
 before the site reopens, and changes nothing until its list has been read. An account is the same one only if its ID and

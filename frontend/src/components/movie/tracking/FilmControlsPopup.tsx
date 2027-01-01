@@ -9,19 +9,11 @@ import {
 import { LuX } from "react-icons/lu";
 import {
   menuPlace,
+  sheetPlace,
   usePlaceForNotices,
 } from "@/components/core/noticePlacement";
 import { useNoticeFocus } from "@/components/core/useNoticeFocus";
 import { pressArea } from "@/theme/touch-target";
-
-/** the open sheet's place, at the window's foot, all of it controls; its backdrop holds the page, bar and all */
-function sheetPlace(sheet: HTMLElement) {
-  const controls = {
-    top: window.innerHeight - sheet.offsetHeight,
-    bottom: window.innerHeight,
-  };
-  return { controls, opener: null, modal: true };
-}
 
 /**
  * the sheet's close button grows with the title it stands beside, and takes a finger's press past its edges at small

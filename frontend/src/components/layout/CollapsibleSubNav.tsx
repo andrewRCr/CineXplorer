@@ -8,31 +8,18 @@
  * - full viewport width
  * - layers above the floating bar and below the top bar
  * - accessibility support (aria-hidden and inert when collapsed)
- *
- * @example
- * ```tsx
- * const shell = useShell();
- * const { folded } = useFoldOnScroll({ enabled: !shell.isPhone, isHeld });
- *
- * <CollapsibleSubNav
- *   isCollapsed={shell.isPhone ? shell.isFolded : folded}
- *   isOutOfReach={shell.isPhone ? shell.isOutOfReach : folded}
- * >
- *   <QuickBrowseBar />
- * </CollapsibleSubNav>
- * ```
  */
 
-import { Box, Flex, Separator } from "@chakra-ui/react";
+import { Box } from "@chakra-ui/react";
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { shellPart } from "@/theme/scroll-margin";
 import { shellMotion } from "@/theme/shell-motion";
-import { filterDrawer } from "./shell/holds";
+import { useNarrowBarSurface } from "./shell/useNarrowBarSurface";
 import { foldingPart } from "./shell/useShell";
 
-export interface CollapsibleSubNavProps {
-  /** content to render inside the sub-nav (typically QuickBrowseBar) */
+interface CollapsibleSubNavProps {
+  /** the filter bar */
   children: ReactNode;
 
   /** whether the sub-nav is collapsed (slid up off-screen) */
@@ -41,13 +28,7 @@ export interface CollapsibleSubNavProps {
   /** whether its controls are out of reach; while it is collapsed, unless told otherwise */
   isOutOfReach?: boolean;
 
-  /** optional drawer content that appears directly beneath the sub-nav */
-  drawerContent?: ReactNode;
-
-  /** controls visibility of the drawer content */
-  isDrawerOpen?: boolean;
-
-  /** called with the bar's drawn height, its open drawer and border included, on mount and as it changes, then with 0 */
+  /** called with the bar's drawn height including its border, on mount and as it changes, then with 0 */
   onHeightChange?: (height: number) => void;
 
   /** called with the bar's own element as it mounts, then with null */
@@ -59,11 +40,10 @@ const SUB_NAV_TEST_ID = "collapsible-sub-nav";
 
 const NAVBAR_HEIGHT = "var(--chakra-sizes-layout-navbar)";
 
-/** above the floating bar so the advanced filters stay reachable, below the top bar and its suggestions */
+/** above the floating bar so the filters stay reachable, below the top bar and its suggestions */
 const Z_INDEX = 9;
 
-const CONTENT_MAX_WIDTH = "1200px";
-const DRAWER_TEST_ID = "collapsible-sub-nav-drawer";
+const CONTENT_MAX_WIDTH = "75rem";
 
 /**
  * a fixed sub-navigation bar that collapses when scrolling down
@@ -72,12 +52,11 @@ export function CollapsibleSubNav({
   children,
   isCollapsed,
   isOutOfReach = isCollapsed,
-  drawerContent,
-  isDrawerOpen = false,
   onHeightChange,
   onElement,
 }: CollapsibleSubNavProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const surface = useNarrowBarSurface();
 
   // measured before the first paint, so a list that restores its place finds the room above it right
   const reportHeight = useEffectEvent((height: number) =>
@@ -118,7 +97,6 @@ export function CollapsibleSubNav({
       right={0}
       width="100%"
       zIndex={Z_INDEX}
-      // keep the filter bar solid
       bg="layer-01"
       borderBottomWidth="1px"
       borderColor="border-strong-01"
@@ -133,7 +111,15 @@ export function CollapsibleSubNav({
             }
           : "translateY(0%)"
       }
-      css={{ transitionProperty: "transform", ...shellMotion }}
+      css={{
+        ...surface,
+        // a list in an open pop-up can open upwards, across the top bar
+        "&:has([role='dialog'] [role='combobox'][aria-expanded='true'])": {
+          zIndex: "calc({zIndex.navbar} + 1)",
+        },
+        transitionProperty: "transform",
+        ...shellMotion,
+      }}
       // performance optimization for animations
       style={{ willChange: "transform" }}
     >
@@ -142,30 +128,6 @@ export function CollapsibleSubNav({
           {children}
         </Box>
       </Box>
-
-      {drawerContent ? (
-        <Box
-          {...filterDrawer}
-          data-testid={DRAWER_TEST_ID}
-          aria-hidden={!isDrawerOpen}
-          inert={!isDrawerOpen}
-          pointerEvents={isDrawerOpen ? "auto" : "none"}
-          maxHeight={isDrawerOpen ? "800px" : "0px"}
-          opacity={isDrawerOpen ? 1 : 0}
-          overflow="hidden"
-          bg="layer-01"
-          transition={`max-height 220ms ease, opacity 160ms ease`}
-          _motionReduce={{ transition: "none" }}
-        >
-          {/* centered separator between QuickBrowseBar and drawer content */}
-          <Flex justify="center" px={4} pt={1}>
-            <Separator w="60%" borderColor="border-subtle-01" />
-          </Flex>
-          <Box maxW={CONTENT_MAX_WIDTH} mx="auto" w="100%" px={4} pt={3} pb={2}>
-            {drawerContent}
-          </Box>
-        </Box>
-      ) : null}
     </Box>
   );
 }

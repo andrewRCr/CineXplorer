@@ -26,44 +26,21 @@ test("what a visitor has open keeps the bars open, and closing it leaves its but
     await signInToHome(page, info);
     await openExplore(page);
     const banner = page.getByRole("banner");
-    const filters = filterBar(page);
-    const advanced = filters.getByRole("button", {
-        name: "Advanced filters",
-        exact: true,
-    });
-    for (const { control, inFilters } of [
-        ...["Genre", "Year", "Sort by"].map((name) => ({
-            control: filters.getByRole("combobox", { name, exact: true }),
-            inFilters: false,
-        })),
-        {
-            control: filters.getByRole("combobox", { name: "Language" }),
-            inFilters: true,
-        },
-        {
-            control: filters.getByRole("button", { name: "All genres" }),
-            inFilters: true,
-        },
-    ]) {
-        if (inFilters) await advanced.click();
-        await control.click();
-        await expect(control).toHaveAttribute("aria-expanded", "true");
-        await scrollPageBy(page, 600);
-        await expectShellOpen(page);
-        await page.keyboard.press("Escape");
-        await expect(control).toHaveAttribute("aria-expanded", "false");
-        await expect(control).toBeFocused();
-        expect(await topOf(control)).toBeGreaterThanOrEqual(0);
-        await scrollPageBy(page, 10);
-        await expectShellOpen(page);
-        await scrollPageBy(page, 10);
-        await expect(foldedButton(page)).toBeFocused();
-        await page.evaluate(() =>
-            window.scrollTo({ top: 0, behavior: "instant" }),
-        );
-        await expectShellOpen(page);
-        await expect(advanced).toHaveAttribute("aria-expanded", "false");
-    }
+    const sort = filterBar(page).getByRole("combobox", { name: "Sort by" });
+    await sort.click();
+    await expect(sort).toHaveAttribute("aria-expanded", "true");
+    await scrollPageBy(page, 600);
+    await expectShellOpen(page);
+    await page.keyboard.press("Escape");
+    await expect(sort).toHaveAttribute("aria-expanded", "false");
+    await expect(sort).toBeFocused();
+    expect(await topOf(sort)).toBeGreaterThanOrEqual(0);
+    await scrollPageBy(page, 10);
+    await expectShellOpen(page);
+    await scrollPageBy(page, 10);
+    await expect(foldedButton(page)).toBeFocused();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expectShellOpen(page);
 
     await banner.getByRole("button", { name: "Search films" }).click();
     await scrollPageBy(page, 600);
@@ -104,13 +81,13 @@ test("a list closed as the page scrolls past the fold leaves focus on nothing th
     page,
 }) => {
     await openExplore(page);
-    const genre = filterBar(page).getByRole("combobox", {
-        name: "Genre",
+    const sort = filterBar(page).getByRole("combobox", {
+        name: "Sort by",
         exact: true,
         includeHidden: true,
     });
-    await genre.click();
-    await expect(genre).toHaveAttribute("aria-expanded", "true");
+    await sort.click();
+    await expect(sort).toHaveAttribute("aria-expanded", "true");
     // closes the list and scrolls past the fold in the same frame. the list gives focus back within the next ones
     await focused(page).evaluate(async (list) => {
         list.dispatchEvent(
@@ -121,7 +98,7 @@ test("a list closed as the page scrolls past the fold leaves focus on nothing th
             await new Promise(requestAnimationFrame);
         }
     });
-    await expect(genre).toHaveAttribute("aria-expanded", "false");
+    await expect(sort).toHaveAttribute("aria-expanded", "false");
     await scrollPageBy(page, 100);
     await expect(foldedButton(page)).toBeVisible();
     await expect(
@@ -148,40 +125,3 @@ test("suggestions left open in a wide window don't stop a phone's bars folding",
         await expect(foldedButton(page)).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 5000 });
 });
-
-for (const { name, field, applied, edit, asked } of [
-    { name: "year", field: 0, applied: "1980", edit: "1995", asked: "minYear" },
-    { name: "rating", field: 2, applied: "6", edit: "7", asked: "minRating" },
-]) {
-    test(`a ${name} field keeps the bars open while a visitor types in it`, async ({
-        page,
-    }) => {
-        await page.goto(
-            "/browse?minYear=1980&maxYear=2010&minRating=6&maxRating=9",
-        );
-        await expect(page.getByRole("article").first()).toBeVisible();
-        const advanced = filterBar(page).getByRole("button", {
-            name: "Advanced filters",
-            exact: true,
-        });
-        if ((await advanced.getAttribute("aria-expanded")) === "false")
-            await advanced.click();
-        const edited = filterBar(page).getByRole("spinbutton").nth(field);
-        await expect(edited).toHaveValue(applied);
-        await edited.click();
-        // what a browser does to show the field above its keyboard
-        await scrollPageBy(page, 600);
-        await expectShellOpen(page);
-        await expect(advanced).toHaveAttribute("aria-expanded", "true");
-        await expect(edited).toBeFocused();
-
-        await edited.fill(edit);
-        await expect
-            .poll(() => new URL(page.url()).searchParams.get(asked))
-            .toBe(edit);
-        await expect(page.getByRole("article").first()).toBeVisible();
-        await expectShellOpen(page);
-        await edited.blur();
-        await foldShell(page);
-    });
-}

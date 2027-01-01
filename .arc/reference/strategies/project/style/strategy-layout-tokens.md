@@ -44,7 +44,7 @@ Base values for layout dimensions. Non-responsive, single source of truth.
 export const layoutFoundations = {
   sizes: {
     "footer-height": { value: "64px" },          // Approximate
-    "subnav-quick-bar-height": { value: "52px" }, // Minimum
+    "subnav-filter-bar-height": { value: "52px" }, // Minimum
   },
 };
 ```
@@ -67,7 +67,7 @@ export const layoutSemanticTokens = {
     "layout-bottom-bar-clearance": {
       value: "calc(3rem + 24px + env(safe-area-inset-bottom, 0px))",
     },
-    "layout-subnav": { value: "{sizes.subnav-quick-bar-height}" },
+    "layout-subnav": { value: "{sizes.subnav-filter-bar-height}" },
     "layout-footer": {
       value: "{sizes.footer-height}",            // Same all breakpoints
     },
@@ -93,8 +93,8 @@ their top edge is from the window's foot (`useReachForNotices` in `noticePlaceme
 They can change with every frame of a scroll, so they never go on the document, where each change would restyle the
 whole page.
 
-Catalogue pages reserve at least `layout-subnav` (52px). The filter bar's measured height, including its border
-and any open advanced filters, sets the padding above the list and contributes to its top scroll margin.
+Catalogue pages reserve the greater of `layout-subnav` (52px) and the filter bar's measured border-box height. Only
+the bar itself contributes to that measurement, and its height also contributes to the page's top scroll margin.
 
 ### Layer 3: Z-Index Scale (`z-index.ts`)
 
@@ -371,9 +371,9 @@ return isMobile ? <MobileView /> : <DesktopView />;
 Use it for interaction behavior that depends on a breakpoint. CSS switches the top bar's two rows and shows the floating
 bar below `lg`. Inline search has its own state. The page frame shares one fold state across the top, bottom and filter
 bars below `lg` when the window is narrower than `md` or shorter than 30rem. Scrolling down at least 64px from the top
-folds them to a Show navigation button, unless search or a filter list or picker is open, or a year or rating filter's
-field has focus. A scroll closes the account menu. Scrolling up, returning near the top or pressing the button opens
-them. At tablet and wide sizes the filter bar can still collapse independently.
+folds them to a Show navigation button. Open search, the account menu or an open filter control holds the bars in
+view. A scroll closes the account menu. Scrolling up, returning near the top or pressing the button opens the bars.
+At tablet and wide sizes the filter bar folds independently. An open list or pop-up or keyboard focus holds it in view.
 
 ---
 
@@ -390,7 +390,7 @@ layout-debug (5)  ← Layout debug tools
 footer (6)        ← Footer
 bottom-bar (7)    ← Floating navigation
 back-to-top (8)   ← Back to top
-filter bar (9)    ← Filters can cover the floating controls in a short window
+filter bar (9)    ← Filter pop-ups above the floating controls
 navbar (10)       ← Top bar and search suggestions
 dropdown (9999)   ← Overlays above the structural layout
 ```
@@ -410,7 +410,8 @@ dropdown (9999)   ← Overlays above the structural layout
 **Structural layers (cross-component stacking):**
 
 - **Use semantic tokens:** footer, bottom-bar, back-to-top, navbar, dropdown
-- The filter bar sits at 9, between back-to-top and navbar.
+- The filter bar sits at 9. While a From or To list is open in a bar pop-up, the bar rises above the navbar
+  so the list can open upwards across it.
 - Examples: NavBar above Footer, Modal above content, Tooltip above everything
 
 ```tsx

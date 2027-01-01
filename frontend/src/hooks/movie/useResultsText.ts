@@ -5,7 +5,7 @@ import { useMemo } from "react";
  * - numbers <= 10,000 shown with locale formatting (e.g., "1,234")
  * - numbers > 10,000 shown as "10,000+" (TMDB API caps at 10,000)
  */
-function formatTotalResults(total: number | undefined): string {
+export function formatTotalResults(total: number | undefined): string {
     if (total === undefined || isNaN(total)) return "0";
     if (total < 0) return "0";
     if (total > 10000) return "10,000+";

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import type { BrowseParams, SortOptionValue } from "@/types/browseTypes";
-import type { CatalogWindow } from "../catalogWindow";
-import { parseBrowseParamsFromUrl } from "../browseUrlSync";
-import { catalogTitle } from "../catalogTitle";
+import type { CatalogWindow } from "@/utilities/catalogWindow";
+import { readBrowseParams } from "@/utilities/browseUrlSync";
+import { catalogTitle } from "@/utilities/catalogTitle";
 
 const rows: [CatalogWindow, SortOptionValue, string | null, string][] = [
     [
@@ -173,15 +173,19 @@ it.each([
     ["1975", "1983", "Popular films, 1975–1983"],
     ["1990", "", "Popular films, since 1990"],
     ["", "1970", "Popular films, through 1970"],
-    ["no", "1999", "Popular films"],
+    ["no", "1999", "Popular films, through 1999"],
     ["1990", "no", "Popular films, since 1990"],
     ["", "no", "Popular films"],
-    ["1990s", "1999", "Popular films, 1990s"],
-    ["1990", "1980", "Popular films, 1990–1980"],
-    ["0", "0", "Popular films, 0"],
+    ["1990s", "1999", "Popular films, through 1999"],
+    ["1990", "1980", "Popular films, 1980–1990"],
+    ["0", "0", "Popular films"],
 ])("reads year bounds %s to %s", (minYear, maxYear, expected) => {
     expect(
-        catalogTitle("browse", { ...DEFAULT_BROWSE_PARAMS, minYear, maxYear }),
+        catalogTitle(
+            "browse",
+            readBrowseParams(`?minYear=${minYear}&maxYear=${maxYear}`)
+                .browseParams,
+        ),
     ).toBe(expected);
 });
 
@@ -201,26 +205,34 @@ describe.each(["unexpected", "toString", "constructor", "__proto__"])(
     "unknown sort %s",
     (sortBy) => {
         it.each([
-            ["browse", "All films"],
-            ["now-playing", "In theaters"],
-            ["upcoming", "Coming soon"],
+            ["browse", "Popular films", "Popular French-language horror films"],
+            [
+                "now-playing",
+                "Popular in theaters",
+                "Popular French-language horror films in theaters",
+            ],
+            [
+                "upcoming",
+                "Most anticipated",
+                "Most anticipated French-language horror films",
+            ],
         ] as const)(
-            "falls back to the window name on %s",
-            (window, expected) => {
+            "uses the default ordering on %s",
+            (window, expected, filtered) => {
                 expect(
                     catalogTitle(
                         window,
-                        parseBrowseParamsFromUrl(`?sortBy=${sortBy}`),
+                        readBrowseParams(`?sortBy=${sortBy}`).browseParams,
                     ),
                 ).toBe(expected);
                 expect(
                     catalogTitle(
                         window,
-                        parseBrowseParamsFromUrl(
+                        readBrowseParams(
                             `?sortBy=${sortBy}&language=fr&genres=27`,
-                        ),
+                        ).browseParams,
                     ),
-                ).toBe(`${expected}: French-language horror films`);
+                ).toBe(filtered);
             },
         );
     },
@@ -229,7 +241,7 @@ describe.each(["unexpected", "toString", "constructor", "__proto__"])(
 it.each([
     [
         "?sortBy=unexpected&language=fr&genres=27&minYear=1970&maxYear=1979",
-        "All films: French-language horror films, 1970s",
+        "Popular French-language horror films, 1970s",
     ],
     [
         "?sortBy=vote_average.desc&language=fr&genres=27&minYear=1970&maxYear=1979",
@@ -240,7 +252,7 @@ it.each([
         "French-language films, A to Z, since 1990",
     ],
 ])("renders the complete selection %s", (search, expected) => {
-    expect(catalogTitle("browse", parseBrowseParamsFromUrl(search))).toBe(
+    expect(catalogTitle("browse", readBrowseParams(search).browseParams)).toBe(
         expected,
     );
 });

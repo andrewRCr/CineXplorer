@@ -42,7 +42,7 @@ import {
 } from "./page-geometry";
 import {
     bottomBar,
-    filterDrawer,
+    filterBar,
     foldShell,
     pageLink,
     readScroll,
@@ -1251,14 +1251,14 @@ for (const viewport of [
     });
 }
 
-test.describe("Explore's filters over the bottom bar", () => {
+test.describe("Explore's open filters, over the bottom bar", () => {
     test.use({
         viewport: { width: 390, height: 480 },
         hasTouch: true,
         reducedMotion: "no-preference",
     });
 
-    test("a filter takes a tap while the page fades in", async ({
+    test("their button takes a tap while the page fades in", async ({
         page,
     }, info) => {
         await serveFilmImages(page);
@@ -1277,11 +1277,9 @@ test.describe("Explore's filters over the bottom bar", () => {
                 return animation;
             };
         });
-        await page.goto(
-            "/browse?minYear=1980&maxYear=2010&minRating=6&maxRating=9",
-        );
-        const year = filterDrawer(page).getByRole("spinbutton").first();
-        await expect(year).toBeVisible();
+        await page.goto("/browse");
+        const opener = filterBar(page).getByRole("button", { name: "Filters" });
+        await expect(opener).toBeVisible();
         const held = () =>
             page.evaluate(
                 () =>
@@ -1291,14 +1289,29 @@ test.describe("Explore's filters over the bottom bar", () => {
                         .length,
             );
         await expect.poll(held).toBe(1);
-        const field = await boxOf(year);
-        const x = field.x + field.width / 2;
-        const y = field.y + field.height / 2;
+        // the open sheet hides the bar from a screen reader, and so from these checks
         const bar = await boxOf(bottomBar(page));
-        expect(y, "the field is at the bar").toBeGreaterThan(bar.y);
+        await opener.tap();
+        const sheet = page.getByRole("dialog", {
+            name: "Filters",
+            exact: true,
+        });
+        await expect(sheet).toBeVisible();
+        await sheet.evaluate((element) =>
+            Promise.allSettled(
+                element.getAnimations().map((motion) => motion.finished),
+            ),
+        );
+        const button = await boxOf(
+            sheet.getByRole("button", { name: /^Show/ }),
+        );
+        const x = button.x + button.width / 2;
+        const y = button.y + button.height / 2;
+        expect(y, "the button is at the bar").toBeGreaterThan(bar.y);
         expect(y).toBeLessThan(bar.y + bar.height);
         await page.touchscreen.tap(x, y);
-        await expect(year).toBeFocused();
+        await expect(sheet).toBeHidden();
+        expect(new URL(page.url()).pathname).toBe("/browse");
         expect(await held()).toBe(1);
         await page.evaluate(() => {
             for (const animation of document.getAnimations())

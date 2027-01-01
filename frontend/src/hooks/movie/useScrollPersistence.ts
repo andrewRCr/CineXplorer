@@ -44,6 +44,7 @@ import {
     getSavedScrollPosition,
     saveScrollPosition,
 } from "@/components/movie/collection/shared/scrollStorage";
+import { pageScrollY } from "@/hooks/pageHold";
 
 /** debounce delay for scroll position saves (ms) */
 const SCROLL_SAVE_DEBOUNCE = 200;
@@ -319,7 +320,7 @@ export const useScrollPersistence = ({
                             clearTimeout(restorationGuardTimeoutRef.current);
                         }
                         isRestoringScrollRef.current = false;
-                        saveScrollPosition(scrollStorageKey, window.scrollY);
+                        saveScrollPosition(scrollStorageKey, pageScrollY());
                         onSave?.(scrollStorageKey);
                     };
                     for (const type of VISITOR_INPUT_EVENTS) {
@@ -449,7 +450,7 @@ export const useScrollPersistence = ({
             if (isRestoringScrollRef.current || returnPending()) {
                 return;
             }
-            saveScrollPosition(scrollStorageKey, window.scrollY);
+            saveScrollPosition(scrollStorageKey, pageScrollY());
             onSave?.(scrollStorageKey);
         }, SCROLL_SAVE_DEBOUNCE);
     }, [scrollStorageKey, onSave, returnPending]);

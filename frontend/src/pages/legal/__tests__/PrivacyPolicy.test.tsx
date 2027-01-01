@@ -257,6 +257,18 @@ it("lists the film details the site saves from TMDB, the backdrop among them", (
   );
 });
 
+it("lists seven uses of browser storage", () => {
+  renderPolicy();
+
+  const storage = screen
+    .getAllByRole("list")
+    .find((list) =>
+      within(list).queryByText("your theme and light or dark mode choice;"),
+    );
+  if (!storage) throw new Error("Missing browser storage list");
+  expect(within(storage).getAllByRole("listitem")).toHaveLength(7);
+});
+
 it("says what a demo stores, and that it asks for no personal details", () => {
   renderPolicy();
 

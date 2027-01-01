@@ -48,12 +48,12 @@ export const layoutSemanticTokens = {
         },
 
         /**
-         * sub-nav layout token (QuickBrowseBar height)
+         * sub-nav layout token for the filter bar's minimum height
          * references foundation token - same on all breakpoints
          * the least room pages with browse controls leave for it; the bar's measured height takes over from there
          */
         "layout-subnav": {
-            value: "{sizes.subnav-quick-bar-height}",
+            value: "{sizes.subnav-filter-bar-height}",
         },
     },
 };

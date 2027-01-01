@@ -8,21 +8,12 @@ import {
 } from "./definitions";
 
 export const themeRegistry = {
-    marquee: { ...marqueeTheme, adjustsBrowseFilterContrast: false },
-    "ibm-carbon": { ...ibmCarbonTheme, adjustsBrowseFilterContrast: true },
-    "github-primer": { ...githubTheme, adjustsBrowseFilterContrast: true },
-    "gitlab-pajamas": {
-        ...gitlabPajamasTheme,
-        adjustsBrowseFilterContrast: true,
-    },
-    "material-design-3": {
-        ...materialDesign3Theme,
-        adjustsBrowseFilterContrast: false,
-    },
-} as const satisfies Record<
-    string,
-    Theme & { adjustsBrowseFilterContrast: boolean }
->;
+    marquee: marqueeTheme,
+    "ibm-carbon": ibmCarbonTheme,
+    "github-primer": githubTheme,
+    "gitlab-pajamas": gitlabPajamasTheme,
+    "material-design-3": materialDesign3Theme,
+} as const satisfies Record<string, Theme>;
 
 export type ThemeName = keyof typeof themeRegistry;
 

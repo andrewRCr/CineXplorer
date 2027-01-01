@@ -145,9 +145,14 @@ export function underPointer(element: Locator) {
 export async function menuOpened(menu: Locator) {
     // the menu is first drawn above the window, before it is placed
     await expect(menu).toBeInViewport({ ratio: 1 });
-    await menu.evaluate((element) =>
+    await motionEnded(menu);
+}
+
+/** waits for an element that is sliding or fading in to stop, which a forced press doesn't do by itself */
+export async function motionEnded(element: Locator) {
+    await element.evaluate((target) =>
         Promise.allSettled(
-            element.getAnimations().map((animation) => animation.finished),
+            target.getAnimations().map((animation) => animation.finished),
         ),
     );
 }
@@ -312,6 +317,21 @@ export async function compositeOpacity(element: Locator, stop?: Locator) {
         )
             opacity *= Number(getComputedStyle(node).opacity);
         return opacity;
+    }, boundary);
+}
+
+/** whether a found element, or anything it is drawn on inside `holder`, has a fill that nothing shows through */
+export async function hasSolidFill(element: Locator, holder: Locator) {
+    const boundary = await holder.elementHandle();
+    return element.evaluate((target, end) => {
+        for (
+            let node: Element | null = target;
+            node && node !== end;
+            node = node.parentElement
+        )
+            if (/^rgb\(/.test(getComputedStyle(node).backgroundColor))
+                return true;
+        return false;
     }, boundary);
 }
 

@@ -278,8 +278,9 @@ def test_columns_and_tables_are_found_by_name_in_any_order() -> None:
     assert is_verified(account)
 
 
-STAYS = "7\tpbkdf2$secret\t\\N\tname7\t2027-03-01 09:30:15+00\tf\n"
-WHOLE = newer_copy(account_rows((7, "2027-03-01 09:30:15+00")))
+# joined at another time than the tests' own accounts, one of which can get the same ID
+STAYS = "7\tpbkdf2$secret\t\\N\tname7\t2027-02-20 11:05:40+00\tf\n"
+WHOLE = newer_copy(account_rows((7, "2027-02-20 11:05:40+00")))
 
 
 @pytest.mark.parametrize(
@@ -311,14 +312,14 @@ WHOLE = newer_copy(account_rows((7, "2027-03-01 09:30:15+00")))
         ),
         pytest.param(WHOLE.replace(STAYS, ""), "none of the restored", id="no accounts"),
         pytest.param(WHOLE, "none of the restored", id="a copy of another database"),
-        pytest.param(WHOLE.replace("\t2027-03-01 09:30:15+00", ""), "Line", id="a short row"),
+        pytest.param(WHOLE.replace("\t2027-02-20 11:05:40+00", ""), "Line", id="a short row"),
         pytest.param(
-            WHOLE.replace("2027-03-01 09:30:15+00", "name7@example.com"),
+            WHOLE.replace("2027-02-20 11:05:40+00", "name7@example.com"),
             "Line",
             id="a join time that isn't one",
         ),
         pytest.param(
-            WHOLE.replace("2027-03-01 09:30:15+00", "2027-03-01 09:30:15"),
+            WHOLE.replace("2027-02-20 11:05:40+00", "2027-02-20 11:05:40"),
             "Line",
             id="a join time with no offset",
         ),

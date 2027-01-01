@@ -201,7 +201,8 @@ frontend/
     ├── target.ts
     ├── axe.ts
     ├── axe-baseline.ts
-    └── axe-reporter.ts
+    ├── axe-reporter.ts
+    └── shard-reporter.ts
 ```
 
 ### When to Use Each Test Type
@@ -1212,6 +1213,9 @@ required. Staging validates its HTTPS certificate. CI reads the URL variable and
 `staging` GitHub environment. Confirm a manual staging run before merge; registration and the saved-film journey are skipped,
 and its local
 confirmation-notice baseline can therefore be listed as unmatched.
+
+CI splits the suite with `--shard`, and `shard-reporter.ts` deals the tests out to the parts one at a time. A test can't
+rely on another in its file having run first, or on the shared `dev` account being empty.
 
 Keep the tier small and its run under five minutes. Backend and frontend integration tests cover detailed error and
 boundary cases; a failure is diagnosed and corrected rather than retried.

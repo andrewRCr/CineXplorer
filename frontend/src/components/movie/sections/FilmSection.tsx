@@ -79,7 +79,8 @@ export function FilmSection<TData>({
     ? undefined
     : getErrorStatus(result.error);
   const showFilms = films.length > 0 && status !== 404 && !accessRefused;
-  const shown = useRef({ films, showError, showFilms });
+  const seeAllHref = accessRefused ? undefined : seeAll;
+  const shown = useRef({ films, showError, showFilms, seeAllHref });
 
   const replacementFocus = useCallback(
     () => headingRef.current ?? getEmptyFocus?.() ?? null,
@@ -101,13 +102,14 @@ export function FilmSection<TData>({
 
   useLayoutEffect(() => {
     const previous = shown.current;
-    shown.current = { films, showError, showFilms };
+    shown.current = { films, showError, showFilms, seeAllHref };
     if (!focused.current || focused.current.isConnected) return;
     focused.current = null;
     if (
       previous.films === films &&
       previous.showError === showError &&
-      previous.showFilms === showFilms
+      previous.showFilms === showFilms &&
+      previous.seeAllHref === seeAllHref
     )
       return;
     // the watchlist can provide a neighboring card or its Retry from its own layout effect
@@ -160,9 +162,9 @@ export function FilmSection<TData>({
         >
           {title}
         </Heading>
-        {seeAll && !accessRefused && (
+        {seeAllHref && (
           <Link asChild color="tertiary" minH="24px" css={pressArea()}>
-            <RouterLink to={seeAll}>See all</RouterLink>
+            <RouterLink to={seeAllHref}>See all</RouterLink>
           </Link>
         )}
       </Flex>

@@ -57,6 +57,34 @@ function keepRecoveryFocus(
   }
 }
 
+function keepRecoveredFooterVisible(focused: HTMLElement) {
+  if (!focused.closest("footer") || focused !== document.activeElement) return;
+
+  const input = new AbortController();
+  const stop = () => {
+    observer.disconnect();
+    input.abort();
+  };
+  // a catalogue row can push the footer down after the recovered Home heading has mounted
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (document.activeElement !== focused) stop();
+      else if (entry && entry.intersectionRatio < 1)
+        focused.scrollIntoView({ block: "nearest" });
+    },
+    { threshold: 1 },
+  );
+  observer.observe(focused);
+  focused.addEventListener("focusout", stop, { signal: input.signal });
+  for (const event of ["keydown", "wheel", "touchstart", "pointerdown"])
+    document.addEventListener(event, stop, {
+      capture: true,
+      passive: true,
+      signal: input.signal,
+    });
+  return stop;
+}
+
 export default function Home() {
   const auth = useAuthContext();
   const status = auth?.status ?? "resolving";
@@ -92,6 +120,11 @@ export default function Home() {
   const homeHeading = useRef<HTMLHeadingElement | null>(null);
   const recoveryHadFocus = useRef(false);
   const visibleOutsideFocus = useRef<HTMLElement | null>(null);
+  const stopWatchingFooter = useRef<(() => void) | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (showRecovery) return;
+    return () => stopWatchingFooter.current?.();
+  }, [showRecovery]);
   const recoveryRef = useCallback(
     (container: HTMLDivElement | null) => () => {
       const focused = document.activeElement;
@@ -106,14 +139,16 @@ export default function Home() {
     (heading: HTMLHeadingElement | null) => {
       homeHeading.current = heading;
       if (!heading) return;
-      keepRecoveryFocus(
-        heading,
-        recoveryHadFocus.current,
-        visibleOutsideFocus.current,
-      );
+      const outside = visibleOutsideFocus.current;
+      keepRecoveryFocus(heading, recoveryHadFocus.current, outside);
       recoveryHadFocus.current = false;
       visibleOutsideFocus.current = null;
       setShowedRecovery(false);
+      // the footer lives outside the changing Home heading
+      if (outside) {
+        stopWatchingFooter.current?.();
+        stopWatchingFooter.current = keepRecoveredFooterVisible(outside);
+      }
     },
     [],
   );

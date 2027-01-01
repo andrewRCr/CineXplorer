@@ -16,7 +16,14 @@ import { tabTo } from "./tracking-input";
 
 test.skip(target.name !== "local", "Uses controlled Home reads");
 
-for (const { place, automatic, recovered, moveToFooter } of [
+const sessionRecoveryCases: {
+    place: string;
+    automatic: boolean;
+    recovered: boolean;
+    moveToFooter?: boolean;
+    lateCalendar?: { width: number; height: number };
+    scrollAway?: boolean;
+}[] = [
     { place: "a public poster", automatic: false, recovered: false },
     { place: "a public poster", automatic: true, recovered: false },
     { place: "a footer link", automatic: false, recovered: false },
@@ -28,11 +35,33 @@ for (const { place, automatic, recovered, moveToFooter } of [
         recovered: true,
         moveToFooter: true,
     },
-]) {
-    test(`keeps keyboard focus visible from ${place} after failed session recovery (${automatic ? "automatic" : "manual"} retry ${recovered ? "signs in" : "signs out"}${moveToFooter ? ", then Tabs to Terms while waiting" : ""})`, async ({
+    ...[
+        { width: 390, height: 700 },
+        { width: 820, height: 510 },
+        { width: 390, height: 700, scrollAway: true },
+    ].map(({ width, height, scrollAway }) => ({
+        place: "a footer link",
+        automatic: false,
+        recovered: true,
+        lateCalendar: { width, height },
+        scrollAway,
+    })),
+];
+
+for (const {
+    place,
+    automatic,
+    recovered,
+    moveToFooter,
+    lateCalendar,
+    scrollAway,
+} of sessionRecoveryCases) {
+    test(`keeps keyboard focus visible from ${place} after failed session recovery (${automatic ? "automatic" : "manual"} retry ${recovered ? "signs in" : "signs out"}${moveToFooter ? ", then Tabs to Terms while waiting" : ""}${lateCalendar ? `, then loads the calendar at ${lateCalendar.width}px${scrollAway ? " after scrolling away" : ""}` : ""})`, async ({
         page,
     }, info) => {
-        await page.setViewportSize({ width: 1280, height: 550 });
+        await page.setViewportSize(
+            lateCalendar ?? { width: 1280, height: 550 },
+        );
         await page
             .context()
             .addCookies([
@@ -92,13 +121,38 @@ for (const { place, automatic, recovered, moveToFooter } of [
         await page.route("**/_allauth/browser/v1/auth/session", (route) =>
             route.fulfill({ status: 401, json: { status: 401 } }),
         );
+        const calendarRequested = gate();
+        const finishCalendar = gate();
         const reads = new Map<string, Record<string, string>>();
         for (const [path, title] of [
             ["now-playing", "Now in theaters"],
             ["upcoming", "Coming to theaters"],
         ] as const) {
             await page.route(`**/api/movies/${path}?*`, async (route) => {
-                reads.set(path, await route.request().allHeaders());
+                const headers = await route.request().allHeaders();
+                if (
+                    lateCalendar &&
+                    path === "upcoming" &&
+                    headers.authorization
+                ) {
+                    calendarRequested.release();
+                    await finishCalendar.wait;
+                    return route.fulfill({
+                        json: createMockMoviePage(
+                            Array.from({ length: 12 }, (_, index) =>
+                                createMockCatalogueFilm({
+                                    tmdb_id: 400 + index,
+                                    title: `Opening film ${index + 1}`,
+                                    poster_path: "/late-calendar.jpg",
+                                    release_date: mockReleaseDate(
+                                        10 + 7 * Math.floor(index / 3),
+                                    ),
+                                }),
+                            ),
+                        ),
+                    });
+                }
+                reads.set(path, headers);
                 return route.fulfill({
                     json: createMockMoviePage([
                         createMockCatalogueFilm({
@@ -168,10 +222,30 @@ for (const { place, automatic, recovered, moveToFooter } of [
                 place === "a public poster" && !moveToFooter ? heading : footer;
             await expect(target).toBeFocused();
             await expect(target).toBeInViewport();
+            if (lateCalendar) {
+                await calendarRequested.wait;
+                if (scrollAway) {
+                    await page.mouse.move(40, 160);
+                    await page.mouse.wheel(0, -1800);
+                    await expect
+                        .poll(() => page.evaluate(() => scrollY))
+                        .toBe(0);
+                }
+                finishCalendar.release();
+                await expect(page.getByText("Opening film 11")).toBeVisible();
+                await expect(footer).toBeFocused();
+                if (scrollAway) {
+                    await expect(footer).not.toBeInViewport();
+                    await expect
+                        .poll(() => page.evaluate(() => scrollY))
+                        .toBe(0);
+                } else await expect(footer).toBeInViewport();
+            }
             await scanPage(page, info);
         } finally {
             settleSession.release();
             finishPrivateReads.release();
+            finishCalendar.release();
         }
     });
 }
@@ -346,5 +420,180 @@ for (const empty of [false, true]) {
             height,
             "the new focus stays clear of the fixed bars",
         );
+    });
+}
+
+for (const outcome of [
+    "renewed",
+    "renewal refused",
+    "empty watchlist",
+] as const) {
+    test(`keeps watchlist focus during renewal (${outcome})`, async ({
+        page,
+    }, info) => {
+        const film = {
+            ...watchlistFilm("Saved for later", false),
+            backdrop_path: null,
+        };
+        const empty = outcome === "empty watchlist";
+        const readStarted = gate();
+        const refuseRead = gate();
+        const renewalStarted = gate();
+        const finishRenewal = gate();
+        let reading = false;
+        let renewed = false;
+        await page.route("**/api/user-movie-data/entries?*", (route) =>
+            route.fulfill({ json: createMockMoviePage([]) }),
+        );
+        await page.route(
+            /\/api\/movies\/(?:now-playing|upcoming)(?:\?|$)/,
+            (route) => route.fulfill({ json: createMockMoviePage([]) }),
+        );
+        await page.route("**/api/user-movie-data/movies?*", async (route) => {
+            if (
+                new URL(route.request().url()).searchParams.get("sort") !==
+                "queue"
+            )
+                return route.fulfill({ json: createMockMoviePage([]) });
+            if (reading && !renewed) {
+                readStarted.release();
+                await refuseRead.wait;
+                return route.fulfill({
+                    status: 401,
+                    json: { detail: "Sign-in required" },
+                });
+            }
+            if (empty && !renewed)
+                return route.fulfill({
+                    status: 503,
+                    json: { detail: "Unavailable" },
+                });
+            return route.fulfill({ json: createMockMoviePage([film]) });
+        });
+        await page.route(`**/api/user-movie-data/${film.tmdb_id}`, (route) => {
+            reading = true;
+            return route.fulfill({
+                json: mockMovieSave(
+                    createMockUserMovieData({
+                        ...film.user_movie_data,
+                        tmdb_id: film.tmdb_id,
+                        user_liked: true,
+                    }),
+                    film.user_movie_data ?? {},
+                ),
+            });
+        });
+        await page.route(
+            `**/api/user-movie-data/${film.tmdb_id}/entries`,
+            (route) =>
+                route.fulfill({
+                    json: { record: film.user_movie_data, entries: [] },
+                }),
+        );
+        await page.route("**/api/auth/refresh", async (route) => {
+            renewalStarted.release();
+            await finishRenewal.wait;
+            if (outcome === "renewal refused")
+                return route.fulfill({
+                    status: 403,
+                    json: { detail: "Renewal refused" },
+                });
+            renewed = true;
+            const claims = Buffer.from(
+                JSON.stringify({
+                    exp: Math.floor(Date.now() / 1000) + 3600,
+                    user_id: 123,
+                    token_type: "access",
+                }),
+            ).toString("base64url");
+            return route.fulfill({
+                json: { access_token: `test.${claims}.example` },
+            });
+        });
+        await page.addInitScript(() => {
+            const claims = {
+                exp: Math.floor(Date.now() / 1000) + 3600,
+                user_id: 123,
+                token_type: "access",
+            };
+            localStorage.setItem(
+                "access_token",
+                `test.${btoa(JSON.stringify(claims))}.example`,
+            );
+            localStorage.setItem("isAuthenticated", "true");
+        });
+        await page.route("**/api/profile/", (route) =>
+            route.fulfill({
+                json: { id: 123, username: "viewer", email_verified: true },
+            }),
+        );
+        await page.goto("/");
+        const row = page.getByRole("region", { name: "Your watchlist" });
+        const seeAll = row.getByRole("link", { name: "See all" });
+        const dialog = page.getByRole("dialog", { name: "Review or log" });
+        const card = row.getByRole("article", { name: film.title });
+        const destination = empty
+            ? row.getByRole("heading", { name: "Your watchlist" })
+            : page.getByRole("heading", { level: 1 });
+        try {
+            if (empty) {
+                const retry = row.getByRole("button", { name: "Retry" });
+                await tabTo(page, retry);
+                reading = true;
+                await page.keyboard.press("Enter");
+                await readStarted.wait;
+                await page.keyboard.press("Shift+Tab");
+                await expect(seeAll).toBeFocused();
+            } else {
+                await tabTo(
+                    page,
+                    card.getByRole("button", { name: "Like", exact: true }),
+                );
+                await page.keyboard.press("Enter");
+                await readStarted.wait;
+                await tabTo(
+                    page,
+                    card.getByRole("button", { name: "Review or log" }),
+                );
+                await page.keyboard.press("Enter");
+                await expect(dialog).toBeVisible();
+            }
+            refuseRead.release();
+            await renewalStarted.wait;
+            await expect(seeAll).toHaveCount(0);
+            if (!empty) {
+                const hiddenRow = page.getByRole("region", {
+                    name: "Your watchlist",
+                    includeHidden: true,
+                });
+                await expect(
+                    hiddenRow.getByRole("article", {
+                        name: film.title,
+                        includeHidden: true,
+                    }),
+                ).toHaveCount(0);
+                await expect(
+                    hiddenRow.getByRole("button", {
+                        name: "Retry",
+                        includeHidden: true,
+                    }),
+                ).toHaveCount(0);
+                await page.keyboard.press("Escape");
+                await expect(dialog).toHaveCount(0);
+            }
+            await expect(destination).toBeFocused();
+            await expect(destination).toBeInViewport();
+            finishRenewal.release();
+            if (outcome === "renewal refused")
+                await expect(
+                    row.getByRole("button", { name: "Retry" }),
+                ).toBeVisible();
+            else await expect(card).toBeVisible();
+            await expect(destination).toBeFocused();
+            await scanPage(page, info);
+        } finally {
+            refuseRead.release();
+            finishRenewal.release();
+        }
     });
 }

@@ -203,10 +203,12 @@ export function WatchlistSection({
               ? opener
               : focusElement({ id }, order.current)
             : focusElement(target, order.current);
-        return revealOnceFocused(element ?? retry.current);
+        return revealOnceFocused(
+          element ?? retry.current ?? headingRef?.current ?? null,
+        );
       };
     },
-    [focusElement],
+    [focusElement, headingRef],
   );
 
   const title = "Your watchlist";

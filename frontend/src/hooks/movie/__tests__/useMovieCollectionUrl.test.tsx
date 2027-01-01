@@ -6,6 +6,7 @@ import {
   Router,
   useLocation,
   useNavigate,
+  type Location,
   type Navigator,
 } from "react-router";
 import { expect, it } from "vitest";
@@ -47,11 +48,11 @@ it("applies both filter updates requested before the router renders", () => {
 });
 
 it("keeps a change made while the router has drawn only the first of two before it", () => {
-  let address = {
+  let address: Location<unknown> = {
     pathname: "/browse",
     search: "",
     hash: "",
-    state: null as unknown,
+    state: null,
     key: "arrival",
   };
   let changes = 0;

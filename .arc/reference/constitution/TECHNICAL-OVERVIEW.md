@@ -107,7 +107,7 @@ The frontend is a single-page application (SPA) built with React.
   Explore's filters share choices and values across a phone sheet, a tablet pop-up and a wide row with a pop-up for
   each filter. The sheet and tablet pop-up share one expandable row per filter. Changes apply immediately, and
   the address holds the applied values. In theaters and Coming soon set their own dates and omit Year. Years and
-  ratings also have From and To lists, which fill with `field-03`.
+  ratings also have From and To menus, whose closed controls fill with `field-03`.
 - **Data Fetching**: The `axios` service layer supplies TanStack Query reads. `src/lib/queries.ts` owns query keys
   and options; browse grids use its keys and retain their own fetchers. `useUserMovieState` shows the latest
   confirmed record over each movie's payload, with pending record-save fields applied on top. Record saves,

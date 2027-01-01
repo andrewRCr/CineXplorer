@@ -43,6 +43,7 @@ import {
 } from "./page-geometry";
 import { atTextSizes } from "./text-size";
 import { signInForWatchlist, watchlistCard } from "./watchlist-cards-fixture";
+import { openShell } from "./phone-shell";
 
 type Point = { x: number; y: number };
 
@@ -1419,6 +1420,7 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
         await expectFingerPressesOnPhones(page, { Retry: retry });
 
         // the dialog opens with the page's film chosen, and reads its log too
+        await openShell(page);
         await button(page.getByRole("banner"), "Log a film").tap();
         const dialog = page.getByRole("dialog", { name: "Review or log" });
         await expect(button(dialog, "Retry")).toBeVisible();

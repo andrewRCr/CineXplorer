@@ -16,11 +16,7 @@ export const layoutFoundations = {
          */
         "footer-height": { value: "64px" },
 
-        /**
-         * sub-nav QuickBrowseBar height - The primary filter bar on collection pages
-         * present when browse controls are shown; collapses on scroll down, expands on scroll up.
-         * calculation: py(2) ~8px + controls ~32px + py(2) ~8px + border 1px = ~49px, rounded to 52px.
-         */
-        "subnav-quick-bar-height": { value: "52px" },
+        /** the filter bar's minimum height on collection pages */
+        "subnav-filter-bar-height": { value: "52px" },
     },
 };

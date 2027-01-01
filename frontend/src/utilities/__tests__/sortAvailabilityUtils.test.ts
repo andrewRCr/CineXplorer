@@ -2,7 +2,7 @@
  * tests for conditional sort option filtering based on language selection.
  *
  * alphabetical title sort only makes sense for Latin-script languages.
- * when "All Languages" or non-Latin languages are selected, title sort should be hidden.
+ * when "Any" or a non-Latin language is selected, title sort should be hidden.
  *
  * note: Z-A sort was removed entirely due to TMDB data quality issues.
  */
@@ -16,7 +16,7 @@ import {
 
 describe("sortAvailability", () => {
     describe("isLatinScriptLanguage", () => {
-        it("returns false for empty string (All Languages)", () => {
+        it("returns false for empty string (Any)", () => {
             expect(isLatinScriptLanguage("")).toBe(false);
         });
 

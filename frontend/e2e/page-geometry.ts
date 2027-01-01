@@ -315,6 +315,21 @@ export async function compositeOpacity(element: Locator, stop?: Locator) {
     }, boundary);
 }
 
+/** whether a found element, or anything it is drawn on inside `holder`, has a fill that nothing shows through */
+export async function hasSolidFill(element: Locator, holder: Locator) {
+    const boundary = await holder.elementHandle();
+    return element.evaluate((target, end) => {
+        for (
+            let node: Element | null = target;
+            node && node !== end;
+            node = node.parentElement
+        )
+            if (/^rgb\(/.test(getComputedStyle(node).backgroundColor))
+                return true;
+        return false;
+    }, boundary);
+}
+
 async function expectOpaqueText(element: Locator) {
     await expect(element).toBeVisible();
     await expect

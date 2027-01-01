@@ -9,7 +9,13 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { parseBrowseParamsFromUrl } from "../browseUrlSync";
+import {
+    generateBrowseUrl,
+    parseBrowseParamsFromUrl,
+    readBrowseParams,
+} from "@/utilities/browseUrlSync";
+import type { BrowseParams } from "@/types/browseTypes";
+import { filterYears } from "@/constants/filterBounds";
 import {
     DEFAULT_BROWSE_PARAMS,
     DEFAULT_SORT,
@@ -243,4 +249,86 @@ describe("parseBrowseParamsFromUrl", () => {
             expect(result.genres).toEqual([28]);
         });
     });
+});
+
+describe("readBrowseParams", () => {
+    const { current, last } = filterYears();
+
+    it.each([
+        ["minYear=2005&maxYear=2005", { minYear: "2005", maxYear: "2005" }],
+        ["minYear=2025", { minYear: "2025" }],
+        ["maxYear=2025", { maxYear: "2025" }],
+        [
+            `minYear=1900&maxYear=${last}`,
+            { minYear: "1900", maxYear: String(last) },
+        ],
+        ["minRating=0&maxRating=10", { minRating: "0", maxRating: "10" }],
+        ["trace=&trace=next", {}],
+        [
+            "sortBy=%72elease_date.desc&certifications=R%2CPG-13&trace=two+words&language=fr&genres=35,28",
+            {
+                genres: [35, 28],
+                language: "fr",
+                certifications: ["R", "PG-13"],
+                sortBy: "release_date.desc",
+            },
+        ],
+    ] satisfies [string, Partial<BrowseParams>][])(
+        "keeps %s exactly",
+        (query, expected) => {
+            const browseParams = { ...DEFAULT_BROWSE_PARAMS, ...expected };
+            expect(readBrowseParams(query)).toEqual({
+                browseParams,
+                isExact: true,
+            });
+            expect(readBrowseParams(generateBrowseUrl(browseParams))).toEqual({
+                browseParams,
+                isExact: true,
+            });
+        },
+    );
+
+    it.each([
+        ["minYear=no&maxYear=1999", { maxYear: "1999" }],
+        ["minYear=2005&maxYear=2005x", { minYear: "2005" }],
+        ["minYear=2005%0A", {}],
+        ["minRating=no&maxRating=5", { maxRating: "5" }],
+        ["genres=99999", {}],
+        ["certifications=TV-MA,PG", { certifications: ["PG"] }],
+        ["language=xx", {}],
+        ["sortBy=unexpected", {}],
+        ["genres=28junk", {}],
+        ["genres=35,28,35", { genres: [35, 28] }],
+        ["certifications=R,PG,R", { certifications: ["R", "PG"] }],
+        ["language=fr&language=fr", { language: "fr" }],
+        ["language=xx&language=fr", {}],
+        ["minYear=1999&minYear=2000", { minYear: "1999" }],
+        ["minRating=7.12345678", { minRating: "7.1" }],
+        ["minRating=7.0", { minRating: "7" }],
+        ["minRating=.5", { minRating: "0.5" }],
+        ["minRating=.35", { minRating: "0.4" }],
+        ["minRating=4.35", { minRating: "4.4" }],
+        ["minRating=8&maxRating=5", { minRating: "5", maxRating: "8" }],
+        ["minRating=11&maxRating=5", { minRating: "5" }],
+        ["minRating=-1&maxRating=5", { maxRating: "5" }],
+        ["minRating=7e0&maxRating=8.0.0", {}],
+        ["minRating=+7&maxRating=%2B8", {}],
+        ["minYear=2005&maxYear=1990", { minYear: "1990", maxYear: "2005" }],
+        ["minYear=1899&maxYear=1999", { maxYear: "1999" }],
+        [`minYear=${current + 1}`, {}],
+        [`minYear=1999&maxYear=${last + 1}`, { minYear: "1999" }],
+        [`minYear=${last + 1}&maxYear=1999`, { minYear: "1999" }],
+        [
+            "sortBy=popularity.desc&genres=&language=&certifications=&minRating=",
+            {},
+        ],
+    ] satisfies [string, Partial<BrowseParams>][])(
+        "corrects %s",
+        (query, expected) => {
+            expect(readBrowseParams(query)).toEqual({
+                browseParams: { ...DEFAULT_BROWSE_PARAMS, ...expected },
+                isExact: false,
+            });
+        },
+    );
 });

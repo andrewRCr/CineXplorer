@@ -6,9 +6,13 @@ import {
   type Ref,
 } from "react";
 import { Box } from "@chakra-ui/react";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import {
+  observeWindowOffset,
+  useWindowVirtualizer,
+} from "@tanstack/react-virtual";
 import MovieCard from "@/components/movie/MovieCard";
 import { cardLayout } from "@/components/movie/cardLayout";
+import { onPinnedPageMoved, pageScrollY } from "@/hooks/pageHold";
 import type { MovieListItem } from "@/types/movie";
 import { CARD_TEXT_HEIGHT, GAP, ROW_GAP } from "./gridConstants";
 import { useMeasuredWidth } from "./useMeasuredWidth";
@@ -60,7 +64,7 @@ export function CardGrid({
     const grid = ref.current;
     if (!grid) return;
     const measure = () =>
-      setGridTop(grid.getBoundingClientRect().top + window.scrollY);
+      setGridTop(grid.getBoundingClientRect().top + pageScrollY());
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
@@ -77,7 +81,24 @@ export function CardGrid({
     count: rowCount,
     estimateSize: () => rowHeight,
     gap: ROW_GAP,
-    ...(initialOffset === undefined ? {} : { initialOffset }),
+    initialOffset: initialOffset ?? pageScrollY,
+    observeElementOffset: (instance, changed) => {
+      const stopScroll = observeWindowOffset(
+        instance,
+        (offset, isScrolling) => {
+          const y = pageScrollY();
+          // pinning the page scrolls the window to 0, which moves no film
+          changed(y, isScrolling && y === offset);
+        },
+      );
+      const stopPinnedMove = onPinnedPageMoved(() =>
+        changed(pageScrollY(), false),
+      );
+      return () => {
+        stopPinnedMove();
+        stopScroll?.();
+      };
+    },
     scrollMargin,
   });
 

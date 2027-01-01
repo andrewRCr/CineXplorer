@@ -8,6 +8,7 @@ import {
     boxOf,
     boxesAtOnce,
     footOf,
+    menuOpened,
     overlaps,
     setTextSize,
     takesPresses,
@@ -24,6 +25,7 @@ import {
     scrollPageBy,
 } from "./phone-shell";
 import { target } from "./target";
+import { atTextSizes } from "./text-size";
 
 test.skip(
     target.name !== "local",
@@ -196,7 +198,55 @@ test("a priority notice sits below the top bar, and stays there as the bar goes"
     expect(await topOf(notice)).toBe(65 + 16);
 });
 
-test("back to top goes while the advanced filters are open, and returns as they close", async ({
+for (const { test } of atTextSizes(16).slice(0, 1))
+    test("a server error clears the filter sheet and returns to its usual place", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.route("**/api/movies/browse?*vote_average_gte=*", (route) =>
+            route.fulfill({ status: 500, json: { detail: "Unavailable" } }),
+        );
+        await openExplore(page);
+        await expect(page.locator("html")).toHaveCSS("font-size", "16px");
+        const usualFoot = (await topOf(bottomBar(page))) - 12;
+        await page
+            .getByRole("button", { name: "Filters", exact: true })
+            .click();
+        const sheet = page.getByRole("dialog", {
+            name: "Filters",
+            exact: true,
+        });
+        await menuOpened(sheet);
+        await sheet
+            .getByRole("button", { name: "Rating Any", exact: true })
+            .click();
+        await sheet.getByRole("button", { name: "7+", exact: true }).click();
+
+        const notice = page.getByRole("status", {
+            name: /^Something went wrong/,
+        });
+        await expect(notice).toBeInViewport({ ratio: 1 });
+        await expect
+            .poll(async () => (await topOf(sheet)) - (await footOf(notice)))
+            .toBeCloseTo(16, 0);
+
+        const show = sheet.getByRole("button", {
+            name: /^(Show films|Films didn't load)$/,
+        });
+        await show.focus();
+        await page.keyboard.press("Tab");
+        await expect(notice).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(
+            notice.getByRole("button", { name: "Dismiss notification" }),
+        ).toBeFocused();
+
+        await sheet.getByRole("button", { name: "Close", exact: true }).click();
+        await expect(sheet).toBeHidden();
+        await expect.poll(() => footOf(notice)).toBeCloseTo(usualFoot, 0);
+    });
+
+test("back to top stays drawn and is out of reach while the filter sheet is open", async ({
     page,
 }, info) => {
     await page.setViewportSize({ width: 390, height: 664 });
@@ -210,15 +260,20 @@ test("back to top goes while the advanced filters are open, and returns as they 
         exact: true,
     });
     await expect(backToTop).toBeVisible();
-    const advanced = page.getByRole("button", {
-        name: "Advanced filters",
-        exact: true,
-    });
-    await advanced.click();
-    await expect(backToTop).toBeHidden();
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Filters" });
+    await expect(sheet).toBeVisible();
+    await expect(
+        page.getByRole("button", {
+            name: "Scroll to top",
+            exact: true,
+            includeHidden: true,
+        }),
+    ).toBeVisible();
+    await expect(backToTop).toHaveCount(0);
     await scanPage(page, info);
-    await page.getByRole("button", { name: /^Collapse/ }).click();
-    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
     await expect(backToTop).toBeVisible();
 });
 

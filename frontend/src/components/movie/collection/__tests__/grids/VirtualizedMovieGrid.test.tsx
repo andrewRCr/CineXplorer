@@ -2,7 +2,9 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { onlineManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw/http";
-import { Link } from "react-router";
+import { hashKey, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { Link, Outlet, useOutletContext } from "react-router";
 import {
   afterEach,
   assert,
@@ -20,7 +22,10 @@ import {
   GAP,
   ROW_GAP,
 } from "@/components/movie/collection/shared/gridConstants";
-import VirtualizedMovieGrid from "../../VirtualizedMovieGrid";
+import VirtualizedMovieGrid from "@/components/movie/collection/VirtualizedMovieGrid";
+import type { ShownFilms } from "@/components/movie/collection/shownFilms";
+import { virtualizedMoviesKey } from "@/lib/queries";
+import type { BrowseParams } from "@/types/browseTypes";
 import {
   browsePage,
   browseUrl,
@@ -37,6 +42,54 @@ const scrollTo = (position: number) =>
     window.scrollTo(0, position);
   });
 const movie = (id: number) => ({ name: `Movie ${id}` });
+
+function ReportedGrid() {
+  const client = useQueryClient();
+  const context = useOutletContext<{
+    source: string;
+    query?: string;
+    browseParams: BrowseParams;
+  }>();
+  const key = virtualizedMoviesKey(
+    context.source,
+    context.query,
+    context.browseParams,
+  );
+  const [shown, reportShown] = useState<ShownFilms>();
+  const [visible, setVisible] = useState(true);
+  const outletContext = useMemo(() => ({ ...context, reportShown }), [context]);
+  return (
+    <>
+      <output aria-label="Films shown">
+        {shown &&
+          [shown.state, shown.total, shown.retries]
+            .filter((part) => part !== undefined)
+            .join(" / ")}
+      </output>
+      <output aria-label="Reported list">
+        {shown &&
+          (shown.list === hashKey(key) ? "Current list" : "Another list")}
+      </output>
+      <button onClick={() => void client.invalidateQueries({ queryKey: key })}>
+        Reload results
+      </button>
+      <Link to="?genres=12">Adventure results</Link>
+      <button onClick={() => setVisible(false)}>Hide films</button>
+      {visible && <Outlet context={outletContext} />}
+    </>
+  );
+}
+
+const renderReportedGrid = () =>
+  renderBrowseGrid(
+    "/browse",
+    <VirtualizedMovieGrid />,
+    "/browse",
+    <ReportedGrid />,
+  );
+const report = () => screen.getByRole("status", { name: "Films shown" });
+const reportedList = () =>
+  screen.getByRole("status", { name: "Reported list" });
 
 function layoutParent(card: HTMLElement) {
   // eslint-disable-next-line testing-library/no-node-access -- the card's container supplies its layout
@@ -70,6 +123,160 @@ describe("VirtualizedMovieGrid", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     sessionStorage.clear();
+  });
+
+  it("reports the first read as loading, then reports the total for the films drawn", async () => {
+    const pending = holdBrowsePage(browsePage(1, 3, 1970));
+    serveBrowse(() => pending.response);
+    renderReportedGrid();
+
+    try {
+      expect(screen.getByText("Loading results...")).toBeVisible();
+      expect.soft(report()).toHaveTextContent(/^loading \/ 0$/);
+      expect.soft(reportedList()).toHaveTextContent("Current list");
+    } finally {
+      pending.release();
+    }
+
+    expect(await screen.findByRole("article", movie(1))).toBeVisible();
+    expect(report()).toHaveTextContent(/^films \/ 1970 \/ 0$/);
+  });
+
+  it.each([
+    ["loads", browsePage(4, 1, 260)],
+    ["fails", undefined],
+  ] as const)(
+    "keeps reporting the films while a later page %s",
+    async (_, laterPage) => {
+      const pending = holdBrowsePage(laterPage);
+      serveBrowse((cursor) =>
+        cursor === null ? browsePage(1, 3, 260, 7) : pending.response,
+      );
+      const user = userEvent.setup();
+      renderReportedGrid();
+
+      try {
+        expect(await screen.findByText("Loading more...")).toBeVisible();
+        expect(screen.getByRole("article", movie(1))).toBeVisible();
+        expect.soft(report()).toHaveTextContent(/^films \/ 260 \/ 0$/);
+      } finally {
+        pending.release();
+      }
+
+      if (laterPage) {
+        expect(await screen.findByRole("article", movie(4))).toBeVisible();
+      } else {
+        const retry = await screen.findByRole("button", { name: "Try again" });
+        expect.soft(report()).toHaveTextContent(/^films \/ 260 \/ 0$/);
+        serveBrowse(() => browsePage(4, 1, 260));
+        await user.click(retry);
+        expect(await screen.findByRole("article", movie(4))).toBeVisible();
+      }
+      expect(report()).toHaveTextContent(/^films \/ 260 \/ 0$/);
+    },
+  );
+
+  it("reports the films drawn during a refresh and updates the total when it ends", async () => {
+    const pending = holdBrowsePage(browsePage(2, 1));
+    serveBrowse(() => browsePage(1, 1, 19));
+    const user = userEvent.setup();
+    renderReportedGrid();
+    await screen.findByRole("article", movie(1));
+    serveBrowse(() => pending.response);
+
+    try {
+      await user.click(screen.getByRole("button", { name: "Reload results" }));
+      expect(screen.getByRole("article", movie(1))).toBeVisible();
+      expect.soft(report()).toHaveTextContent(/^films \/ 19 \/ 0$/);
+    } finally {
+      pending.release();
+    }
+
+    expect(await screen.findByRole("article", movie(2))).toBeVisible();
+    expect(report()).toHaveTextContent(/^films \/ 1 \/ 0$/);
+  });
+
+  it("counts a retry of a failed first read only once it ends", async () => {
+    const pending = holdBrowsePage(browsePage(1, 1));
+    serveBrowse(() => undefined);
+    const user = userEvent.setup();
+    renderReportedGrid();
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect.soft(report()).toHaveTextContent(/^failed \/ 0$/);
+    serveBrowse(() => pending.response);
+    try {
+      await user.click(retry);
+      expect(await screen.findByText("Loading results...")).toBeVisible();
+      expect.soft(report()).toHaveTextContent(/^loading \/ 0$/);
+    } finally {
+      pending.release();
+    }
+
+    expect(await screen.findByRole("article", movie(1))).toBeVisible();
+    await waitFor(() =>
+      expect(report()).toHaveTextContent(/^films \/ 1 \/ 1$/),
+    );
+  });
+
+  it("reports empty results and counts completed retries while a failed refresh stays drawn", async () => {
+    const pending = holdBrowsePage(undefined);
+    serveBrowse(() => browsePage(1, 0));
+    const user = userEvent.setup();
+    renderReportedGrid();
+
+    expect(
+      await screen.findByText("No films match your filters."),
+    ).toBeVisible();
+    expect.soft(report()).toHaveTextContent(/^empty \/ 0$/);
+    serveBrowse(() => undefined);
+    await user.click(screen.getByRole("button", { name: "Reload results" }));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect.soft(report()).toHaveTextContent(/^failed \/ 0$/);
+
+    serveBrowse(() => pending.response);
+    try {
+      await user.click(retry);
+      expect(retry).toBeVisible();
+      expect.soft(report()).toHaveTextContent(/^failed \/ 0$/);
+    } finally {
+      pending.release();
+    }
+    await waitFor(() => expect(report()).toHaveTextContent(/^failed \/ 1$/));
+
+    serveBrowse(() => browsePage(1, 0));
+    await user.click(retry);
+    expect(
+      await screen.findByText("No films match your filters."),
+    ).toBeVisible();
+    await waitFor(() => expect(report()).toHaveTextContent(/^empty \/ 2$/));
+  });
+
+  it("reports the new list after leaving a retry and clears the report when the grid goes away", async () => {
+    const pending = holdBrowsePage(browsePage(1, 1));
+    let retryOriginal = false;
+    serveBrowse((_, params) => {
+      if (params.get("genres") === "12") return browsePage(2, 1);
+      return retryOriginal ? pending.response : undefined;
+    });
+    const user = userEvent.setup();
+    renderReportedGrid();
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    retryOriginal = true;
+    try {
+      await user.click(retry);
+      await screen.findByText("Loading results...");
+      await user.click(screen.getByRole("link", { name: "Adventure results" }));
+      expect(await screen.findByRole("article", movie(2))).toBeVisible();
+      expect.soft(reportedList()).toHaveTextContent("Current list");
+    } finally {
+      pending.release();
+    }
+    expect(report()).toHaveTextContent(/^films \/ 1 \/ 0$/);
+    await user.click(screen.getByRole("button", { name: "Hide films" }));
+    expect(report()).toBeEmptyDOMElement();
+    expect(reportedList()).toBeEmptyDOMElement();
   });
 
   it("shows skeletons until the initial browse response arrives", async () => {

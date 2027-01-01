@@ -380,10 +380,6 @@ export default function PrivacyPolicy() {
           close the tab;
         </List.Item>
         <List.Item>
-          a fingerprint of your advanced filters when you close that panel, so
-          it stays closed, until you close the tab;
-        </List.Item>
-        <List.Item>
           a marker that the page reloaded after failing to load part of a new
           version of the site, until you close the tab;
         </List.Item>

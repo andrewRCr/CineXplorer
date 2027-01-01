@@ -10,21 +10,19 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { Box, useMediaQuery } from "@chakra-ui/react";
+import { Box } from "@chakra-ui/react";
 import { useBackToTopShown } from "@/components/core/noticePlacement";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 import { tokenPixels } from "@/utilities/tokenPixels";
 import {
-  hasFocusedField,
   hasOpenList,
   hasOpenMenu,
   isAccountButton,
-  isField,
   isFilterList,
 } from "./holds";
 import { bottomBarTop } from "./bottomBarPlace";
-import { ShellContext, type FilterBar, type SearchFor } from "./useShell";
+import { ShellContext, type SearchFor } from "./useShell";
 
 /**
  * how far from its top a phone's page has to be before a scroll down folds the bars (px). sooner than the filter bar
@@ -32,13 +30,32 @@ import { ShellContext, type FilterBar, type SearchFor } from "./useShell";
  */
 const PHONE_FOLD_THRESHOLD = 64;
 
-/** narrower than `md`, or narrower than `lg` and too short for a tablet, as a phone on its side is */
-function useIsPhone() {
-  const [wide = false, tablet = false, tall = false] = useMediaQuery(
-    ["(min-width: 64rem)", "(min-width: 48rem)", "(min-height: 30rem)"],
-    { ssr: false },
+const formQueries = [
+  "(min-width: 64rem)",
+  "(min-width: 48rem)",
+  "(min-height: 30rem)",
+];
+/** a phone is narrower than `md`, or narrower than `lg` and too short for a tablet, as one on its side is */
+function readForm() {
+  const [wide, tablet, tall] = formQueries.map(
+    (query) => window.matchMedia(query).matches,
   );
-  return !wide && !(tablet && tall);
+  return wide ? "wide" : tablet && tall ? "tablet" : "phone";
+}
+function subscribeToForm(changed: () => void) {
+  const queries = formQueries.map((query) => window.matchMedia(query));
+  for (const query of queries) query.addEventListener("change", changed);
+  return () => {
+    for (const query of queries) query.removeEventListener("change", changed);
+  };
+}
+/**
+ * the window's form, from all its queries at once. a phone turned on its side changes two of them, and the browser
+ * reports one at a time, so a hook that took each as it came would call the phone a tablet in between
+ */
+function useWindowForm() {
+  const form = useSyncExternalStore(subscribeToForm, readForm);
+  return { isWide: form === "wide", isPhone: form === "phone" };
 }
 
 /** the room between the top bar and the floating bar's top edge (px), read again as the window changes */
@@ -90,9 +107,10 @@ export function ShellProvider({ frame, children }: ShellProviderProps) {
 
 /**
  * holds what the bars and the page need to know of each other. on a phone it folds the bars to one button as the page
- * scrolls down, keeping focus on something that shows. two sizes are also on the frame for the page's scroll margins:
- * the filter bar's height as `--filter-bar-height`, and as `--back-to-top-room` what a narrow window's back to top takes
- * above the bottom bar while it shows, the 12px between them included.
+ * scrolls down, keeping focus on something that shows. three sizes are also on the frame: the room between the top bar
+ * and the bottom one as `--room-above-bottom-bar`, the filter bar's height as `--filter-bar-height`, and as
+ * `--back-to-top-room` what a narrow window's back to top takes above the bottom bar while it shows, the 12px between
+ * them included.
  */
 function ShellFrame({
   topBarSettled,
@@ -104,23 +122,16 @@ function ShellFrame({
   children: ReactNode;
 }) {
   const [filterBarHeight, setFilterBarHeight] = useState(0);
-  const isPhone = useIsPhone();
+  const { isPhone, isWide } = useWindowForm();
   const isBackToTopShown = useBackToTopShown();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [narrowRow, setNarrowRow] = useState<HTMLElement | null>(null);
-  const [filterBar, setFilterBar] = useState<FilterBar | null>(null);
-  const [areFiltersOpen, setFiltersOpen] = useState(false);
-  const filterBarElement = filterBar?.element ?? null;
+  const [filterBar, setFilterBar] = useState<HTMLElement | null>(null);
   const { folded, open } = useFoldOnScroll({
     enabled: isPhone,
     threshold: PHONE_FOLD_THRESHOLD,
     isHeld: () =>
-      isSearchOpen ||
-      hasOpenMenu(narrowRow) ||
-      hasOpenList(filterBarElement) ||
-      hasFocusedField(filterBarElement),
-    // before focus moves: a year or rating field that focus leaves with an edit in it applies that edit
-    onFold: () => filterBar?.discardEdits(),
+      isSearchOpen || hasOpenMenu(narrowRow) || hasOpenList(filterBar),
   });
 
   // one of these that opens as the bars fold brings them back at once, so it never stays open out of reach. one that
@@ -160,14 +171,14 @@ function ShellFrame({
         changes.some(
           ({ target }) =>
             target instanceof Element &&
-            (filterBarElement?.contains(target)
+            (filterBar?.contains(target)
               ? isFilterList(target)
               : isAccountButton(target)),
         )
       )
         open();
     });
-    for (const bar of [narrowRow, filterBarElement])
+    for (const bar of [narrowRow, filterBar])
       if (bar)
         observer.observe(bar, {
           subtree: true,
@@ -175,17 +186,7 @@ function ShellFrame({
           attributeFilter: ["aria-expanded"],
         });
     return () => observer.disconnect();
-  }, [isPhone, narrowRow, filterBarElement, open]);
-
-  // a field that focus leaves keeps the bars a little longer too, so putting the keyboard away doesn't fold them
-  useEffect(() => {
-    if (!isPhone || !filterBarElement) return;
-    const onFocusOut = ({ target }: FocusEvent) => {
-      if (isField(target)) open();
-    };
-    filterBarElement.addEventListener("focusout", onFocusOut);
-    return () => filterBarElement.removeEventListener("focusout", onFocusOut);
-  }, [isPhone, filterBarElement, open]);
+  }, [isPhone, narrowRow, filterBar, open]);
 
   // a fold and an opening each take two renders before the browser paints: in the first, the folded button and the
   // parts a fold hides can all take focus, which moves to where it belongs; the second hides the one or the others
@@ -200,7 +201,6 @@ function ShellFrame({
     if (folded) {
       if (frame.current?.contains(focused) && focused?.closest("[data-folds]"))
         foldedButton.current?.focus({ preventScroll: true });
-      filterBar?.closeFilters();
     } else {
       // a press doesn't focus a button in every browser
       if (pressed.current || focused === foldedButton.current)
@@ -210,38 +210,23 @@ function ShellFrame({
     // the second render has to follow the focus move and still come before the paint
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSettled(folded);
-  }, [folded, settled, filterBar]);
-
-  // a page reached while the bars are folded, as Explore is on the way back from a film, can bring its filters open.
-  // they close unless the page starts near its top, which opens the bars. the frame comes before the page is painted,
-  // and after it has gone to its place
-  useLayoutEffect(() => {
-    if (!folded || !settled || !areFiltersOpen) return;
-    const beforePaint = requestAnimationFrame(() => {
-      if (window.scrollY >= PHONE_FOLD_THRESHOLD) filterBar?.closeFilters();
-    });
-    return () => cancelAnimationFrame(beforePaint);
-  }, [folded, settled, areFiltersOpen, filterBar]);
+  }, [folded, settled]);
 
   const openFromButton = useCallback(() => {
     pressed.current = true;
     open();
   }, [open]);
 
-  // filters taller than a short window's room lie over the bottom bar, whose links would take focus unseen
   const room = useSyncExternalStore(subscribeToWindow, readRoom);
-  const filtersOverBottomBar =
-    areFiltersOpen && room !== null ? Math.max(0, filterBarHeight - room) : 0;
 
   const shell = useMemo(
     () => ({
       filterBarHeight,
       setFilterBarHeight,
       isPhone,
+      isWide,
       isFolded: folded,
       isOutOfReach: folded && settled,
-      areLinksOutOfReach: (folded && settled) || filtersOverBottomBar > 0,
-      filtersOverBottomBar,
       isButtonShown: folded || settled,
       open,
       openFromButton,
@@ -252,13 +237,13 @@ function ShellFrame({
       searchFor,
       setNarrowRow,
       setFilterBar,
-      setFiltersOpen,
       foldedButton,
       returnLink,
     }),
     [
       filterBarHeight,
       isPhone,
+      isWide,
       folded,
       settled,
       open,
@@ -268,7 +253,6 @@ function ShellFrame({
       setSearchOpen,
       setBarSearch,
       searchFor,
-      filtersOverBottomBar,
     ],
   );
   return (
@@ -282,6 +266,7 @@ function ShellFrame({
         style={
           {
             "--filter-bar-height": `${filterBarHeight}px`,
+            "--room-above-bottom-bar": room === null ? undefined : `${room}px`,
             "--back-to-top-room": isBackToTopShown
               ? "calc(3rem + 12px)"
               : "0px",

@@ -1,5 +1,6 @@
 import { virtualizedMoviesKey } from "@/lib/queries";
 import { useEffect, useRef, useMemo, useState } from "react";
+import { hashKey } from "@tanstack/react-query";
 import { Text, Box, Spinner } from "@chakra-ui/react";
 import {
   CardGrid,
@@ -14,6 +15,7 @@ import { useInfiniteResultsText } from "@/hooks/movie/useResultsText";
 import { useScrollPersistence } from "@/hooks/movie/useScrollPersistence";
 import CatalogWindowTabs from "./CatalogWindowTabs";
 import { GridHeader } from "./GridHeader";
+import type { ShownFilms } from "./shownFilms";
 
 // ============================================================================
 // virtualization-specific constants
@@ -42,14 +44,22 @@ const FETCH_DEBOUNCE = 150;
  * - empty state for no results.
  */
 const VirtualizedMovieGrid = () => {
-  const { source, query, finalFetcher, browseParams, title, renderPageHeader } =
-    useMovieCollectionContext({});
+  const {
+    source,
+    query,
+    finalFetcher,
+    browseParams,
+    title,
+    renderPageHeader,
+    reportShown,
+  } = useMovieCollectionContext({});
 
   // build stable query key from actual filter values
   const queryKey = useMemo(
     () => virtualizedMoviesKey(source, query, browseParams),
     [source, query, browseParams],
   );
+  const list = useMemo(() => hashKey(queryKey), [queryKey]);
 
   const {
     movies,
@@ -141,15 +151,38 @@ const VirtualizedMovieGrid = () => {
   // derived state
   // --------------------------------------------------------------------------
 
-  const isEmpty = isSuccess && !hasMovies;
+  const state: ShownFilms["state"] = hasMovies
+    ? "films"
+    : isError
+      ? "failed"
+      : isSuccess
+        ? "empty"
+        : "loading";
+  const total = hasMovies ? totalResults : undefined;
+  const [retriesByList, setRetriesByList] = useState<Record<string, number>>(
+    {},
+  );
+  const retries = retriesByList[list] ?? 0;
+  useEffect(() => {
+    reportShown?.({ state, total, list, retries });
+  }, [reportShown, state, total, list, retries]);
+  useEffect(() => () => reportShown?.(undefined), [reportShown]);
+
   const resultText = useInfiniteResultsText(totalResults, isLoading);
   const showHeader = hasMovies || isLoading;
   const errorState = isError && (
     <GridErrorState
       onRetry={() => {
         if (isFetching) return;
-        if (isFetchNextPageError) void fetchNextPage();
-        else void refetch();
+        const retry = isFetchNextPageError ? fetchNextPage() : refetch();
+        if (!hasMovies && reportShown) {
+          void retry.then(() =>
+            setRetriesByList((previous) => ({
+              ...previous,
+              [list]: (previous[list] ?? 0) + 1,
+            })),
+          );
+        }
       }}
     />
   );
@@ -184,7 +217,7 @@ const VirtualizedMovieGrid = () => {
       {!hasMovies && errorState}
 
       {/* empty state */}
-      {isEmpty && <GridEmptyState searchedFor={query} />}
+      {state === "empty" && <GridEmptyState searchedFor={query} />}
 
       <CardGrid
         movies={movies}
@@ -214,7 +247,7 @@ const VirtualizedMovieGrid = () => {
           </Box>
         )}
 
-        {!hasNextPage && !isLoading && !isEmpty && !isError && (
+        {!hasNextPage && state === "films" && !isError && (
           <Text fontSize="sm" color="on-muted">
             No more results
           </Text>

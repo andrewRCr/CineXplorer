@@ -41,11 +41,11 @@ const TITLE_SORT_VALUE = "original_title.asc";
 /**
  * determines if a language code represents a Latin-script language
  *
- * @param language - ISO 639-1 language code (e.g., "en", "ja") or empty string for "All Languages"
+ * @param language - ISO 639-1 language code (e.g., "en", "ja") or empty string for any language
  * @returns true if the language uses Latin script, false otherwise
  */
 export function isLatinScriptLanguage(language: string): boolean {
-    if (!language) return false; // "All Languages" - can't assume Latin
+    if (!language) return false; // no language chosen - can't assume Latin
     return LATIN_SCRIPT_LANGUAGES.has(language);
 }
 
@@ -53,7 +53,7 @@ export function isLatinScriptLanguage(language: string): boolean {
  * returns available sort options based on the selected language
  *
  * - for Latin-script languages: all 5 options including Alphabetical
- * - for non-Latin or "All Languages": 4 options without title sort
+ * - for non-Latin or any language: 4 options without title sort
  *
  * @param language - ISO 639-1 language code or empty string
  * @returns filtered array of sort options

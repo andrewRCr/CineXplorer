@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useOutletContext } from "react-router";
 import type { MovieListResponse } from "@/types/movie";
 import type { BrowseParams } from "@/types/browseTypes";
+import type { ShownFilms } from "@/components/movie/collection/shownFilms";
 
 // reusable fetcher function type
 type MovieFetcher = (
@@ -22,6 +23,7 @@ interface MovieCollectionContext {
     renderPageHeader?: boolean;
     enhancedFetcher: MovieFetcher;
     browseParams?: BrowseParams;
+    reportShown?: (shown: ShownFilms | undefined) => void;
 }
 
 // props interface for when used without Outlet context
@@ -44,6 +46,7 @@ interface ResolvedContext {
     enhancedFetcher: MovieFetcher | undefined;
     finalFetcher: MovieFetcher | undefined;
     browseParams: BrowseParams | undefined;
+    reportShown: MovieCollectionContext["reportShown"];
 }
 
 /**
@@ -87,6 +90,7 @@ export function useMovieCollectionContext(
         renderPageHeader: contextRenderPageHeader,
         enhancedFetcher: contextEnhancedFetcher,
         browseParams: contextBrowseParams,
+        reportShown,
     } = context || {};
 
     // resolve final values using props if provided, otherwise use context
@@ -113,6 +117,7 @@ export function useMovieCollectionContext(
             enhancedFetcher,
             finalFetcher,
             browseParams,
+            reportShown,
         };
     }, [
         props.fetcher,
@@ -129,6 +134,7 @@ export function useMovieCollectionContext(
         contextRenderPageHeader,
         contextEnhancedFetcher,
         contextBrowseParams,
+        reportShown,
     ]);
 
     return resolvedContext;

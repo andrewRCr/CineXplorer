@@ -105,18 +105,16 @@ function PersonPageContent({
           if (
             !rendered &&
             Number.isSafeInteger(id) &&
-            grid.current?.scrollToFilm(id, window.innerHeight / 4)
-          ) {
-            // the virtual grid draws the newly visible row in response to the scroll
-            requestAnimationFrame(() => {
+            grid.current?.scrollToFilm(id, window.innerHeight / 4, () => {
               if (document.activeElement !== target) return;
               const link = findFilm();
               if (link) link.focus();
               else target.scrollIntoView({ block: "nearest" });
-            });
-          } else {
-            target.scrollIntoView({ block: "nearest" });
+            })
+          ) {
+            return;
           }
+          target.scrollIntoView({ block: "nearest" });
         });
       }
       return target;

@@ -4,6 +4,8 @@ import type { MovieListResponse } from "@/types/movie";
 import type { ReadOptions } from "./httpService";
 import { getHomePaginationContextId } from "./paginationContext";
 
+export const privateHomeAccessKey = ["home", "read-refused"] as const;
+
 export const homeReadOptions: ReadOptions = {
     shouldReportServerError: () => false,
 };

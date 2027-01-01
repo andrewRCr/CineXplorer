@@ -17,7 +17,7 @@ export function RecentlyWatched({
 }: {
   result: UseQueryResult<ActivityPage>;
 }) {
-  const { data: accessRefused } = useQuery(homeAccessQuery("activity"));
+  const { data: refusalOwner } = useQuery(homeAccessQuery("activity"));
   const viewings = result.data?.results ?? [];
   return (
     <FilmSection
@@ -25,7 +25,7 @@ export function RecentlyWatched({
       seeAll={ROUTES.HISTORY}
       result={result}
       films={viewings}
-      accessRefused={accessRefused}
+      accessRefused={typeof refusalOwner === "number"}
     >
       <SimpleGrid
         as="ul"

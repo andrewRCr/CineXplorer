@@ -77,7 +77,7 @@ export function WatchlistSection({
   below: symbol;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
-  const { data: accessRefused } = useQuery(homeAccessQuery("watchlist"));
+  const { data: refusalOwner } = useQuery(homeAccessQuery("watchlist"));
   const films = useSteadyWatchlist(result, below);
   const [first, ...rest] = films;
   const backdropPath = first?.backdrop_path;
@@ -216,7 +216,7 @@ export function WatchlistSection({
       seeAll="/watchlist"
       result={result}
       films={films}
-      accessRefused={accessRefused}
+      accessRefused={typeof refusalOwner === "number"}
       retryRef={retry}
       placeholder={
         <PosterScroller

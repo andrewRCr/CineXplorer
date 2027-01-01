@@ -914,102 +914,172 @@ const viewing: components["schemas"]["ActivityEntrySchema"] = {
   release_date: "1962-12-11",
 };
 
+async function openPrivateHomeRows(
+  session: "provider" | "demo",
+  renew: () => Response | Promise<Response> = () =>
+    HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
+) {
+  if (session === "demo") setAuthTokens(demoToken());
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  onTestFinished(() => client.clear());
+  let status = 200;
+  let readAgain: (() => void) | undefined;
+  server.use(
+    http.post(`${apiBaseUrl}/auth/refresh`, renew),
+    http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, () =>
+      HttpResponse.json({
+        meta: { is_authenticated: true },
+        data: { user: profile },
+      }),
+    ),
+    http.get(libraryUrl, () => {
+      readAgain?.();
+      return status === 200
+        ? HttpResponse.json(createMockMoviePage([savedFilm]))
+        : HttpResponse.json({ detail: "Unavailable" }, { status });
+    }),
+    http.get(`${apiBaseUrl}/user-movie-data/entries`, () =>
+      status === 200
+        ? HttpResponse.json(createMockMoviePage([viewing]))
+        : HttpResponse.json({ detail: "Unavailable" }, { status }),
+    ),
+  );
+  const page = (home: boolean) => (
+    <QueryClientProvider client={client}>
+      <AuthContextProvider>{home ? <Home /> : null}</AuthContextProvider>
+    </QueryClientProvider>
+  );
+  const { rerender } = render(page(true));
+  const rows = [
+    { name: "Your watchlist", film: savedFilm.title },
+    { name: "Recently watched", film: viewing.title },
+  ];
+  const expectVisible = async () => {
+    for (const { name, film } of rows) {
+      const region = within(await screen.findByRole("region", { name }));
+      expect(await region.findByRole("link", { name: film })).toBeVisible();
+      expect(region.getByRole("link", { name: "See all" })).toBeVisible();
+    }
+  };
+  await expectVisible();
+  return {
+    showHome: (show: boolean) => rerender(page(show)),
+    respondWith: (nextStatus: number) => {
+      status = nextStatus;
+    },
+    anotherListRead: (release: () => void) => {
+      readAgain = release;
+    },
+    refresh: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: homeWatchlistQuery().queryKey }),
+        client.invalidateQueries({ queryKey: homeActivityQuery().queryKey }),
+      ]),
+    expectHidden: async (settled = true) => {
+      for (const { name, film } of rows) {
+        if (settled) await screen.findByRole("region", { name });
+        const region = screen.queryByRole("region", { name });
+        if (region) {
+          const row = within(region);
+          expect(
+            row.queryByRole("link", { name: film }),
+          ).not.toBeInTheDocument();
+          expect(
+            row.queryByRole("link", { name: "See all" }),
+          ).not.toBeInTheDocument();
+          if (settled)
+            expect(
+              await row.findByRole("button", { name: "Retry" }),
+            ).toBeEnabled();
+        }
+      }
+    },
+    expectVisible,
+  };
+}
+
 it.each([
   { session: "provider", refusal: 403 },
   { session: "demo", refusal: 401 },
 ] as const)(
   "keeps private rows hidden across a failed retry and a return to Home ($session)",
   async ({ session, refusal }) => {
-    if (session === "demo") setAuthTokens(demoToken());
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    onTestFinished(() => client.clear());
-    let status = 200;
-    server.use(
-      http.post(`${apiBaseUrl}/auth/refresh`, () =>
-        HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
-      ),
-      http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, () =>
-        HttpResponse.json({
-          meta: { is_authenticated: true },
-          data: { user: profile },
-        }),
-      ),
-      http.get(libraryUrl, () =>
-        status === 200
-          ? HttpResponse.json(createMockMoviePage([savedFilm]))
-          : HttpResponse.json({ detail: "Unavailable" }, { status }),
-      ),
-      http.get(`${apiBaseUrl}/user-movie-data/entries`, () =>
-        status === 200
-          ? HttpResponse.json({
-              page: 1,
-              total_pages: 1,
-              total_results: 1,
-              results: [viewing],
-            })
-          : HttpResponse.json({ detail: "Unavailable" }, { status }),
-      ),
-    );
-    const page = (home: boolean) => (
-      <QueryClientProvider client={client}>
-        <AuthContextProvider>{home ? <Home /> : null}</AuthContextProvider>
-      </QueryClientProvider>
-    );
-    const { rerender } = render(page(true));
-    const rows = [
-      { name: "Your watchlist", film: savedFilm.title },
-      { name: "Recently watched", film: viewing.title },
-    ];
-    const section = (name: string) =>
-      within(screen.getByRole("region", { name }));
-    for (const { name, film } of rows) {
-      await screen.findByRole("region", { name });
-      expect(section(name).getByRole("link", { name: film })).toBeVisible();
-    }
+    const rows = await openPrivateHomeRows(session);
+    rows.respondWith(503);
+    await act(rows.refresh);
+    await rows.expectVisible();
 
-    const reread = (nextStatus: number) => {
-      status = nextStatus;
-      return act(async () => {
-        await Promise.all([
-          client.invalidateQueries({ queryKey: homeWatchlistQuery().queryKey }),
-          client.invalidateQueries({ queryKey: homeActivityQuery().queryKey }),
-        ]);
-      });
-    };
-    await reread(503);
-    for (const { name, film } of rows)
-      expect(section(name).getByRole("link", { name: film })).toBeVisible();
-
-    const expectHidden = async () => {
-      for (const { name, film } of rows) {
-        const region = within(await screen.findByRole("region", { name }));
-        expect(
-          await region.findByRole("button", { name: "Retry" }),
-        ).toBeEnabled();
-        expect(
-          region.queryByRole("link", { name: film }),
-        ).not.toBeInTheDocument();
-        expect(
-          region.queryByRole("link", { name: "See all" }),
-        ).not.toBeInTheDocument();
-      }
-    };
     for (const failure of [refusal, 503]) {
-      await reread(failure);
-      await expectHidden();
+      rows.respondWith(failure);
+      await act(rows.refresh);
+      await rows.expectHidden();
     }
-    rerender(page(false));
-    rerender(page(true));
-    await expectHidden();
-    await reread(200);
-    for (const { name, film } of rows)
-      expect(
-        await section(name).findByRole("link", { name: film }),
-      ).toBeVisible();
+    rows.showHome(false);
+    rows.showHome(true);
+    await rows.expectHidden();
+    rows.respondWith(200);
+    await act(rows.refresh);
+    await rows.expectVisible();
   },
 );
+
+it("keeps an endpoint refusal while renewal waits and Home unmounts", async () => {
+  const renewing = gate();
+  const renewal = gate();
+  onTestFinished(renewal.release);
+  const rows = await openPrivateHomeRows("demo", async () => {
+    renewing.release();
+    await renewal.wait;
+    return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+  });
+  rows.respondWith(401);
+  await act(async () => {
+    void rows.refresh();
+    await renewing.wait;
+  });
+
+  await waitFor(() => rows.expectHidden(false));
+  rows.showHome(false);
+  rows.respondWith(503);
+  renewal.release();
+  rows.showHome(true);
+  await rows.expectHidden();
+});
+
+it("keeps readable rows when renewal is refused before the endpoint is reached", async () => {
+  const renewal = gate();
+  const rows = await openPrivateHomeRows("demo", () => {
+    renewal.release();
+    return HttpResponse.json({ detail: "Unavailable" }, { status: 403 });
+  });
+  const endpoint = vi.fn();
+  rows.anotherListRead(endpoint);
+  setAuthTokens(demoToken(1));
+  await act(rows.refresh);
+  await renewal.wait;
+  expect(endpoint).not.toHaveBeenCalled();
+  await rows.expectVisible();
+});
+
+it("keeps an endpoint refusal when another tab resets this account's lists", async () => {
+  const rows = await openPrivateHomeRows("provider");
+  rows.respondWith(403);
+  await act(rows.refresh);
+  await rows.expectHidden();
+
+  const refreshed = gate();
+  rows.respondWith(429);
+  rows.anotherListRead(refreshed.release);
+  const otherTab = new BroadcastChannel(signOutChannel);
+  onTestFinished(() => otherTab.close());
+  await act(async () => {
+    otherTab.postMessage({ type: "settled" });
+    await refreshed.wait;
+  });
+  await rows.expectHidden();
+});
 
 // Home chooses its page once, so a list it can't read yet must not pass for an empty one
 it.each([

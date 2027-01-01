@@ -21,7 +21,10 @@ import {
     isRenewalResponse,
 } from "@/services/apiClient";
 import * as authService from "@/services/authService";
-import { publicHomeWindowKey } from "@/services/homeRequests";
+import {
+    privateHomeAccessKey,
+    publicHomeWindowKey,
+} from "@/services/homeRequests";
 import type { components } from "@/types/api";
 import type { Query, QueryClient } from "@tanstack/react-query";
 import { toaster } from "@/components/core/chakra/toaster";
@@ -61,8 +64,14 @@ export function beginUserChange(client: QueryClient) {
 const belongsToUser = ({ queryKey }: Query) =>
     queryKey[0] !== sessionKey[0] &&
     !publicHomeWindowKey.every((part, index) => part === queryKey[index]);
+const isCurrentHomeRefusal = ({ queryKey, state }: Query) =>
+    state.data === changeCount &&
+    privateHomeAccessKey.every((part, index) => part === queryKey[index]);
 export const resetUserQueries = (client: QueryClient) =>
-    client.resetQueries({ predicate: belongsToUser });
+    client.resetQueries({
+        predicate: (query) =>
+            belongsToUser(query) && !isCurrentHomeRefusal(query),
+    });
 export function changeOfUser(client: QueryClient) {
     beginUserChange(client);
     return resetUserQueries(client);

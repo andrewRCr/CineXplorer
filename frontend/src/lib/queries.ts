@@ -39,6 +39,7 @@ import {
 import {
     homeReadOptions,
     homeSectionOptions,
+    privateHomeAccessKey,
     publicHomeWindowKey,
     readPublicHomeWindow,
     type HomeFilmWindow,
@@ -237,9 +238,9 @@ type HomePrivateRow = "watchlist" | "activity";
 
 export const homeAccessQuery = (row: HomePrivateRow) =>
     queryOptions({
-        queryKey: ["home", "read-refused", row] as const,
+        queryKey: [...privateHomeAccessKey, row] as const,
         queryFn: skipToken,
-        initialData: false,
+        initialData: (): number | null => null,
         // the decision lives at least as long as any cached rows from this sign-in
         gcTime: Infinity,
     });
@@ -254,27 +255,19 @@ async function readPrivateHomeRow<T>(
 ) {
     const generation = getChangeCount();
     const key = homeAccessQuery(row).queryKey;
-    let endpointRefused = false;
     const setRefused = (refused: boolean) => {
         if (!signal.aborted && generation === getChangeCount())
-            client.setQueryData(key, refused);
+            client.setQueryData(key, refused ? generation : null);
     };
-    try {
-        const data = await readWithSignal(
-            signal,
-            read({
-                ...homeReadOptions,
-                onEndpointRefusal: () => {
-                    endpointRefused = true;
-                },
-            }),
-        );
-        setRefused(false);
-        return data;
-    } catch (error) {
-        if (endpointRefused) setRefused(true);
-        throw error;
-    }
+    const data = await readWithSignal(
+        signal,
+        read({
+            ...homeReadOptions,
+            onEndpointRefusal: () => setRefused(true),
+        }),
+    );
+    setRefused(false);
+    return data;
 }
 
 export const homeWatchlistQuery = () => {

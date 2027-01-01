@@ -490,7 +490,10 @@ apiClient.interceptors.response.use(
 
         if (!error.config) throw error;
         const originalRequest: AuthRequestConfig = error.config;
-        if (error.response?.status === 401 || error.response?.status === 403)
+        if (
+            !isRenewalFailure(error) &&
+            (error.response?.status === 401 || error.response?.status === 403)
+        )
             originalRequest.onEndpointRefusal?.();
 
         // check for authentication error (401 only - 403 is authorization, not authentication).

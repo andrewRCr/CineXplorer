@@ -1,6 +1,7 @@
 import {
   useImperativeHandle,
   useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
   type Ref,
@@ -24,8 +25,8 @@ export interface CardGridRows {
 }
 
 export interface CardGridHandle {
-  /** move an existing film's row once the grid has measured its position and size */
-  scrollToFilm(id: number, top: number): boolean;
+  /** move a film's row, then call afterDraw once the row is drawn or the film leaves the grid */
+  scrollToFilm(id: number, top: number, afterDraw?: () => void): boolean;
 }
 
 interface CardGridProps {
@@ -107,10 +108,15 @@ export function CardGrid({
     virtualizer.measure();
   }, [rowHeight, virtualizer]);
 
+  const rows = virtualizer.getVirtualItems();
+  const drawRequest = useRef<{ id: number; afterDraw: () => void } | null>(
+    null,
+  );
   useImperativeHandle(
     handle,
     () => ({
-      scrollToFilm(id, top) {
+      scrollToFilm(id, top, afterDraw) {
+        drawRequest.current = null;
         if (width === null || gridTop === null || loading != null) return false;
         const index = movies.findIndex((film) => film.tmdb_id === id);
         if (index < 0) return false;
@@ -120,13 +126,29 @@ export function CardGrid({
           top: gridTop + row * (rowHeight + ROW_GAP) - top,
           behavior: "instant",
         });
+        if (afterDraw) {
+          if (rows.some(({ index }) => index === row)) afterDraw();
+          else drawRequest.current = { id, afterDraw };
+        }
         return true;
       },
     }),
-    [columns, gridTop, loading, movies, rowHeight, width],
+    [columns, gridTop, loading, movies, rowHeight, rows, width],
   );
 
-  const rows = virtualizer.getVirtualItems();
+  useLayoutEffect(() => {
+    const request = drawRequest.current;
+    if (!request) return;
+    const index = movies.findIndex((film) => film.tmdb_id === request.id);
+    if (
+      index >= 0 &&
+      !rows.some((row) => row.index === Math.floor(index / columns))
+    )
+      return;
+    drawRequest.current = null;
+    request.afterDraw();
+  }, [columns, movies, rows]);
+
   const lastRowIndex = rows.at(-1)?.index;
   const measured = width !== null;
   useLayoutEffect(() => {

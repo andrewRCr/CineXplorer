@@ -16,14 +16,20 @@ import { tabTo } from "./tracking-input";
 
 test.skip(target.name !== "local", "Uses controlled Home reads");
 
-for (const { place, automatic, recovered } of [
+for (const { place, automatic, recovered, moveToFooter } of [
     { place: "a public poster", automatic: false, recovered: false },
     { place: "a public poster", automatic: true, recovered: false },
     { place: "a footer link", automatic: false, recovered: false },
     { place: "a public poster", automatic: false, recovered: true },
     { place: "a footer link", automatic: false, recovered: true },
+    {
+        place: "a public poster",
+        automatic: false,
+        recovered: true,
+        moveToFooter: true,
+    },
 ]) {
-    test(`keeps keyboard focus visible from ${place} after failed session recovery (${automatic ? "automatic" : "manual"} retry ${recovered ? "signs in" : "signs out"})`, async ({
+    test(`keeps keyboard focus visible from ${place} after failed session recovery (${automatic ? "automatic" : "manual"} retry ${recovered ? "signs in" : "signs out"}${moveToFooter ? ", then Tabs to Terms while waiting" : ""})`, async ({
         page,
     }, info) => {
         await page.setViewportSize({ width: 1280, height: 550 });
@@ -146,6 +152,10 @@ for (const { place, automatic, recovered } of [
                         : footer;
                 await expect(during).toBeFocused();
                 await expect(during).toBeInViewport();
+                if (moveToFooter) {
+                    await tabTo(page, footer);
+                    await expect(footer).toBeInViewport();
+                }
                 finishPrivateReads.release();
             }
             const heading = page.getByRole("heading", {
@@ -154,7 +164,8 @@ for (const { place, automatic, recovered } of [
                     : "Track what you watch. Find what's next.",
             });
             await expect(heading).toBeVisible();
-            const target = place === "a public poster" ? heading : footer;
+            const target =
+                place === "a public poster" && !moveToFooter ? heading : footer;
             await expect(target).toBeFocused();
             await expect(target).toBeInViewport();
             await scanPage(page, info);

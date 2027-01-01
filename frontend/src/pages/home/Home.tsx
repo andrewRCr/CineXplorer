@@ -32,6 +32,14 @@ function inViewport(element: HTMLElement) {
   );
 }
 
+function visibleKeyboardFocus(element: Element | null) {
+  return element instanceof HTMLElement &&
+    element.matches(":focus-visible") &&
+    inViewport(element)
+    ? element
+    : null;
+}
+
 function keepRecoveryFocus(
   heading: HTMLHeadingElement,
   restoreHeading: boolean,
@@ -88,13 +96,9 @@ export default function Home() {
     (container: HTMLDivElement | null) => () => {
       const focused = document.activeElement;
       recoveryHadFocus.current = container?.contains(focused) ?? false;
-      visibleOutsideFocus.current =
-        !recoveryHadFocus.current &&
-        focused instanceof HTMLElement &&
-        focused.matches(":focus-visible") &&
-        inViewport(focused)
-          ? focused
-          : null;
+      visibleOutsideFocus.current = recoveryHadFocus.current
+        ? null
+        : visibleKeyboardFocus(focused);
     },
     [],
   );
@@ -120,7 +124,11 @@ export default function Home() {
       visibleOutsideFocus.current,
     );
     return () => {
-      recoveryHadFocus.current = document.activeElement === heading;
+      const focused = document.activeElement;
+      recoveryHadFocus.current = focused === heading;
+      visibleOutsideFocus.current = recoveryHadFocus.current
+        ? null
+        : visibleKeyboardFocus(focused);
     };
   }, []);
   const emptySectionTarget = useCallback(

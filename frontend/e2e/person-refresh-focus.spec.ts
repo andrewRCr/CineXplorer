@@ -53,12 +53,36 @@ for (const { scenario, dialogOpen, outcome } of [
         outcome: "gone",
     },
     { scenario: "the dialog opener", dialogOpen: true, outcome: "gone" },
+    {
+        scenario: "the dialog opener above an undrawn match",
+        dialogOpen: true,
+        outcome: "undrawn",
+    },
 ] as const) {
     test(`places focus after a person refresh removes ${scenario}`, async ({
         page,
     }, info) => {
         if (outcome === "undrawn") {
             await page.setViewportSize({ width: 390, height: 700 });
+        }
+        if (dialogOpen && outcome === "undrawn") {
+            await page.addInitScript(() => {
+                let waiting = false;
+                window.addEventListener("hold-grid-scroll", () => {
+                    waiting = true;
+                });
+                window.addEventListener("release-grid-scroll", () => {
+                    waiting = false;
+                    window.dispatchEvent(new Event("scroll"));
+                });
+                window.addEventListener(
+                    "scroll",
+                    (event) => {
+                        if (waiting) event.stopImmediatePropagation();
+                    },
+                    { capture: true },
+                );
+            });
         }
         if (dialogOpen) {
             await serveSession(page);
@@ -93,7 +117,7 @@ for (const { scenario, dialogOpen, outcome } of [
                 });
             requested.release();
             await result.wait;
-            return dialogOpen
+            return dialogOpen && outcome === "gone"
                 ? route.fulfill({
                       status: 404,
                       json: { detail: "Person not found" },
@@ -142,15 +166,44 @@ for (const { scenario, dialogOpen, outcome } of [
                 });
                 await expect(dialog).toBeVisible();
                 result.release();
-                await expect(
-                    page.getByText("Person not found", { exact: true }),
-                ).toBeVisible();
+                if (outcome === "gone") {
+                    await expect(
+                        page.getByText("Person not found", { exact: true }),
+                    ).toBeVisible();
+                } else {
+                    await expect(known).toHaveCount(0);
+                    await page.evaluate(() => {
+                        window.dispatchEvent(new Event("hold-grid-scroll"));
+                    });
+                }
                 await expect(dialog).toBeVisible();
                 await page.keyboard.press("Escape");
                 await expect(dialog).toHaveCount(0);
-                await expect(
-                    page.getByRole("link", { name: "Back to Results" }),
-                ).toBeFocused();
+                if (outcome === "gone") {
+                    await expect(
+                        page.getByRole("link", { name: "Back to Results" }),
+                    ).toBeFocused();
+                } else {
+                    // deliver the scroll after the dialog has returned focus and the page has painted
+                    await page.evaluate(
+                        () =>
+                            new Promise<void>((resolve) => {
+                                requestAnimationFrame(() =>
+                                    requestAnimationFrame(() => {
+                                        window.dispatchEvent(
+                                            new Event("release-grid-scroll"),
+                                        );
+                                        resolve();
+                                    }),
+                                );
+                            }),
+                    );
+                    const replacement = page
+                        .getByRole("region", { name: "Films", exact: true })
+                        .getByRole("link", { name: first.title, exact: true });
+                    await expect(replacement).toBeFocused();
+                    await expect(replacement).toBeInViewport();
+                }
             } else {
                 await tabTo(page, poster, "Shift+Tab");
                 await expect(poster).toBeFocused();

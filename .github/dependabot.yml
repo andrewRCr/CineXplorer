@@ -29,6 +29,9 @@ updates:
     ignore:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+      # the app's dialogs share Chakra's copy of the focus trap, so it moves only
+      # with Chakra, to the version Chakra resolves
+      - dependency-name: "@zag-js/focus-trap"
       # Playwright 1.65's Firefox crashes pages in the browser checks; hold it
       # until a release whose Firefox passes them
       - dependency-name: "@playwright/test"

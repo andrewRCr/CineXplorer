@@ -588,7 +588,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     # each shard runs on its own runner and stack, so backend state and the sign-in rate limit stay separate.
-    # Playwright keeps each spec file whole and places new ones by test count, with no list to update.
+    # frontend/e2e/shard-reporter.ts deals the tests out in turn, new ones included, with no list to update.
     strategy:
       fail-fast: false
       matrix:

@@ -5,7 +5,7 @@ import {
   type Ref,
   type RefCallback,
 } from "react";
-import { Box, Button, Text } from "@chakra-ui/react";
+import { Box, Button, mergeRefs, Text } from "@chakra-ui/react";
 import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
 import {
   DetailLoadError,
@@ -23,14 +23,16 @@ import type { CardGridHandle } from "@/components/movie/collection/shared/CardGr
 import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import { pressArea } from "@/theme/touch-target";
 import type { PersonDetail } from "@/types/movie";
+import { tmdbIdFrom } from "@/utilities/tmdbId";
 import { KnownFor } from "./KnownFor";
 import { PersonHeader } from "./PersonHeader";
 import { PersonFilms } from "./PersonFilms";
 
-function cardPath(element: HTMLElement) {
-  return element
+function cardTarget(element: HTMLElement) {
+  const link = element
     .closest("article")
-    ?.querySelector<HTMLAnchorElement>("a[data-card-title]")?.pathname;
+    ?.querySelector<HTMLAnchorElement>("a[data-card-title]");
+  return { path: link?.pathname, id: tmdbIdFrom(link?.dataset.stepId) };
 }
 
 interface PersonPageProps {
@@ -75,31 +77,57 @@ function PersonPageContent({
     [backLinkRef],
   );
   const films = useRef<HTMLDivElement>(null);
+  const grid = useRef<CardGridHandle>(null);
+  const attachGrid = useCallback(
+    (handle: CardGridHandle | null) => mergeRefs(grid, filmGridRef)(handle),
+    [filmGridRef],
+  );
   const focused = useRef<{
     element: HTMLElement;
-    path: string | undefined;
+    card: ReturnType<typeof cardTarget>;
   } | null>(null);
-  const replacementFocus = useCallback((path: string | undefined) => {
-    const links =
-      films.current?.querySelectorAll<HTMLAnchorElement>("a[data-card-title]");
-    return (
-      (path && links && [...links].find((link) => link.pathname === path)) ||
-      backLink.current
-    );
-  }, []);
-  const prepareLogFocus = useCallback<PrepareCardLogReturnFocus>(
-    (_id, opener) => {
-      const path = cardPath(opener);
-      return () => {
-        if (opener.isConnected) return opener;
-        const target = replacementFocus(path);
-        if (target)
-          requestAnimationFrame(() => {
-            if (document.activeElement === target)
-              target.scrollIntoView({ block: "nearest" });
-          });
-        return target;
+  const replacementFocus = useCallback(
+    ({ id, path }: ReturnType<typeof cardTarget>) => {
+      const findFilm = () => {
+        const links =
+          films.current?.querySelectorAll<HTMLAnchorElement>(
+            "a[data-card-title]",
+          );
+        return path && links
+          ? [...links].find((link) => link.pathname === path)
+          : undefined;
       };
+      const rendered = findFilm();
+      const target = rendered ?? backLink.current;
+      if (target) {
+        requestAnimationFrame(() => {
+          if (document.activeElement !== target) return;
+          if (
+            !rendered &&
+            Number.isSafeInteger(id) &&
+            grid.current?.scrollToFilm(id, window.innerHeight / 4)
+          ) {
+            // the virtual grid draws the newly visible row in response to the scroll
+            requestAnimationFrame(() => {
+              if (document.activeElement !== target) return;
+              const link = findFilm();
+              if (link) link.focus();
+              else target.scrollIntoView({ block: "nearest" });
+            });
+          } else {
+            target.scrollIntoView({ block: "nearest" });
+          }
+        });
+      }
+      return target;
+    },
+    [],
+  );
+  const prepareLogFocus = useCallback<PrepareCardLogReturnFocus>(
+    (id, opener) => {
+      const { path } = cardTarget(opener);
+      return () =>
+        opener.isConnected ? opener : replacementFocus({ id, path });
     },
     [replacementFocus],
   );
@@ -109,7 +137,7 @@ function PersonPageContent({
     if (!previous || previous.element.isConnected) return;
     focused.current = null;
     if (document.activeElement !== document.body) return;
-    replacementFocus(previous.path)?.focus();
+    replacementFocus(previous.card)?.focus({ preventScroll: true });
   });
 
   return (
@@ -132,7 +160,7 @@ function PersonPageContent({
         ) : (
           <Box
             onFocus={({ target }) => {
-              focused.current = { element: target, path: cardPath(target) };
+              focused.current = { element: target, card: cardTarget(target) };
             }}
             onBlur={({ currentTarget, relatedTarget, target }) => {
               if (currentTarget.contains(relatedTarget)) return;
@@ -150,7 +178,7 @@ function PersonPageContent({
             <CardLogFocusScope prepare={prepareLogFocus}>
               <KnownFor person={person} />
               <Box ref={films}>
-                <PersonFilms films={person.films} gridRef={filmGridRef} />
+                <PersonFilms films={person.films} gridRef={attachGrid} />
               </Box>
             </CardLogFocusScope>
             {error && (

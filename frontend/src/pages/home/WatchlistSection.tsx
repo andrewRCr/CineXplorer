@@ -5,10 +5,11 @@ import {
   useState,
   type RefObject,
 } from "react";
-import type { UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import type { MovieListResponse } from "@/types/movie";
 import { Box } from "@chakra-ui/react";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
+import { homeAccessQuery } from "@/lib/queries";
 import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
 import { LargeFilmCard } from "@/components/movie/sections/LargeFilmCard";
@@ -76,6 +77,7 @@ export function WatchlistSection({
   below: symbol;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
+  const { data: accessRefused } = useQuery(homeAccessQuery("watchlist"));
   const films = useSteadyWatchlist(result, below);
   const [first, ...rest] = films;
   const backdropPath = first?.backdrop_path;
@@ -214,7 +216,7 @@ export function WatchlistSection({
       seeAll="/watchlist"
       result={result}
       films={films}
-      privateRead
+      accessRefused={accessRefused}
       retryRef={retry}
       placeholder={
         <PosterScroller

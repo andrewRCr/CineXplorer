@@ -914,85 +914,102 @@ const viewing: components["schemas"]["ActivityEntrySchema"] = {
   release_date: "1962-12-11",
 };
 
-it("keeps private rows through a transient failure and hides them until access returns", async () => {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  onTestFinished(() => client.clear());
-  let status = 200;
-  server.use(
-    http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, () =>
-      HttpResponse.json({
-        meta: { is_authenticated: true },
-        data: { user: profile },
-      }),
-    ),
-    http.get(libraryUrl, () =>
-      status === 200
-        ? HttpResponse.json(createMockMoviePage([savedFilm]))
-        : HttpResponse.json({ detail: "Unavailable" }, { status }),
-    ),
-    http.get(`${apiBaseUrl}/user-movie-data/entries`, () =>
-      status === 200
-        ? HttpResponse.json({
-            page: 1,
-            total_pages: 1,
-            total_results: 1,
-            results: [viewing],
-          })
-        : HttpResponse.json({ detail: "Unavailable" }, { status }),
-    ),
-  );
-  render(
-    <QueryClientProvider client={client}>
-      <AuthContextProvider>
-        <Home />
-      </AuthContextProvider>
-    </QueryClientProvider>,
-  );
-  const watchlist = within(
-    await screen.findByRole("region", { name: "Your watchlist" }),
-  );
-  const recent = within(
-    await screen.findByRole("region", { name: "Recently watched" }),
-  );
-  const watchlistLink = { name: savedFilm.title };
-  const recentLink = { name: viewing.title };
-  expect(watchlist.getByRole("link", watchlistLink)).toBeVisible();
-  expect(recent.getByRole("link", recentLink)).toBeVisible();
+it.each([
+  { session: "provider", refusal: 403 },
+  { session: "demo", refusal: 401 },
+] as const)(
+  "keeps private rows hidden across a failed retry and a return to Home ($session)",
+  async ({ session, refusal }) => {
+    if (session === "demo") setAuthTokens(demoToken());
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    onTestFinished(() => client.clear());
+    let status = 200;
+    server.use(
+      http.post(`${apiBaseUrl}/auth/refresh`, () =>
+        HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
+      ),
+      http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, () =>
+        HttpResponse.json({
+          meta: { is_authenticated: true },
+          data: { user: profile },
+        }),
+      ),
+      http.get(libraryUrl, () =>
+        status === 200
+          ? HttpResponse.json(createMockMoviePage([savedFilm]))
+          : HttpResponse.json({ detail: "Unavailable" }, { status }),
+      ),
+      http.get(`${apiBaseUrl}/user-movie-data/entries`, () =>
+        status === 200
+          ? HttpResponse.json({
+              page: 1,
+              total_pages: 1,
+              total_results: 1,
+              results: [viewing],
+            })
+          : HttpResponse.json({ detail: "Unavailable" }, { status }),
+      ),
+    );
+    const page = (home: boolean) => (
+      <QueryClientProvider client={client}>
+        <AuthContextProvider>{home ? <Home /> : null}</AuthContextProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(page(true));
+    const rows = [
+      { name: "Your watchlist", film: savedFilm.title },
+      { name: "Recently watched", film: viewing.title },
+    ];
+    const section = (name: string) =>
+      within(screen.getByRole("region", { name }));
+    for (const { name, film } of rows) {
+      await screen.findByRole("region", { name });
+      expect(section(name).getByRole("link", { name: film })).toBeVisible();
+    }
 
-  const reread = (nextStatus: number) => {
-    status = nextStatus;
-    return act(async () => {
-      await Promise.all([
-        client.invalidateQueries({ queryKey: homeWatchlistQuery().queryKey }),
-        client.invalidateQueries({ queryKey: homeActivityQuery().queryKey }),
-      ]);
-    });
-  };
-  await reread(503);
-  expect(watchlist.getByRole("link", watchlistLink)).toBeVisible();
-  expect(recent.getByRole("link", recentLink)).toBeVisible();
-  for (const failure of [401, 503]) {
-    await reread(failure);
-    await waitFor(() => {
+    const reread = (nextStatus: number) => {
+      status = nextStatus;
+      return act(async () => {
+        await Promise.all([
+          client.invalidateQueries({ queryKey: homeWatchlistQuery().queryKey }),
+          client.invalidateQueries({ queryKey: homeActivityQuery().queryKey }),
+        ]);
+      });
+    };
+    await reread(503);
+    for (const { name, film } of rows)
+      expect(section(name).getByRole("link", { name: film })).toBeVisible();
+
+    const expectHidden = async () => {
+      for (const { name, film } of rows) {
+        const region = within(await screen.findByRole("region", { name }));
+        expect(
+          await region.findByRole("button", { name: "Retry" }),
+        ).toBeEnabled();
+        expect(
+          region.queryByRole("link", { name: film }),
+        ).not.toBeInTheDocument();
+        expect(
+          region.queryByRole("link", { name: "See all" }),
+        ).not.toBeInTheDocument();
+      }
+    };
+    for (const failure of [refusal, 503]) {
+      await reread(failure);
+      await expectHidden();
+    }
+    rerender(page(false));
+    rerender(page(true));
+    await expectHidden();
+    await reread(200);
+    for (const { name, film } of rows)
       expect(
-        watchlist.getByRole("button", { name: "Retry" }),
-      ).not.toHaveAttribute("aria-disabled", "true");
-      expect(recent.getByRole("button", { name: "Retry" })).not.toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-    });
-    expect(
-      watchlist.queryByRole("link", watchlistLink),
-    ).not.toBeInTheDocument();
-    expect(recent.queryByRole("link", recentLink)).not.toBeInTheDocument();
-  }
-  await reread(200);
-  expect(await watchlist.findByRole("link", watchlistLink)).toBeVisible();
-  expect(await recent.findByRole("link", recentLink)).toBeVisible();
-});
+        await section(name).findByRole("link", { name: film }),
+      ).toBeVisible();
+  },
+);
 
 // Home chooses its page once, so a list it can't read yet must not pass for an empty one
 it.each([

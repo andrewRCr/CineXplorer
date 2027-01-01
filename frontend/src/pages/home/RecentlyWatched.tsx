@@ -1,5 +1,6 @@
 import { Box, HStack, SimpleGrid, Text } from "@chakra-ui/react";
-import type { UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { homeAccessQuery } from "@/lib/queries";
 import type { ActivityPage } from "@/services/userMovieDataService";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
@@ -16,6 +17,7 @@ export function RecentlyWatched({
 }: {
   result: UseQueryResult<ActivityPage>;
 }) {
+  const { data: accessRefused } = useQuery(homeAccessQuery("activity"));
   const viewings = result.data?.results ?? [];
   return (
     <FilmSection
@@ -23,7 +25,7 @@ export function RecentlyWatched({
       seeAll={ROUTES.HISTORY}
       result={result}
       films={viewings}
-      privateRead
+      accessRefused={accessRefused}
     >
       <SimpleGrid
         as="ul"

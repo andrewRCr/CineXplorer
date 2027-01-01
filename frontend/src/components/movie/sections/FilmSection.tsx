@@ -48,7 +48,7 @@ interface FilmSectionProps<TData> {
     "isPending" | "isError" | "error" | "fetchStatus" | "refetch"
   >;
   films: readonly unknown[];
-  privateRead?: boolean;
+  accessRefused?: boolean;
   /** the Retry shown when the films can't load */
   retryRef?: Ref<HTMLButtonElement>;
   children: ReactNode;
@@ -60,7 +60,7 @@ export function FilmSection<TData>({
   placeholder,
   result,
   films,
-  privateRead = false,
+  accessRefused = false,
   retryRef,
   children,
 }: FilmSectionProps<TData>) {
@@ -78,13 +78,7 @@ export function FilmSection<TData>({
   const status = isRenewalFailure(result.error)
     ? undefined
     : getErrorStatus(result.error);
-  const refused = privateRead && (status === 401 || status === 403);
-  const [lastAccessRefused, setLastAccessRefused] = useState(refused);
-  const accessRestored = !showError && !retryBusy;
-  if (refused && !lastAccessRefused) setLastAccessRefused(true);
-  else if (accessRestored && lastAccessRefused) setLastAccessRefused(false);
-  const hidePrivateFilms = refused || (lastAccessRefused && !accessRestored);
-  const showFilms = films.length > 0 && status !== 404 && !hidePrivateFilms;
+  const showFilms = films.length > 0 && status !== 404 && !accessRefused;
   const shown = useRef({ films, showError, showFilms });
 
   const replacementFocus = useCallback(
@@ -166,7 +160,7 @@ export function FilmSection<TData>({
         >
           {title}
         </Heading>
-        {seeAll && !hidePrivateFilms && (
+        {seeAll && !accessRefused && (
           <Link asChild color="tertiary" minH="24px" css={pressArea()}>
             <RouterLink to={seeAll}>See all</RouterLink>
           </Link>

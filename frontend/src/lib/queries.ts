@@ -1,6 +1,7 @@
 import { getOrderedListPickerPaginationContextId } from "@/services/paginationContext";
 import type { ReadOptions } from "@/services/httpService";
 import {
+    getChangeCount,
     readSession,
     RetryableSessionReadError,
     sessionKey,
@@ -19,7 +20,12 @@ import {
     type HistoryGroupKey,
     type ActivityParams,
 } from "@/services/userMovieDataService";
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import {
+    infiniteQueryOptions,
+    queryOptions,
+    skipToken,
+    type QueryFunctionContext,
+} from "@tanstack/react-query";
 import {
     fetchMovieDetail,
     fetchPaginatedMovies,
@@ -227,11 +233,65 @@ export const featuredFilmQuery = (
         },
     });
 
-export const homeWatchlistQuery = () =>
-    libraryQuery(
-        { watchlist: true, sort: "queue", page: 1, page_size: 20 },
-        homeReadOptions,
-    );
+type HomePrivateRow = "watchlist" | "activity";
+
+export const homeAccessQuery = (row: HomePrivateRow) =>
+    queryOptions({
+        queryKey: ["home", "read-refused", row] as const,
+        queryFn: skipToken,
+        initialData: false,
+        // the decision lives at least as long as any cached rows from this sign-in
+        gcTime: Infinity,
+    });
+
+async function readPrivateHomeRow<T>(
+    { client, signal }: QueryFunctionContext,
+    row: HomePrivateRow,
+    read: (options: ReadOptions) => {
+        request: Promise<{ data: T }>;
+        cancel: () => void;
+    },
+) {
+    const generation = getChangeCount();
+    const key = homeAccessQuery(row).queryKey;
+    let endpointRefused = false;
+    const setRefused = (refused: boolean) => {
+        if (!signal.aborted && generation === getChangeCount())
+            client.setQueryData(key, refused);
+    };
+    try {
+        const data = await readWithSignal(
+            signal,
+            read({
+                ...homeReadOptions,
+                onEndpointRefusal: () => {
+                    endpointRefused = true;
+                },
+            }),
+        );
+        setRefused(false);
+        return data;
+    } catch (error) {
+        if (endpointRefused) setRefused(true);
+        throw error;
+    }
+}
+
+export const homeWatchlistQuery = () => {
+    const params = {
+        watchlist: true,
+        sort: "queue",
+        page: 1,
+        page_size: 20,
+    } satisfies UserMoviesQueryParams;
+    return queryOptions({
+        ...libraryQuery(params),
+        queryFn: (context) =>
+            readPrivateHomeRow(context, "watchlist", (options) =>
+                getUserMovies(params, options),
+            ),
+    });
+};
 
 export const entriesKey = ["entries"] as const;
 export const movieEntriesQuery = (tmdbId: number) =>
@@ -281,8 +341,16 @@ export const historyChangesQuery = (group: HistoryGroupKey) =>
                 : undefined,
     });
 
-export const homeActivityQuery = () =>
-    activityQuery({ page: 1, page_size: 5 }, homeReadOptions);
+export const homeActivityQuery = () => {
+    const params = { page: 1, page_size: 5 };
+    return queryOptions({
+        ...activityQuery(params),
+        queryFn: (context) =>
+            readPrivateHomeRow(context, "activity", (options) =>
+                getActivity(params, options),
+            ),
+    });
+};
 
 export const movieSuggestionsQuery = (text: string) =>
     queryOptions({

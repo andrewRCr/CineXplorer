@@ -32,6 +32,23 @@ function inViewport(element: HTMLElement) {
   );
 }
 
+function keepRecoveryFocus(
+  heading: HTMLHeadingElement,
+  restoreHeading: boolean,
+  outside: HTMLElement | null,
+) {
+  if (restoreHeading && document.activeElement === document.body) {
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "nearest" });
+  } else if (
+    outside &&
+    document.activeElement === outside &&
+    !inViewport(outside)
+  ) {
+    outside.scrollIntoView({ block: "nearest" });
+  }
+}
+
 export default function Home() {
   const auth = useAuthContext();
   const status = auth?.status ?? "resolving";
@@ -41,7 +58,7 @@ export default function Home() {
     status === "resolving" || (status === "authenticated" && !auth?.user);
   const showRecovery =
     checkingSession && (showedRecovery || retry !== undefined);
-  if (showRecovery !== showedRecovery) setShowedRecovery(showRecovery);
+  if (showRecovery && !showedRecovery) setShowedRecovery(true);
   const { pathname } = useLocation();
   // Home stays mounted when its own link is pressed
   useLayoutEffect(() => scrollToPageTop(pathname), [pathname]);
@@ -85,23 +102,27 @@ export default function Home() {
     (heading: HTMLHeadingElement | null) => {
       homeHeading.current = heading;
       if (!heading) return;
-      const restoreHeading = recoveryHadFocus.current;
+      keepRecoveryFocus(
+        heading,
+        recoveryHadFocus.current,
+        visibleOutsideFocus.current,
+      );
       recoveryHadFocus.current = false;
-      const outside = visibleOutsideFocus.current;
       visibleOutsideFocus.current = null;
-      if (restoreHeading && document.activeElement === document.body) {
-        heading.focus({ preventScroll: true });
-        heading.scrollIntoView({ block: "nearest" });
-      } else if (
-        outside &&
-        document.activeElement === outside &&
-        !inViewport(outside)
-      ) {
-        outside.scrollIntoView({ block: "nearest" });
-      }
+      setShowedRecovery(false);
     },
     [],
   );
+  const waitingHeadingRef = useCallback((heading: HTMLHeadingElement) => {
+    keepRecoveryFocus(
+      heading,
+      recoveryHadFocus.current,
+      visibleOutsideFocus.current,
+    );
+    return () => {
+      recoveryHadFocus.current = document.activeElement === heading;
+    };
+  }, []);
   const emptySectionTarget = useCallback(
     () => retryControl.current ?? homeHeading.current,
     [],
@@ -137,6 +158,7 @@ export default function Home() {
         key={getChangeCount()}
         generation={getChangeCount()}
         headingRef={settledHeadingRef}
+        waitingHeadingRef={showedRecovery ? waitingHeadingRef : undefined}
         startedHere={startedHere}
       />
     );

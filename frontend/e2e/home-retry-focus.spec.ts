@@ -16,12 +16,14 @@ import { tabTo } from "./tracking-input";
 
 test.skip(target.name !== "local", "Uses controlled Home reads");
 
-for (const { place, automatic } of [
-    { place: "a public poster", automatic: false },
-    { place: "a public poster", automatic: true },
-    { place: "a footer link", automatic: false },
+for (const { place, automatic, recovered } of [
+    { place: "a public poster", automatic: false, recovered: false },
+    { place: "a public poster", automatic: true, recovered: false },
+    { place: "a footer link", automatic: false, recovered: false },
+    { place: "a public poster", automatic: false, recovered: true },
+    { place: "a footer link", automatic: false, recovered: true },
 ]) {
-    test(`keeps keyboard focus visible from ${place} after failed session recovery (${automatic ? "automatic" : "manual"} retry)`, async ({
+    test(`keeps keyboard focus visible from ${place} after failed session recovery (${automatic ? "automatic" : "manual"} retry ${recovered ? "signs in" : "signs out"})`, async ({
         page,
     }, info) => {
         await page.setViewportSize({ width: 1280, height: 550 });
@@ -37,8 +39,25 @@ for (const { place, automatic } of [
                 `test.${btoa(JSON.stringify(account))}.example`,
             );
         });
-        const ended = gate();
+        const settleSession = gate();
         const retried = gate();
+        const startedPrivateRead = gate();
+        const finishPrivateReads = gate();
+        if (recovered) {
+            await page.route("**/api/profile/", (route) =>
+                route.fulfill({
+                    json: { id: 7, username: "viewer", email_verified: true },
+                }),
+            );
+            await page.route(
+                /\/api\/user-movie-data\/(?:movies|entries)(?:\?|$)/,
+                async (route) => {
+                    startedPrivateRead.release();
+                    await finishPrivateReads.wait;
+                    return route.fulfill({ json: createMockMoviePage([]) });
+                },
+            );
+        }
         let renewals = 0;
         let renewalCookie = "";
         await page.route("**/api/auth/refresh", async (route) => {
@@ -49,7 +68,19 @@ for (const { place, automatic } of [
                     json: { detail: "Unavailable" },
                 });
             retried.release();
-            await ended.wait;
+            await settleSession.wait;
+            if (recovered) {
+                const claims = Buffer.from(
+                    JSON.stringify({
+                        exp: Math.floor(Date.now() / 1000) + 3600,
+                        user_id: 7,
+                        token_type: "access",
+                    }),
+                ).toString("base64url");
+                return route.fulfill({
+                    json: { access_token: `test.${claims}.example` },
+                });
+            }
             return route.fulfill({ status: 400, json: { detail: "Expired" } });
         });
         await page.route("**/_allauth/browser/v1/auth/session", (route) =>
@@ -100,9 +131,27 @@ for (const { place, automatic } of [
             const focused = place === "a public poster" ? film : footer;
             await tabTo(page, focused);
             await expect(focused).toBeInViewport();
-            ended.release();
+            settleSession.release();
+            if (recovered) {
+                await startedPrivateRead.wait;
+                await expect(
+                    page.getByText("Couldn't check your sign-in."),
+                ).toHaveCount(0);
+                const during =
+                    place === "a public poster"
+                        ? page.getByRole("heading", {
+                              name: "Home",
+                              exact: true,
+                          })
+                        : footer;
+                await expect(during).toBeFocused();
+                await expect(during).toBeInViewport();
+                finishPrivateReads.release();
+            }
             const heading = page.getByRole("heading", {
-                name: "Track what you watch. Find what's next.",
+                name: recovered
+                    ? "Welcome, viewer"
+                    : "Track what you watch. Find what's next.",
             });
             await expect(heading).toBeVisible();
             const target = place === "a public poster" ? heading : footer;
@@ -110,7 +159,8 @@ for (const { place, automatic } of [
             await expect(target).toBeInViewport();
             await scanPage(page, info);
         } finally {
-            ended.release();
+            settleSession.release();
+            finishPrivateReads.release();
         }
     });
 }

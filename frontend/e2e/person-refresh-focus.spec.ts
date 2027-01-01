@@ -36,10 +36,30 @@ const full = {
     known_for: [first.tmdb_id],
 } satisfies components["schemas"]["PersonDetailSchema"];
 
-for (const dialogOpen of [false, true]) {
-    test(`places focus after a person refresh removes ${dialogOpen ? "the dialog opener" : "Known for"}`, async ({
+for (const { scenario, dialogOpen, outcome } of [
+    {
+        scenario: "Known for above a rendered match",
+        dialogOpen: false,
+        outcome: "rendered",
+    },
+    {
+        scenario: "Known for above an undrawn match",
+        dialogOpen: false,
+        outcome: "undrawn",
+    },
+    {
+        scenario: "Known for with the credit gone",
+        dialogOpen: false,
+        outcome: "gone",
+    },
+    { scenario: "the dialog opener", dialogOpen: true, outcome: "gone" },
+] as const) {
+    test(`places focus after a person refresh removes ${scenario}`, async ({
         page,
     }, info) => {
+        if (outcome === "undrawn") {
+            await page.setViewportSize({ width: 390, height: 700 });
+        }
         if (dialogOpen) {
             await serveSession(page);
             await page.route(
@@ -59,7 +79,13 @@ for (const dialogOpen of [false, true]) {
         const result = gate();
         const requested = gate();
         await page.route(`**/api/people/${person.id}`, async (route) => {
-            if (mode === "full") return route.fulfill({ json: full });
+            if (mode === "full")
+                return route.fulfill({
+                    json:
+                        outcome === "undrawn"
+                            ? { ...full, films: [...films.slice(1), first] }
+                            : full,
+                });
             if (mode === "failed")
                 return route.fulfill({
                     status: 429,
@@ -75,7 +101,12 @@ for (const dialogOpen of [false, true]) {
                 : route.fulfill({
                       json: {
                           ...full,
-                          films: films.slice(0, 12),
+                          films:
+                              outcome === "undrawn"
+                                  ? [...films.slice(2), first]
+                                  : outcome === "gone"
+                                    ? films.slice(1)
+                                    : films.slice(0, 12),
                           known_for: [],
                       },
                   });
@@ -123,13 +154,19 @@ for (const dialogOpen of [false, true]) {
             } else {
                 await tabTo(page, poster, "Shift+Tab");
                 await expect(poster).toBeFocused();
-                result.release();
-                await expect(known).toHaveCount(0);
                 const replacement = page
                     .getByRole("region", { name: "Films", exact: true })
                     .getByRole("link", { name: first.title, exact: true });
-                await expect(replacement).toBeFocused();
-                await expect(replacement).toBeInViewport();
+                if (outcome === "undrawn")
+                    await expect(replacement).toHaveCount(0);
+                result.release();
+                await expect(known).toHaveCount(0);
+                const focus =
+                    outcome === "gone"
+                        ? page.getByRole("link", { name: "Back to Results" })
+                        : replacement;
+                await expect(focus).toBeFocused();
+                await expect(focus).toBeInViewport();
             }
             await scanPage(page, info);
         } finally {

@@ -145,14 +145,42 @@ function SettledHome({
   );
 }
 
+function WaitingHome({
+  handoff,
+}: {
+  handoff?: (heading: HTMLHeadingElement) => () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    return heading.current ? handoff?.(heading.current) : undefined;
+  }, [handoff]);
+  return (
+    <>
+      {handoff && (
+        <VisuallyHidden
+          as="h1"
+          ref={heading}
+          tabIndex={-1}
+          css={shownOnKeyboardFocus}
+        >
+          Home
+        </VisuallyHidden>
+      )}
+      <LoadingContent />
+    </>
+  );
+}
+
 /** choose the page once its first reads settle; later retries belong to their section */
 export function SignedInHome({
   generation,
   headingRef,
+  waitingHeadingRef,
   startedHere,
 }: {
   generation: number;
   headingRef?: Ref<HTMLHeadingElement>;
+  waitingHeadingRef?: (heading: HTMLHeadingElement) => () => void;
   /** whether a demo was started on Home, whose greeting then takes focus */
   startedHere: boolean;
 }) {
@@ -176,9 +204,9 @@ export function SignedInHome({
           ? "visitor"
           : "nothing-saved",
       );
-    return <LoadingContent />;
+    return <WaitingHome handoff={waitingHeadingRef} />;
   }
-  if (!user) return <LoadingContent />;
+  if (!user) return <WaitingHome handoff={waitingHeadingRef} />;
   return (
     <SettledHome
       user={user}

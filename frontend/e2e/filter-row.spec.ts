@@ -633,11 +633,16 @@ async function givesUpItsRoom(page: Page, size: number) {
     };
     const expectOneLineWithWords = async () => {
         await expect(words).toBeVisible();
-        const [first, last] = await Promise.all([
-            boxOf(trigger(page, "Genre")),
-            boxOf(sort(page)),
-        ]);
-        expect(Math.abs(last.y - first.y)).toBeLessThan(1);
+        // a row that hasn't fitted itself yet can be wrapped
+        await expect
+            .poll(async () => {
+                const [first, last] = await Promise.all([
+                    boxOf(trigger(page, "Genre")),
+                    boxOf(sort(page)),
+                ]);
+                return Math.abs(last.y - first.y);
+            })
+            .toBeLessThan(1);
     };
     const leastGap = size / 2;
     const roomyGap = await gap();

@@ -42,6 +42,17 @@ it("discloses film request counts by signed-in account or signed-out IP address"
   );
 });
 
+it("explains when Home reads the catalogue without credentials", () => {
+  renderPolicy();
+
+  expect(policyItem("Abuse limits.")).toHaveTextContent(
+    "If Home can't check your sign-in, it loads films in theaters and coming soon without your sign-in token or cookies. The server counts those requests by IP address.",
+  );
+  expect(legalDocument()).toHaveTextContent(
+    "the sign-in token, which the browser sends to make signed-in requests",
+  );
+});
+
 it("retains the server-log disclosure and its search-text redaction", () => {
   renderPolicy();
   const logs = policyItem("Server logs.");

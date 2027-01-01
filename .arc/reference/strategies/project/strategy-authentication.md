@@ -313,7 +313,7 @@ cannot redirect it. An older promise's finalizer cannot release a newer session'
 1. **No JWT tokens** - Authentication is purely session cookie-based
 2. **No URL parameters** - Tokens are NOT delivered via URL after OAuth (common misconception)
 3. **Session endpoint** - Must check `/_allauth/browser/v1/auth/session` to verify authentication
-4. **Automatic cookie handling** - Browser sends `sessionid` cookie with every request
+4. **Automatic cookie handling** - Browser sends the `sessionid` cookie with signed-in API requests
 5. **Backend-managed** - Django controls session lifecycle entirely
 
 **Why No JWT Tokens for OAuth?**
@@ -430,15 +430,18 @@ deployed frontend origins explicitly for staging and production.
 HTTP. `CSRF_COOKIE_HTTPONLY` is disabled so JavaScript can read the token for the `X-CSRFToken` header.
 Use `settings.py` as the source of truth for the defaults and environment conditions.
 
-**Frontend** - All requests must include `credentials: 'include'`:
+**Frontend** - Use `credentials: 'include'` for requests that carry the session cookie:
 
 ```typescript
-// CRITICAL: Send cookies with every request
+// Use the shared client for ordinary signed-in API requests.
 const apiClient = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,  // Sends cookies
 });
 ```
+
+If Home cannot confirm the session, it reads the now-playing and upcoming lists with the public client.
+Those reads omit cookies, the bearer token, and the shown-account header. The server limits them by IP address.
 
 ### XSS Protection
 
@@ -1057,7 +1060,7 @@ if (data?.meta?.is_authenticated) {
 
 **Cause**: Session cookie not sent with request
 
-**Solution**: Add `credentials: 'include'` (or `withCredentials: true` for axios) to ALL fetch/axios calls
+**Solution**: Send `credentials: 'include'` (or `withCredentials: true` for axios) on session checks
 
 ### Pitfall 3: ALLOWED_HOSTS Missing Port
 

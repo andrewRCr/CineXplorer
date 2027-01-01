@@ -1,6 +1,7 @@
 import { getOrderedListPickerPaginationContextId } from "@/services/paginationContext";
 import type { ReadOptions } from "@/services/httpService";
 import {
+    getChangeCount,
     readSession,
     RetryableSessionReadError,
     sessionKey,
@@ -19,7 +20,12 @@ import {
     type HistoryGroupKey,
     type ActivityParams,
 } from "@/services/userMovieDataService";
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import {
+    infiniteQueryOptions,
+    queryOptions,
+    skipToken,
+    type QueryFunctionContext,
+} from "@tanstack/react-query";
 import {
     fetchMovieDetail,
     fetchPaginatedMovies,
@@ -30,9 +36,18 @@ import {
     getNowPlayingMovies,
     getUpcomingMovies,
 } from "@/services/movieService";
-import { homeReadOptions, homeSectionOptions } from "@/services/homeRequests";
+import {
+    homeReadOptions,
+    homeSectionOptions,
+    privateHomeAccessKey,
+    publicHomeWindowKey,
+    readPublicHomeWindow,
+    type HomeFilmWindow,
+} from "@/services/homeRequests";
+import { isRenewalFailure } from "@/services/apiClient";
 import type { MovieDetail, MoviePickerItem, PersonDetail } from "@/types/movie";
 import type { BrowseParams } from "@/types/browseTypes";
+import { hasErrorStatus } from "@/utilities/axiosErrorUtils";
 
 export const virtualizedMoviesKey = (
     source: string | undefined,
@@ -93,10 +108,17 @@ export const personDetailQuery = (tmdbId: number) =>
             if (!Number.isSafeInteger(tmdbId)) {
                 throw new Error("Invalid person ID");
             }
-            return readWithSignal(
-                signal,
-                fetchPeopleService.get<PersonDetail>(tmdbId),
-            );
+            try {
+                return await readWithSignal(
+                    signal,
+                    fetchPeopleService.get<PersonDetail>(tmdbId),
+                );
+            } catch (error) {
+                // a confirmed 404 replaces the cached person, even if the next refresh fails
+                if (!isRenewalFailure(error) && hasErrorStatus(error, 404))
+                    return null;
+                throw error;
+            }
         },
     });
 
@@ -169,16 +191,20 @@ export const sessionQuery = (firstRead?: FirstReadContext) =>
         refetchOnReconnect: false,
     });
 
-export const homeWindowQuery = (window: "now-playing" | "upcoming") =>
+export const homeWindowQuery = (window: HomeFilmWindow, publicOnly = false) =>
     queryOptions({
-        queryKey: ["movies", "home", window] as const,
+        queryKey: publicOnly
+            ? ([...publicHomeWindowKey, window] as const)
+            : (["movies", "home", window] as const),
         queryFn: ({ signal }) =>
-            readWithSignal(
-                signal,
-                (window === "now-playing"
-                    ? getNowPlayingMovies
-                    : getUpcomingMovies)({ page: 1 }, homeSectionOptions),
-            ),
+            publicOnly
+                ? readPublicHomeWindow(window, signal)
+                : readWithSignal(
+                      signal,
+                      (window === "now-playing"
+                          ? getNowPlayingMovies
+                          : getUpcomingMovies)({ page: 1 }, homeSectionOptions),
+                  ),
     });
 
 export function featuredFilmIdFrom(params: URLSearchParams) {
@@ -208,11 +234,57 @@ export const featuredFilmQuery = (
         },
     });
 
-export const homeWatchlistQuery = () =>
-    libraryQuery(
-        { watchlist: true, sort: "queue", page: 1, page_size: 20 },
-        homeReadOptions,
+type HomePrivateRow = "watchlist" | "activity";
+
+export const homeAccessQuery = (row: HomePrivateRow) =>
+    queryOptions({
+        queryKey: [...privateHomeAccessKey, row] as const,
+        queryFn: skipToken,
+        initialData: (): number | null => null,
+        // the decision lives at least as long as any cached rows from this sign-in
+        gcTime: Infinity,
+    });
+
+async function readPrivateHomeRow<T>(
+    { client, signal }: QueryFunctionContext,
+    row: HomePrivateRow,
+    read: (options: ReadOptions) => {
+        request: Promise<{ data: T }>;
+        cancel: () => void;
+    },
+) {
+    const generation = getChangeCount();
+    const key = homeAccessQuery(row).queryKey;
+    const setRefused = (refused: boolean) => {
+        if (!signal.aborted && generation === getChangeCount())
+            client.setQueryData(key, refused ? generation : null);
+    };
+    const data = await readWithSignal(
+        signal,
+        read({
+            ...homeReadOptions,
+            onEndpointRefusal: () => setRefused(true),
+        }),
     );
+    setRefused(false);
+    return data;
+}
+
+export const homeWatchlistQuery = () => {
+    const params = {
+        watchlist: true,
+        sort: "queue",
+        page: 1,
+        page_size: 20,
+    } satisfies UserMoviesQueryParams;
+    return queryOptions({
+        ...libraryQuery(params),
+        queryFn: (context) =>
+            readPrivateHomeRow(context, "watchlist", (options) =>
+                getUserMovies(params, options),
+            ),
+    });
+};
 
 export const entriesKey = ["entries"] as const;
 export const movieEntriesQuery = (tmdbId: number) =>
@@ -262,8 +334,16 @@ export const historyChangesQuery = (group: HistoryGroupKey) =>
                 : undefined,
     });
 
-export const homeActivityQuery = () =>
-    activityQuery({ page: 1, page_size: 5 }, homeReadOptions);
+export const homeActivityQuery = () => {
+    const params = { page: 1, page_size: 5 };
+    return queryOptions({
+        ...activityQuery(params),
+        queryFn: (context) =>
+            readPrivateHomeRow(context, "activity", (options) =>
+                getActivity(params, options),
+            ),
+    });
+};
 
 export const movieSuggestionsQuery = (text: string) =>
     queryOptions({

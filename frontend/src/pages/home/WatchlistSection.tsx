@@ -5,10 +5,11 @@ import {
   useState,
   type RefObject,
 } from "react";
-import type { UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import type { MovieListResponse } from "@/types/movie";
 import { Box } from "@chakra-ui/react";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
+import { homeAccessQuery } from "@/lib/queries";
 import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
 import { LargeFilmCard } from "@/components/movie/sections/LargeFilmCard";
@@ -76,6 +77,7 @@ export function WatchlistSection({
   below: symbol;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
+  const { data: refusalOwner } = useQuery(homeAccessQuery("watchlist"));
   const films = useSteadyWatchlist(result, below);
   const [first, ...rest] = films;
   const backdropPath = first?.backdrop_path;
@@ -180,11 +182,9 @@ export function WatchlistSection({
   useLayoutEffect(() => {
     if (!failed) return;
     const from = focused.current;
-    if (!from) return;
+    if (!from || from.element.isConnected) return;
     focused.current = null;
-    const active = document.activeElement;
-    if (active === document.body || active === from.element)
-      retry.current?.focus();
+    if (document.activeElement === document.body) retry.current?.focus();
   }, [failed]);
 
   const prepareLogReturnFocus = useCallback<PrepareCardLogReturnFocus>(
@@ -203,10 +203,12 @@ export function WatchlistSection({
               ? opener
               : focusElement({ id }, order.current)
             : focusElement(target, order.current);
-        return revealOnceFocused(element ?? retry.current);
+        return revealOnceFocused(
+          element ?? retry.current ?? headingRef?.current ?? null,
+        );
       };
     },
-    [focusElement],
+    [focusElement, headingRef],
   );
 
   const title = "Your watchlist";
@@ -216,6 +218,7 @@ export function WatchlistSection({
       seeAll="/watchlist"
       result={result}
       films={films}
+      accessRefused={typeof refusalOwner === "number"}
       retryRef={retry}
       placeholder={
         <PosterScroller

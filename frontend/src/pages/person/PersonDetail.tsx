@@ -8,7 +8,6 @@ import { useDetailPageState } from "@/components/layout/useDetailPageState";
 import type { CardGridHandle } from "@/components/movie/collection/shared/CardGrid";
 import { PersonPage } from "@/components/person/PersonPage";
 import { personDetailQuery } from "@/lib/queries";
-import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { personPageTitles } from "@/utilities/pageTitle";
 import { tmdbIdFrom } from "@/utilities/tmdbId";
 
@@ -33,21 +32,19 @@ export default function PersonDetail() {
   const { data: person, error, isPending } = detail;
   // an ID that isn't a number is never read
   const isNotFound =
-    !Number.isSafeInteger(personId) || getErrorStatus(error) === 404;
+    !Number.isSafeInteger(personId) || (person === null && !error);
   let title = personPageTitles.loading;
   if (!isPending) {
-    if (error) {
-      title = isNotFound ? personPageTitles.notFound : personPageTitles.error;
-    } else {
-      title = person?.name ?? personPageTitles.notFound;
-    }
+    if (isNotFound) title = personPageTitles.notFound;
+    else if (person) title = person.name;
+    else title = error ? personPageTitles.error : personPageTitles.notFound;
   }
 
   return (
     <PageTitle title={title}>
       <PersonPage
         key={personId}
-        person={person}
+        person={person ?? undefined}
         error={error}
         isPending={isPending}
         isNotFound={isNotFound}

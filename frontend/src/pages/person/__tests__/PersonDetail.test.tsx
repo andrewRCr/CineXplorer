@@ -463,7 +463,7 @@ it("reads a person again from Try again, handing its focus to the back link", as
   expect(reads).toBe(3);
 });
 
-it("reads a person again once at a time after a later read failed, and keeps focus on the page", async () => {
+it("keeps the loaded person and title while a failed refresh can be retried", async () => {
   const again = gate();
   let reads = 0;
   server.use(
@@ -477,10 +477,12 @@ it("reads a person again once at a time after a later read failed, and keeps foc
   );
   const user = userEvent.setup();
   const client = show();
-  await heading(person.name);
+  const name = await heading(person.name);
   await act(() => client.invalidateQueries());
-  await heading("Couldn't load this person.");
-  const tryAgain = screen.getByRole("button", { name: "Try again" });
+  const tryAgain = await screen.findByRole("button", { name: "Try again" });
+  expect(screen.getAllByRole("heading", { level: 1 })).toEqual([name]);
+  expect(name).toBeVisible();
+  expect(document.title).toBe(`${person.name} | CineXplorer`);
   try {
     await user.click(tryAgain);
     await user.click(tryAgain);
@@ -488,9 +490,38 @@ it("reads a person again once at a time after a later read failed, and keeps foc
   } finally {
     act(() => again.release());
   }
-  await heading(person.name);
+  await waitFor(() => expect(tryAgain).not.toBeInTheDocument());
+  expect(name).toBeVisible();
   expect(screen.getByRole("link", back)).toHaveFocus();
   expect(reads).toBe(3);
+});
+
+it("shows that a person is gone when a refresh returns 404", async () => {
+  const client = show();
+  const name = await heading(person.name);
+  server.use(
+    http.get(`${peopleUrl}/${person.id}`, () =>
+      HttpResponse.json({ detail: "Not found" }, { status: 404 }),
+    ),
+  );
+
+  await act(() => client.invalidateQueries());
+
+  await expectNotFound();
+  expect(name).not.toBeInTheDocument();
+  expect(document.title).toBe("Person not found | CineXplorer");
+
+  server.use(
+    http.get(`${peopleUrl}/${person.id}`, () =>
+      HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
+    ),
+  );
+  await act(() => client.invalidateQueries());
+
+  expect(await heading("Couldn't load this person.")).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: person.name }),
+  ).not.toBeInTheDocument();
 });
 
 it("keeps waiting for the person offline and shows them after reconnecting", async () => {

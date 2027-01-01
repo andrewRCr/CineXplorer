@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams, Link as RouterLink } from "react-router";
 import { Box, Button, Flex, Grid, Heading, Link, Text } from "@chakra-ui/react";
@@ -18,9 +18,11 @@ export const DEMO_ENDED = "Your demo has ended. You can start a new one.";
  * told all but the first.
  */
 export function HomeHero({
+  headingRef,
   notice,
   onStart,
 }: {
+  headingRef?: Ref<HTMLHeadingElement>;
   notice?: string;
   /** told as a start begins, before anything on the page changes */
   onStart?: () => void;
@@ -45,6 +47,9 @@ export function HomeHero({
       heading={
         <Heading
           as="h1"
+          ref={headingRef}
+          tabIndex={-1}
+          focusVisibleRing="outside"
           size={{ base: "3xl", lg: "4xl" }}
           lineHeight="1.1"
           mb={5}

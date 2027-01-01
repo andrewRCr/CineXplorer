@@ -276,11 +276,14 @@ export default function PrivacyPolicy() {
           pages, film lists (browse, now playing and upcoming), the featured
           film, genres, keyword listings and searches, people listings and
           searches, and person pages. It counts these by account when you're
-          signed in and by IP address when you're signed out. For renewing a
-          password sign-in or a demo's, the server counts by the account tied to
-          a valid signed-in session cookie when one is present, and by IP
-          address otherwise. Each count ends within a minute to a day of the
-          last request it counted, depending on the limit.
+          signed in and by IP address when you're signed out. If Home can't
+          check your sign-in, it loads films in theaters and coming soon without
+          your sign-in token or cookies. The server counts those requests by IP
+          address. For renewing a password sign-in or a demo's, the server
+          counts by the account tied to a valid signed-in session cookie when
+          one is present, and by IP address otherwise. Each count ends within a
+          minute to a day of the last request it counted, depending on the
+          limit.
         </List.Item>
       </List.Root>
       <LegalHeading as="h3">Email</LegalHeading>
@@ -355,8 +358,9 @@ export default function PrivacyPolicy() {
       </LegalTableRegion>
       <Text>
         The site also keeps some things in your browser's own storage. They stay
-        on your device, except the sign-in token, which goes with each request,
-        and saved error reports, which are sent to us once they can be:
+        on your device, except the sign-in token, which the browser sends to
+        make signed-in requests, and saved error reports, which are sent to us
+        once they can be:
       </Text>
       <List.Root ps={6} gap={2}>
         <List.Item>

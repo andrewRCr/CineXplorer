@@ -400,7 +400,7 @@ it("keeps its order while a film on it joins or leaves Next Up further down, unt
   );
 });
 
-it("keeps Retry through a failed save further down", async () => {
+it("keeps the last watchlist and Retry through a failed save further down", async () => {
   const home = await visitHome([1]);
   home.site.failReads = true;
   await home.press(inWatchlist, 1);
@@ -410,7 +410,7 @@ it("keeps Retry through a failed save further down", async () => {
   await home.press(furtherDown, 2);
   await screen.findByText("Couldn't update your watchlist.");
   expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
-  expect(home.watchlist()).toEqual([]);
+  expect(home.watchlist()).toEqual(["Film 1"]);
 });
 
 it("lets a film go that is marked there after it was taken off further down", async () => {

@@ -32,6 +32,8 @@ declare module "axios" {
         handlesEmailDeliveryFailure?: boolean;
         /** a caller may retire its feedback while an already-dispatched request settles */
         shouldReportServerError?: () => boolean;
+        /** observes a refusal from the endpoint before any sign-in renewal */
+        onEndpointRefusal?: () => void;
         /** session-independent operations must not renew a previous session */
         skipAuthRefresh?: boolean;
         /** nobody is waiting for this request, so it must fail silently */
@@ -488,6 +490,11 @@ apiClient.interceptors.response.use(
 
         if (!error.config) throw error;
         const originalRequest: AuthRequestConfig = error.config;
+        if (
+            !isRenewalFailure(error) &&
+            (error.response?.status === 401 || error.response?.status === 403)
+        )
+            originalRequest.onEndpointRefusal?.();
 
         // check for authentication error (401 only - 403 is authorization, not authentication).
         // note: this refresh flow only applies to email/password (JWT) authentication.

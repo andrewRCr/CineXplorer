@@ -505,6 +505,25 @@ export function useAuth(): AuthStateProps {
         }
     };
 
+    const retryUnresolvedSession =
+        session.data === undefined &&
+        session.failureCount >= 2 &&
+        session.failureReason instanceof RetryableSessionReadError
+            ? () => {
+                  const current = client.getQueryState(sessionKey);
+                  if (
+                      current &&
+                      current.data === undefined &&
+                      current.fetchFailureCount >= 2
+                  ) {
+                      void client.resetQueries({
+                          queryKey: sessionKey,
+                          exact: true,
+                      });
+                  }
+              }
+            : undefined;
+
     return {
         login,
         startDemo,
@@ -514,5 +533,6 @@ export function useAuth(): AuthStateProps {
         logout,
         register,
         user,
+        retryUnresolvedSession,
     };
 }

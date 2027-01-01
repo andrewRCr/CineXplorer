@@ -157,7 +157,12 @@ for (const { change, dialog, name } of [
     {
         change: "failure",
         dialog: true,
-        name: "shows Retry clear of the header when Home's refresh fails behind Log",
+        name: "shows the surviving Log control clear of the header when Home's refresh fails behind Log",
+    },
+    {
+        change: "not-found",
+        dialog: true,
+        name: "shows Retry clear of the header when Home's row disappears behind Log",
     },
     {
         change: "reorder",
@@ -171,13 +176,12 @@ for (const { change, dialog, name } of [
     },
 ] as const) {
     test(name, async ({ page }, info) => {
+        const readFailed = change === "failure" || change === "not-found";
         const films = Array.from({ length: 20 }, (_, index) => ({
             ...watchlistFilm(`Card ${index + 1}`, false, id + index),
             // a lead's large card, gone with the refresh, lifts the row
             backdrop_path:
-                index === 0 && (change === "lead" || change === "failure")
-                    ? path
-                    : null,
+                index === 0 && (change === "lead" || readFailed) ? path : null,
         }));
         const [first, second, third, fourth] = films;
         if (!first || !second || !third || !fourth)
@@ -193,10 +197,10 @@ for (const { change, dialog, name } of [
                 return route.fallback();
             if (!changed)
                 return route.fulfill({ json: createMockMoviePage(films) });
-            if (change === "failure")
+            if (readFailed)
                 return route.fulfill({
-                    status: 500,
-                    json: { detail: "Internal server error" },
+                    status: change === "not-found" ? 404 : 503,
+                    json: { detail: "Couldn't read the watchlist" },
                 });
             // the lead and the second film leave, the second moves to the end, or the first gains its still
             return route.fulfill({
@@ -278,7 +282,7 @@ for (const { change, dialog, name } of [
             await expect(opener).toBeFocused();
         }
         saving.release();
-        if (change === "failure")
+        if (readFailed)
             await expect(
                 behind.getByRole("button", {
                     name: "Retry",
@@ -314,7 +318,7 @@ for (const { change, dialog, name } of [
         const shown =
             change === "lead"
                 ? control(third.title, "Review or log")
-                : change === "failure"
+                : change === "not-found"
                   ? region.getByRole("button", { name: "Retry", exact: true })
                   : opener;
         await expect(shown).toBeFocused();
@@ -326,7 +330,7 @@ for (const { change, dialog, name } of [
             foot,
             "the focused control and its ring show whole, below the bar",
         );
-        if (change !== "failure") {
+        if (change !== "not-found") {
             const [box, row] = await Promise.all([
                 boxOf(shown),
                 boxOf(region.getByRole("list")),

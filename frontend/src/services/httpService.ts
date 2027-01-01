@@ -16,7 +16,7 @@ import type { AxiosRequestConfig } from "axios";
  */
 export type ReadOptions = Pick<
     AxiosRequestConfig,
-    "headers" | "shouldReportServerError" | "noOneWaiting"
+    "headers" | "shouldReportServerError" | "onEndpointRefusal" | "noOneWaiting"
 >;
 
 class HttpService {

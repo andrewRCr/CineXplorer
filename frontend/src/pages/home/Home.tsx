@@ -57,6 +57,23 @@ function keepRecoveryFocus(
   }
 }
 
+const modifierKeys = new Set([
+  "Alt",
+  "AltGraph",
+  "CapsLock",
+  "Control",
+  "Fn",
+  "FnLock",
+  "Hyper",
+  "Meta",
+  "NumLock",
+  "ScrollLock",
+  "Shift",
+  "Super",
+  "Symbol",
+  "SymbolLock",
+]);
+
 function keepRecoveredFooterVisible(focused: HTMLElement) {
   if (!focused.closest("footer") || focused !== document.activeElement) return;
 
@@ -76,12 +93,16 @@ function keepRecoveredFooterVisible(focused: HTMLElement) {
   );
   observer.observe(focused);
   focused.addEventListener("focusout", stop, { signal: input.signal });
-  for (const event of ["keydown", "wheel", "touchstart", "pointerdown"])
-    document.addEventListener(event, stop, {
-      capture: true,
-      passive: true,
-      signal: input.signal,
-    });
+  const options = { capture: true, passive: true, signal: input.signal };
+  document.addEventListener(
+    "keydown",
+    ({ key }) => {
+      if (!modifierKeys.has(key)) stop();
+    },
+    options,
+  );
+  for (const event of ["wheel", "touchstart", "pointerdown"])
+    document.addEventListener(event, stop, options);
   return stop;
 }
 

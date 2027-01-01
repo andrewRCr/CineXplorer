@@ -22,7 +22,7 @@ const sessionRecoveryCases: {
     recovered: boolean;
     moveToFooter?: boolean;
     lateCalendar?: { width: number; height: number };
-    scrollAway?: boolean;
+    footerInput?: "wheel" | "Home" | "Shift";
 }[] = [
     { place: "a public poster", automatic: false, recovered: false },
     { place: "a public poster", automatic: true, recovered: false },
@@ -38,13 +38,15 @@ const sessionRecoveryCases: {
     ...[
         { width: 390, height: 700 },
         { width: 820, height: 510 },
-        { width: 390, height: 700, scrollAway: true },
-    ].map(({ width, height, scrollAway }) => ({
+        { width: 390, height: 700, footerInput: "wheel" as const },
+        { width: 820, height: 510, footerInput: "Home" as const },
+        { width: 820, height: 510, footerInput: "Shift" as const },
+    ].map(({ width, height, footerInput }) => ({
         place: "a footer link",
         automatic: false,
         recovered: true,
         lateCalendar: { width, height },
-        scrollAway,
+        footerInput,
     })),
 ];
 
@@ -54,9 +56,9 @@ for (const {
     recovered,
     moveToFooter,
     lateCalendar,
-    scrollAway,
+    footerInput,
 } of sessionRecoveryCases) {
-    test(`keeps keyboard focus visible from ${place} after failed session recovery (${automatic ? "automatic" : "manual"} retry ${recovered ? "signs in" : "signs out"}${moveToFooter ? ", then Tabs to Terms while waiting" : ""}${lateCalendar ? `, then loads the calendar at ${lateCalendar.width}px${scrollAway ? " after scrolling away" : ""}` : ""})`, async ({
+    test(`keeps keyboard focus visible from ${place} after failed session recovery (${automatic ? "automatic" : "manual"} retry ${recovered ? "signs in" : "signs out"}${moveToFooter ? ", then Tabs to Terms while waiting" : ""}${lateCalendar ? `, then loads the calendar at ${lateCalendar.width}px${footerInput ? ` after ${footerInput}` : ""}` : ""})`, async ({
         page,
     }, info) => {
         await page.setViewportSize(
@@ -224,17 +226,27 @@ for (const {
             await expect(target).toBeInViewport();
             if (lateCalendar) {
                 await calendarRequested.wait;
-                if (scrollAway) {
+                const scrolledAway =
+                    footerInput === "wheel" || footerInput === "Home";
+                if (footerInput === "wheel") {
                     await page.mouse.move(40, 160);
                     await page.mouse.wheel(0, -1800);
+                } else if (footerInput === "Home") {
+                    await page.keyboard.press("Home");
+                } else if (footerInput === "Shift") {
+                    const scroll = await page.evaluate(() => scrollY);
+                    await page.keyboard.press("Shift");
+                    await expect(footer).toBeFocused();
+                    expect(await page.evaluate(() => scrollY)).toBe(scroll);
+                }
+                if (scrolledAway)
                     await expect
                         .poll(() => page.evaluate(() => scrollY))
                         .toBe(0);
-                }
                 finishCalendar.release();
                 await expect(page.getByText("Opening film 11")).toBeVisible();
                 await expect(footer).toBeFocused();
-                if (scrollAway) {
+                if (scrolledAway) {
                     await expect(footer).not.toBeInViewport();
                     await expect
                         .poll(() => page.evaluate(() => scrollY))

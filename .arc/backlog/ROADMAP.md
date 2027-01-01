@@ -3,7 +3,7 @@
 **Purpose:** The order of the work remaining before launch, and what is in and out of launch scope. Subject to change
 as we learn.
 
-**Last Updated:** 2026-12-31
+**Last Updated:** 2027-01-01
 
 ---
 
@@ -156,6 +156,9 @@ later work unit keeps them green.
 - **Page loading and the footer** ✅ (2026-12-31): every page opens in one step, with nothing jumping or popping in as it
   fills; a pressed film's poster travels to its page, and the footer is one line, or two short rows on small screens.
   Archive: `reference/archive/2026-q4/technical/29_loading-and-footer/`
+- **Explore's filters** ✅ (2027-01-01): a sheet on phones, a pop-up on tablets and a row of pop-ups on desktop, each
+  showing what is chosen, with any number of genres and certifications at once.
+  Archive: `reference/archive/2027-q1/technical/01_explore-filters/`
 - **Profile and Settings:** Profile made minimal, Settings removed
 - **Demo account,** so visitors can try the app without registering
   In progress: `tasks-demo-account.md`.

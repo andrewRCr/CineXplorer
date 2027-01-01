@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="January 1, 2027"
+      effectiveDate="January 2, 2027"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -452,12 +452,10 @@ export default function PrivacyPolicy() {
           <strong>A demo, and everything in it:</strong> until the first nightly
           cleanup at least a day after it started, so for one to two days. It
           goes sooner if we have to take demos off the site. If a cleanup can't
-          delete it, it stays until one that can. If we restore the site from a
-          backup, a demo in it can come back, until the first cleanup after its
-          time is up. Backups keep a copy for 30 days and lose it within about a
-          day after that. Records of its sign-in, which hold IDs and dates, stay
-          until they expire, and server logs can keep its user ID until they're
-          overwritten.
+          delete it, it stays until one that can. Backups keep a copy for 30
+          days and lose it within about a day after that. Records of its
+          sign-in, which hold IDs and dates, stay until they expire, and server
+          logs can keep its user ID until they're overwritten.
         </List.Item>
         <List.Item>
           <strong>Accounts whose email address is never verified:</strong> until
@@ -466,10 +464,8 @@ export default function PrivacyPolicy() {
           Verification emails sent since that date give the day. An account you
           can sign in to with Google or GitHub, or that has a film saved, is
           kept like any other. If a cleanup can't delete the account, it stays
-          until one that can. If we restore the site from a backup, an account
-          in it can come back, until the first cleanup after its time is up.
-          What can outlast an account, such as backups and server logs, is
-          described below.
+          until one that can. What can outlast an account, such as backups and
+          server logs, is described below.
         </List.Item>
         <List.Item>
           <strong>Sign-in sessions and tokens:</strong> when you sign in with
@@ -526,7 +522,9 @@ export default function PrivacyPolicy() {
           within about a day after that. That includes a copy left on our server
           from a backup that failed, or one made or downloaded to repair or
           restore the site. Anything deleted from the site stays in backups
-          until they expire.
+          until they expire. If we restore the site from one, we delete again,
+          before the site reopens, every account that our newest copy of the
+          database shows was deleted after that backup was made, demos included.
         </List.Item>
         <List.Item>
           <strong>Deployment logs:</strong> these can include record details

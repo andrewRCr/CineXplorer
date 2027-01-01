@@ -63,7 +63,7 @@ it("retains when the abuse-limit counts expire", () => {
   );
 });
 
-it("keeps every database copy for 30 days, including one left on the server", () => {
+it("keeps every database copy for 30 days, and deletes accounts again after a restore", () => {
   renderPolicy();
   const backups = policyItem("Backups:");
   expect(backups).toHaveTextContent(
@@ -73,6 +73,10 @@ it("keeps every database copy for 30 days, including one left on the server", ()
     "That includes a copy left on our server from a backup that failed, or one made or downloaded to repair or restore the site.",
   );
   expect(backups).not.toHaveTextContent("removed by hand");
+  expect(backups).toHaveTextContent(
+    "If we restore the site from one, we delete again, before the site reopens, every account that our newest copy of the database shows was deleted after that backup was made, demos included.",
+  );
+  expect(legalDocument()).not.toHaveTextContent("can come back");
   expect(document.body).toHaveTextContent(
     "Copies remain in backups for 30 days, then are deleted within about a day, and remain in server logs until they're overwritten.",
   );
@@ -265,7 +269,7 @@ it("says what a demo stores, and that it asks for no personal details", () => {
   );
 });
 
-it("says when a demo is deleted, and what can hasten, delay or undo that", () => {
+it("says when a demo is deleted, and what can hasten or delay that", () => {
   renderPolicy();
 
   const demo = policyItem("A demo, and everything in it:");
@@ -277,9 +281,6 @@ it("says when a demo is deleted, and what can hasten, delay or undo that", () =>
   );
   expect(demo).toHaveTextContent(
     "If a cleanup can't delete it, it stays until one that can.",
-  );
-  expect(demo).toHaveTextContent(
-    "If we restore the site from a backup, a demo in it can come back, until the first cleanup after its time is up.",
   );
   expect(demo).toHaveTextContent(
     "Backups keep a copy for 30 days and lose it within about a day after that.",

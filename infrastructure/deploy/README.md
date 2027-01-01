@@ -568,6 +568,12 @@ Use [Restore the database from R2](#restore-the-database-from-r2) for the comple
 and [Capture a recovery copy](#capture-a-recovery-copy) before a destructive schema reversal. The
 [nightly jobs](#nightly-jobs-and-monitoring) use this same script and archive format.
 
+## Delete an account on request
+
+Delete the user in Django admin. Its addresses, its Google and GitHub links and everything saved in it go too. Then run
+[a backup](#back-up-the-database) at once and confirm that it succeeded. A restore finds deleted accounts by comparing
+with a newer copy of the database, and if the live database is lost, the newest backup is the newest copy there is.
+
 ## Roll back code and compare schema
 
 Coordinate a deploy pause for this environment before opening the operations shell. Account for queued and running
@@ -798,22 +804,21 @@ confirmed absent on `main`. A rollback never promises automatic schema recovery.
 
 ## Restore the database from R2
 
-A restore discards changes made after the dump, including completed account deletions. Before replacing the
-schema, use records that will survive the restore to establish which deletions were completed after the chosen
-archive was made. Keep that evidence private and available after reconnecting. Stop if you cannot establish
-which deletions must be reapplied. Keep the recovery copy until health, sign-in and the intended watchlist pass.
-
-Leave demo accounts out wherever these steps ask which accounts were deleted, and keep no record of them. A demo that
-the archive brings back is deleted again by the maintenance run that ends the restore, if its time has passed, or by
-the nightly job once it has. The same goes for accounts that were deleted because their address was never verified.
+A restore discards changes made after the dump, including completed account deletions. The
+[recovery copy](#capture-a-recovery-copy), taken just before the schema is replaced, shows which accounts were deleted
+in between, whether on request, as a demo or because their address was never verified.
+[`reapply_account_changes`](#reapply-account-changes-before-restarting) deletes them again before the site reopens. It
+also marks verified again any address that was verified in between, which the next maintenance run could otherwise
+delete with its account. Delete no account by hand from the time the recovery copy is taken until the restore is
+finished. Keep the recovery copy until health, sign-in and the intended watchlist pass.
 
 ### Identify the archive's release
 
 Use the dump name's UTC timestamp and this environment's deployment history and private logs, including failed
 migrations. Record the dump's full source commit and the full backend revision you will use. Deploy a compatible
 release first if the dump is newer than the running release. Verify the backend revision before starting the restore.
-Use a compatible release that provides `sync_blacklist`, `store_demo_films`, `configure_site` and the current
-maintenance commands.
+Use a compatible release that provides `sync_blacklist`, `store_demo_films`, `configure_site`,
+`reapply_account_changes` and the current maintenance commands.
 
 If the server's history is lost, open the deployment jobs for **this environment** in GitHub Actions. On staging,
 these are the **Deploy staging** jobs on `main`. Use the run's full commit SHA and the UTC times on the deployment
@@ -1075,6 +1080,12 @@ compose stop backend &&
 For a restore, run `verify_restore_target` again after the full read succeeds. Record this recovery copy's path
 with the same cluster identifier before continuing. For a rollback, return to the rollback procedure.
 
+If the live database is lost or can't be read, as on a rebuilt server, the newest backup stands in for the recovery
+copy. Download it and check it [as you did the archive](#lock-operations-and-validate-the-download), under its own name,
+and set `safety_copy` to its path. Accounts deleted after it was made aren't in any copy. Nightly maintenance deletes
+the demos and the never-verified accounts among them again. If you deleted one on request since then, delete it again
+once the site is back. If the newest backup is the archive you are restoring, set `safety_copy` to the same path.
+
 ### Replace the schema and restore
 
 Confirm that backend is stopped and no other database writer can run. Establish schema compatibility for both
@@ -1111,7 +1122,7 @@ restored_archive=
     restored_archive="$archive_path"
 ```
 
-Continue to [verify account deletions before restarting](#verify-account-deletions-before-restarting).
+Continue to [reapply account changes before restarting](#reapply-account-changes-before-restarting).
 
 ### Cancel before replacing the schema
 
@@ -1148,8 +1159,8 @@ docker stop "$recovery_backend_id" &&
 ```
 
 If backend may have served requests after the restore, reconcile writes made during that period while it stays
-stopped. Establish which account deletions were completed since the recovery copy was made, demos left out. Stop if
-their disposition is uncertain.
+stopped. No account is deleted in that period unless someone does it by hand or maintenance has run. Maintenance will
+delete its own again. If one was deleted by hand, delete it again once the site is back.
 
 Only after confirming quiescence and reconciling those writes, recheck the verified image and the original recovery
 copy. Confirm that its schema is compatible with the chosen image. Stop if a precheck fails and keep the original copy.
@@ -1181,19 +1192,46 @@ restored_archive=
     restored_archive="$safety_copy"
 ```
 
-Continue to [verify account deletions before restarting](#verify-account-deletions-before-restarting).
+Continue to [reapply account changes before restarting](#reapply-account-changes-before-restarting).
 
-### Verify account deletions before restarting
+### Reapply account changes before restarting
 
 Follow this step after either archive has been restored and the offline commands have succeeded. Keep backend stopped.
-Check the private deletion records for the interval since the archive actually loaded, including any deletions
-completed while backend briefly served after a failed restore. Reapply any completed deletions that the archive
-reinstated and verify the accounts and their movie lists are absent before reopening traffic. Demos, and accounts that
-were deleted because their address was never verified, need no check here. Stop and keep the archives if the records are
-incomplete, the result is uncertain, or reconciliation fails.
 
-Only after verifying that no completed deletions remain to reapply, set the confirmation to the exact loaded
-archive path. Use the same locked shell.
+If you restored the recovery copy itself, or the newest backup with no newer copy to compare, go straight to the restart
+below. Never compare the recovery copy with a database that an older archive was restored into: accounts made between
+the two are missing from that database, and would be taken for deleted ones.
+
+Otherwise compare the restored database with the recovery copy, in the same locked shell:
+
+```sh
+account_changes() {
+    {
+        compose exec -T db pg_restore --list < "$restored_archive" &&
+            compose exec -T db pg_restore --list < "$safety_copy" &&
+            compose exec -T db pg_restore --data-only --table=users_user --table=account_emailaddress --file=- < "$safety_copy"
+    } | compose run --rm -T --pull never backend python manage.py reapply_account_changes "$@"
+}
+account_changes
+```
+
+It changes nothing yet. It lists each account in the archive that the recovery copy doesn't have, with its ID, when it
+was made, whether it is a demo and how many films it holds, and then each address to mark verified. Every one of those
+accounts was deleted after the archive was made, or lost some other way. Check that the number is what you expect. Add
+`--keep ID`, once for each, to leave out an account that wasn't deleted on purpose: one this restore is meant to bring
+back, or one that an earlier restore lost. Then make the changes, with the same options:
+
+```sh
+account_changes --apply
+```
+
+Run `account_changes` once more, and confirm that it lists only what you chose to keep. The command refuses a copy that
+isn't newer than the archive or that didn't arrive whole, and says why. It changes everything or nothing. Stop and keep
+both archives if it fails or the list isn't one you can explain. The lists hold addresses and password hashes, so leave
+them in the pipe and save them nowhere.
+
+Only after that, or if this step doesn't apply, set the confirmation to the exact loaded archive path. Use the same
+locked shell.
 
 ```sh
 verified_deletions_for='EXACT_LOADED_ARCHIVE_PATH'
@@ -1249,33 +1287,17 @@ last possible stage below.
   If the archive restore is confirmed complete, finish migration, blacklist sync, `store_demo_films` and
   `configure_site` while backend is stopped. Once all four succeed, set `restored_archive` to the verified loaded
   archive's path and repeat
-  [the deletion check before restarting](#verify-account-deletions-before-restarting).
+  [the account changes before restarting](#reapply-account-changes-before-restarting).
 - **During verification or cleanup.** Let any maintenance invocation still active finish and establish its
   outcome. Reload the recorded target, original cluster identifier, archive paths and verification helpers.
   Require `verify_restore_running_target` before resuming maintenance or relying on a recorded success to
   clean up and restore timer states. On failure, keep the operations pause and review the recorded target before
   proceeding. Verify health, sign-in and the intended watchlist again if completion is uncertain. If maintenance
-  is still due, first [mark the addresses verified since the archive was made](#verify-and-finish), unless you recorded
-  that as done. Then use the block below to reload the operations environment and run it.
+  is still due, use the block below to reload the operations environment and run it.
 
 ### Verify and finish
 
 Verify the intended account and watchlist in the browser.
-
-Then, before removing the recovery copy or running maintenance, keep the accounts whose address was verified after the
-archive was made. The restore makes those addresses unverified again, and maintenance deletes such an account once it is
-14 days old. If the recovery copy itself was restored, skip this. If there is no recovery copy, download the newest
-nightly backup made after the archive and use its path in place of `$safety_copy`. If there is none, skip this. List the
-copy's addresses:
-
-```sh
-compose exec -T db pg_restore --data-only --table=account_emailaddress --file=- < "$safety_copy"
-```
-
-The line that starts with `COPY` names the columns, and `verified` is `t` for a verified address. In Django admin, filter
-Email addresses by Verified: No, and open each one that this list has as `t`. Mark it verified only if the user ID on
-its page is the list's `user_id`. A different ID means that another account signed up with the address later, so leave
-that one as it is. The list is private, so don't save it. Record that this step is done.
 
 With the restore verified and `verify_restore_running_target` successful, remove the two recorded local archive paths
 once they are no longer needed for recovery. This can happen before maintenance succeeds. Keep the lock and timers

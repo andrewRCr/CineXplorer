@@ -63,6 +63,7 @@ from unittest.mock import Mock
 
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.http import HttpResponse
 from django.test import Client
 
@@ -606,3 +607,14 @@ def silent_server(hold_seconds: float = 5) -> Generator[SilentServer]:
         finally:
             listener.shutdown(socket.SHUT_RDWR)
             thread.join()
+
+
+def column_names(table: str) -> set[str]:
+    """the columns that a table has in the database now"""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND table_name = %s",
+            [table],
+        )
+        return {str(name) for (name,) in cursor.fetchall()}

@@ -7,6 +7,8 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from freezegun import freeze_time
 
+from apps.core.tests.test_helpers import column_names
+
 
 @pytest.mark.django_db(transaction=True)
 def test_review_cleanup_and_reversible_schema() -> None:
@@ -255,11 +257,8 @@ def test_ordered_list_migration_preserves_records_and_accepts_legacy_inserts() -
         )
 
         MigrationExecutor(connection).migrate(list(previous))
-        with connection.cursor() as cursor:
-            columns = connection.introspection.get_table_description(
-                cursor, legacy_records._meta.db_table
-            )
-        assert set(list_state).isdisjoint(column.name for column in columns)
+        columns = column_names(legacy_records._meta.db_table)
+        assert set(list_state).isdisjoint(columns)
         assert list(legacy_records.objects.order_by("movie_id").values()) == [
             before,
             legacy_before,
@@ -306,11 +305,8 @@ def test_entry_draft_migration_preserves_entries_and_accepts_legacy_inserts() ->
         entries.objects.filter(pk=existing.pk).update(draft_id=uuid4())
 
         MigrationExecutor(connection).migrate(list(previous))
-        with connection.cursor() as cursor:
-            columns = connection.introspection.get_table_description(
-                cursor, legacy_entries._meta.db_table
-            )
-        assert "draft_id" not in {column.name for column in columns}
+        columns = column_names(legacy_entries._meta.db_table)
+        assert "draft_id" not in columns
         assert list(legacy_entries.objects.order_by("pk").values()) == [before, legacy_before]
     finally:
         MigrationExecutor(connection).migrate(latest)

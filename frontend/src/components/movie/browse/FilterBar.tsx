@@ -24,6 +24,7 @@ import { clearedFilters } from "@/constants/browseDefaults";
 import { movePageToTop } from "@/hooks/pageHold";
 import { pressArea, pressRoom, touchSize } from "@/theme/touch-target";
 import { countActiveParams } from "@/utilities/browseParamUtils";
+import { generateBrowseUrl } from "@/utilities/browseUrlSync";
 import { pageFilters } from "@/utilities/filterValues";
 import FilterPopover from "./FilterPopover";
 import FilterRows from "./FilterRows";
@@ -70,7 +71,13 @@ function NarrowFilterBar({
   const count = countActiveParams(browseParams);
   const filters = pageFilters(releaseWindow);
   const change: FilterBarProps["onBrowseParamsChange"] = (params) => {
-    if (isPhone) movePageToTop();
+    const next =
+      typeof params === "function"
+        ? params(browseParams)
+        : { ...browseParams, ...params };
+    // a press that changes nothing, such as "Any" while nothing is on, leaves the visitor's place alone
+    if (isPhone && generateBrowseUrl(next) !== generateBrowseUrl(browseParams))
+      movePageToTop();
     onBrowseParamsChange(params);
   };
 

@@ -34,6 +34,10 @@ const failed = "Films didn't load";
 const notice = "Email verified.";
 const history = ["Back", "Forward"] as const;
 
+/** everything the announcer has said since the page was drawn */
+let said: string[] = [];
+let listener: MutationObserver | undefined;
+
 beforeEach(() => {
   sessionStorage.clear();
   measuredCollectionGeometry();
@@ -42,6 +46,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  listener?.disconnect();
   onlineManager.setOnline(true);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -107,6 +112,16 @@ function visit(entries = ["/browse"]) {
       <LiveAnnouncer />
     </TestProviders>,
   );
+  said = [];
+  listener = new MutationObserver(() => {
+    const words = liveRegion().textContent;
+    if (words) said.push(words);
+  });
+  listener.observe(liveRegion(), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
   return { user: userEvent.setup(), router };
 }
 
@@ -131,6 +146,12 @@ const movie = (id: number) =>
 const liveRegion = () => screen.getByRole("status", { name: "" });
 const spoken = (words: string) =>
   waitFor(() => expect(liveRegion()).toHaveProperty("textContent", words));
+
+/** the announcer clears what it said before it speaks again, so the same words said twice show only here */
+async function saidInAll(...words: string[]) {
+  await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+  expect(said).toEqual(words);
+}
 
 async function preserveNotice() {
   act(() => announce(notice));
@@ -178,7 +199,7 @@ it.each(outcomes)(
         screen.queryByRole("dialog", { name: "Filters" }),
       ).not.toBeInTheDocument(),
     );
-    expect(liveRegion()).toHaveTextContent(words);
+    await saidInAll(words);
   },
 );
 
@@ -196,6 +217,7 @@ it.each(outcomes)(
     else if (page.results?.length) await movie(21);
     else await screen.findByText("No films match your filters.");
     await spoken(words);
+    await saidInAll(words);
   },
 );
 
@@ -223,6 +245,7 @@ it.each([
       next.release();
       await waitFor(() => expect(liveRegion()).toBeEmptyDOMElement());
       await spoken(words);
+      await saidInAll(words, words);
     } finally {
       next.release();
     }
@@ -245,6 +268,7 @@ it("announces already read lists on Back and Forward within Browse", async () =>
     await user.click(screen.getByRole("button", { name: "Forward" }));
     await movie(21);
     await spoken(films);
+    await saidInAll("1 film", films);
   } finally {
     refresh.release();
   }
@@ -270,16 +294,6 @@ it("waits in silence for a choice made offline, and announces its films once the
   ).not.toBeInTheDocument();
   expect(liveRegion()).toHaveTextContent(notice);
 
-  const said: string[] = [];
-  const listener = new MutationObserver(() => {
-    const words = liveRegion().textContent;
-    if (words) said.push(words);
-  });
-  listener.observe(liveRegion(), {
-    childList: true,
-    characterData: true,
-    subtree: true,
-  });
   act(() => onlineManager.setOnline(true));
   expect(
     await dialog.findByRole("button", { name: "Show 1,970 films" }),
@@ -288,8 +302,7 @@ it("waits in silence for a choice made offline, and announces its films once the
     screen.getByRole("article", { name: "Movie 21", hidden: true }),
   ).toBeInTheDocument();
   await spoken(films);
-  listener.disconnect();
-  expect(said).toEqual([films]);
+  await saidInAll(notice, films);
 });
 
 it("announces a choice made before the page's first list finishes", async () => {
@@ -308,6 +321,7 @@ it("announces a choice made before the page's first list finishes", async () => 
   } finally {
     first.release();
   }
+  await saidInAll(films);
 });
 
 it("keeps a slow abandoned list silent when its response arrives", async () => {
@@ -351,7 +365,7 @@ it("keeps a slow abandoned list silent when its response arrives", async () => {
     serve(() => browsePage(42, 3, 1971));
     await user.click(screen.getByRole("button", { name: "Reload results" }));
     await movie(42);
-    expect(liveRegion()).toHaveTextContent(/^1,970 films$/);
+    await saidInAll(films);
   } finally {
     server.events.removeListener("response:mocked", observeResponse);
     pending.release();
@@ -365,7 +379,7 @@ it("keeps a corrected address silent on arrival", async () => {
   await user.click(screen.getByRole("link", { name: "Browse Drama" }));
   await movie(21);
   expect(router.state.location.search).toBe("?genres=18");
-  expect(liveRegion()).toHaveTextContent(notice);
+  await saidInAll(notice);
 });
 
 it("keeps opening release windows silent, and announces changes within them", async () => {
@@ -400,7 +414,7 @@ it("keeps opening release windows silent, and announces changes within them", as
 
   await user.click(screen.getByRole("link", { name: "All films" }));
   await movie(1);
-  expect(liveRegion()).toHaveTextContent(/^270 films$/);
+  await saidInAll(notice, films, "270 films");
 });
 
 it("keeps changed Search results silent", async () => {
@@ -416,7 +430,7 @@ it("keeps changed Search results silent", async () => {
   await preserveNotice();
   await user.click(screen.getByRole("link", { name: "Search for two" }));
   await movie(21);
-  expect(liveRegion()).toHaveTextContent(notice);
+  await saidInAll(notice);
 });
 
 it("keeps a later page, its failure, and its retry silent", async () => {
@@ -450,7 +464,7 @@ it("keeps a later page, its failure, and its retry silent", async () => {
     await screen.findByText("Loading more...");
     last.release();
     await movie(42);
-    expect(liveRegion()).toHaveTextContent(films);
+    await saidInAll(films);
   } finally {
     refused.release();
     retried.release();
@@ -467,7 +481,27 @@ it("keeps a refresh silent even when the total changes", async () => {
   serve(() => browsePage(21, 3, 1970));
   await user.click(screen.getByRole("button", { name: "Reload results" }));
   await movie(21);
-  expect(liveRegion()).toHaveTextContent(notice);
+  await saidInAll(notice);
+});
+
+it("keeps a failed first list silent, and announces its films once a retry brings them", async () => {
+  serve(() => undefined);
+  const { user } = visit();
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  await saidInAll();
+
+  const pending = holdBrowsePage(browsePage(21, 3, 1970));
+  serve(() => pending.response);
+  try {
+    await user.click(retry);
+    expect(await screen.findByText("Loading results...")).toBeVisible();
+    await saidInAll();
+  } finally {
+    pending.release();
+  }
+  await movie(21);
+  await spoken(films);
+  await saidInAll(films);
 });
 
 it("keeps a failed refresh of an empty list silent and speaks when each retry ends", async () => {
@@ -496,4 +530,5 @@ it("keeps a failed refresh of an empty list silent and speaks when each retry en
   await user.click(retry);
   await screen.findByText("No films match your filters.");
   await spoken(empty);
+  await saidInAll(notice, failed, empty);
 });

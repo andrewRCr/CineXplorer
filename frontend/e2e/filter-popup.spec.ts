@@ -142,6 +142,7 @@ for (const { size, test } of atTextSizes(12, 16, 20, 24)) {
                     await button.tap();
                     await expect(panel).toBeVisible();
                     await expectOutline(page, size);
+                    await fits(button, button);
                     expect((await boxOf(bar)).height).toBe(barHeight);
                     await expect(
                         panel.getByText("1 film", { exact: true }),

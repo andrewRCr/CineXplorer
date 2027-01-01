@@ -91,6 +91,7 @@ export default function RangeMenu({
     },
     onOpenChange: ({ open }) => {
       if (!open) {
+        typed.current = { text: "", at: 0 };
         setPlacement(undefined);
         return;
       }

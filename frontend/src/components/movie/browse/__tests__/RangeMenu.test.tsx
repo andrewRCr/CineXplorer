@@ -13,9 +13,9 @@ import {
 } from "@tests/helpers/test-renderer";
 import RangeMenu from "../RangeMenu";
 
-function YearRange() {
+function YearRange({ initialTo = "2010" }) {
   const [from, setFrom] = useState("2000");
-  const [to, setTo] = useState("2010");
+  const [to, setTo] = useState(initialTo);
   const [changes, setChanges] = useState(0);
 
   return (
@@ -292,6 +292,26 @@ describe("RangeMenu", () => {
     await user.keyboard("{Enter}");
     await waitFor(() => expect(list).not.toBeVisible());
     expect(fromYear()).toHaveTextContent("2005");
+    expect(changes()).toHaveTextContent(/^1$/);
+  });
+
+  it("starts afresh with what is typed after its list was closed", async () => {
+    const user = userEvent.setup();
+    // with no end, 2020 is offered too, which "20" and then "20" would find
+    render(<YearRange initialTo="" />);
+    await user.tab();
+    await user.keyboard("20");
+    const first = await screen.findByRole("listbox", { name: "From year" });
+    await waitFor(() => expect(first).toHaveFocus());
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(fromYear()).toHaveFocus());
+    await user.keyboard("2005");
+    const list = await screen.findByRole("listbox", { name: "From year" });
+    expect(within(list).getByRole("option", { name: "2005" })).toHaveAttribute(
+      "data-highlighted",
+    );
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(fromYear()).toHaveTextContent("2005"));
     expect(changes()).toHaveTextContent(/^1$/);
   });
 

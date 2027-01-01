@@ -21,7 +21,7 @@ import {
 } from "@/components/core/noticePlacement";
 import { useCloseOnTapOutside } from "@/hooks/useCloseOnTapOutside";
 import { markOnFill } from "@/theme/color/mark-fills";
-import { pressArea } from "@/theme/touch-target";
+import { onTouch, pressArea, pressRoom } from "@/theme/touch-target";
 import { filterChoiceInset } from "./FilterChoices";
 
 interface FilterPopoverProps {
@@ -88,6 +88,10 @@ export default function FilterPopover({
   const closedFill = active ? markOnFill : "field-02";
   const closedBorder = active ? "imdb-gold" : "button-outline";
   const openSurface = { bg: "layer-02", borderColor: "border-strong-02" };
+  const padding = footer ? "0px" : `calc(0.75rem - ${filterChoiceInset})`;
+  // at a small text size a press on the open control reaches past its foot, and nothing else may be there
+  const controlHeight = footer ? "2.5rem" : "2rem";
+  const roomUnderControl = pressRoom(`(${controlHeight} + ${join})`);
 
   return (
     <Popover.Root
@@ -175,7 +179,7 @@ export default function FilterPopover({
             css={[
               { "& svg": { w: "1rem", h: "1rem" } },
               triggerProps?.css,
-              pressArea(open ? { bottom: "0px" } : undefined),
+              pressArea(),
             ]}
             onClick={() => {
               if (open) returnFocus();
@@ -223,7 +227,7 @@ export default function FilterPopover({
             color="foreground"
             borderWidth="1px"
             // the choices bring their own room for a focus ring
-            p={footer ? 0 : `calc(0.75rem - ${filterChoiceInset})`}
+            p={padding}
             maxH={
               maxHeight
                 ? `min(var(--available-height, 100dvh), ${maxHeight})`
@@ -233,6 +237,7 @@ export default function FilterPopover({
             minW={`min(${width}rem, ${viewportWidth})`}
             maxW={viewportWidth}
             css={{
+              ...onTouch({ pt: `max(${padding}, ${roomUnderControl})` }),
               "&[data-joined-left]": { borderTopLeftRadius: "0" },
               "&[data-joined-right]": { borderTopRightRadius: "0" },
               // From's or To's list can open upwards across the control, which then lies under the pop-up. this strip

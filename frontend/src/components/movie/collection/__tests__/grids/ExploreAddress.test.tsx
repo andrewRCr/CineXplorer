@@ -716,6 +716,85 @@ const steps = [
     address: "",
     request: "",
   },
+  {
+    initial: "genres=28&minYear=1990&maxYear=1999&language=fr",
+    from: "Genre Action",
+    choice: "Any",
+    to: "Genre Any",
+    address: "minYear=1990&maxYear=1999&language=fr",
+    request:
+      "release_date_gte=1990-01-01&release_date_lte=1999-12-31&language=fr",
+  },
+  {
+    initial: "genres=28&minRating=7&language=fr",
+    from: "Language French",
+    choice: "Any",
+    to: "Language Any",
+    address: "genres=28&minRating=7",
+    request: "genres=28&vote_average_gte=7",
+  },
+  {
+    initial: "genres=28,53",
+    from: "Genre Action, Thriller",
+    choice: "Comedy",
+    checkbox: true,
+    to: "Genre Action, Comedy, Thriller",
+    address: "genres=28,53,35",
+    request: "genres=28,53,35",
+  },
+  {
+    initial: "minYear=1990&maxYear=1995",
+    from: "Year 1990–1995",
+    choice: "1990s",
+    to: "Year 1990s",
+    address: "minYear=1990&maxYear=1999",
+    request: "release_date_gte=1990-01-01&release_date_lte=1999-12-31",
+  },
+  {
+    initial: "minRating=7&maxRating=8",
+    from: "Rating 7–8",
+    choice: "7+",
+    to: "Rating 7+",
+    address: "minRating=7",
+    request: "vote_average_gte=7",
+  },
+  {
+    initial: "maxRating=7",
+    from: "Rating Up to 7",
+    menu: "From rating",
+    choice: "7",
+    to: "Rating 7",
+    address: "minRating=7&maxRating=7",
+    request: "vote_average_gte=7&vote_average_lte=7",
+  },
+  {
+    initial: "genres=28",
+    from: "Genre Action",
+    choice: "Comedy",
+    checkbox: true,
+    key: " ",
+    to: "Genre Action, Comedy",
+    address: "genres=28,35",
+    request: "genres=28,35",
+  },
+  {
+    initial: "",
+    from: "Rating Any",
+    choice: "7+",
+    key: " ",
+    to: "Rating 7+",
+    address: "minRating=7",
+    request: "vote_average_gte=7",
+  },
+  {
+    initial: "language=fr",
+    from: "Language French",
+    choice: "Danish",
+    key: "{Enter}",
+    to: "Language Danish",
+    address: "language=da",
+    request: "language=da",
+  },
 ];
 
 describe("changing Explore's filters on a phone", () => {
@@ -732,6 +811,7 @@ describe("changing Explore's filters on a phone", () => {
       menu,
       typed,
       excluded,
+      key,
     }) => {
       const { arrivals, requests } = visit(
         "/browse",
@@ -783,11 +863,20 @@ describe("changing Explore's filters on a phone", () => {
         const group = within(
           screen.getByRole("group", { name: from.split(" ")[0] }),
         );
-        await user.click(
-          group.getByRole(checkbox ? "checkbox" : "button", {
-            name: choice,
-          }),
-        );
+        const control = group.getByRole(checkbox ? "checkbox" : "button", {
+          name: choice,
+        });
+        if (key) {
+          const stops =
+            group.getAllByRole("button").length +
+            group.queryAllByRole("checkbox").length;
+          for (let i = 0; i < stops && !control.matches(":focus"); i++)
+            await user.tab();
+          expect(control).toHaveFocus();
+          await user.keyboard(key);
+        } else {
+          await user.click(control);
+        }
       }
 
       expect(
@@ -1172,6 +1261,23 @@ describe("filters in the tablet bar", () => {
     expect(popup.queryByRole("group", { name: "Genre" })).toBeNull();
     expect(popup.getByRole("group", { name: "Year" })).toBeVisible();
   });
+
+  it.each(["/browse/now-playing", "/browse/upcoming"] as const)(
+    "has no Year on %s",
+    async (path) => {
+      visit(path, "", { tablet: true });
+      const popup = within(await openTabletFilters(userEvent.setup()));
+      expect(
+        popup.getAllByRole("button").map((button) => button.textContent),
+      ).toEqual([
+        "GenreAny",
+        "RatingAny",
+        "CertificationAny",
+        "LanguageAny",
+        "Clear all",
+      ]);
+    },
+  );
 
   it("applies a choice to the rows, address and films with one request", async () => {
     const { arrivals, requests } = visit("/browse", "", { tablet: true });

@@ -119,6 +119,7 @@ describe("FilterSheet", () => {
 
   it.each([
     ["genres=53,878", "Genre Science Fiction, Thriller"],
+    ["genres=53,878,28,35", "Genre Action, Comedy, Science Fiction, Thriller"],
     ["minYear=2005&maxYear=2005", "Year 2005"],
     ["minYear=1990&maxYear=1999", "Year 1990s"],
     ["minYear=2025", "Year Since 2025"],
@@ -130,6 +131,7 @@ describe("FilterSheet", () => {
     ["minRating=7&maxRating=7", "Rating 7"],
     ["minRating=7.3", "Rating 7.3+"],
     ["certifications=PG-13,NC-17", "Certification PG-13, NC-17"],
+    ["certifications=R,PG-13,G,PG", "Certification G, PG, PG-13, R"],
     ["language=da", "Language Danish"],
   ])("shows the full value from %s as %s", async (query, name) => {
     const { dialog } = await openSheet(`/browse?${query}`);

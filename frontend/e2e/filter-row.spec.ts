@@ -610,12 +610,16 @@ for (const { size, test: sized } of atTextSizes(16, 24)) {
             .toBeLessThan(1);
         await fit(rowControls(page), filterRow(page));
     });
+
+    test(`gives up its room in the same order beside a scrollbar at ${size}px text`, ({
+        page,
+    }) => givesUpItsRoom(page, size));
 }
 
-test("uses up the gap, then the Sort by words, then wraps whole controls with text spacing", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+/** narrows a wide row with the longest values to where a row begins, then gives its text WCAG's spacing */
+async function givesUpItsRoom(page: Page, size: number) {
+    const height = 50 * size;
+    await page.setViewportSize({ width: 80 * size, height });
     await page.goto(`/browse?${long}`);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const words = filterRow(page).getByText("Sort by", { exact: true });
@@ -627,12 +631,12 @@ test("uses up the gap, then the Sort by words, then wraps whole controls with te
         return label.x - clear.x - clear.width;
     };
     const roomyGap = await gap();
-    expect(roomyGap).toBeGreaterThan(8);
-    await page.setViewportSize({ width: 1080, height: 800 });
+    expect(roomyGap).toBeGreaterThan(size / 2);
+    await page.setViewportSize({ width: 67.5 * size, height });
     // the row fits itself to a new width as the next frame is drawn
     await expect.poll(gap).toBeLessThan(roomyGap);
     await expect(words).toBeVisible();
-    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.setViewportSize({ width: 64 * size, height });
     await expect(words).toBeHidden();
     await expect(sort(page)).toBeVisible();
     await page.addStyleTag({
@@ -650,11 +654,15 @@ test("uses up the gap, then the Sort by words, then wraps whole controls with te
     for (const name of names) {
         await open(page, name);
         const popup = dialog(page, name);
-        await checkJoin(page, name, 16);
+        await checkJoin(page, name, size);
         await fit(choices(popup, name, true), popup);
         await page.keyboard.press("Escape");
     }
-});
+}
+
+test("uses up the gap, then the Sort by words, then wraps whole controls with text spacing", ({
+    page,
+}) => givesUpItsRoom(page, 16));
 
 test.describe("for all three browsers", () => {
     test.use({ hasTouch: true, reducedMotion: "reduce" });
@@ -828,6 +836,8 @@ for (const { size, test } of atTextSizes(12, 16, 24)) {
                         const popup = dialog(page, name);
                         await expect(popup).toBeVisible();
                         await checkJoin(page, name, size);
+                        const control = trigger(page, name);
+                        await fit(control, control, true);
                         const checkboxes = popup.getByRole("checkbox");
                         const buttons = popup
                             .getByRole("group", { name })
@@ -1150,6 +1160,11 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expect(
             trigger(page, "Certification"),
         ).toHaveAccessibleDescription("PG-13, R");
+        await scanPage(page, info);
+        await open(page, "Genre");
+        await expect(
+            popup.getByRole("checkbox", { checked: true }),
+        ).toHaveCount(2);
         await scanPage(page, info);
     });
 }

@@ -482,6 +482,11 @@ for (const colorScheme of ["light", "dark"] as const) {
             await expect(choice).toBeChecked();
         }
         await scanPage(page, info);
+        await row(page, "Genre").click();
+        await expect(
+            sheet(page).getByRole("checkbox", { checked: true }),
+        ).toHaveCount(2);
+        await scanPage(page, info);
         await row(page, "Year").click();
         await sheet(page).getByRole("combobox", { name: "From year" }).click();
         await expect(
@@ -598,15 +603,24 @@ for (const phone of ["an iPhone", "another phone"]) {
                 top: Number.parseFloat(document.body.style.top) || 0,
                 scrollY: Math.round(window.scrollY),
             }));
-        /** the visitor's place as last saved for the one list this page has shown, and when it was saved */
+        /** the visitor's place as last saved for the one list this page has shown */
         const savedPlace = (page: Page) =>
             page.evaluate(() => {
                 const key = Object.keys(sessionStorage).find((name) =>
                     name.startsWith("scroll-"),
                 );
-                const saved: { position?: number; timestamp?: number } =
-                    JSON.parse(sessionStorage.getItem(key ?? "") ?? "{}");
+                const saved: { position?: number } = JSON.parse(
+                    sessionStorage.getItem(key ?? "") ?? "{}",
+                );
                 return saved;
+            });
+        /** every place saved for the visitor since the sheet was last about to open */
+        const placesSaved = (page: Page) =>
+            page.evaluate(() => {
+                const places: number[] = JSON.parse(
+                    document.documentElement.dataset.places ?? "[]",
+                );
+                return places;
             });
         /** the films a visitor can see in some part, by title */
         const filmsInView = (page: Page) =>
@@ -620,6 +634,18 @@ for (const phone of ["an iPhone", "another phone"]) {
             );
 
         test.beforeEach(async ({ page }) => {
+            await page.addInitScript(() => {
+                const write = Storage.prototype.setItem;
+                Storage.prototype.setItem = function (key, value) {
+                    write.call(this, key, value);
+                    if (!key.startsWith("scroll-")) return;
+                    const { dataset } = document.documentElement;
+                    dataset.places = JSON.stringify([
+                        ...JSON.parse(dataset.places ?? "[]"),
+                        JSON.parse(value).position,
+                    ]);
+                };
+            });
             if (phone === "an iPhone")
                 await page.addInitScript(() => {
                     Object.defineProperty(navigator, "platform", {
@@ -698,7 +724,9 @@ for (const phone of ["an iPhone", "another phone"]) {
             await expect
                 .poll(async () => (await savedPlace(page)).position)
                 .toBe(5000);
-            const openedAt = await page.evaluate(() => Date.now());
+            await page.evaluate(
+                () => delete document.documentElement.dataset.places,
+            );
             await filters(page).tap();
             await expect(sheet(page)).toBeVisible();
             expect(await pageHold(page)).toEqual(
@@ -706,29 +734,38 @@ for (const phone of ["an iPhone", "another phone"]) {
                     ? { isPinned: true, top: -5000, scrollY: 0 }
                     : { isPinned: false, top: 0, scrollY: 5000 },
             );
-            return { seen, next, openedAt };
+            return { seen, next };
         }
 
         test("the films stay behind the sheet, and where they were once it closes", async ({
             page,
         }) => {
-            const { seen, next, openedAt } = await openDownTheList(page);
+            const { seen, next } = await openDownTheList(page);
             expect(await filmsInView(page)).toEqual(seen);
             // pinning moves the window to 0, which reads as a scroll and saves the place again
             if (phone === "an iPhone")
-                await expect
-                    .poll(async () => (await savedPlace(page)).timestamp)
-                    .toBeGreaterThan(openedAt);
-            expect((await savedPlace(page)).position).toBe(5000);
-            const arrived = page.waitForResponse(/tmdb_page_start=3/);
+                await expect.poll(() => placesSaved(page)).not.toEqual([]);
+            const length = () =>
+                page.evaluate(() => document.body.scrollHeight);
+            const before = await length();
             next();
-            await arrived;
-            await expect(button(sheet(page), "Show 160 films")).toBeVisible();
+            await expect.poll(length).toBeGreaterThan(before);
             expect(await filmsInView(page)).toEqual(seen);
-            expect((await savedPlace(page)).position).toBe(5000);
+
+            // nothing is on, so none of these changes anything
+            const held = await pageHold(page);
+            await row(page, "Genre").tap();
+            await button(
+                sheet(page).getByRole("group", { name: "Genre" }),
+                "Any",
+            ).tap();
+            expect(await pageHold(page)).toEqual(held);
+            await button(sheet(page), "Clear all").tap();
+            expect(await pageHold(page)).toEqual(held);
+            expect(await filmsInView(page)).toEqual(seen);
+
             await button(sheet(page), "Show 160 films").tap();
             await expect(sheet(page)).toBeHidden();
-            expect((await savedPlace(page)).position).toBe(5000);
             await expect
                 .poll(() => pageHold(page))
                 .toEqual({ isPinned: false, top: 0, scrollY: 5000 });
@@ -736,6 +773,8 @@ for (const phone of ["an iPhone", "another phone"]) {
 
             await openFilmInView(page);
             expect((await savedPlace(page)).position).toBe(5000);
+            const places = await placesSaved(page);
+            expect(places.filter((place) => place !== 5000)).toEqual([]);
             await page
                 .getByRole("link", { name: "Back to Results", exact: true })
                 .tap();

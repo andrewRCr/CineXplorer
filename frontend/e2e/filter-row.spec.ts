@@ -822,7 +822,10 @@ test.describe("for all three browsers", () => {
     }) => {
         const requests: string[] = [];
         await page.route("**/api/movies/browse?*", (route) => {
-            requests.push(route.request().url());
+            const url = route.request().url();
+            // a long list asks for its later pages by itself
+            if (!new URL(url).searchParams.has("tmdb_page_start"))
+                requests.push(url);
             return route.fallback();
         });
         await page.goto("/browse?minYear=1990&maxYear=2010");

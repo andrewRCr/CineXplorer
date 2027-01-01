@@ -428,20 +428,23 @@ async function fit(controls: Locator, holder: Locator, touch = false) {
                         )
                             errors.push(`${name} has cut text`);
                     }
-                    if (touch)
-                        for (const [x, y] of [
-                            [-23, 0],
-                            [23, 0],
-                            [0, -23],
-                            [0, 23],
-                        ]) {
-                            const hit = document.elementFromPoint(
-                                rect.x + rect.width / 2 + x,
-                                rect.y + rect.height / 2 + y,
-                            );
-                            if (!element.contains(hit))
-                                errors.push(`${name} misses ${x},${y}`);
-                        }
+                    // a finger needs room round the center, and a mouse the center alone
+                    const presses = touch
+                        ? [
+                              [-23, 0],
+                              [23, 0],
+                              [0, -23],
+                              [0, 23],
+                          ]
+                        : [[0, 0]];
+                    for (const [x, y] of presses) {
+                        const hit = document.elementFromPoint(
+                            rect.x + rect.width / 2 + x,
+                            rect.y + rect.height / 2 + y,
+                        );
+                        if (!element.contains(hit))
+                            errors.push(`${name} misses ${x},${y}`);
+                    }
                     return errors;
                 });
             },
@@ -501,6 +504,8 @@ for (const { size, test } of atTextSizes(12, 16, 20, 24)) {
         test(`fits the row and pop-ups with ${label} at ${size}px text`, async ({
             page,
         }) => {
+            // up to six windows in one test
+            test.setTimeout(60_000);
             await page.emulateMedia({ reducedMotion: "reduce" });
             for (const [i, width] of (
                 windows[size] ?? [64 * size, 1920]
@@ -542,10 +547,29 @@ for (const { size, test } of atTextSizes(12, 16, 20, 24)) {
                     await checkJoin(page, name, size);
                     const group = popup.getByRole("group", { name });
                     const items = choices(popup, name, true);
-                    await fit(items.or(group.getByRole("combobox")), popup);
+                    const menus = group.getByRole("combobox");
+                    await fit(items.or(menus), popup);
+                    for (const menu of await menus.all()) {
+                        await menu.click();
+                        const list = popup.getByRole("listbox");
+                        await menuOpened(list);
+                        await fit(list.getByRole("option"), list);
+                        // the one in use changes nothing for the next window
+                        await list
+                            .getByRole("option", { selected: true })
+                            .click();
+                        await expect(list).toBeHidden();
+                        await expect(popup).toBeVisible();
+                    }
                     await page.keyboard.press("Escape");
                     await expect(popup).toBeHidden();
                 }
+                await sort(page).click();
+                const sorts = page.getByRole("listbox", { name: "Sort by" });
+                await menuOpened(sorts);
+                await fit(sorts.getByRole("option"), sorts);
+                await page.keyboard.press("Escape");
+                await expect(sorts).toBeHidden();
             }
         });
     }

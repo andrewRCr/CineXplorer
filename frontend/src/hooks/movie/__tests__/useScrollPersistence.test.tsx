@@ -15,6 +15,7 @@
  */
 
 import { renderHook, act } from "@testing-library/react";
+import { preventBodyScroll } from "@zag-js/remove-scroll";
 import {
   assert,
   describe,
@@ -135,6 +136,9 @@ describe("useScrollPersistence", () => {
   });
 
   afterEach(() => {
+    release?.();
+    release = undefined;
+    vi.restoreAllMocks();
     vi.useRealTimers();
     window.addEventListener = originalAddEventListener;
     window.removeEventListener = originalRemoveEventListener;
@@ -155,6 +159,15 @@ describe("useScrollPersistence", () => {
         position?: number;
       }
     ).position;
+
+  let release: (() => void) | undefined;
+
+  /** a dialog opens on an iPhone, which pins the page where it is and leaves the window itself at 0 */
+  function pinPage() {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone");
+    release = preventBodyScroll(document);
+    mockScrollY = 0;
+  }
 
   /** the window is at `position` and the browser delivers a scroll event; time passes past the save debounce */
   function deliverScrollAt(position: number) {
@@ -510,6 +523,15 @@ describe("useScrollPersistence", () => {
       expect(savedPosition()).toBe(1900);
     });
 
+    it("replaces the old target with how far down the page is pinned when the visitor presses in a dialog", () => {
+      returnTo(6000, {});
+      pinPage();
+      act(() => {
+        window.dispatchEvent(new PointerEvent("pointerdown"));
+      });
+      expect(savedPosition()).toBe(1900);
+    });
+
     it("stops when no more results can load", () => {
       returnTo(6000, { hasMore: false });
       expect(window.scrollY).toBe(1900);
@@ -678,6 +700,17 @@ describe("useScrollPersistence", () => {
         "scroll-discover-",
         expect.stringContaining('"position":300'),
       );
+    });
+
+    it("saves how far down the page is while a dialog pins it", () => {
+      renderHook(() => useScrollPersistence(defaultOptions), {
+        wrapper: createWrapper(),
+      });
+      deliverScrollAt(4960);
+      pinPage();
+      // the browser reports the window's move to 0 as a scroll
+      deliverScrollAt(0);
+      expect(savedPosition()).toBe(4960);
     });
 
     it("debounces multiple scroll events", () => {

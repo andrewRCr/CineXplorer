@@ -32,7 +32,7 @@ test("sign up and reach the email verification notice", async ({
         .click();
     await expect(page).toHaveURL(new URL("/login", target.baseURL).href);
     const created =
-        "Account created! Check your email to verify your account before signing in.";
+        "Account created! Check your email to verify your account before signing in. We delete accounts that aren't verified within 14 days.";
     // shown in the sign-in card, and announced through the app's live region outside the app root
     await expect(
         page.locator("#root").getByText(created, { exact: true }),

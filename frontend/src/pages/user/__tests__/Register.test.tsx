@@ -326,7 +326,7 @@ it("shows the account creation notice after the registration button", () => {
 
 describe("with someone signed in", () => {
   const message =
-    "Account created! Check your email to verify your account before signing in.";
+    "Account created! Check your email to verify your account before signing in. We delete accounts that aren't verified within 14 days.";
 
   function PageAt({ pages }: { pages: Record<string, ReactElement> }) {
     return pages[useLocation().pathname];

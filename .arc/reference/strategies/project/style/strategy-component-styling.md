@@ -144,8 +144,10 @@ Use `barSurface` from `frontend/src/theme/bar-surface.ts` on the narrow top bar 
 including its folded button. It pairs `bar-surface` (the palette and mode's translucent `layer-01`) with
 `blur(18px) saturate(1.5)`. It falls back to solid `layer-01` when backdrop filtering is unavailable or reduced
 transparency is requested. Use solid `layer-01` for the top bar while the page is at its top (`useIsPageAtTop`), so
-Safari's status area matches it, and while inline search is open, so the field border has a solid background. The
-filter bar also uses solid `layer-01`.
+Safari's status area matches it, and while inline search is open, so the field border has a solid background.
+`useNarrowBarSurface` makes that choice for the top bar and for the filter bar below `lg`. Each control in that
+bar has a solid `layer-01` base, since text on a translucent fill loses contrast over a bright poster. The wide
+filter bar stays solid `layer-01`.
 
 **Overlay surfaces:**
 
@@ -386,6 +388,11 @@ Pass `selected` for a toggle such as a Library filter or a person's role filter.
 to `foreground/12` on hover. Both states use `foreground` for text. See
 [ADR-071](../../../adr/adr-071-turn-a-films-marks-gold-when-they-are-on.md).
 
+Explore choices use those fills for buttons and checkboxes. A selected choice has a 1px `imdb-gold` edge, an
+unselected choice has a transparent edge, and both use `foreground` text. An open pop-up and its control share
+a `layer-02` surface and a `border-strong-02` outline. The control covers the seam and its text turns gold when
+the filter is on. The pop-up stays inside the bar and shifts left as needed to stay inside the window.
+
 ### Ghost Variant (Dismissive Actions)
 
 **Use for:** Low-priority or dismissive actions
@@ -542,10 +549,10 @@ priorityToaster.error({
 
 `toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens, Back to top while
 it shows, and the footer on every page once that is in view. In a short window the notice can overlap those controls so
-the newest notice fits. Beside an open film pop-up, the footer's open palette menu or the log dialog, it keeps clear of
-the controls each reports with `usePlaceForNotices`: the pop-up's or the menu's own, and the row that holds the dialog's
-Save. `priorityToaster` puts important feedback at the top right, below the top bar, including confirmation when a
-password reset signs the visitor in.
+the newest notice fits. Beside an open film pop-up, Explore's open filters, the footer's open palette menu or the log
+dialog, it keeps clear of the controls each reports with `usePlaceForNotices`: a pop-up's or the menu's own, and the row
+that holds the dialog's Save. `priorityToaster` puts important feedback at the top right, below the top bar, including
+confirmation when a password reset signs the visitor in.
 
 Notices use a solid `layer-03` surface with a status accent. They fit the window with side margins, up to 24rem
 wide. Undo shares the row when the text keeps enough room. Longer actions and Undo in tighter widths sit below the
@@ -936,7 +943,11 @@ a hover replaces its fill with the `tertiary/8` tint over the surface; a disable
 The wrappers and the input, textarea, combobox, select and checkbox recipes fill with `field-02`, since most fields
 sit on panels, dialogs and the nav bar. A field elsewhere sets its fill from the `FieldFill` type in
 `@/theme/field-fill`. In light mode `field-02` is the page's own color, so a field on the page needs `field-01`.
-`field-03` holds only checkboxes, so the contrast check pairs no placeholder with it.
+Explore's From and To selects fill with `field-03` and use `border-strong-02` at rest and `tertiary` for keyboard
+focus. The named menus start with Any and leave out choices that cross the other end of the range. A closed menu
+can open and highlight a match without applying it. The list opens towards the greater room and scrolls within
+`min(var(--available-height), 70dvh)`. It mounts inside its dialog, outside the scrolling rows. Sort shares the
+list height limit.
 
 **What the wrapper provides:**
 

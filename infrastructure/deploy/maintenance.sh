@@ -200,6 +200,11 @@ printf 'Demo deletion:\n' > "$output"
 compose exec -T backend python manage.py delete_demos >> "$output" 2>&1
 cat "$output"
 
+printf 'Deleting accounts that never verified their email address.\n'
+printf 'Never-verified account deletion:\n' > "$output"
+compose exec -T backend python manage.py delete_unverified_accounts >> "$output" 2>&1
+cat "$output"
+
 printf 'Refreshing stored movie cards.\n'
 printf 'Movie-card refresh:\n' > "$output"
 compose exec -T backend python manage.py refresh_movie_cards >> "$output" 2>&1

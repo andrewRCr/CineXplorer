@@ -254,6 +254,18 @@ it("lists the film details the site saves from TMDB, the backdrop among them", (
   );
 });
 
+it("lists seven uses of browser storage", () => {
+  renderPolicy();
+
+  const storage = screen
+    .getAllByRole("list")
+    .find((list) =>
+      within(list).queryByText("your theme and light or dark mode choice;"),
+    );
+  if (!storage) throw new Error("Missing browser storage list");
+  expect(within(storage).getAllByRole("listitem")).toHaveLength(7);
+});
+
 it("says what a demo stores, and that it asks for no personal details", () => {
   renderPolicy();
 
@@ -283,6 +295,26 @@ it("says when a demo is deleted, and what can hasten, delay or undo that", () =>
   );
   expect(demo).toHaveTextContent(
     "Backups keep a copy for 30 days and lose it within about a day after that.",
+  );
+});
+
+it("says when an account that is never verified is deleted, and which are kept", () => {
+  renderPolicy();
+
+  const unverified = policyItem(
+    "Accounts whose email address is never verified:",
+  );
+  expect(unverified).toHaveTextContent(
+    /until the first nightly cleanup at least 14 days after you signed up\. If you signed up before [A-Z][a-z]+ \d{1,2}, \d{4}, the 14 days run from then\. Verification emails sent since that date give the day\./,
+  );
+  expect(unverified).toHaveTextContent(
+    "An account you can sign in to with Google or GitHub, or that has a film saved, is kept like any other.",
+  );
+  expect(unverified).toHaveTextContent(
+    "If a cleanup can't delete the account, it stays until one that can.",
+  );
+  expect(legalDocument()).toHaveTextContent(
+    "a verification email when you sign up (and again if you ask), which says when we'd delete the account if you don't verify it",
   );
 });
 

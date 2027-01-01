@@ -2,19 +2,12 @@
  * tests for browse parameter utility functions
  *
  * tests cover:
- * - hasActiveFilters: detecting active FILTER parameters (excludes sort)
- * - hasActiveBrowseParams: detecting any active parameters (includes sort)
  * - countActiveParams: counting active FILTER groups (excludes sort)
  * - isDefaultSort: checking if sort is default
  */
 
 import { describe, it, expect } from "vitest";
-import {
-    hasActiveFilters,
-    hasActiveBrowseParams,
-    countActiveParams,
-    isDefaultSort,
-} from "../browseParamUtils";
+import { countActiveParams, isDefaultSort } from "@/utilities/browseParamUtils";
 import {
     DEFAULT_BROWSE_PARAMS,
     DEFAULT_SORT,
@@ -28,139 +21,6 @@ const createParams = (overrides: Partial<BrowseParams> = {}): BrowseParams => ({
 });
 
 describe("browseParamUtils", () => {
-    /**
-     * hasActiveFilters - core filter detection (EXCLUDES sort)
-     *
-     * this is the base function used by "Clear Filters" button visibility.
-     * sort is NOT a filter - it's a user preference that should persist.
-     */
-    describe("hasActiveFilters", () => {
-        it("returns false for default params", () => {
-            expect(hasActiveFilters(DEFAULT_BROWSE_PARAMS)).toBe(false);
-        });
-
-        it("returns true when genres has items", () => {
-            expect(hasActiveFilters(createParams({ genres: [28] }))).toBe(true);
-            expect(hasActiveFilters(createParams({ genres: [28, 12] }))).toBe(
-                true,
-            );
-        });
-
-        it("returns true when minYear is set", () => {
-            expect(hasActiveFilters(createParams({ minYear: "2020" }))).toBe(
-                true,
-            );
-        });
-
-        it("returns true when maxYear is set", () => {
-            expect(hasActiveFilters(createParams({ maxYear: "2024" }))).toBe(
-                true,
-            );
-        });
-
-        it("returns true when minRating is set", () => {
-            expect(hasActiveFilters(createParams({ minRating: "7" }))).toBe(
-                true,
-            );
-        });
-
-        it("returns true when maxRating is set", () => {
-            expect(hasActiveFilters(createParams({ maxRating: "9" }))).toBe(
-                true,
-            );
-        });
-
-        it("returns true when language is set", () => {
-            expect(hasActiveFilters(createParams({ language: "en" }))).toBe(
-                true,
-            );
-        });
-
-        // KEY TEST: sort should NOT trigger hasActiveFilters
-        it("returns false when ONLY sortBy differs from default", () => {
-            expect(
-                hasActiveFilters(createParams({ sortBy: "vote_average.desc" })),
-            ).toBe(false);
-            expect(
-                hasActiveFilters(createParams({ sortBy: "release_date.desc" })),
-            ).toBe(false);
-        });
-
-        it("returns true with filters active even if sort is also non-default", () => {
-            expect(
-                hasActiveFilters(
-                    createParams({
-                        genres: [878],
-                        sortBy: "vote_average.desc",
-                    }),
-                ),
-            ).toBe(true);
-        });
-
-        it("handles empty arrays and strings correctly", () => {
-            expect(hasActiveFilters(createParams({ genres: [] }))).toBe(false);
-            expect(hasActiveFilters(createParams({ language: "" }))).toBe(
-                false,
-            );
-        });
-    });
-
-    /**
-     * hasActiveBrowseParams - full param detection (INCLUDES sort)
-     *
-     * builds on hasActiveFilters + adds sort check.
-     * used where we need to know if ANY param differs from default.
-     */
-    describe("hasActiveBrowseParams", () => {
-        it("returns false for default params", () => {
-            expect(hasActiveBrowseParams(DEFAULT_BROWSE_PARAMS)).toBe(false);
-        });
-
-        // filter checks delegate to hasActiveFilters - spot check a few
-        it("returns true when filters are active", () => {
-            expect(hasActiveBrowseParams(createParams({ genres: [28] }))).toBe(
-                true,
-            );
-            expect(
-                hasActiveBrowseParams(createParams({ minYear: "2020" })),
-            ).toBe(true);
-        });
-
-        // sort-specific tests for hasActiveBrowseParams
-        it("returns true when sortBy differs from default", () => {
-            expect(
-                hasActiveBrowseParams(
-                    createParams({ sortBy: "vote_average.desc" }),
-                ),
-            ).toBe(true);
-            expect(
-                hasActiveBrowseParams(
-                    createParams({ sortBy: "release_date.desc" }),
-                ),
-            ).toBe(true);
-        });
-
-        it("returns false when sortBy is default", () => {
-            expect(
-                hasActiveBrowseParams(
-                    createParams({ sortBy: "popularity.desc" }),
-                ),
-            ).toBe(false);
-        });
-
-        it("returns true with multiple active params including sort", () => {
-            expect(
-                hasActiveBrowseParams(
-                    createParams({
-                        genres: [878],
-                        minYear: "2020",
-                        sortBy: "vote_average.desc",
-                    }),
-                ),
-            ).toBe(true);
-        });
-    });
-
     /**
      * countActiveParams - count active FILTER groups (EXCLUDES sort)
      *

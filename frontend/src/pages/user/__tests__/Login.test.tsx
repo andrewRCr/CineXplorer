@@ -163,7 +163,7 @@ describe("resending from an unverified sign-in", () => {
     await screen.findByRole("button", { name: "Resend verification" });
     await waitFor(() =>
       expectNotice(
-        "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below.",
+        "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below. We delete accounts that aren't verified within 14 days of signing up.",
       ),
     );
   });
@@ -400,7 +400,7 @@ describe("notices the sign-in page opens with", () => {
 
   it("shows a new account's next step in the card", async () => {
     const created =
-      "Account created! Check your email to verify your account before signing in.";
+      "Account created! Check your email to verify your account before signing in. We delete accounts that aren't verified within 14 days.";
     renderLoginWith({
       pathname: "/login",
       state: { registrationSuccess: true, message: created },

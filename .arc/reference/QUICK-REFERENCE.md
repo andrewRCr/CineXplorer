@@ -244,8 +244,9 @@ waits for finite motion inside dialogs and notification regions before its audit
 backgrounds, the CSS fallback without JavaScript, and mode and palette changes. At 360×800,
 six specs check the phone shell. `phone-bottom-bar.spec.ts` has the links, sign-in return and current mark,
 `phone-top-bar.spec.ts` the search, account and Log controls, `phone-width.spec.ts` content and footer clearance, and
-`phone-notices.spec.ts` notices and back to top. `phone-fold.spec.ts` has folding with focus transfer, in landscape and
-on tablets too, and `phone-fold-holds.spec.ts` what keeps the bars open, a filter field in use included.
+`phone-notices.spec.ts` notices and Back to top, including while the filter sheet is open. `phone-fold.spec.ts`
+covers folding and focus transfer, in landscape and on tablets too. `phone-fold-holds.spec.ts` checks what keeps
+the bars open, including Sort and search.
 Tracking journeys run at 1280px with mouse
 or keyboard and 390px with touch, opening the film controls sheet for Watchlist. Rating checks cover the first
 click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, the stars
@@ -290,6 +291,10 @@ whole genres and long titles.
 The local-only `phone-dialogs.spec.ts` walks the log, delete, email and password dialogs through their states at 16px and
 24px default text in Chromium. It checks the dialogs' room and held top edge, their wider layouts at 820px, the
 review box's growth and scrolling, and the backdrops for the small dialogs, Arrange and the film pop-up.
+The local-only `filter-sheet.spec.ts` and `filter-popup.spec.ts` check Explore's phone sheet and tablet pop-up.
+`filter-row.spec.ts` covers the wide row and its joined pop-ups. Their fit cases use Chromium locally at 12, 16, 20
+and 24px default text. The sheet spec also uses a Chromium mobile touch context to check films behind a pinned page
+and scroll position on release.
 The local-only `still-placement.spec.ts` serves a still with a mark at its aim and reads the mark's place from a
 screenshot, on the film page at 390px, 800px, 1280px and 1920px and on Home's large card at 390px and 1280px, before and
 after a resize.

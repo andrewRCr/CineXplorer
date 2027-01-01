@@ -514,12 +514,13 @@ A target supplying neither source retains an existing executable pair; a partial
 installed pair, deploy a version supplying both first. A target without `deploy.sh` still requires the manual legacy
 procedure above, which preserves the installed pair. The supported previous published version is
 `f49b6837c5a72ad4a823bf7594f2d9cf94fcd46d`: its Compose services, PostgreSQL variables and cleanup commands remain
-compatible with backups and cleanup. Its backend has neither `delete_demos` nor `refresh_movie_cards`, so the retained
-maintenance job fails at the first of them, `delete_demos`, and sends the failure heartbeat. This is intentional: that
-backend cannot keep stored cards fresh. It has no demos to delete, because the
-[rollback steps](#roll-back-code-and-compare-schema) delete them first. This does not promise compatibility with
-arbitrary historical checkouts. Returning via `cinexplorer-deploy` to a version supplying job sources updates the
-installed copies through the same path.
+compatible with backups and cleanup. Its backend has none of `delete_demos`, `delete_unverified_accounts` and
+`refresh_movie_cards`, so the retained maintenance job fails at the first of them, `delete_demos`, and sends the
+failure heartbeat. This is intentional: that backend cannot keep stored cards fresh. It has no demos to delete,
+because the [rollback steps](#roll-back-code-and-compare-schema) delete them first. Accounts that were never verified
+wait for a version that deletes them. This does not promise compatibility with arbitrary historical checkouts.
+Returning via `cinexplorer-deploy` to a version supplying job sources updates the installed copies through the same
+path.
 
 ## Back up the database
 
@@ -804,7 +805,7 @@ which deletions must be reapplied. Keep the recovery copy until health, sign-in 
 
 Leave demo accounts out wherever these steps ask which accounts were deleted, and keep no record of them. A demo that
 the archive brings back is deleted again by the maintenance run that ends the restore, if its time has passed, or by
-the nightly job once it has.
+the nightly job once it has. The same goes for accounts that were deleted because their address was never verified.
 
 ### Identify the archive's release
 
@@ -1184,12 +1185,12 @@ Continue to [verify account deletions before restarting](#verify-account-deletio
 
 ### Verify account deletions before restarting
 
-Follow this step after either archive has been restored and the offline commands have succeeded. Keep backend
-stopped. Check the private deletion records for the interval since the archive actually loaded, including any
-deletions completed while backend briefly served after a failed restore. Reapply any completed deletions that
-the archive reinstated and verify the accounts and their movie lists are absent before reopening traffic.
-Demos need no check here. Stop and keep the archives if the records are incomplete, the result is uncertain, or
-reconciliation fails.
+Follow this step after either archive has been restored and the offline commands have succeeded. Keep backend stopped.
+Check the private deletion records for the interval since the archive actually loaded, including any deletions
+completed while backend briefly served after a failed restore. Reapply any completed deletions that the archive
+reinstated and verify the accounts and their movie lists are absent before reopening traffic. Demos, and accounts that
+were deleted because their address was never verified, need no check here. Stop and keep the archives if the records are
+incomplete, the result is uncertain, or reconciliation fails.
 
 Only after verifying that no completed deletions remain to reapply, set the confirmation to the exact loaded
 archive path. Use the same locked shell.
@@ -1254,22 +1255,40 @@ last possible stage below.
   Require `verify_restore_running_target` before resuming maintenance or relying on a recorded success to
   clean up and restore timer states. On failure, keep the operations pause and review the recorded target before
   proceeding. Verify health, sign-in and the intended watchlist again if completion is uncertain. If maintenance
-  is still due, use the block below to reload the operations environment and run it.
+  is still due, first [mark the addresses verified since the archive was made](#verify-and-finish), unless you recorded
+  that as done. Then use the block below to reload the operations environment and run it.
 
 ### Verify and finish
 
-Verify the intended account and watchlist in the browser. With the restore verified and
-`verify_restore_running_target` successful, remove the two recorded local archive paths once they are no longer
-needed for recovery. This can happen before maintenance succeeds. Keep the lock and timers paused until the
-maintenance run succeeds.
+Verify the intended account and watchlist in the browser.
+
+Then, before removing the recovery copy or running maintenance, keep the accounts whose address was verified after the
+archive was made. The restore makes those addresses unverified again, and maintenance deletes such an account once it is
+14 days old. If the recovery copy itself was restored, skip this. If there is no recovery copy, download the newest
+nightly backup made after the archive and use its path in place of `$safety_copy`. If there is none, skip this. List the
+copy's addresses:
+
+```sh
+compose exec -T db pg_restore --data-only --table=account_emailaddress --file=- < "$safety_copy"
+```
+
+The line that starts with `COPY` names the columns, and `verified` is `t` for a verified address. In Django admin, filter
+Email addresses by Verified: No, and open each one that this list has as `t`. Mark it verified only if the user ID on
+its page is the list's `user_id`. A different ID means that another account signed up with the address later, so leave
+that one as it is. The list is private, so don't save it. Record that this step is done.
+
+With the restore verified and `verify_restore_running_target` successful, remove the two recorded local archive paths
+once they are no longer needed for recovery. This can happen before maintenance succeeds. Keep the lock and timers
+paused until the maintenance run succeeds.
 
 While backup is paused, account for the local copies that the nightly job would expire. Check their original file
 timestamps, including the timestamp retained on the downloaded archive. Under the lock, remove unneeded local
 copies when they reach 30 days, including those left by an interruption. Escalate before expiry if a copy is
 still essential to recovery.
 
-Nightly maintenance deletes demos whose time has passed and still aims more than four months old, and refreshes the
-oldest cards. It fails on a failed delete or while a card is more than seven days old or was never refreshed.
+Nightly maintenance deletes demos whose time has passed, accounts never verified in 14 days and still aims more than
+four months old, and refreshes the oldest cards. It fails on a failed delete or while a card is more than seven days
+old or was never refreshed.
 
 The maintenance block loads the operations environment in a subshell so it also works after reconnecting. Verify
 the running target after loading that environment. Stop if either check fails.
@@ -1332,8 +1351,9 @@ setting and confirm the next success. Record the first night's timer-originated 
 operations shell, test public health with backend stopped and then with db stopped, recovering the stack after
 each; confirm outage and recovery emails. Stop/check/start commands always select the production Compose inputs.
 
-Maintenance cleans expired refresh tokens and sessions, runs `delete_demos`, then `refresh_movie_cards`, then removes
-old deployment images and logs before its success ping. A failed step skips those after it, except that last removal.
+Maintenance cleans expired refresh tokens and sessions, runs `delete_demos`, `delete_unverified_accounts` and
+`refresh_movie_cards`, then removes old deployment images and logs before its success ping. A failed step skips those
+after it, except that last removal.
 
 `delete_demos` deletes each demo account whose time has passed, with everything in it, and prints how many. A demo is due
 at the first 10:30 am UTC at least 24 hours after it started, which is when its visitor was told it ends. That hour is
@@ -1349,7 +1369,15 @@ refreshed:
 2. Settle the database problem and run maintenance again within two months. That is also the limit for the old still
    aims below, whose deletion waits behind this one.
 
-When `delete_demos` has succeeded, `refresh_movie_cards` runs. The maintenance journal keeps the refresh's whole
+When `delete_demos` has succeeded, `delete_unverified_accounts` runs. It deletes each account whose email address was
+never verified, at the first 10:30 am UTC at least 14 days after it was made, and prints how many. The verification email
+gave that day. It leaves an account that has a linked Google or GitHub sign-in, a saved film or no address on record, and
+staff and superusers. One that can't be deleted is handled and reported as a demo is, and holds back the cards in the same
+way. To find the ones left, filter Email addresses in Django admin by Verified: No. Those made less than 14 days ago
+aren't due, and those made before `FIRST_SAID` in `backend/apps/users/unverified_accounts.py` aren't due until 14 days
+after it.
+
+When both have succeeded, `refresh_movie_cards` runs. The maintenance journal keeps the refresh's whole
 output when it succeeds. When it fails, the journal and the failure heartbeat get only its last 20 lines. For stale
 cards, those hold the totals of steps 2 and 3 and the films step 4 names. It runs in four steps:
 

@@ -85,6 +85,15 @@ export function useNoticeObstacle() {
     return useSyncExternalStore(obstacleStore.subscribe, obstacleStore.read);
 }
 
+/** the open sheet's place, at the window's foot, all of it controls; its backdrop holds the page, bar and all */
+export function sheetPlace(sheet: HTMLElement) {
+    const controls = {
+        top: window.innerHeight - sheet.offsetHeight,
+        bottom: window.innerHeight,
+    };
+    return { controls, opener: null, modal: true };
+}
+
 /** an open menu's place and the button that opened it, which notices clear with it where they can */
 export function menuPlace(menu: HTMLElement, button: HTMLElement | null) {
     const { top, bottom } = menu.getBoundingClientRect();

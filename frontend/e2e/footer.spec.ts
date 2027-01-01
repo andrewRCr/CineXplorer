@@ -696,7 +696,7 @@ for (const { width, height } of [
             const [bar, before] = await boxesAtOnce(page, [filters, backToTop]);
             expect(before.top, "the bars cover it").toBeLessThan(bar.bottom);
             await filters
-                .getByRole("button", { name: "Advanced filters", exact: true })
+                .getByRole("combobox", { name: "Sort by", exact: true })
                 .focus();
             await expect(async () => {
                 await page.keyboard.press("Tab");

@@ -342,6 +342,18 @@ Existing email rows are not removed, and connecting GitHub does not replace the 
 
 **Conclusion**: Accept session cookies for OAuth. They're more secure anyway (HTTP-only, no JavaScript access).
 
+### Accounts That Are Never Verified
+
+An account made with an email address and a password can't sign in until its address is verified. The nightly job
+deletes one that never is, at its first run at least 14 days after sign-up
+([ADR-083](../../adr/adr-083-delete-an-account-whose-address-is-never-verified.md)). `never_verified()` in
+`backend/apps/users/unverified_accounts.py` says which accounts that covers. The verification email uses the same
+rule, so it gives the day only to an account that would go. A new way to sign in without a verified address, or to use
+an account before its address is verified, has to be added to that rule first.
+
+The 14 days are also in the sign-up form's message (`Register.tsx`, `Login.tsx`), Sign in's note on an unverified account,
+the privacy policy and the terms.
+
 ### Demo Accounts
 
 A demo is an ordinary account with a flag, deleted one to two days after it starts

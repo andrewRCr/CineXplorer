@@ -167,7 +167,7 @@ describe("FilterChoices", () => {
     {
       filter: "year" as const,
       name: "Year",
-      initial: { minYear: "1990", maxYear: "1995" },
+      initial: { minYear: "1993", maxYear: "1995" },
       pick: "1990s",
       from: "1990",
       to: "1999",
@@ -175,7 +175,7 @@ describe("FilterChoices", () => {
     {
       filter: "rating" as const,
       name: "Rating",
-      initial: { minRating: "7", maxRating: "8" },
+      initial: { minRating: "6", maxRating: "8" },
       pick: "7+",
       from: "7",
       to: "Any",

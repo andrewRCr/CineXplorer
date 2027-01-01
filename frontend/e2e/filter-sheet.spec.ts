@@ -484,7 +484,9 @@ for (const colorScheme of ["light", "dark"] as const) {
         await scanPage(page, info);
         await row(page, "Genre").click();
         await expect(
-            sheet(page).getByRole("checkbox", { checked: true }),
+            sheet(page)
+                .getByRole("group", { name: "Genre" })
+                .getByRole("checkbox", { checked: true }),
         ).toHaveCount(2);
         await scanPage(page, info);
         await row(page, "Year").click();
@@ -748,12 +750,13 @@ for (const phone of ["an iPhone", "another phone"]) {
             const length = () =>
                 page.evaluate(() => document.body.scrollHeight);
             const before = await length();
+            const held = await pageHold(page);
             next();
             await expect.poll(length).toBeGreaterThan(before);
+            expect(await pageHold(page)).toEqual(held);
             expect(await filmsInView(page)).toEqual(seen);
 
             // nothing is on, so none of these changes anything
-            const held = await pageHold(page);
             await row(page, "Genre").tap();
             await button(
                 sheet(page).getByRole("group", { name: "Genre" }),

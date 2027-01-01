@@ -149,7 +149,9 @@ const spoken = (words: string) =>
 
 /** the announcer clears what it said before it speaks again, so the same words said twice show only here */
 async function saidInAll(...words: string[]) {
-  await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+  const end = Date.now() + 250;
+  // `act` would draw a clear and the same words after it as one change, and hide that they were said again
+  await waitFor(() => expect(Date.now()).toBeGreaterThan(end));
   expect(said).toEqual(words);
 }
 

@@ -630,12 +630,31 @@ async function givesUpItsRoom(page: Page, size: number) {
         ]);
         return label.x - clear.x - clear.width;
     };
+    const expectOneLineWithWords = async () => {
+        await expect(words).toBeVisible();
+        const [first, last] = await Promise.all([
+            boxOf(trigger(page, "Genre")),
+            boxOf(sort(page)),
+        ]);
+        expect(Math.abs(last.y - first.y)).toBeLessThan(1);
+    };
+    const leastGap = size / 2;
     const roomyGap = await gap();
-    expect(roomyGap).toBeGreaterThan(size / 2);
+    expect(roomyGap).toBeGreaterThan(leastGap);
     await page.setViewportSize({ width: 67.5 * size, height });
     // the row fits itself to a new width as the next frame is drawn
     await expect.poll(gap).toBeLessThan(roomyGap);
-    await expect(words).toBeVisible();
+    await expectOneLineWithWords();
+    // the words stay until the gap is no wider than any other in the row
+    const spare = (await gap()) - leastGap;
+    await page.setViewportSize({
+        width: Math.ceil(67.5 * size - spare),
+        height,
+    });
+    await expect
+        .poll(async () => Math.abs((await gap()) - leastGap))
+        .toBeLessThan(1.5);
+    await expectOneLineWithWords();
     await page.setViewportSize({ width: 64 * size, height });
     await expect(words).toBeHidden();
     await expect(sort(page)).toBeVisible();

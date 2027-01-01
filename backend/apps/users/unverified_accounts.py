@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 # the sign-up form's message, Sign in's note, the privacy policy and the terms all say this
 KEPT_FOR = timedelta(days=14)
 # the day the privacy policy first said so. an account made before it is kept as long from here
-FIRST_SAID = datetime(2027, 1, 3, tzinfo=UTC)
+FIRST_SAID = datetime(2027, 1, 1, tzinfo=UTC)
 
 
 def never_verified() -> QuerySet[User]:

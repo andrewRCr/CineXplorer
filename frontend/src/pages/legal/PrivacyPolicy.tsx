@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="January 3, 2027"
+      effectiveDate="January 1, 2027"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -462,7 +462,7 @@ export default function PrivacyPolicy() {
         <List.Item>
           <strong>Accounts whose email address is never verified:</strong> until
           the first nightly cleanup at least 14 days after you signed up. If you
-          signed up before January 3, 2027, the 14 days run from then.
+          signed up before January 1, 2027, the 14 days run from then.
           Verification emails sent since that date give the day. An account you
           can sign in to with Google or GitHub, or that has a film saved, is
           kept like any other. If a cleanup can't delete the account, it stays

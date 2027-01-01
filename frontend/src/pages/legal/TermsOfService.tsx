@@ -7,7 +7,7 @@ export default function TermsOfService() {
   return (
     <LegalDocument
       title="CineXplorer Terms of Service"
-      effectiveDate="January 3, 2027"
+      effectiveDate="January 1, 2027"
     >
       <Text>
         These terms cover your use of CineXplorer, a free movie-discovery

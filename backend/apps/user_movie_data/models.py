@@ -145,8 +145,7 @@ class UserMovieData(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    # Django permits custom managers; the base stub declares an invariant ClassVar
-    objects: ClassVar[UserMovieDataManager] = UserMovieDataManager()  # pyright: ignore[reportIncompatibleVariableOverride]
+    objects: ClassVar[UserMovieDataManager] = UserMovieDataManager()
 
     class Meta:
         constraints = [
@@ -245,8 +244,7 @@ class UserMovieEntry(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    # Django permits custom managers; the base stub declares an invariant ClassVar
-    objects: ClassVar[UserMovieEntryManager] = UserMovieEntryManager()  # pyright: ignore[reportIncompatibleVariableOverride]
+    objects: ClassVar[UserMovieEntryManager] = UserMovieEntryManager()
 
     class Meta:
         constraints = [

@@ -128,7 +128,7 @@ class MarkMemory:
             return None
         try:
             # Django's Redis backend returns False when the key disappeared before deletion
-            deleted = cast(bool, self._cache.delete(key))
+            deleted = self._cache.delete(key)
         except Exception as error:  # noqa: BLE001 - a cache failure cannot fail the save
             _log_cache_error(error)
             return None

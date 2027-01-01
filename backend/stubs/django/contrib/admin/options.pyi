@@ -83,7 +83,9 @@ class ModelAdmin:
     ) -> type[ModelForm]:
         """Return ModelForm class for add/change forms."""
 
-    def save_model(self, request: HttpRequest, obj: Model, form: ModelForm, change: bool) -> None:
+    def save_model[M: Model](
+        self, request: HttpRequest, obj: M, form: ModelForm[M], change: bool
+    ) -> None:
         """Save model instance (called after successful form submission)."""
 
     def delete_model(self, request: HttpRequest, obj: Model) -> None:

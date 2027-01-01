@@ -6,6 +6,7 @@ import pytest
 from django.contrib.auth import get_user_model
 
 from apps.core import models
+from apps.core.tests.test_helpers import column_names
 from apps.user_movie_data.models import UserMovieData
 from apps.user_movie_data.tests.test_helpers import create_user_movie_data
 
@@ -280,11 +281,8 @@ def test_movie_backdrop_migration_applies_to_existing_rows_and_reverses() -> Non
         assert row["backdrop_path"] is None
 
         MigrationExecutor(connection).migrate(list(previous))
-        with connection.cursor() as cursor:
-            columns = connection.introspection.get_table_description(
-                cursor, original_movie._meta.db_table
-            )
-        assert "backdrop_path" not in {column.name for column in columns}
+        columns = column_names(original_movie._meta.db_table)
+        assert "backdrop_path" not in columns
         assert (
             original_movie.objects.values_list("title", flat=True).get(pk=550) == "Existing movie"
         )

@@ -300,7 +300,7 @@ def test_welcome_email_contains_username(
     welcome_email = mail.outbox[0]
 
     # check email body contains username
-    email_body: str = welcome_email.body
+    email_body = str(welcome_email.body)
     if isinstance(welcome_email, EmailMultiAlternatives) and welcome_email.alternatives:
         email_body = str(welcome_email.alternatives[0][0])
 
@@ -339,7 +339,7 @@ def test_welcome_email_contains_frontend_link(
     welcome_email = mail.outbox[0]
 
     # check email body contains frontend URL
-    email_body: str = welcome_email.body
+    email_body = str(welcome_email.body)
     if isinstance(welcome_email, EmailMultiAlternatives) and welcome_email.alternatives:
         email_body = str(welcome_email.alternatives[0][0])
 
@@ -421,7 +421,7 @@ def test_registration_email_contains_verification_link(
     sent_email = mail.outbox[0]
 
     # get email body (HTML or plain text)
-    email_body: str = sent_email.body
+    email_body = str(sent_email.body)
     if isinstance(sent_email, EmailMultiAlternatives) and sent_email.alternatives:
         email_body = str(sent_email.alternatives[0][0])
 
@@ -459,7 +459,7 @@ def test_registration_email_contains_username(
     sent_email = mail.outbox[0]
 
     # get email body
-    email_body: str = sent_email.body
+    email_body = str(sent_email.body)
     if isinstance(sent_email, EmailMultiAlternatives) and sent_email.alternatives:
         email_body = str(sent_email.alternatives[0][0])
 

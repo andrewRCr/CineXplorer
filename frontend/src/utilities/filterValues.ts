@@ -17,6 +17,7 @@ export const filterLabels = {
 };
 export type FilterName = keyof typeof filterLabels;
 
+// `Object.keys` gives plain strings, and these are all of the labels' own
 const filterNames = Object.keys(filterLabels) as FilterName[];
 
 /** the filters a page has. In theaters and Coming soon set their own dates, so they have no year */
@@ -116,11 +117,12 @@ export function quickPicks(
     return [...years, ...decades];
 }
 
-/** a pick is on only while the range is exactly its own */
+const rangeEnds = ["minYear", "maxYear", "minRating", "maxRating"] as const;
+
+/** a pick is on only while the range is exactly its own, so that setting it would change nothing */
 export function isPicked({ range }: QuickPick, params: BrowseParams): boolean {
-    return Object.entries(range).every(
-        ([end, value]) => params[end as keyof BrowseParams] === value,
-    );
+    const picked = { ...params, ...range };
+    return rangeEnds.every((end) => picked[end] === params[end]);
 }
 
 /** the change a press makes: the pick's range, or no range where the pick was on */

@@ -243,6 +243,26 @@ describe.each(forms)("from the $name form", (from) => {
     );
   });
 
+  if (from.name === "phone")
+    it("keeps the sheet and its open row as the phone is turned", async () => {
+      const viewport = mockViewport(390, 844);
+      const user = userEvent.setup();
+      renderRow(true);
+      await user.click(screen.getByRole("button", { name: from.button }));
+      const sheet = await screen.findByRole("dialog", { name: from.dialog });
+      const row = within(sheet).getByRole("button", { name: from.first });
+      await user.click(row);
+      for (const [width, height] of [
+        [844, 390],
+        [390, 844],
+      ] as const) {
+        viewport.resize(width, height);
+        expect(sheet).toBeVisible();
+        expect(row).toHaveAttribute("aria-expanded", "true");
+        expect(row).toHaveFocus();
+      }
+    });
+
   describe.each(forms.filter((form) => form !== from))(
     "to the $name form",
     (to) => {

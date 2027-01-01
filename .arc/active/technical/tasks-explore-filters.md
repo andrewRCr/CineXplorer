@@ -174,6 +174,11 @@ filter's choices work by themselves in component tests. The controls show those 
           WebKit, and left the ring on
         - Each press works from the latest filters asked for, and `useMovieCollectionUrl` keeps those while the router
           draws an earlier change. Before, a quick second press on a slow phone could undo the first
+        - Code review found two quick presses on one checkbox leaving it on. The library compares a press with what is
+          drawn and dropped the second, so a choice now acts on its input's own click
+        - Code review also found "Science Fiction" running over the next genre on some phones, and past its own edges in
+          a tablet's pop-up, with the text spacing WCAG allows. Two words now take a second line there. In an ordinary
+          window every choice keeps its size and place
 
 ### **Phase 2:** A phone's filters open in a sheet
 
@@ -476,6 +481,9 @@ _Mode:_ `slice` — closes on every width using the new filters alone, with the 
         - Run `phone-fold.spec.ts`, whose window that becomes a phone's under a dialog is close to this
         - `FilterBar` keeps the old form until its controls have closed and focus is known, then draws the new one before
           the page paints. Whether the sort menu is open is the bar's to say now
+        - Code review found the sheet closing as a phone at least 48rem wide on its side was turned. The shell heard its
+          three media queries one at a time, and took the phone for a tablet in between. It now reads them together
+          (`ShellProvider`), and the sheet stays open with its row and focus
 
 ### **Phase 4:** Only the new filters are left
 
@@ -900,10 +908,11 @@ new control, and what it checks is never loosened or dropped, but where the PRD'
   their fields, their stored key or the holds R24 lists, and ADR-079 is accepted, with the status lines of ADR-065 and
   ADR-068 naming it. The privacy policy has the merge's date, and the strategies and the overview R28 names describe the
   new bar and its checks. (R24, R28)
-    - _Open for one thing:_ the privacy policy's date, which 5.6 sets on the day of the merge. The rest holds.
-      ADR-079 is accepted, and ADR-065 and ADR-068 name it on their Status lines. No code, test, policy text or document
-      R28 names mentions the panel. A search still finds the API's description of its query options as "advanced
-      filtering", and examples in the strategy on task lists, which R28 doesn't name.
+    - _Open for one thing:_ the privacy policy's date, which 5.6 sets on the day of the merge. The rest holds, now that
+      the overview names the new checks and what `field-03` fills, which code review found missing. ADR-079 is accepted,
+      and ADR-065 and ADR-068 name it on their Status lines. No code, test, policy text or document R28 names mentions
+      the panel. A search still finds the API's description of its query options as "advanced filtering", and examples in
+      the strategy on task lists, which R28 doesn't name.
 - [x] 11. **By hand.** R27's list is done on an iPhone and each result recorded, and each failure a requirement covers
   is fixed and tried again. (R27)
     - _Met:_ 5.4.b's table. Every check was as it should be.

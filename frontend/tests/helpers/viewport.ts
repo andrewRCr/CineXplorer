@@ -5,7 +5,8 @@ type Listener = (event: MediaQueryListEvent) => void;
 
 /**
  * supply browser media measurements where jsdom has no viewport layout. `resize` moves the viewport and tells each
- * listener whose query changed, with the event's `media` and `matches`, as a browser does.
+ * listener whose query changed, with the event's `media` and `matches`. each query's event is sent by itself and what
+ * it changes is drawn before the next, as in a browser.
  */
 export function mockViewport(width: number, height: number, touch?: boolean) {
     let viewport = { width, height };
@@ -63,15 +64,12 @@ export function mockViewport(width: number, height: number, touch?: boolean) {
         resize(nextWidth: number, nextHeight: number) {
             const before = lists.map(({ media }) => matches(media));
             viewport = { width: nextWidth, height: nextHeight };
-            act(() => {
-                lists.forEach(({ media, listeners }, index) => {
-                    const now = matches(media);
-                    if (now === before[index]) return;
-                    // listeners read only the event's media and matches
-                    const event = {
-                        media,
-                        matches: now,
-                    } as MediaQueryListEvent;
+            lists.forEach(({ media, listeners }, index) => {
+                const now = matches(media);
+                if (now === before[index]) return;
+                // listeners read only the event's media and matches
+                const event = { media, matches: now } as MediaQueryListEvent;
+                act(() => {
                     for (const listener of listeners) listener(event);
                 });
             });

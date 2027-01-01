@@ -2,7 +2,13 @@ import type { Page } from "@playwright/test";
 import { certificationOptions, genreOptions } from "@/constants/browseOptions";
 import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
-import { choiceBoxes, fits, liesOnTop, pitch } from "./filter-geometry";
+import {
+    choiceBoxes,
+    fits,
+    liesOnTop,
+    pitch,
+    spaceText,
+} from "./filter-geometry";
 import { expect, test } from "./fixtures";
 import { ancestor, boxOf, footOf, menuOpened, topOf } from "./page-geometry";
 import {
@@ -292,6 +298,21 @@ for (const colorScheme of ["dark", "light"] as const) {
         await scanPage(page, info);
     });
 }
+
+test("no choice's words pass its edges with the text spacing WCAG allows", async ({
+    page,
+}) => {
+    await load(page);
+    await spaceText(page);
+    await opener(page).click();
+    const rows = ancestor(row(page, "Genre"), 3);
+    for (const name of names) {
+        await row(page, name).click();
+        const group = popup(page).getByRole("group", { name });
+        await expect(group).toBeVisible();
+        await fits(choiceBoxes(group), rows);
+    }
+});
 
 test("the word for a filter that is off takes the text's color under the mouse", async ({
     page,

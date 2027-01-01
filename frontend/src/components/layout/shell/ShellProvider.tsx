@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { Box, useMediaQuery } from "@chakra-ui/react";
+import { Box } from "@chakra-ui/react";
 import { useBackToTopShown } from "@/components/core/noticePlacement";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useFoldOnScroll } from "@/hooks/useFoldOnScroll";
@@ -30,13 +30,32 @@ import { ShellContext, type SearchFor } from "./useShell";
  */
 const PHONE_FOLD_THRESHOLD = 64;
 
+const formQueries = [
+  "(min-width: 64rem)",
+  "(min-width: 48rem)",
+  "(min-height: 30rem)",
+];
 /** a phone is narrower than `md`, or narrower than `lg` and too short for a tablet, as one on its side is */
-function useWindowForm() {
-  const [wide = false, tablet = false, tall = false] = useMediaQuery(
-    ["(min-width: 64rem)", "(min-width: 48rem)", "(min-height: 30rem)"],
-    { ssr: false },
+function readForm() {
+  const [wide, tablet, tall] = formQueries.map(
+    (query) => window.matchMedia(query).matches,
   );
-  return { isWide: wide, isPhone: !wide && !(tablet && tall) };
+  return wide ? "wide" : tablet && tall ? "tablet" : "phone";
+}
+function subscribeToForm(changed: () => void) {
+  const queries = formQueries.map((query) => window.matchMedia(query));
+  for (const query of queries) query.addEventListener("change", changed);
+  return () => {
+    for (const query of queries) query.removeEventListener("change", changed);
+  };
+}
+/**
+ * the window's form, from all its queries at once. a phone turned on its side changes two of them, and the browser
+ * reports one at a time, so a hook that took each as it came would call the phone a tablet in between
+ */
+function useWindowForm() {
+  const form = useSyncExternalStore(subscribeToForm, readForm);
+  return { isWide: form === "wide", isPhone: form === "phone" };
 }
 
 /** the room between the top bar and the floating bar's top edge (px), read again as the window changes */

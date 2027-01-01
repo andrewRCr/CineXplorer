@@ -13,7 +13,11 @@ import {
     useNavigationType,
 } from "react-router";
 import { urlNormalization } from "@/utilities/urlNormalization";
-import { type BrowseParams, BROWSE_PARAM_KEYS } from "@/types/browseTypes";
+import {
+    type BrowseParams,
+    type BrowseParamsChange,
+    BROWSE_PARAM_KEYS,
+} from "@/types/browseTypes";
 import {
     parseBrowseParamsFromUrl,
     generateBrowseUrl,
@@ -83,11 +87,7 @@ export const useMovieCollectionUrl = (readStrictly = false) => {
 
     // update URL when browse params change
     const handleBrowseParamsChange = useCallback(
-        (
-            newParamsOrUpdater:
-                Partial<BrowseParams> | ((prev: BrowseParams) => BrowseParams),
-            reason?: "normalize",
-        ) => {
+        (newParamsOrUpdater: BrowseParamsChange, reason?: "normalize") => {
             // several changes can come before the router renders the first
             const pending = pendingUpdate.current;
             const historyKey = readHistoryKey(navigator);

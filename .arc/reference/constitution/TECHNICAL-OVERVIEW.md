@@ -106,7 +106,8 @@ The frontend is a single-page application (SPA) built with React.
   Context API (`AuthContext`). Component-level state is managed with standard React hooks (`useState`, `useReducer`).
   Explore's filters share choices and values across a phone sheet, a tablet pop-up and a wide row with a pop-up for
   each filter. The sheet and tablet pop-up share one expandable row per filter. Changes apply immediately, and
-  the address holds the applied values. In theaters and Coming soon set their own dates and omit Year.
+  the address holds the applied values. In theaters and Coming soon set their own dates and omit Year. Years and
+  ratings also have From and To lists, which fill with `field-03`.
 - **Data Fetching**: The `axios` service layer supplies TanStack Query reads. `src/lib/queries.ts` owns query keys
   and options; browse grids use its keys and retain their own fetchers. `useUserMovieState` shows the latest
   confirmed record over each movie's payload, with pending record-save fields applied on top. Record saves,
@@ -271,6 +272,9 @@ The project checks backend behavior, frontend components, and complete browser j
   `text-size.spec.ts`, `press-areas.spec.ts`, `phone-dialogs.spec.ts` and `notice-fit.spec.ts` check browser text sizes,
   touch hit areas, small dialog layout and notice fit locally in Chromium. `notice-keyboard.spec.ts` checks focus
   travel and Undo in Arrange and the film pop-up in Chromium, WebKit and Firefox.
+  `filter-sheet.spec.ts`, `filter-popup.spec.ts` and `filter-row.spec.ts` check Explore's filters in a phone's sheet, a
+  tablet's pop-up and a wide window's row: their fit at four text sizes in Chromium, and their keys, focus, presses and
+  changes of form in Chromium, WebKit and Firefox.
   `footer.spec.ts` checks the footer's rows and fit at each text size, its edges and height at the usual one, and that
   Back to top and notices stay off it, locally in Chromium.
   `page-opening.spec.ts` checks how pages wait, open and return with their replies held back, locally in Chromium, WebKit
@@ -336,7 +340,8 @@ The project checks backend behavior, frontend components, and complete browser j
   card and watchlist specs above and the Search grid check
   also skip staging, as do `person-page.spec.ts`, `back-steps.spec.ts`, the film artwork and scroll navigation cases in
   `movie-detail.spec.ts` and all of `still-placement.spec.ts`. The phone shell's six specs run three checks there: the
-  film page at 360px and the two tagged `@staging`. The cast scrollbar case is the only case in
+  film page at 360px and the two tagged `@staging`. Explore's filter sheet and pop-up specs skip it too, as do the
+  wide row's sized cases and its count. The cast scrollbar case is the only case in
   `page-width.spec.ts` that skips staging. The reload scenario supplies its own catalogue fixtures in both targets;
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB
 - **Command**: `node scripts/stack-check.mjs e2e` from the checkout's root builds a throwaway stack, runs the specs and

@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
 import { ancestor } from "./page-geometry";
 
@@ -72,6 +72,14 @@ export async function liesOnTop(list: Locator) {
         return [...found];
     });
     expect(covers).toEqual([]);
+}
+
+/** gives all text the spacing that WCAG says a visitor may set without losing anything */
+export async function spaceText(page: Page) {
+    await page.addStyleTag({
+        content:
+            "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }",
+    });
 }
 
 export function choiceBoxes(group: Locator) {

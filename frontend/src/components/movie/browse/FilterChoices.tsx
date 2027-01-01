@@ -85,14 +85,17 @@ const widerRoom: Record<FilterName, SystemStyleObject> = {
   language: roomAt("17.125rem", 3),
 };
 
+// as tall as its column needs, so two words take a second line where a visitor's own text spacing leaves no room
 const choiceSize = defineStyle({
-  h: "8",
+  h: "auto",
+  minH: "8",
   minW: "0",
   px: "0.0625rem",
   fontSize: "sm",
-  whiteSpace: "nowrap",
+  textAlign: "center",
+  whiteSpace: "normal",
   scrollMargin: "4px",
-  ...onTouch({ h: touchHeight }),
+  ...onTouch({ minH: touchHeight }),
 });
 
 // the browser's own word for keyboard focus. the library's `focusVisibleRing` also takes a tap for it in Safari
@@ -127,7 +130,6 @@ function Choice({
     <CheckboxCard.Root
       unstyled
       checked={selected}
-      onCheckedChange={onPress}
       display="flex"
       alignItems="center"
       justifyContent="center"
@@ -142,8 +144,10 @@ function Choice({
       _hover={{ bg: selected ? markOnFill : markOffHoverFill }}
       css={[choiceSize, pressArea(), checkboxRing]}
     >
-      {/* let keyboard scrolling bring the card and its outline into view with the input */}
+      {/* the library's own change is left out: it compares with what is drawn, so a quick second press is lost */}
       <CheckboxCard.HiddenInput
+        onClick={onPress}
+        // let keyboard scrolling bring the card and its outline into view with the input
         style={{
           inset: 0,
           width: "100%",

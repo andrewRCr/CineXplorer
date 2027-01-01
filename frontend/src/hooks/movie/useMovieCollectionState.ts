@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo, useEffect } from "react";
 import type { CatalogWindow } from "@/utilities/catalogWindow";
-import type { BrowseParams } from "@/types/browseTypes";
+import type { BrowseParams, BrowseParamsChange } from "@/types/browseTypes";
 import {
     DEFAULT_BROWSE_PARAMS,
     DEFAULT_SORT,
@@ -21,9 +21,7 @@ interface UseMovieCollectionStateConfig {
 interface MovieCollectionState {
     // browse params state
     browseParams: BrowseParams;
-    onBrowseParamsChange: (
-        params: Partial<BrowseParams> | ((prev: BrowseParams) => BrowseParams),
-    ) => void;
+    onBrowseParamsChange: (change: BrowseParamsChange) => void;
 }
 
 /**
@@ -110,10 +108,7 @@ export const useMovieCollectionState = ({
 
     // optimize onBrowseParamsChange with stable references
     const onBrowseParamsChange = useCallback(
-        (
-            newParams:
-                Partial<BrowseParams> | ((prev: BrowseParams) => BrowseParams),
-        ) => {
+        (newParams: BrowseParamsChange) => {
             if (enableUrlSync) {
                 urlHandleBrowseParamsChange(newParams);
             } else {

@@ -151,7 +151,7 @@ describe("SortDropdown", () => {
   });
 
   describe("Conditional Title Sorts Based on Language", () => {
-    it("hides title sorts when language is empty (All Languages)", async () => {
+    it("hides title sorts when language is empty (Any)", async () => {
       const user = userEvent.setup();
 
       render(

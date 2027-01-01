@@ -43,6 +43,10 @@ ratings is gone.
   could undo the first.
 - The menu library forgets typed text after 350ms, which marks a slowly typed year by its last digits. From and To find
   what is typed themselves.
+- The checkbox library compares a press with what is drawn, and drops a second one that comes before the first is. Genres
+  and certifications act on the checkbox's own click.
+- A browser reports each media query by itself. A phone turned on its side changes two, and read one at a time they made
+  it a tablet for a moment, which closed the sheet. The shell reads its queries together.
 - A list is drawn only while it is open. Year's two hold about 250 rows, and drawing them with the pop-up could be felt.
 - An open sheet fixes an iPhone's page, and the window then says it is at the top. Whatever needs the real place reads it
   through one module, or the grid draws the wrong films and the saved place is lost.

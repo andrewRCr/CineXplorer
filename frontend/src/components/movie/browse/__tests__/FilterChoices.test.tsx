@@ -87,6 +87,30 @@ describe("FilterChoices", () => {
     expect(pick).toHaveAttribute("aria-pressed", "false");
   });
 
+  it.each([
+    ["genre", "Genre", "Comedy", "35"],
+    ["certification", "Certification", "PG", "PG"],
+  ] as const)(
+    "counts every press of a %s before the first is drawn",
+    async (filter, name, choice, chosen) => {
+      const user = userEvent.setup();
+      render(<Choices filter={filter} late />);
+      const box = within(group(name)).getByRole("checkbox", { name: choice });
+      const draw = screen.getByRole("button", { name: "Draw" });
+      const all = screen.getByRole("status", { name: "Chosen" });
+
+      await user.dblClick(box);
+      await user.click(draw);
+      expect(box).not.toBeChecked();
+      expect(all).toBeEmptyDOMElement();
+
+      await user.tripleClick(box);
+      await user.click(draw);
+      expect(box).toBeChecked();
+      expect(all).toHaveTextContent(chosen);
+    },
+  );
+
   it("adds and removes genres independently, and clears them with Any", async () => {
     const user = userEvent.setup();
     render(<Choices filter="genre" />);

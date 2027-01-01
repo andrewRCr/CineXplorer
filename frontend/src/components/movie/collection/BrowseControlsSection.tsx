@@ -7,7 +7,7 @@ import { useShell } from "@/components/layout/shell/useShell";
 import { BackToTopButton } from "@/components/navigation/BackToTopButton";
 import { FOLD_THRESHOLD, useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 import type { CatalogWindow } from "@/utilities/catalogWindow";
-import type { BrowseParams } from "@/types/browseTypes";
+import type { BrowseParams, BrowseParamsChange } from "@/types/browseTypes";
 import type { ShownFilms } from "./shownFilms";
 
 /**
@@ -28,9 +28,7 @@ const isRowHeld = (row: HTMLElement | null, isKeyInUse: boolean) => {
 interface BrowseControlsSectionProps {
   showControls: boolean;
   browseParams: BrowseParams;
-  onBrowseParamsChange: (
-    params: Partial<BrowseParams> | ((prev: BrowseParams) => BrowseParams),
-  ) => void;
+  onBrowseParamsChange: (change: BrowseParamsChange) => void;
   source?: string;
   releaseWindow?: CatalogWindow | null;
   /** what the page's grid last said it shows */

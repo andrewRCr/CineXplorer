@@ -14,6 +14,7 @@ import {
     pageWidth,
     topOf,
 } from "./page-geometry";
+import { target } from "./target";
 import { atTextSizes } from "./text-size";
 
 const filterRow = (page: Page) =>
@@ -729,6 +730,49 @@ test.describe("for all three browsers", () => {
         }
     });
 
+    test("a second press straight after the first takes a choice off again", async ({
+        page,
+    }) => {
+        await page.goto("/browse");
+        for (const { name, twice, once, address, finger } of [
+            {
+                name: "Genre",
+                twice: "Drama",
+                once: "Comedy",
+                address: /[?&]genres=35(?:&|$)/,
+                finger: false,
+            },
+            {
+                name: "Certification",
+                twice: "PG-13",
+                once: "R",
+                address: /[?&]certifications=R(?:&|$)/,
+                finger: true,
+            },
+        ]) {
+            await open(page, name);
+            const choice = (label: string) =>
+                dialog(page, name).getByRole("checkbox", {
+                    name: label,
+                    exact: true,
+                });
+            const card = ancestor(choice(twice));
+            await card.click({ trial: true });
+            const { x, y, width, height } = await boxOf(card);
+            const center = [x + width / 2, y + height / 2] as const;
+            // pressed by place, since finding the card again would leave time for the first press to be drawn
+            for (let press = 0; press < 2; press++)
+                if (finger) await page.touchscreen.tap(...center);
+                else await page.mouse.click(...center);
+            // the address holds this one alone only if both presses before it counted
+            await ancestor(choice(once)).click();
+            await expect(page).toHaveURL(address);
+            await expect(choice(once)).toBeChecked();
+            await expect(choice(twice)).not.toBeChecked();
+            await page.keyboard.press("Escape");
+        }
+    });
+
     test("an outside tap only closes, a scroll leaves it open and a click follows its link", async ({
         page,
     }) => {
@@ -986,6 +1030,7 @@ test.describe("a short touch window", () => {
 test("a choice in the row has the new number of films announced", async ({
     page,
 }) => {
+    test.skip(target.name !== "local", "Serves its own browse results");
     await page.route("**/api/movies/browse?*", (route) => {
         const params = new URL(route.request().url()).searchParams;
         return route.fulfill({

@@ -11,7 +11,7 @@ import {
   waitFor,
   within,
 } from "@tests/helpers/test-renderer";
-import RangeMenu from "../RangeMenu";
+import RangeMenu from "@/components/movie/browse/RangeMenu";
 
 function YearRange({ initialTo = "2010" }) {
   const [from, setFrom] = useState("2000");

@@ -4,8 +4,14 @@ import { scanPage } from "./axe";
 import { movieDetail, moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
 import { waitForFilmReady } from "./film-ready";
-import { choiceBoxes, fits, pitch } from "./filter-geometry";
-import { ancestor, boxOf, menuOpened } from "./page-geometry";
+import { choiceBoxes, fits, pitch, spaceText } from "./filter-geometry";
+import {
+    ancestor,
+    backdropOf,
+    boxOf,
+    footOf,
+    menuOpened,
+} from "./page-geometry";
 import { expectShellOpen, foldedButton, scrollPageBy } from "./phone-shell";
 import { atTextSizes } from "./text-size";
 import { target } from "./target";
@@ -306,25 +312,19 @@ test.describe("the sheet by keyboard, mouse and touch", () => {
         await load(page);
         await filters(page).tap();
         await expect(row(page, "Genre")).toBeFocused();
-        const layers = await sheet(page).evaluate((content) => {
-            const holder = content.parentElement!;
+        // Safari colors its bottom bar's surroundings from any fixed layer up to 1.05 times as tall as the window
+        for (const layer of [ancestor(sheet(page)), backdropOf(sheet(page))])
+            expect((await boxOf(layer)).height).toBeGreaterThan(844 * 1.1);
+        const fill = await sheet(page).evaluate((content) => {
             const under = getComputedStyle(content, "::after");
             return {
-                heights: [holder, holder.previousElementSibling!].map(
-                    (layer) => layer.getBoundingClientRect().height,
-                ),
-                under: parseFloat(under.height),
-                colors: [content, holder].map(
-                    (layer) => getComputedStyle(layer).backgroundColor,
-                ),
-                underColor: under.backgroundColor,
+                color: getComputedStyle(content).backgroundColor,
+                under: under.backgroundColor,
+                underHeight: parseFloat(under.height),
             };
         });
-        // Safari colors its bottom bar's surroundings from any fixed layer up to 1.05 times as tall as the window
-        for (const height of layers.heights)
-            expect(height).toBeGreaterThan(844 * 1.1);
-        expect(layers.under).toBeGreaterThan(100);
-        expect(layers.underColor).toBe(layers.colors[0]);
+        expect(fill.underHeight).toBeGreaterThan(100);
+        expect(fill.under).toBe(fill.color);
         await expect
             .poll(async () => {
                 const box = await boxOf(sheet(page));
@@ -337,18 +337,58 @@ test.describe("the sheet by keyboard, mouse and touch", () => {
                 new Promise<number>((resolve) => {
                     content.addEventListener("animationstart", () => {
                         const [slide] = content.getAnimations();
+                        const end = slide.effect?.getComputedTiming().endTime;
                         slide.pause();
-                        slide.currentTime =
-                            Number(slide.effect!.getComputedTiming().endTime) -
-                            0.01;
+                        slide.currentTime = Number(end) - 0.01;
                         resolve(content.getBoundingClientRect().top);
                         slide.play();
                     });
                 }),
         );
         await close(page).tap();
-        expect(await lowest).toBeGreaterThan(844 + layers.under - 1);
+        expect(await lowest).toBeGreaterThan(844 + fill.underHeight - 1);
         await expect(sheet(page)).toBeHidden();
+    });
+
+    test("stays open, with its row and focus, as the phone is turned", async ({
+        page,
+    }) => {
+        await load(page);
+        await filters(page).tap();
+        await row(page, "Rating").tap();
+        for (const [width, height] of [
+            [844, 390],
+            [390, 844],
+        ]) {
+            await page.setViewportSize({ width, height });
+            await expect.poll(() => footOf(sheet(page))).toBe(height);
+            await expect(row(page, "Rating")).toHaveAttribute(
+                "aria-expanded",
+                "true",
+            );
+            await expect(row(page, "Rating")).toBeFocused();
+        }
+        await showFilms(page).tap();
+        await expect(sheet(page)).toBeHidden();
+        await expect(filters(page)).toBeFocused();
+    });
+
+    test("no choice's words pass its edges with the text spacing WCAG allows", async ({
+        page,
+    }) => {
+        await load(page);
+        await spaceText(page);
+        await filters(page).tap();
+        for (const name of rowNames) {
+            await row(page, name).tap();
+            const group = sheet(page).getByRole("group", { name });
+            // Chromium keeps 15px of each for a scrollbar, as no phone does, so these are close together
+            for (const width of [360, 375, 390, 397, 402, 412, 430, 440]) {
+                await page.setViewportSize({ width, height: 844 });
+                await pitch(choiceBoxes(group));
+                await fits(choiceBoxes(group), rows(page));
+            }
+        }
     });
 
     test("rings a choice for the keyboard, and not after a tap or a click", async ({
@@ -626,14 +666,17 @@ for (const phone of ["an iPhone", "another phone"]) {
             });
         /** the films a visitor can see in some part, by title */
         const filmsInView = (page: Page) =>
-            page.locator("article").evaluateAll((films) =>
-                films
-                    .filter((film) => {
-                        const { top, bottom } = film.getBoundingClientRect();
-                        return bottom > 0 && top < window.innerHeight;
-                    })
-                    .map((film) => film.getAttribute("aria-label")),
-            );
+            page
+                .getByRole("article", { includeHidden: true })
+                .evaluateAll((films) =>
+                    films
+                        .filter((film) => {
+                            const { top, bottom } =
+                                film.getBoundingClientRect();
+                            return bottom > 0 && top < window.innerHeight;
+                        })
+                        .map((film) => film.getAttribute("aria-label")),
+                );
 
         test.beforeEach(async ({ page }) => {
             await page.addInitScript(() => {
@@ -801,7 +844,11 @@ for (const phone of ["an iPhone", "another phone"]) {
             });
             await ancestor(drama).tap();
             await expect(drama).toBeChecked();
-            const firstFilm = page.locator('article[aria-label="Movie 501"]');
+            const firstFilm = page.getByRole("article", {
+                name: "Movie 501",
+                exact: true,
+                includeHidden: true,
+            });
             await expect(firstFilm).toBeInViewport();
             await button(sheet(page), "Show 160 films").tap();
             await expect(sheet(page)).toBeHidden();

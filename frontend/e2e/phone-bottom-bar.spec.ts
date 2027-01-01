@@ -11,7 +11,7 @@ import {
     submitLogin,
     submitSignIn,
 } from "./login";
-import { boxOf, setTextSize } from "./page-geometry";
+import { boxOf, hasSolidFill, setTextSize } from "./page-geometry";
 import {
     bottomBar,
     expectInsideViewport,
@@ -316,23 +316,7 @@ test("the filter bar's controls keep a solid base over what the bar shows throug
         page.getByRole("combobox", { name: "Sort by" }),
     ])
         await expect
-            .poll(() =>
-                control.evaluate((element) => {
-                    const bar = element.closest("nav");
-                    for (
-                        let under: Element | null = element;
-                        under && under !== bar;
-                        under = under.parentElement
-                    )
-                        if (
-                            /^rgb\(/.test(
-                                getComputedStyle(under).backgroundColor,
-                            )
-                        )
-                            return true;
-                    return false;
-                }),
-            )
+            .poll(() => hasSolidFill(control, filterBar(page)))
             .toBe(true);
 });
 

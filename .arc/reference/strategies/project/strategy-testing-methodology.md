@@ -914,7 +914,8 @@ locally in Chromium with `atTextSizes`. Entries give widths in pixels, with heig
 | 20px | 320, 390, 768, 568×320, 1100×320 | 1024 | 1280, 1920 |
 | 24px | 320, 390, 768, 1024, 568×320, 1100×320 | 1180, 1280 | 1536, 1920 |
 
-- `filter-sheet.spec.ts` checks the sheet, its choices, focus and dismissal, the announced count and accessibility.
+- `filter-sheet.spec.ts` checks the sheet, its choices, focus and dismissal, a turned phone, WCAG's text spacing, the
+  announced count and accessibility.
   Its pinned-page cases use Chromium with a 390×844 mobile touch context. The iPhone case sets
   `navigator.platform` to `iPhone` and `navigator.userAgentData` to `undefined`. It first checks that opening the
   sheet fixes the body at the negative scroll offset and leaves the window scroll at zero. Then it checks the
@@ -927,7 +928,7 @@ locally in Chromium with `atTextSizes`. Entries give widths in pixels, with heig
 
 The cases on keys, focus and presses outside in all three, and the changes of form in the tablet's, are written to run in
 Chromium, WebKit and Firefox. The sheet's and the tablet's specs run only on the local stack. In the wide row's, the
-sized cases do, and the folding and reach cases reuse a film list.
+sized cases and the count's do, and the folding and reach cases reuse a film list.
 
 Eight specs use the local stack for responsive layout and feedback:
 

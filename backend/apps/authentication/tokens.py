@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from uuid import uuid4
 
 from django.contrib.auth.base_user import AbstractBaseUser
@@ -18,8 +18,13 @@ from ninja_jwt.tokens import RefreshToken
 
 from apps.authentication.utils import get_jwt_settings
 
+if TYPE_CHECKING:
+    from apps.users.models import User
+
 AUTH_HASH_CLAIM = "auth_hash"
 SIGN_IN_CLAIM = "sid"
+# marks a demo account's tokens. page scripts read it in the access token.
+DEMO_CLAIM = "demo"
 
 logger = logging.getLogger("cinexplorer.auth")
 
@@ -92,6 +97,8 @@ class SignInToken(RefreshToken):
         token.payload[SIGN_IN_CLAIM] = sign_in or uuid4().hex
         token.payload["user_id"] = user.pk
         token.payload[AUTH_HASH_CLAIM] = user.get_session_auth_hash()
+        if cast("User", user).is_demo:
+            token.payload[DEMO_CLAIM] = True
         OutstandingToken.objects.create(
             user=user,
             jti=token.payload["jti"],

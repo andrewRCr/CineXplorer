@@ -7,7 +7,7 @@ import logging
 import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from allauth.account.adapter import get_adapter
 from allauth.account.internal.flows.email_verification import (
@@ -67,7 +67,11 @@ from apps.core.exceptions import (
 )
 from apps.core.services.email_service import UserEmailProtocol, send_welcome_email
 from apps.core.utils import build_error_response, get_client_info
+from apps.users.demo_end import demo_ends_at
 from middleware.logging import get_correlation_id
+
+if TYPE_CHECKING:
+    from apps.users.models import User
 
 
 class UserProtocol(Protocol):
@@ -427,20 +431,14 @@ class AuthenticationService:
 
         jwt_settings = self._jwt_settings_provider()
         # one sign-out ends every password sign-in a browser made, so a new one joins the last
-        refresh = self._refresh_token_cls.for_user(
-            authenticated_user,
-            current_sign_in(request.COOKIES.get(jwt_settings.refresh_token_name, "")),
-        )
-        refresh.payload["remember_me"] = payload.remember_me
-        access_token = str(refresh.access_token)
-        refresh_token = str(refresh)
-
-        self._set_cookie(
+        body = self.sign_in(
             response,
-            jwt_settings.refresh_token_name,
-            refresh_token,
-            jwt_settings.refresh_lifetime if payload.remember_me else None,
-            jwt_settings.samesite,
+            user,
+            remember_me=payload.remember_me,
+            email_verified=True,
+            earlier_sign_in=current_sign_in(
+                request.COOKIES.get(jwt_settings.refresh_token_name, "")
+            ),
         )
 
         self._logger.info(
@@ -449,12 +447,40 @@ class AuthenticationService:
             extra=log_context,
         )
 
-        return 200, {
+        return 200, body
+
+    def sign_in(
+        self,
+        response: HttpResponse,
+        user: UserProtocol,
+        *,
+        remember_me: bool,
+        email_verified: bool,
+        earlier_sign_in: str | None = None,
+    ) -> dict[str, object]:
+        """issue a user's tokens, set the refresh cookie and return the token response's body.
+
+        the caller has already decided that this user may sign in. with `earlier_sign_in`, the
+        tokens join that sign-in; without it, they start one of their own.
+        """
+        jwt_settings = self._jwt_settings_provider()
+        refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, user), earlier_sign_in)
+        refresh.payload["remember_me"] = remember_me
+        access_token = str(refresh.access_token)
+
+        self._set_cookie(
+            response,
+            jwt_settings.refresh_token_name,
+            str(refresh),
+            jwt_settings.refresh_lifetime if remember_me else None,
+            jwt_settings.samesite,
+        )
+        return {
             "access_token": access_token,
             "user_id": user.id,
             "username": user.username,
             "first_name": user.first_name or None,
-            "email_verified": True,
+            "email_verified": email_verified,
         }
 
     def hybrid_refresh_token(
@@ -568,6 +594,25 @@ class AuthenticationService:
         self, request: HttpRequest, response: HttpResponse
     ) -> tuple[int, dict[str, object]]:
         """end the browser's session, and its refresh token and cookie"""
+        self.end_browser_sign_in(request)
+        jwt_settings = self._jwt_settings_provider()
+        response.set_cookie(
+            jwt_settings.refresh_token_name,
+            "",
+            max_age=0,
+            httponly=True,
+            secure=True,
+            samesite=jwt_settings.samesite,
+            path="/",
+            domain=None,
+        )
+        return 200, {"message": "Logged out successfully."}
+
+    def end_browser_sign_in(self, request: HttpRequest) -> None:
+        """end the browser's session and its password sign-in, leaving the refresh cookie.
+
+        the answer clears that cookie or replaces it, as the caller needs.
+        """
         # another tab's provider sign-in may be using a session nobody is signed in through
         if SESSION_KEY in request.session:
             end_session(request)
@@ -582,19 +627,8 @@ class AuthenticationService:
                 pass
             else:
                 # a successful sign-out must persist revocation.
-                # storage errors reach the API handler.
+                # storage errors reach the caller.
                 refresh.blacklist()
-        response.set_cookie(
-            jwt_settings.refresh_token_name,
-            "",
-            max_age=0,
-            httponly=True,
-            secure=True,
-            samesite=jwt_settings.samesite,
-            path="/",
-            domain=None,
-        )
-        return 200, {"message": "Logged out successfully."}
 
     # =========================================================================
     # profile operations
@@ -608,6 +642,7 @@ class AuthenticationService:
             verified=True,
         ).exists()
         profile.full_name = f"{user.first_name} {user.last_name}".strip() or None
+        profile.demo_ends_at = demo_ends_at(cast("User", user))
         return profile
 
     # =========================================================================

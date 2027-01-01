@@ -167,6 +167,7 @@ frontend/
     ├── sign-in.spec.ts
     ├── sign-out-tabs.spec.ts
     ├── two-sign-ins.spec.ts
+    ├── demo.spec.ts
     ├── browse.spec.ts
     ├── movie-detail.spec.ts
     ├── back-to-results.spec.ts
@@ -200,7 +201,8 @@ frontend/
     ├── target.ts
     ├── axe.ts
     ├── axe-baseline.ts
-    └── axe-reporter.ts
+    ├── axe-reporter.ts
+    └── shard-reporter.ts
 ```
 
 ### When to Use Each Test Type
@@ -880,6 +882,10 @@ and History journey in `library.spec.ts`, and finding a film from the bar's sugg
 reversal, saved order after reload, Next Up's order on Home and a focused first poster's whole focus ring inside the
 row. It scans the pages it reaches, including open
 Arrange and picker states, and skips staging. Before merge, run it once each in WebKit and Firefox (ADR-056).
+`demo.spec.ts` starts a demo from each place that offers one, by touch at 390px and by keyboard at 1280px. It rates and
+moves films, opens a second tab, makes an account, signs out, and deletes demos to see what their open tabs do. Its starts
+are real ones, against the films `seed_dev_data` stores; refusals are answered by the test. It skips staging, where each
+run would leave demos behind. Before merge, run it once each in WebKit and Firefox.
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
 and account scenarios use 1280×800. Six specs start at 360×800 and cover the phone shell; their shared steps are in
@@ -1135,10 +1141,11 @@ emulation at 360px to check for three whole cast entries and part of a fourth. W
   the bars runs there only if it proves something about the deployed site.
 
 A PATCH of an unstored movie at `/api/user-movie-data/{tmdb_id}` reaches TMDB; the tracking fixtures seed their stored
-movie first so real writes stay deterministic. The Library journey uses the two cards stored by `seed_dev_data`,
-resets their records before each run, and serves its own catalogue fixtures. Assertions read titles from the browse
-responses the page received rather than assuming synthetic data. Each movie card has one poster link named for the
-film. Find it by its exact accessible name within the card or list under test.
+movie first so real writes stay deterministic. `seed_dev_data` stores the Library journey's two cards, and one for each
+of the demo's 36 films, by title and date only. The Library journey uses its two, resets their records before each run,
+and serves its own catalogue fixtures. Assertions read titles from the browse responses the page received rather than
+assuming synthetic data. Each movie card has one poster link named for the film. Find it by its exact accessible name
+within the card or list under test.
 
 The pull-request job runs the development stack and is required by `ci-ok`. The staging job runs after deployment
 and its health check; a failure makes the workflow red without rollback. Local failures retain a trace and screenshot
@@ -1193,7 +1200,7 @@ and launch-checks the browser it runs. Keep the flag straight after `e2e`: route
 to place these runs on a machine with that browser's libraries. Playwright's WebKit is not Safari, and its Firefox is
 patched, so a pass there doesn't stand in for those browsers on a phone.
 
-Before merge, run `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts`, `card-placeholder.spec.ts`,
+Before merge, run `demo.spec.ts`, `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts`, `card-placeholder.spec.ts`,
 `back-steps.spec.ts` and `notice-keyboard.spec.ts` in all three browsers. The text-size, press-area, phone-dialog and
 notice-fit specs run in Chromium.
 
@@ -1222,12 +1229,18 @@ docker compose -f infrastructure/docker-compose.yml -f infrastructure/docker-com
   sh -c 'redis-cli --scan --pattern "*:throttle_auth_register_*" | xargs -r redis-cli del'
 ```
 
+One address can start 20 demos in 24 hours, and a run of `demo.spec.ts` makes more than half of them. To run it again on
+the same stack, clear the count the same way, with the pattern `*:throttle_demo_*`.
+
 For staging, export `E2E_BASE_URL`, `E2E_USERNAME`, and `E2E_PASSWORD` in your own terminal without putting credential
 values in shell history, then run `E2E_TARGET=staging npm run test:e2e` from `frontend/`. All three settings are
 required. Staging validates its HTTPS certificate. CI reads the URL variable and credential secrets from the
 `staging` GitHub environment. Confirm a manual staging run before merge; registration and the saved-film journey are skipped,
 and its local
 confirmation-notice baseline can therefore be listed as unmatched.
+
+CI splits the suite with `--shard`, and `shard-reporter.ts` deals the tests out to the parts one at a time. A test can't
+rely on another in its file having run first, or on the shared `dev` account being empty.
 
 Keep the tier small and its run under five minutes. Backend and frontend integration tests cover detailed error and
 boundary cases; a failure is diagnosed and corrected rather than retried.

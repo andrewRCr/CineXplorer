@@ -1,3 +1,4 @@
+import { historyPage } from "../tests/helpers/history";
 import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
@@ -309,7 +310,10 @@ test("a fold at the end of a list stays folded, with every row drawn", async ({
 test("a phone turned under a dialog onto a page too short to scroll has its bars open and solid", async ({
     page,
 }, info) => {
-    test.skip(target.name !== "local", "the local account's history is empty");
+    // other tests leave films in the shared account's history
+    await page.route("**/api/user-movie-data/history?*", (route) =>
+        route.fulfill({ json: historyPage([]) }),
+    );
     await signInToHome(page, info);
     const history = page.getByRole("region", { name: "History" });
     const dialog = page.getByRole("dialog", { name: "Review or log" });

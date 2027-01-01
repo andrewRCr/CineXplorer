@@ -7,7 +7,7 @@ export default function TermsOfService() {
   return (
     <LegalDocument
       title="CineXplorer Terms of Service"
-      effectiveDate="December 22, 2026"
+      effectiveDate="December 31, 2026"
     >
       <Text>
         These terms cover your use of CineXplorer, a free movie-discovery
@@ -22,10 +22,17 @@ export default function TermsOfService() {
         a watchlist and a record of the films you watch, rate and review. It's
         free and has no paid features.
       </Text>
+      <Text>
+        You can also try it in a demo: a temporary account that is already
+        filled with sample films. We delete a demo and everything in it one to
+        two days after it starts, without a request, so don't keep anything in
+        it that you'd miss. The Privacy Policy says when that can be sooner or
+        take longer.
+      </Text>
       <LegalHeading as="h2">2. Who can use it</LegalHeading>
       <Text>
         You must be at least 13 years old, or older where your country's law
-        requires it, to create an account.
+        requires it, to create an account or start a demo.
       </Text>
       <LegalHeading as="h2">3. Your account</LegalHeading>
       <List.Root ps={6} gap={2}>
@@ -41,6 +48,10 @@ export default function TermsOfService() {
         <List.Item>
           Tell us at <ContactLink /> if you think someone else has used your
           account.
+        </List.Item>
+        <List.Item>
+          A demo is an account, and these terms apply to it, except what they
+          say about a password, notice by email and asking us to delete it.
         </List.Item>
       </List.Root>
       <LegalHeading as="h2">4. Using the site fairly</LegalHeading>

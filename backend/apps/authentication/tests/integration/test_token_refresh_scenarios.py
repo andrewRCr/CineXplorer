@@ -27,6 +27,7 @@ from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from typing import TYPE_CHECKING, cast
 
+import jwt
 import pytest
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.test import Client
@@ -40,6 +41,7 @@ from apps.core.tests.test_helpers import (
     json_post,
     login_and_get_tokens,
 )
+from apps.demo.tests.test_helpers import make_demo
 
 if TYPE_CHECKING:
     from apps.users.models import User
@@ -507,3 +509,24 @@ def test_blacklisted_token_reuse_security_logging(
 
     # security logging happens at line 336-339 (verified via test output observation)
     # the code path is exercised, providing coverage for the logging lines
+
+
+@pytest.mark.django_db
+def test_a_demo_renews_without_a_password_and_stays_marked_and_remembered() -> None:
+    first = SignInToken.for_user(cast(AbstractBaseUser, make_demo()))
+    first.payload["remember_me"] = True
+    client = create_fresh_client(refresh_token=str(first))
+
+    for _ in range(2):
+        renewed = json_post(
+            client, "/api/auth/refresh", {}, HTTP_X_CSRFTOKEN=get_csrf_token(client)
+        )
+        assert renewed.status_code == HTTPStatus.OK
+        cookie = renewed.cookies["refresh_token"]
+        assert cookie["max-age"] == timedelta(days=14).total_seconds()
+        for claims in (
+            SignInToken(cookie.value).payload,
+            jwt.decode(renewed.json()["access_token"], options={"verify_signature": False}),
+        ):
+            assert claims["demo"] is True
+            assert claims["remember_me"] is True

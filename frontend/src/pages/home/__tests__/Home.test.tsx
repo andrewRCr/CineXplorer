@@ -10,7 +10,7 @@ import { onlineManager, QueryClient, useQuery } from "@tanstack/react-query";
 import { homeActivityQuery, homeWatchlistQuery } from "@/lib/queries";
 import { beginUserChange } from "@/lib/session";
 import type { components } from "@/types/api";
-import { Link, Routes, Route, useNavigate } from "react-router";
+import { Link, Routes, Route, useLocation, useNavigate } from "react-router";
 import { escapeRegExp } from "lodash";
 import userEvent from "@testing-library/user-event";
 import { waitFor } from "@tests/helpers/test-renderer";
@@ -22,18 +22,28 @@ import {
 } from "@tests/mocks/movieData";
 import { homeFilm } from "./homeFixtures";
 import useAuthContext from "@/hooks/auth/useAuthContext";
-import { beforeEach, it, expect, onTestFinished, vi } from "vitest";
+import { signOutChannel } from "@/hooks/auth/useSharedSignOut";
+import { beforeEach, describe, it, expect, onTestFinished, vi } from "vitest";
 import { render, screen, within } from "@tests/helpers/test-renderer";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
-import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
+import {
+  authHandlers,
+  clearBrowserAuth,
+  demoProfile,
+  demoToken,
+  startedDemo,
+  token,
+} from "@tests/helpers/auth";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { gate } from "@tests/helpers/web-locks";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import Home from "@/pages/home/Home";
 import { homeHandlers } from "./homeFixtures";
+import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
+import { connectAnnouncer } from "@/lib/announcer";
 
 beforeEach(() => {
   beginUserChange(new QueryClient());
@@ -145,6 +155,91 @@ it("switches a rejected stored sign-in to the pitch", async () => {
   ).toBeInTheDocument();
 });
 
+const demoEnded = "Your demo has ended. You can start a new one.";
+function Address() {
+  const { pathname, search } = useLocation();
+  return <output aria-label="Address">{`${pathname}${search}`}</output>;
+}
+/** open Home at an address, and collect what screen readers are told */
+function openHome(address: string) {
+  const announced: string[] = [];
+  onTestFinished(
+    connectAnnouncer((message) => {
+      // an empty one takes back the last
+      if (message) announced.push(message);
+    }),
+  );
+  const { unmount } = renderWithRoute(
+    "/",
+    <AuthContextProvider>
+      <Home />
+      <Address />
+    </AuthContextProvider>,
+    { initialRoute: address },
+  );
+  return {
+    announced,
+    unmount,
+    address: () => screen.getByLabelText("Address").textContent,
+  };
+}
+/** another tab signs this account out, which leaves the page showing nobody */
+async function signOutElsewhere(user: number) {
+  clearBrowserAuth();
+  const otherTab = new BroadcastChannel(signOutChannel);
+  otherTab.postMessage({ type: "signed-out", user });
+  otherTab.postMessage({ type: "settled" });
+  await screen.findByRole("button", { name: "Try the demo" });
+  otherTab.close();
+}
+it("says once, to someone signed out, that their demo has ended", async () => {
+  const { announced, unmount, address } = openHome(
+    `/?demo_ended=true&film=${homeFilm.tmdb_id}`,
+  );
+  expect(await screen.findByText(demoEnded)).toBeVisible();
+  await waitFor(() => expect(address()).toBe(`/?film=${homeFilm.tmdb_id}`));
+  expect(screen.getByText(demoEnded)).toBeVisible();
+  expect(announced).toEqual([demoEnded]);
+
+  // a reload opens the address it was left with
+  const left = address() ?? "";
+  unmount();
+  const again = openHome(left);
+  await screen.findByRole("heading", { level: 1 });
+  expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
+  expect(again.announced).toEqual([]);
+});
+it("drops the word of an ended demo for someone signed in, without saying it", async () => {
+  setAuthTokens(token());
+  const { announced, address } = openHome("/?demo_ended=true");
+  await screen.findByRole("heading", { level: 1, name: "Welcome, Movie" });
+  await waitFor(() => expect(address()).toBe("/"));
+  expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
+
+  // nor when they are signed out later, on the same page
+  await signOutElsewhere(profile.id);
+  expect(screen.getByText("The demo needs no sign-up.")).toBeVisible();
+  expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
+  expect(announced).toEqual([]);
+});
+it("doesn't say it again when a demo started from there is signed out in another tab", async () => {
+  document.cookie = "csrftoken=csrf-test-token; path=/";
+  server.use(
+    http.post(`${apiBaseUrl}/demo/`, () => HttpResponse.json(startedDemo())),
+  );
+  const { announced } = openHome("/?demo_ended=true");
+  expect(await screen.findByText(demoEnded)).toBeVisible();
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Try the demo" }));
+  await screen.findByRole("heading", { level: 1, name: "Welcome to the demo" });
+
+  await signOutElsewhere(demoProfile.id);
+  expect(screen.getByText("The demo needs no sign-up.")).toBeVisible();
+  expect(screen.queryByText(demoEnded)).not.toBeInTheDocument();
+  expect(announced).toEqual([demoEnded, "Making your demo…"]);
+});
+
 const savedFilm = {
   ...homeFilm,
   backdrop_path: null,
@@ -168,6 +263,10 @@ function SignInAgain() {
       {done ? "Signed in again" : "Sign in again"}
     </button>
   );
+}
+function SignOut() {
+  const auth = useAuthContext();
+  return <button onClick={() => void auth?.logout()}>Sign out</button>;
 }
 function homeWithNavigation(strict = false) {
   const content = (
@@ -349,6 +448,92 @@ it("keeps the nothing-saved line and hides the greeting on a return visit", asyn
     screen.getByText("Films you add to your watchlist will show up here."),
   ).toBeInTheDocument();
 });
+
+describe("a demo", () => {
+  const line =
+    "Rate, log and rearrange anything you like. It's all yours until Tuesday.";
+  beforeEach(() => {
+    // a Monday
+    vi.stubEnv("TZ", "Europe/London");
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-01-07T12:00Z") });
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+    document.cookie = "csrftoken=csrf-test-token; path=/";
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, () =>
+        HttpResponse.json({
+          ...demoProfile,
+          demo_ends_at: "2030-01-08T10:30:00Z",
+        }),
+      ),
+      http.post(`${apiBaseUrl}/demo/`, () => HttpResponse.json(startedDemo())),
+    );
+  });
+  const greeting = () =>
+    screen.findByRole("heading", { level: 1, name: "Welcome to the demo" });
+
+  it("is greeted by its own words and told its last day, on arrival only", async () => {
+    setAuthTokens(demoToken());
+    homeWithNavigation();
+    await greeting();
+    expect(screen.getByText(line)).toBeVisible();
+    // it opened here, so nothing has taken the visitor's focus
+    expect(document.body).toHaveFocus();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("link", { name: "Leave Home" }));
+    await user.click(screen.getByRole("link", { name: "Return Home" }));
+    await screen.findByRole("heading", { name: "Home", hidden: true });
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
+  });
+
+  it("started here moves focus to its greeting once that shows", async () => {
+    const lists = gate();
+    server.use(
+      http.get(libraryUrl, async () => {
+        await lists.wait;
+        return HttpResponse.json(createMockMoviePage([savedFilm]));
+      }),
+    );
+    homeWithNavigation();
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Try the demo" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /demo/ }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(document.body).toHaveFocus();
+    lists.release();
+
+    expect(await greeting()).toHaveFocus();
+    expect(screen.getByText(line)).toBeVisible();
+  });
+
+  it("started here leaves focus where the visitor has moved it", async () => {
+    const lists = gate();
+    server.use(
+      http.get(libraryUrl, async () => {
+        await lists.wait;
+        return HttpResponse.json(createMockMoviePage([savedFilm]));
+      }),
+    );
+    homeWithNavigation();
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Try the demo" }));
+    const elsewhere = screen.getByRole("link", { name: "Leave Home" });
+    act(() => elsewhere.focus());
+    lists.release();
+
+    await greeting();
+    expect(elsewhere).toHaveFocus();
+  });
+});
+
 function BrowserBack() {
   const navigate = useNavigate();
   return <button onClick={() => void navigate(-1)}>Browser back</button>;
@@ -507,13 +692,17 @@ it("does not choose a new user's page from the previous user's cached watchlist"
   render(
     <AuthContextProvider>
       <Home />
+      <SignOut />
       <SignInAgain />
     </AuthContextProvider>,
   );
   await screen.findByRole("heading", { name: "Welcome back, Movie" });
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: "Sign in again" }));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  await screen.findByRole("heading", {
+    name: "Track what you watch. Find what's next.",
+  });
+  await user.click(screen.getByRole("button", { name: "Sign in again" }));
   profileRead.release();
   await waitFor(() => expect(secondReads).toBeGreaterThan(0));
   expect(

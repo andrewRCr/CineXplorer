@@ -61,13 +61,15 @@ The backend is a REST API built with Django and Django Ninja.
             - `validators.py`: Pydantic field validators (`empty_str_to_none`)
             - `schemas.py`: Generic schema definitions (`PaginatedResponse[T]` with Python 3.13 type params)
         - `core/tests/test_helpers.py`: Cross-domain test utilities (`create_user`, `create_user_and_auth_payload`)
+    - `demo`: Demo accounts (ADR-080): `POST /api/demo/`, the 36 sample films a demo starts with, and the commands that
+      store those films' cards at each deploy (`store_demo_films`) and delete demos each night (`delete_demos`)
     - `movie`: Movie-related functionality and API endpoints
         - `movie/helpers.py`: Movie enrichment helpers for UserMovieData integration
         - `movie/still_aim/`: The detection that finds a still's subject, with its two networks' files. One runs at a
           time in the container, under a file lock
         - `StillAim`: Where each still's subject is, keyed by the still's TMDB path. The film page's read, a save that
-          lists a film and the nightly run each detect a missing one; the film page and the user's lists carry it as
-          `backdrop_aim`. Records are deleted after four months (ADR-064)
+          lists a film, `store_demo_films` and the nightly run each detect a missing one; the film page and the user's
+          lists carry it as `backdrop_aim`. Records are deleted after four months (ADR-064)
     - `user_movie_data`: Film facts and list join times (`UserMovieData`), viewing/review history
       (`UserMovieEntry`), the private record of changes (`UserMovieChange`), and their authenticated API.
       `UserMovieData` stores Next Up and Favorites membership in `user_next_up` and `user_favorite`, and their

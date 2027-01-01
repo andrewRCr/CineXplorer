@@ -234,6 +234,8 @@ first row drawn while any of it shows under a long query at 320px, locally only.
 signed-in Watchlist, Library and History journey, and the size and colors of the Library's filters, locally only.
 `list-order.spec.ts` covers Next Up and Favorites, mark reversal, order after reload and on Home, and a focused
 poster's whole focus ring in the row. It skips staging and also runs once each in WebKit and Firefox before merge.
+`demo.spec.ts` starts demos on Home, a film page and Sign in, and follows them in two tabs, to a new account, out and past
+their end. It skips staging, and also runs once each in WebKit and Firefox before merge.
 `legal-pages.spec.ts` checks the public pages from the Home footer,
 privacy section links, and phone-width overflow. `search-suggestions.spec.ts` finds and opens a film from the bar's
 suggestions, signed out, by keyboard at desktop width and by touch at 360×800. Journeys scan reached pages with axe;
@@ -593,7 +595,11 @@ docker compose $C up -d --wait dev-db
 docker compose $C up -d backend
 docker compose $C exec backend python manage.py migrate
 docker compose $C exec backend python manage.py sync_blacklist
+docker compose $C exec backend python manage.py store_demo_films
 ```
+
+`store_demo_films` reads the demo's 36 films from TMDB; "Try the demo" answers 503 until its four Next Up films are
+stored. A worktree's stack and CI don't need it: `seed_dev_data` stores a bare card for each, with no poster.
 
 The volume is named for the Compose project: `infrastructure_dev-db-data` in the main checkout,
 `{COMPOSE_PROJECT_NAME}_dev-db-data` in a linked worktree. A dump restores into the running `dev-db` with

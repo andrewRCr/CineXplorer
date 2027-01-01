@@ -10,7 +10,7 @@ import {
   signInField,
   startAt,
 } from "@tests/helpers/app-test";
-import { profile, token } from "@tests/helpers/auth";
+import { demoToken, profile, token } from "@tests/helpers/auth";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
@@ -102,6 +102,60 @@ describe("Login email links", () => {
     ).toBeVisible();
     expect(window.location.pathname + window.location.search).toBe("/");
     expect(screen.getByText("Email verified.")).toBeVisible();
+  });
+
+  describe("in a demo", () => {
+    const next = "Email verified. Sign out of the demo to sign in.";
+
+    function openVerification(answer: Promise<void> = Promise.resolve()) {
+      server.use(
+        http.post(`${apiBaseUrl}/verify-email/`, async () => {
+          await answer;
+          return HttpResponse.json({
+            message: "Verification complete",
+            email: "viewer@example.com",
+          });
+        }),
+      );
+      homeHandlers();
+      setAuthTokens(demoToken());
+      startAt("/login?verify=fixture-email-key");
+    }
+
+    it("says after a verification that signing in takes leaving the demo", async () => {
+      openVerification();
+      await userEvent
+        .setup()
+        .click(
+          await screen.findByRole("button", { name: "Complete verification" }),
+        );
+
+      await waitFor(() => expect(screen.getByText(next)).toBeVisible());
+      expect(
+        await screen.findByRole("heading", home, { timeout: 3000 }),
+      ).toBeVisible();
+      expect(window.location.pathname).toBe("/");
+      expect(screen.getByText(next)).toBeVisible();
+    });
+
+    it("says it on a legal page too, to a visitor who went there meanwhile", async () => {
+      const answer = gate();
+      openVerification(answer.wait);
+      await userEvent
+        .setup()
+        .click(
+          await screen.findByRole("button", { name: "Complete verification" }),
+        );
+      openLink("/privacy");
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "CineXplorer Privacy Policy",
+      });
+      answer.release();
+
+      await waitFor(() => expect(screen.getByText(next)).toBeVisible());
+      expect(window.location.pathname).toBe("/privacy");
+    });
   });
 
   it("keeps the reset form for another try when the new password is refused", async () => {

@@ -14,11 +14,11 @@ import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { toaster, Toaster } from "@/components/core/chakra/toaster";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { createEarlyMovieDetail } from "@/lib/earlyMovieDetail";
-import { movieDetailQuery } from "@/lib/queries";
+import { movieDetailQuery, sessionQuery } from "@/lib/queries";
 import { queryClient } from "@/lib/queryClient";
 import { changeOfUser, sessionKey } from "@/lib/session";
 import MovieDetail from "@/pages/movie/MovieDetail";
-import { setShownUser } from "@/services/apiClient";
+import { holdRequests, setShownUser } from "@/services/apiClient";
 import { defaultSystem } from "@/theme";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
@@ -539,3 +539,60 @@ it.each([401, 412, 503])(
     expect(network.modes()).toEqual(["early"]);
   },
 );
+
+/** open the page of someone remembered, whose sign-in another tab then replaces with someone else's */
+async function openThenReplace(client: QueryClient) {
+  setAuthTokens(token());
+  await client.fetchQuery(sessionQuery());
+  const user = show(client);
+  await settleToastSubscriptions();
+  return {
+    user,
+    replace: () => setAuthTokens(token(undefined, profile.id + 1)),
+  };
+}
+
+it.each(["not held", "held"])(
+  "leaves the page alone at a rest once its sign-in is gone, and reloads it at the press (details %s)",
+  async (details) => {
+    const { client, early } = setup();
+    const network = watchFilms(() => 200);
+    let logReads = 0;
+    server.use(
+      http.get(`${apiBaseUrl}/user-movie-data/:id/entries`, () => {
+        logReads++;
+        return HttpResponse.json({ entries: [] });
+      }),
+    );
+    const { user, replace } = await openThenReplace(client);
+    if (details === "held") client.setQueryData(key, film);
+    replace();
+
+    early.rest(details === "held" ? other : id);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(window.location.reload).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Open film" })).toBeVisible();
+
+    await openFilm(user);
+    await waitFor(() => expect(window.location.reload).toHaveBeenCalledOnce());
+    if (details === "held") expect(await seeFilm()).toBeVisible();
+    expect(network.reads).toEqual([]);
+    expect(logReads).toBe(0);
+  },
+);
+
+it("hands a rest stopped on its way over to the page the press opened, which reloads", async () => {
+  const { client, early } = setup();
+  const network = watchFilms(() => 200);
+  const { user, replace } = await openThenReplace(client);
+  // another tab's sign-out holds the request back after the rest has been checked
+  const release = holdRequests();
+  early.rest(id);
+  await openFilm(user);
+  replace();
+  expect(window.location.reload).not.toHaveBeenCalled();
+  release();
+
+  await waitFor(() => expect(window.location.reload).toHaveBeenCalledOnce());
+  expect(network.reads).toEqual([]);
+});

@@ -74,8 +74,6 @@ in one fade. The footer is one line, less than half as tall as it was, or two sh
 
 ## Follow-Up Work
 
-- Criterion 21, on staging after the merge: the same measurements, a film opened from the Watchlist, and the request
-  log for early requests.
 - The load that early requests add is reasoned, not measured. If film pages slow down, the first step is a longer rest
   before asking.
 - Returning to the same place in Home with the browser's Back, planned with Explore's version of the same fault.

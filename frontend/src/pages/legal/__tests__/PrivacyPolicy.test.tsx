@@ -265,3 +265,79 @@ it("lists seven uses of browser storage", () => {
   if (!storage) throw new Error("Missing browser storage list");
   expect(within(storage).getAllByRole("listitem")).toHaveLength(7);
 });
+
+it("says what a demo stores, and that it asks for no personal details", () => {
+  renderPolicy();
+
+  expect(legalDocument()).toHaveTextContent(
+    "If you start a demo, we make an account for you without asking for a name, email address or password. We store a random username, a mark that it's a demo, when it started, and when we last saved its account record.",
+  );
+  expect(legalDocument()).toHaveTextContent(
+    "Your browser sends its time zone, which we use to date the sample films and don't keep.",
+  );
+});
+
+it("says when a demo is deleted, and what can hasten, delay or undo that", () => {
+  renderPolicy();
+
+  const demo = policyItem("A demo, and everything in it:");
+  expect(demo).toHaveTextContent(
+    "until the first nightly cleanup at least a day after it started, so for one to two days.",
+  );
+  expect(demo).toHaveTextContent(
+    "It goes sooner if we have to take demos off the site.",
+  );
+  expect(demo).toHaveTextContent(
+    "If a cleanup can't delete it, it stays until one that can.",
+  );
+  expect(demo).toHaveTextContent(
+    "If we restore the site from a backup, a demo in it can come back, until the first cleanup after its time is up.",
+  );
+  expect(demo).toHaveTextContent(
+    "Backups keep a copy for 30 days and lose it within about a day after that.",
+  );
+});
+
+it("covers a demo where it describes logs, error reports and request counts", () => {
+  renderPolicy();
+
+  expect(policyItem("Server logs.")).toHaveTextContent(
+    /Account events \(signing up, starting a demo, signing in,/,
+  );
+  expect(policyItem("Error reports.")).toHaveTextContent(
+    "your user ID if you signed in with a password or are in a demo",
+  );
+  expect(policyItem("Abuse limits.")).toHaveTextContent(
+    /It counts sign-ups, demo starts, sign-ins, .* by IP address\./,
+  );
+});
+
+it("says that a demo is remembered in its cookie, its stored token and after signing out", () => {
+  renderPolicy();
+
+  const cookie = screen.getByRole("row", { name: /^refresh_token/ });
+  expect(cookie).toHaveTextContent(
+    "Keeps you signed in after an email-and-password sign-in, or in a demo.",
+  );
+  expect(cookie).toHaveTextContent(
+    '14 days if you chose "Remember me" or are in a demo, otherwise until you close the browser',
+  );
+  expect(legalDocument()).toHaveTextContent(
+    /your sign-in token, .*: with "Remember me" or in a demo, until you sign out/,
+  );
+  expect(policyItem("Sign-in sessions and tokens:")).toHaveTextContent(
+    "the server keeps a random ID for the browser's email-and-password sign-ins, or for its demo, for up to 14 days",
+  );
+});
+
+it("tells a demo's visitor that signing out ends it and nothing needs asking for", () => {
+  renderPolicy();
+
+  const choices = policyItem("If you're in a demo.");
+  expect(choices).toHaveTextContent(
+    "Signing out ends it: nobody can sign in to it again. We delete it without a request",
+  );
+  expect(choices).toHaveTextContent(
+    "It has no password to reset and no email address to write to us from.",
+  );
+});

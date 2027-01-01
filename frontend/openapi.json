@@ -278,7 +278,7 @@
             }
           }
         },
-        "description": "Retrieve authenticated user's profile.\n\nReturns the current user's profile information including computed fields\nfor email verification status and full name.\n\nArgs:\n    request: HTTP request object with authenticated user\n\nReturns:\n    UserProfileSchema: User profile with computed fields\n\nRaises:\n    HttpError: 401 if user is not authenticated\n\nComputed fields:\n    - email_verified: Checked via allauth EmailAddress model\n    - full_name: Concatenated first_name + last_name",
+        "description": "Retrieve authenticated user's profile.\n\nReturns the current user's profile information including computed fields\nfor email verification status and full name.\n\nArgs:\n    request: HTTP request object with authenticated user\n\nReturns:\n    UserProfileSchema: User profile with computed fields\n\nRaises:\n    HttpError: 401 if user is not authenticated\n\nComputed fields:\n    - email_verified: Checked via allauth EmailAddress model\n    - full_name: Concatenated first_name + last_name\n    - demo_ends_at: When a demo account ends, null for any other account",
         "tags": [
           "Authentication"
         ],
@@ -4416,6 +4416,69 @@
           }
         ]
       }
+    },
+    "/api/demo/": {
+      "post": {
+        "operationId": "apps_demo_api_start_demo",
+        "summary": "Start Demo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Make a demo account filled with sample films, and sign the visitor in to it.\n\nThe answer is a password sign-in's: the access token in the body and the refresh token in\nits HttpOnly cookie, kept between browser sessions. Any other sign-in the browser holds ends\nonce the demo is made. A start that fails makes nothing and leaves that sign-in as it was.\nAn address can start 20 a day, and none while starts can't be counted. The site holds a\nlimited number of demos.\nThe account and everything in it are deleted one to two days later.",
+        "tags": [
+          "Demo"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoStartSchema"
+              }
+            }
+          },
+          "required": true
+        }
+      }
     }
   },
   "components": {
@@ -4766,6 +4829,19 @@
             ],
             "description": "User's full name (first_name + last_name)",
             "title": "Full Name"
+          },
+          "demo_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a demo account ends; null for any other account",
+            "title": "Demo Ends At"
           }
         },
         "required": [
@@ -8092,6 +8168,21 @@
           "record"
         ],
         "title": "UserMovieEntryWriteResponseSchema",
+        "type": "object"
+      },
+      "DemoStartSchema": {
+        "description": "What a new demo needs to know about its visitor.",
+        "properties": {
+          "time_zone": {
+            "description": "The visitor's IANA time zone, from whose today the demo's days count",
+            "title": "Time Zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time_zone"
+        ],
+        "title": "DemoStartSchema",
         "type": "object"
       }
     },

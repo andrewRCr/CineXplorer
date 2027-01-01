@@ -210,7 +210,8 @@ describe.each([390, 800])("controls at %i px", (width) => {
     const firstMark = controls.getByRole("button", { name: "Watched" });
     await waitFor(() => expect(firstMark).toHaveFocus());
     await user.click(firstMark);
-    expect(controls.getByRole("status")).toHaveTextContent(lockNote);
+    // its words are there for screen readers all along, as the mark's description
+    expect(controls.getAllByText(lockNote)).toHaveLength(2);
     expect(controls.getByRole("button", { name: "Like" })).toBeVisible();
     expect(
       controls.getByRole("button", { name: "Review or log" }),
@@ -466,9 +467,9 @@ it.each([true, false])(
     const user = userEvent.setup();
     await user.click(watched());
     const note = signedIn
-      ? within(screen.getByRole("region", { name: "Your film" })).getByRole(
-          "status",
-        )
+      ? within(screen.getByRole("region", { name: "Your film" })).getAllByText(
+          lockNote,
+        )[1]
       : screen.getByRole("link", { name: "Sign in" });
     expect(note).toBeVisible();
 
@@ -477,7 +478,8 @@ it.each([true, false])(
     expect(note).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: summaryName })).toHaveFocus();
     const controls = within(await openControls(user));
-    expect(controls.queryByRole("status")).not.toBeInTheDocument();
+    expect(controls.queryAllByText(lockNote)).toHaveLength(signedIn ? 1 : 0);
+    expect(controls.queryByText(/^Sign in to/)).not.toBeInTheDocument();
   },
 );
 

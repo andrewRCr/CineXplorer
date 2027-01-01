@@ -1,5 +1,6 @@
 """development seeding through the command, database and sign-in endpoint"""
 
+from datetime import date
 from io import StringIO
 
 import pytest
@@ -140,3 +141,20 @@ def test_saving_fixture_cards_never_reads_tmdb(api_client: Client, tmdb_id: int)
         )
     assert response.status_code == HTTPStatus.CREATED
     assert response.json()["user_on_watchlist"] is True
+
+
+@override_settings(ENVIRONMENT="development")
+def test_seeds_the_demo_samples_cards_unfilled_and_preserves_existing_ones() -> None:
+    from apps.core.models import Movie
+    from apps.demo.tests.expected_sample import EVERY_FILM, FARGO, HEAT
+
+    Movie.objects.create(tmdb_id=HEAT, title="Preserve my title")
+    call_command("seed_dev_data", stdout=StringIO())
+    cards = Movie.objects.filter(pk__in=EVERY_FILM)
+    assert cards.count() == 36
+    assert not cards.exclude(pk=HEAT).filter(release_date=None).exists()
+    # unfilled, so that a later run of store_demo_films completes them
+    assert not cards.exclude(refreshed_at=None).exists()
+    fargo = cards.get(pk=FARGO)
+    assert (fargo.title, fargo.release_date) == ("Fargo", date(1996, 3, 8))
+    assert cards.get(pk=HEAT).title == "Preserve my title"

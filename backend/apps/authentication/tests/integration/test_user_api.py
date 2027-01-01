@@ -27,6 +27,7 @@ Example:
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -35,9 +36,12 @@ from django.contrib.auth import get_user_model
 
 from apps.authentication.schemas import PASSWORD_MIN_LENGTH
 from apps.authentication.tests.fixtures import create_register_payload
+from apps.authentication.tokens import SignInToken
 from apps.core.tests.test_helpers import HTTPStatus, create_user, get_csrf_token, json_post
+from apps.demo.tests.test_helpers import make_demo
 
 if TYPE_CHECKING:
+    from django.contrib.auth.base_user import AbstractBaseUser
     from django.http import HttpResponse
     from django.test import Client
 
@@ -289,6 +293,21 @@ def test_retrieve_profile_success(authenticated_user: tuple[Client, User]) -> No
     assert data["email"] == user.email
     assert data["first_name"] == user.first_name
     assert data["last_name"] == user.last_name
+
+
+@pytest.mark.django_db
+def test_only_a_demos_profile_says_when_it_ends(
+    authenticated_user: tuple[Client, User],
+) -> None:
+    client, _ = authenticated_user
+    assert client.get(ME_URL).json()["demo_ends_at"] is None
+
+    demo = make_demo(started=datetime(2026, 12, 28, 9, tzinfo=UTC))
+    access = SignInToken.for_user(cast("AbstractBaseUser", demo)).access_token
+    profile = client.get(ME_URL, HTTP_AUTHORIZATION=f"Bearer {access}").json()
+    assert profile["username"] == demo.username
+    assert profile["demo_ends_at"] == "2026-12-29T10:30:00Z"
+    assert (profile["email"], profile["email_verified"]) == ("", False)
 
 
 @pytest.mark.django_db

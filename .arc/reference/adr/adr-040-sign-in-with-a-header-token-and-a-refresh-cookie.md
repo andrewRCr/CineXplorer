@@ -113,6 +113,46 @@ refused to renew it as signed out, which revokes its refresh token in the databa
 sign-out in the browser, for each tab to compare with its token, was not taken: it needs another storage key and leaves
 a copied token working.
 
+**Amendment (2026-12-28):** A demo account, which a visitor starts with one press and no form, is signed in with the same
+two tokens. The server issues them itself, since a demo has no password to check. It is remembered without being asked:
+the access token goes to local storage and the cookie lasts 14 days. A sign-in kept for its tab alone was not taken,
+because a film opened in a new tab would then be signed out. Both tokens carry a mark, set from the account each time
+one is issued, so page scripts can tell a demo from the access token alone. Starting a demo ends whatever other sign-in
+the browser holds, a provider's session, a password sign-in or another demo, as signing out does, and the demo gets a
+sign-in ID of its own instead of joining the last one. Leaving the other sign-in under the demo was not taken: a
+provider's session could come back when the demo ends. It ends last, once the demo's account, films and tokens exist, so
+a start that is refused or fails signs nobody out. If only that last step fails, it is logged and the demo goes on,
+since its cookie has replaced the earlier one.
+
+**Amendment (2026-12-29):** A page whose sign-in is gone now finds out before its next request. It compares the
+browser's access token with the person it shows, and when the token is gone or someone else's it sends nothing and loads
+afresh. This holds for every password sign-in. It matters most to a demo, whose tabs all share one token: once the demo
+had ended, or its visitor had signed in to an account, the other tabs would have gone on showing it, with saves that
+failed and searches answered as for someone signed out. The server's comparison of 2026-12-23 stays, since a page can't
+tell whose provider session the browser holds, and since the sign-in can change up to the moment a request leaves. Telling
+the other tabs with a sign-out's messages was not taken: those name the account, so a refusal in one tab would also end
+another tab's own sign-in that still works, and a tab that missed the message would stay wrong.
+
+A demo whose sign-in the server refuses opens Home, which says once that it has ended. Any other account goes to Sign
+in, which would ask a demo's visitor for a password they never had. The mark in the access token tells the two apart, so
+nothing new is stored. A visitor on a sign-in form or a legal page stays there, signed out and without the message, since
+sending them away from what they came for could cost the site an account.
+
+Signing out of a demo ends only the demo. A sign-out ends whatever sign-in the browser holds, so from a tab left over
+from a demo it would end the account its visitor has signed in to since. That tab now makes the same check first, and
+when the demo is no longer the browser's sign-in it loads afresh and signs nobody out. Every other account's sign-out
+stays as it was, so that someone who signs out on a shared computer leaves nobody signed in.
+
+**Amendment (2026-12-29):** Starting a demo keeps what is on screen, where a sign-in with a password empties the page
+before it is read again. A demo starts from a page that shows nobody, so it stays drawn while it is read again as the
+demo, and what isn't on screen is dropped. What it shows can carry someone's marks in one case: when another tab has
+signed in since it opened, its later reads are answered as that account. Those marks go with the next read. A visitor
+who starts one from a film's panel or pop-up keeps it open and goes on to rate the film. Emptying the page and
+remembering what was open across the change was not taken, being more to build for the same result. The start reads the
+demo's profile without renewing its sign-in, and until that read ends no other refused request can end the sign-in, so a
+demo that can't be shown is a start that failed and not a demo that has ended. Its token is then cleared and its cookie
+retired, unless someone else has signed in by then.
+
 ## References
 
 - `.arc/reference/strategies/project/strategy-authentication.md`

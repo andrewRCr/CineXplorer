@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-11-20)
+Accepted (2026-11-20); Superseded in part by ADR-080 (the notice where a visitor can create an account, beside the
+button that starts a demo)
 
 Appendix C of `prd-privacy-terms.md` maps each statement at publication to the code or provider setting behind it,
 or identifies it as a commitment.

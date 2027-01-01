@@ -71,6 +71,20 @@ and, on a version with the film-card refresh, leaves the operations lock only on
 found no restored film card more than seven days old. On the previous published version, which has no card refresh,
 maintenance always fails at that step, and the restore leaves the lock after it.
 
+**Amendment (2027-01-01):** A restore deletes again the accounts that were deleted after its archive was made, and marks
+verified again the addresses verified since. It needs no record of them: the safety copy, taken just before the schema
+is replaced, lacks the deleted accounts and has the addresses as verified. `reapply_account_changes` compares the two
+before the site reopens, and changes nothing until its list has been read. An account is the same one only if its ID and
+its join time both match, since a restore sets the ID sequence back and a new account can then get a deleted one's ID.
+Join times are compared to the second, because saving an account in the admin drops the rest.
+
+- **A record of each deletion, kept outside the database**, was the alternative. It would be one more store of personal
+  data, one more upload and one more thing to fail, for what the safety copy already shows.
+- **When the live database is lost**, its newest backup stands in for the safety copy, so deletions made since it, up to
+  a day's, aren't found. A deletion on request is followed by a backup at once for that reason. Maintenance deletes
+  demos and never-verified accounts again by itself. A rebuilt server uploads backups of its own new database beside the
+  lost one's, so the command refuses a copy that has none of the restored accounts.
+
 ## References
 
 - `.arc/reference/archive/2026-q4/technical/08_launch-readiness/prd-launch-readiness.md`: design decisions 5–9

@@ -733,22 +733,22 @@ browsers, and R27's list is recorded.
       | The saved place is never 0, and leads back to those films | "the films stay behind the sheet…" |
       | After a change, the first films at the top, behind it and once it closes | "a change shows the new list…" |
 
-- [ ] **5.6 Give the privacy policy the merge's date — R28**
+- [x] **5.6 Give the privacy policy the merge's date — R28**
 
     **Goal:** The policy takes effect on the day visitors get it.
 
     - On the day of the merge, as the last change before it: `effectiveDate` in `PrivacyPolicy.tsx`. If the merge slips
       to another day, it is set again
     - Run `PrivacyPolicy.test.tsx` and `legal-pages.spec.ts`
-    - It stays open through 6.1, which leaves the date in criterion 10 to it
+    - The policy reads January 1, 2027, which came with the last merge of `main`. Both files pass on the merged code
 
 ### **Phase 6:** Verification
 
 - [x] **6.1 Verify the work** (load `archive-completed.md` § 1; criterion 13 is proven after the merge)
     - `filter-row.spec.ts` measured the row's choices in every window, but found what a press lands on in only four of
       them, and opened the lists in those alone. It now does both in every window, for criterion 1
-    - What shows each criterion is under it, in Success Criteria. Two stay open: 10 for the privacy policy's date (5.6),
-      and 13 for staging (6.2)
+    - What shows each criterion is under it, in Success Criteria. Two were left open: 10 for the privacy policy's date
+      (5.6, done since), and 13 for staging (6.2)
 
     - [x] **6.1.a Fix what the independent review found**
         - **An iPhone's place:** Clear all or "Any" with nothing on moved the pinned page to its top. `FilterBar` now moves
@@ -904,15 +904,15 @@ new control, and what it checks is never loosened or dropped, but where the PRD'
       two genres and two certifications are on; the names and descriptions in `filterValues.test.ts` and
       `ExploreAddress.test.tsx`; an open control's colors in `filter-row.spec.ts`; and the contrast check, which passes
       every pair in all five palettes, light and dark.
-- [ ] 10. **The panel is gone.** No code, test or policy text, and no document R28 names, mentions the advanced filters,
+- [x] 10. **The panel is gone.** No code, test or policy text, and no document R28 names, mentions the advanced filters,
   their fields, their stored key or the holds R24 lists, and ADR-079 is accepted, with the status lines of ADR-065 and
   ADR-068 naming it. The privacy policy has the merge's date, and the strategies and the overview R28 names describe the
   new bar and its checks. (R24, R28)
-    - _Open for one thing:_ the privacy policy's date, which 5.6 sets on the day of the merge. The rest holds, now that
-      the overview names the new checks and what `field-03` fills, which code review found missing. ADR-079 is accepted,
-      and ADR-065 and ADR-068 name it on their Status lines. No code, test, policy text or document R28 names mentions
-      the panel. A search still finds the API's description of its query options as "advanced filtering", and examples in
-      the strategy on task lists, which R28 doesn't name.
+    - _Met:_ the policy reads January 1, 2027, the day of the merge (5.6). The overview names the new checks and what
+      `field-03` fills, which code review found missing. ADR-079 is accepted, and ADR-065 and ADR-068 name it on their
+      Status lines. No code, test, policy text or document R28 names mentions the panel. A search still finds the API's
+      description of its query options as "advanced filtering", and examples in the strategy on task lists, which R28
+      doesn't name.
 - [x] 11. **By hand.** R27's list is done on an iPhone and each result recorded, and each failure a requirement covers
   is fixed and tried again. (R27)
     - _Met:_ 5.4.b's table. Every check was as it should be.

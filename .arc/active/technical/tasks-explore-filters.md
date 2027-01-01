@@ -747,8 +747,8 @@ browsers, and R27's list is recorded.
 - [x] **6.1 Verify the work** (load `archive-completed.md` § 1; criterion 13 is proven after the merge)
     - `filter-row.spec.ts` measured the row's choices in every window, but found what a press lands on in only four of
       them, and opened the lists in those alone. It now does both in every window, for criterion 1
-    - What shows each criterion is under it, in Success Criteria. Two were left open: 10 for the privacy policy's date
-      (5.6, done since), and 13 for staging (6.2)
+    - What shows each criterion is under it, in Success Criteria. Two were left open, and met since: 10 for the privacy
+      policy's date (5.6), and 13 for staging (6.2)
 
     - [x] **6.1.a Fix what the independent review found**
         - **An iPhone's place:** Clear all or "Any" with nothing on moved the pinned page to its top. `FilterBar` now moves
@@ -767,7 +767,11 @@ browsers, and R27's list is recorded.
           choices in Genre itself; the page is still pinned as the next films are drawn; and the row stays on one line,
           with the sort menu's words, until its gap is used up. Each fails on a fault planted for it
 
-- [ ] **6.2 Prove criterion 13 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **6.2 Prove criterion 13 on staging** (after the merge; load `archive-completed.md` § 9)
+    - Criterion 13 has what was seen
+    - The first run of the browser tests on staging failed one of them, which counts the lists asked for while a year is
+      typed. Staging's lists load their second page by themselves, where the local stack's are too short to. It now counts
+      only each list's first page
 
 ## Implementation Notes
 
@@ -926,6 +930,9 @@ new control, and what it checks is never loosened or dropped, but where the PRD'
 
 ### Proven live
 
-- [ ] 13. **On staging after the merge,** on a phone and at 1280px: two genres and a decade are chosen, the count and
+- [x] 13. **On staging after the merge,** on a phone and at 1280px: two genres and a decade are chosen, the count and
   the title follow, and the same address opened afresh shows the same filters.
-    - _Open:_ proven on staging after the merge (6.2).
+    - _Met:_ on staging at `6bf09f1d`, by touch in a window the size of a phone's and by mouse at 1280px. Comedy, Drama
+      and the 1990s gave "Popular comedy and drama films, 1990s" and 1,796 results, with the sheet's button and the page's
+      count following each choice, and the address opened afresh in a new browser showed the same filters, title and
+      count. On an iPhone, two genres and a decade did the same, and the sheet stayed open as the phone was turned.

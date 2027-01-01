@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 28, 2026"
+      effectiveDate="December 31, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -24,6 +24,11 @@ export default function PrivacyPolicy() {
         <List.Item>
           You can browse movies without an account. An account lets you keep a
           watchlist and a record of the films you watch, rate and review.
+        </List.Item>
+        <List.Item>
+          You can try the site in a demo: a temporary account that needs no
+          name, email address or password, and that we delete after one to two
+          days.
         </List.Item>
         <List.Item>
           We collect what's needed to run accounts and keep the site working,
@@ -45,6 +50,16 @@ export default function PrivacyPolicy() {
         readable form). We also record whether you've verified your email
         address, when you joined, and a timestamp that updates when we save your
         full account record.
+      </Text>
+      <Text>
+        If you start a demo, we make an account for you without asking for a
+        name, email address or password. We store a random username, a mark that
+        it's a demo, when it started, and when we last saved its account record.
+        We fill it with sample films, ratings and reviews, and store what you
+        add or change as we do for any account (see{" "}
+        <TextLink to="#your-movie-lists">Your movie lists</TextLink>). Your
+        browser sends its time zone, which we use to date the sample films and
+        don't keep.
       </Text>
       <LegalHeading as="h3">Signing in with Google</LegalHeading>
       <Text>
@@ -221,50 +236,51 @@ export default function PrivacyPolicy() {
           without its query, and the result. The web server serves app files
           such as JavaScript and styles without keeping a routine access log. We
           remove movie and admin search text and credentials in recognized
-          fields from the logged address. Account events (signing up, signing
-          in, renewing your session, verifying your email address and emails
-          sent to you), including failed attempts, are also logged with your
-          username or user ID where known, and sometimes your browser's
-          identification string. For password sign-ups and sign-ins, session
-          renewals, and attempts to reuse a revoked token, we may include the
-          request ID so we can match the account event to its request log. If
-          the web server cannot complete a request to the application server,
-          for example while the site restarts, it can log the requested path,
-          your IP address, your browser's identification string and the result.
-          It leaves out the query, such as search text, and the address of the
-          page you came from. Unexpected application errors can also leave
-          technical details in the logs.
+          fields from the logged address. Account events (signing up, starting a
+          demo, signing in, renewing your session, verifying your email address
+          and emails sent to you), including failed attempts, are also logged
+          with your username or user ID where known, and sometimes your
+          browser's identification string. For password sign-ups and sign-ins,
+          demo starts, session renewals, and attempts to reuse a revoked token,
+          we may include the request ID so we can match the account event to its
+          request log. If the web server cannot complete a request to the
+          application server, for example while the site restarts, it can log
+          the requested path, your IP address, your browser's identification
+          string and the result. It leaves out the query, such as search text,
+          and the address of the page you came from. Unexpected application
+          errors can also leave technical details in the logs.
         </List.Item>
         <List.Item>
           <strong>Error reports.</strong> If something breaks in your browser,
           the site sends us an error report: the error message and technical
           details, the page's address (site and path only), your browser and
           device details (user agent, language, platform and window size), your
-          user ID if you signed in with a password, and a random ID for that
-          page visit. Before sending the report, your browser removes the failed
-          request's headers, body and settings. It also filters out details
-          labelled as passwords, tokens or other credentials.
+          user ID if you signed in with a password or are in a demo, and a
+          random ID for that page visit. Before sending the report, your browser
+          removes the failed request's headers, body and settings. It also
+          filters out details labelled as passwords, tokens or other
+          credentials.
         </List.Item>
         <List.Item>
           <strong>Abuse limits.</strong> To stop repeated or automated requests,
           the server briefly keeps counts of recent requests. It counts
-          sign-ups, sign-ins, verification email resends, password resets and
-          error reports by IP address. For sign-ups and password reset requests
-          it also counts by a scrambled form of the email address you enter, and
-          for password sign-ins by a scrambled form of the username or email
-          address you enter. It uses a scrambled form of the address Google
-          supplies to limit the existing-account notice described under Email.
-          The attempt counts even if delivery fails. It counts saves to your
-          lists, and moves within Next Up and Favorites, by account. It counts
-          requests for film suggestions, film searches, film pages, film lists
-          (browse, now playing and upcoming), the featured film, genres, keyword
-          listings and searches, people listings and searches, and person pages.
-          It counts these by account when you're signed in and by IP address
-          when you're signed out. For password session renewal, the server
-          counts by the account tied to a valid signed-in session cookie when
-          one is present, and by IP address otherwise. Each count ends within a
-          minute to a day of the last request it counted, depending on the
-          limit.
+          sign-ups, demo starts, sign-ins, verification email resends, password
+          resets and error reports by IP address. For sign-ups and password
+          reset requests it also counts by a scrambled form of the email address
+          you enter, and for password sign-ins by a scrambled form of the
+          username or email address you enter. It uses a scrambled form of the
+          address Google supplies to limit the existing-account notice described
+          under Email. The attempt counts even if delivery fails. It counts
+          saves to your lists, and moves within Next Up and Favorites, by
+          account. It counts requests for film suggestions, film searches, film
+          pages, film lists (browse, now playing and upcoming), the featured
+          film, genres, keyword listings and searches, people listings and
+          searches, and person pages. It counts these by account when you're
+          signed in and by IP address when you're signed out. For renewing a
+          password sign-in or a demo's, the server counts by the account tied to
+          a valid signed-in session cookie when one is present, and by IP
+          address otherwise. Each count ends within a minute to a day of the
+          last request it counted, depending on the limit.
         </List.Item>
       </List.Root>
       <LegalHeading as="h3">Email</LegalHeading>
@@ -325,12 +341,12 @@ export default function PrivacyPolicy() {
                 <Code>refresh_token</Code>
               </Table.Cell>
               <Table.Cell>
-                Keeps you signed in after an email-and-password sign-in. Page
-                scripts can't read it.
+                Keeps you signed in after an email-and-password sign-in, or in a
+                demo. Page scripts can't read it.
               </Table.Cell>
               <Table.Cell>
-                14 days if you chose "Remember me", otherwise until you close
-                the browser
+                14 days if you chose "Remember me" or are in a demo, otherwise
+                until you close the browser
               </Table.Cell>
             </Table.Row>
           </Table.Body>
@@ -344,9 +360,9 @@ export default function PrivacyPolicy() {
       <List.Root ps={6} gap={2}>
         <List.Item>
           your sign-in token, when it expires, and a marker that you're signed
-          in: with "Remember me", until you sign out or, once your sign-in has
-          run out, until you next visit the site; otherwise until you close the
-          tab;
+          in: with "Remember me" or in a demo, until you sign out or, once your
+          sign-in has run out, until you next visit the site; otherwise until
+          you close the tab;
         </List.Item>
         <List.Item>your theme and light or dark mode choice;</List.Item>
         <List.Item>
@@ -432,6 +448,17 @@ export default function PrivacyPolicy() {
           for up to two minutes for that.
         </List.Item>
         <List.Item>
+          <strong>A demo, and everything in it:</strong> until the first nightly
+          cleanup at least a day after it started, so for one to two days. It
+          goes sooner if we have to take demos off the site. If a cleanup can't
+          delete it, it stays until one that can. If we restore the site from a
+          backup, a demo in it can come back, until the first cleanup after its
+          time is up. Backups keep a copy for 30 days and lose it within about a
+          day after that. Records of its sign-in, which hold IDs and dates, stay
+          until they expire, and server logs can keep its user ID until they're
+          overwritten.
+        </List.Item>
+        <List.Item>
           <strong>Accounts whose email address is never verified:</strong> kept
           until deleted on request.
         </List.Item>
@@ -442,9 +469,10 @@ export default function PrivacyPolicy() {
           your session. Sessions expire two weeks after the server last saved
           them. CineXplorer access tokens expire after five minutes and its
           refresh tokens after 14 days. When you sign out, the server keeps a
-          random ID for the browser's email-and-password sign-ins for up to 14
-          days, so that tokens left from them stop working. The server removes
-          expired sessions and CineXplorer refresh-token records nightly.
+          random ID for the browser's email-and-password sign-ins, or for its
+          demo, for up to 14 days, so that tokens left from them stop working.
+          The server removes expired sessions and CineXplorer refresh-token
+          records nightly.
         </List.Item>
         <List.Item>
           <strong>Return address during provider sign-in:</strong> when you
@@ -541,16 +569,23 @@ export default function PrivacyPolicy() {
         <List.Item>
           <strong>Reset your password</strong> from the sign-in page.
         </List.Item>
+        <List.Item>
+          <strong>If you're in a demo.</strong> Signing out ends it: nobody can
+          sign in to it again. We delete it without a request, as described
+          under "How long we keep things". It has no password to reset and no
+          email address to write to us from.
+        </List.Item>
       </List.Root>
       <Text>
         <strong>If you're in the EU or UK.</strong> We use your account and
         movie-list data because we need it to provide the service you signed up
-        for, and we keep server logs, error reports and abuse limits because we
-        have a legitimate interest in keeping the site secure and working. You
-        can ask to access, correct, delete or receive a copy of your data, and
-        to object to or restrict how we use it, by writing to <ContactLink />.
-        You also have the right to complain to your local data-protection
-        authority (in the UK, the Information Commissioner's Office).
+        for, or the demo you started, and we keep server logs, error reports and
+        abuse limits because we have a legitimate interest in keeping the site
+        secure and working. You can ask to access, correct, delete or receive a
+        copy of your data, and to object to or restrict how we use it, by
+        writing to <ContactLink />. You also have the right to complain to your
+        local data-protection authority (in the UK, the Information
+        Commissioner's Office).
       </Text>
       <LegalHeading as="h2">Security</LegalHeading>
       <Text>

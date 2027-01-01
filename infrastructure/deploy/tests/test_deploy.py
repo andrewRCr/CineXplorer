@@ -83,8 +83,12 @@ case "$*" in
         [[ ${FIXTURE_FAIL_SYNC:-0} == 0 ]] || exit 18
         touch /opt/cinexplorer/synced
         record sync ;;
+    'run --rm backend python manage.py store_demo_films')
+        [[ -f /opt/cinexplorer/synced ]] || exit 108
+        touch /opt/cinexplorer/demo-films-stored
+        record demo-films ;;
     'run --rm backend python manage.py configure_site')
-        [[ -f /opt/cinexplorer/synced ]] || exit 93
+        [[ -f /opt/cinexplorer/demo-films-stored ]] || exit 93
         touch /opt/cinexplorer/site-configured
         record site ;;
     'up -d --wait')
@@ -297,7 +301,7 @@ class DeployScriptTests(unittest.TestCase):
         self.assertTrue(started)
         self.assertNotIn("==> 6 ", result.stdout)
 
-    def test_backup_precedes_migrations_and_blacklist_precedes_site(self) -> None:
+    def test_backup_precedes_migrations_and_stored_data_precedes_site(self) -> None:
         outcome = self.run_deploy(history=HISTORY)
         self.assertEqual(outcome.process.returncode, 0, outcome.process.stderr)
         self.assertEqual(
@@ -310,6 +314,7 @@ class DeployScriptTests(unittest.TestCase):
                 "backup",
                 "migrate",
                 "sync",
+                "demo-films",
                 "site",
                 "up",
             ],

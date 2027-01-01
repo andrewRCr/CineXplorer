@@ -14,14 +14,15 @@ import {
     getShownUser,
     beginSessionResolution,
     invalidateAuthSession,
+    openHomeForEndedDemo,
     refreshAccessToken,
-    retirePage,
+    reloadPage,
     isRenewalRefusal,
     isRenewalResponse,
 } from "@/services/apiClient";
 import * as authService from "@/services/authService";
 import type { components } from "@/types/api";
-import type { QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 import { toaster } from "@/components/core/chakra/toaster";
 
 /** a tab's save ownership changes whenever its signed-in user changes */
@@ -56,10 +57,9 @@ export function beginUserChange(client: QueryClient) {
     for (const id of saveToastIds) toaster.remove(id);
     saveToastIds.clear();
 }
+const belongsToUser = (query: Query) => query.queryKey[0] !== sessionKey[0];
 export const resetUserQueries = (client: QueryClient) =>
-    client.resetQueries({
-        predicate: (query) => query.queryKey[0] !== sessionKey[0],
-    });
+    client.resetQueries({ predicate: belongsToUser });
 export function changeOfUser(client: QueryClient) {
     beginUserChange(client);
     return resetUserQueries(client);
@@ -148,12 +148,6 @@ function isPasswordSessionRefusal(error: unknown): boolean {
     return status === 401 || status === 403;
 }
 
-/** load the page afresh when it shows someone who is no longer signed in here */
-export function reloadPage() {
-    retirePage();
-    window.location.reload();
-}
-
 /** a provider's session leaves no token to compare, so the page keeps how the person it shows signed in */
 let signedInByPassword = false;
 
@@ -165,6 +159,47 @@ export function isSignInShown(client: QueryClient): boolean {
     return access_token
         ? isTokenFor(access_token, shown.id)
         : !signedInByPassword;
+}
+
+/**
+ * read and show the demo this tab has just started, whose token is already stored. its refusal comes back to the start,
+ * and no other request ends the sign-in meanwhile. the page showed nobody before, so what is on screen stays drawn while
+ * it is read again, and the rest is dropped.
+ */
+export async function showStartedDemo(client: QueryClient): Promise<void> {
+    const version = getAuthSessionVersion();
+    const release = beginSessionResolution();
+    try {
+        await client.cancelQueries({ queryKey: sessionKey });
+        await client.fetchQuery({
+            queryKey: sessionKey,
+            queryFn: async ({ signal }) => {
+                const user = await authService.getUserProfile(signal, {
+                    skipAuthRefresh: true,
+                    shouldReportServerError: () => false,
+                });
+                if (version !== getAuthSessionVersion())
+                    throw new CanceledError(
+                        "Authentication session read changed",
+                    );
+                signedInByPassword = true;
+                return user;
+            },
+            staleTime: 0,
+            // as after a password sign-in, the visitor is answered at once and can try again
+            networkMode: "always",
+            retry: false,
+        });
+    } finally {
+        release();
+    }
+    client.removeQueries({ type: "inactive", predicate: belongsToUser });
+    // a first read still under way was asked before the demo, and invalidation alone would keep its answer
+    void client.cancelQueries({
+        predicate: (query) =>
+            belongsToUser(query) && query.state.data === undefined,
+    });
+    void client.invalidateQueries({ predicate: belongsToUser });
 }
 
 export async function readSession(
@@ -215,6 +250,8 @@ export async function readSession(
                     if (signal) retryVersions.set(signal, version);
                     throw new RetryableSessionReadError(error);
                 }
+                if (openHomeForEndedDemo(access_token))
+                    throw new CanceledError("The page is leaving for Home");
                 clearEndedSignIn(access_token);
                 if (client.getQueryData(sessionKey)) {
                     reloadPage();

@@ -184,10 +184,10 @@ Only this function posts a refresh. When the refresh endpoint refuses a current 
 interceptors clear the sign-in that ended (`clearEndedSignIn`), leaving someone else's. They reload the current legal
 URL to read the session afresh and discard the old account's cached data. On other routes they redirect to sign-in with
 `session_expired=true` and the safe current path, query and fragment in `next`, using `loginPathFor`. Sign-in pages are
-excluded from the return path. Any other renewal failure keeps the credentials, and the original request fails with it.
-On a refusal, a page's first session read lands anonymous, or as someone else whose remembered sign-in is left, and runs
-the change-of-user step described below. A failed retry of the original API request does not invalidate a successful
-refresh.
+excluded from the return path. A demo goes to Home instead ([Demo Accounts](#demo-accounts)). Any other renewal failure
+keeps the credentials, and the original request fails with it. On a refusal, a page's first session read lands
+anonymous, or as someone else whose remembered sign-in is left, and runs the change-of-user step described below. A
+failed retry of the original API request does not invalidate a successful refresh.
 
 When a request's renewal is refused, the page still shows the person whose sign-in ended until it reloads, and whatever
 sign-in the browser has left, a provider's session included, is someone else's. The page's new API requests wait from
@@ -202,15 +202,20 @@ provider. A refusal on load, before anyone is shown, clears the sign-in that end
 and reads the session again in place when someone else's remembered sign-in is left, since that is then the tab's own,
 as it is a new tab's.
 
-A page can still show one person when someone else has since signed in from another tab and replaced the sign-in every
-tab shares: the stored token or the provider's session. So each API request names the person its page shows, by ID, in
-an `X-Shown-User` header, read from the session query as the request leaves (`setShownUser`). Until the first session
+A page can still show one person when the sign-in every tab shares, the stored token or the provider's session, has
+been cleared or replaced from another tab. The page checks first (`setSignInCheck`): before each API request it compares
+the stored token's user with the person it shows, and when the token is gone or someone else's it sends nothing and loads
+afresh. A request nobody is waiting for, such as a film's details asked for as a pointer rests on its poster, is dropped
+without reloading the page (`noOneWaiting`). The idle check makes the same comparison before it renews.
+
+The server compares too, because a page can't tell whose provider session the browser holds, and because the sign-in can
+change up to the moment a request leaves. Each API request names the person its page shows, by ID, in an `X-Shown-User`
+header, read from the session query as the request leaves (`setShownUser`). Until the first session
 read lands, that is the person whose token the page loaded with. A page loading with a provider's session names no one
 until then, so for that moment a read can be answered as a different person from the one the page then shows; its next
 request names that person. `JWTSessionAuth` compares it with the person the token or session signs in, and answers `412`
-when they differ, before anything is read or saved. The page then stops and reloads, and shows whoever is signed in. The
-server compares because a page can't tell whose provider session the browser holds, and because the sign-in can change
-up to the moment a request leaves. A request that names no one, from a page showing nobody or another API client, is
+when they differ, before anything is read or saved. The page then stops and reloads, and shows whoever is signed in. A
+request that names no one, from a page showing nobody or another API client, is
 answered as before. The check covers the API's own routes that use a sign-in. It doesn't cover signing out, which ends
 the browser's session, and its refresh token and cookie, whoever they belong to (`/api/logout/`), or allauth's session
 read and the token renewal, whose answers the page compares itself. Caddy's log leaves the header out.
@@ -336,6 +341,36 @@ Existing email rows are not removed, and connecting GitHub does not replace the 
 - Making security and maintenance harder
 
 **Conclusion**: Accept session cookies for OAuth. They're more secure anyway (HTTP-only, no JavaScript access).
+
+### Demo Accounts
+
+A demo is an ordinary account with a flag, deleted one to two days after it starts
+([ADR-080](../../adr/adr-080-let-visitors-try-the-site-in-an-account-that-is-deleted.md)). It uses Pattern 1's tokens and
+never has a provider's session.
+
+**Starting one.** `POST /api/demo/` takes the visitor's time zone. It makes the account with no address and an unusable
+password, fills it, and answers as `/api/token/` does for a remembered sign-in, so the token and cookie are kept the same
+way. Last, it ends whatever else the browser was signed in with; a start that is refused leaves that alone. It answers
+`429` when the address or the site has had enough of them, and while Redis can't count them. Nothing else signs in to a
+demo: `/api/token/` refuses it, and a password reset or a first provider sign-in finds an account by its address.
+
+In the browser, `useDemoStart` makes the request, stores the token and reads the profile (`showStartedDemo`). What is on
+screen stays, since the page showed nobody. Until that read ends, no other refused request can end the new sign-in. A
+start whose profile can't be read clears its own token and cookie, and is reported as a start that failed. A visitor can
+follow a link while it runs, so `useAuth` says that a demo is being made (`isDemoStarting`), and on every page the
+buttons that offer one, and the other ways to sign in, wait for it.
+
+**Knowing one.** Both tokens carry `demo: true`, which renewal keeps, so code with only a token asks that (`isDemoToken`).
+A page asks the profile for `demo_ends_at`, which is null for any other account. Nothing reads the username: anyone can
+register one that begins `demo-`.
+
+**When it has ended.** A demo works until the nightly job deletes it. The first refused renewal then opens Home, which
+says so once (`openHomeForEndedDemo`). A visitor on a sign-in form or a legal page stays there. The browser's other tabs
+find the token gone at their next request and load afresh, signed out.
+
+**Signing out.** `/api/logout/` ends whatever sign-in the browser holds, so from a tab left over from a demo it would end
+someone's own. For a demo, `logout` in `useAuth` makes the page's check first, and when the demo is no longer the
+browser's sign-in it loads the page afresh and signs nobody out.
 
 ---
 
@@ -722,6 +757,7 @@ later operation can attempt renewal. OAuth users hold no access token, so their 
 |---------------------|--------|----------------------|----------------------|------------------------------------------------------|------------------------------------------------------------------------------|
 | `/api/token/`       | POST   | No                   | Email/password login | `{login, password}`                                  | `{access_token, user_id, username, first_name, email_verified}` + Set-Cookie |
 | `/api/auth/refresh` | POST   | Yes (cookie)         | Refresh access token | (empty)                                              | `{access_token, expires_in, issued_at}` + Set-Cookie                         |
+| `/api/demo/`        | POST   | No                   | Start a demo         | `{time_zone}`                                        | As `/api/token/`                                                             |
 | `/api/logout/`      | POST   | No                   | End both sign-ins    | (empty)                                              | `{message}` + Clear cookies                                                  |
 | `/api/register/`    | POST   | No                   | User registration    | `{username, email, password, first_name, last_name}` | `201 Created`                                                                |
 | `/api/profile/`     | GET    | Yes (JWT or session) | Get user profile     | N/A                                                  | `{id, username, email, ...}`                                                 |
@@ -918,6 +954,13 @@ users without verifying them.
     - A reset tells the account's owner, without the visitor's IP address or browser; a refused one sends nothing
     - The reset stands when its notice can't be sent, and the log names no address
     - Linking a provider sends nothing
+
+11. **Demo Tests** (`backend/apps/demo/tests/integration/`):
+    - A start signs its visitor in as remembered, and ends the browser's earlier sign-in only once it has succeeded
+    - The limit for the site. The one by address, and no start while Redis is unavailable, are in
+      `backend/apps/authentication/tests/integration/test_rate_limiting.py`
+    - Neither a password, a password reset nor a first provider sign-in gets into a demo
+    - The nightly deletion takes only demos whose time is up, and goes on past one it can't delete
 
 **Test Helpers** (`backend/apps/core/tests/test_helpers.py`):
 

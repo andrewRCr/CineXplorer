@@ -5,9 +5,10 @@ import {
     sessionKey,
     beginUserChange,
     resetUserQueries,
-    reloadPage,
     clearSession,
     getChangeCount,
+    isSignInShown,
+    showStartedDemo,
     RetryableSessionReadError,
 } from "@/lib/session";
 /**
@@ -54,7 +55,10 @@ import {
     invalidateAuthSession,
     refreshAccessToken,
     isRenewalRefusal,
+    openHomeForEndedDemo,
+    reloadPage,
     setShownUser,
+    setSignInCheck,
 } from "@/services/apiClient";
 import { isCancel } from "axios";
 import logger from "@/services/logger";
@@ -62,6 +66,7 @@ import {
     getTokenUser,
     getInitialAuthenticatedValue,
     getAuthTokens,
+    isSameUser,
     setAuthTokens,
     clearAuthTokens,
     clearEndedSignIn,
@@ -163,6 +168,10 @@ export function useAuth(): AuthStateProps {
             const change = getChangeCount();
             const { access_token } = getAuthTokens();
             if (isAuthenticated && access_token && areTokensExpired()) {
+                if (!isSignInShown(client)) {
+                    reloadPage();
+                    return;
+                }
                 try {
                     await refreshAccessToken();
                 } catch (error) {
@@ -179,6 +188,7 @@ export function useAuth(): AuthStateProps {
                         change !== getChangeCount()
                     )
                         return;
+                    if (openHomeForEndedDemo(access_token)) return;
                     clearEndedSignIn(access_token);
                     reloadPage();
                 }
@@ -278,10 +288,21 @@ export function useAuth(): AuthStateProps {
                 : undefined;
         });
     }, [client, loadedFor]);
+    useLayoutEffect(() => {
+        setSignInCheck(() => isSignInShown(client));
+        return () => setSignInCheck(() => true);
+    }, [client]);
     const tellOtherTabs = useSharedSignOut();
     const logout = useCallback(
         async ({ repeated = false } = {}) => {
             const user = client.getQueryData(sessionQuery().queryKey);
+
+            // a sign-out ends whatever sign-in the browser holds. a demo's visitor may have moved on to an account of
+            // their own in another tab, so a demo that is no longer signed in here signs nobody out.
+            if (user?.demo_ends_at && !isSignInShown(client)) {
+                reloadPage();
+                return false;
+            }
 
             clearAuthTokens();
             clearSession(client);
@@ -408,6 +429,49 @@ export function useAuth(): AuthStateProps {
         }
     };
 
+    const makeDemo = async (): Promise<AuthResult<void>> => {
+        let started: string | undefined;
+        let attempt: number | undefined;
+        try {
+            const { access_token } = await authService.startDemo();
+            if (!access_token) throw new Error("The demo came without a token");
+            started = access_token;
+            invalidateAuthSession();
+            attempt = getAuthSessionVersion();
+            clearAuthTokens();
+            setAuthTokens(started, "localStorage");
+            beginUserChange(client);
+            await showStartedDemo(client);
+            return { success: true, data: undefined };
+        } catch (error: unknown) {
+            const status = isAxiosError(error)
+                ? error.response?.status
+                : undefined;
+            logger.warn("[useAuth] Couldn't start a demo", { status });
+            // a demo that can't be shown is signed out again, unless someone else has signed in by now
+            const { access_token } = getAuthTokens();
+            if (started && access_token && isSameUser(access_token, started)) {
+                clearEndedSignIn(started);
+                await retireRefreshCookie(attempt);
+            }
+            return {
+                success: false,
+                error: {
+                    status: started ? 500 : (status ?? 500),
+                    message: "The demo couldn't start",
+                },
+            };
+        }
+    };
+
+    const [isDemoStarting, setDemoStarting] = useState(false);
+    const startDemo = async (): Promise<AuthResult<void>> => {
+        setDemoStarting(true);
+        const result = await makeDemo();
+        setDemoStarting(false);
+        return result;
+    };
+
     const register = async (
         username: string,
         email: string,
@@ -441,5 +505,14 @@ export function useAuth(): AuthStateProps {
         }
     };
 
-    return { login, status, isAuthenticated, logout, register, user };
+    return {
+        login,
+        startDemo,
+        isDemoStarting,
+        status,
+        isAuthenticated,
+        logout,
+        register,
+        user,
+    };
 }

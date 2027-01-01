@@ -286,7 +286,8 @@ curl --fail --silent --show-error https://staging.cinexplorer.andrewcreekmore.de
 
 The entry point fetches and runs the target's own deploy script from a temporary copy under the operations lock.
 It pulls images, prepares the database without recreating an existing container, takes a fresh backup, migrates,
-syncs the tracked movie blacklist, configures the Site, starts services and checks public health. Stop on failure.
+syncs the tracked movie blacklist, stores the films that demo accounts start with, configures the Site, starts
+services and checks public health. Stop on failure.
 Caddy obtains its certificate once DNS and ports are ready; inspect web logs to resolve a certificate failure,
 then repeat the health check. Acceptance checks use certificate validation.
 
@@ -354,6 +355,9 @@ For a branch deployment or redeploy, publish its images with a manual CI run, co
 cinexplorer-deploy FULL_PUBLISHED_COMMIT_SHA
 ```
 
+Over a version with demo accounts, a branch from before them goes by the
+[rollback steps](#roll-back-code-and-compare-schema) instead, since its nightly job wouldn't delete the demos.
+
 Every deploy holds `/opt/cinexplorer/ops.lock`, waiting up to 30 minutes. The trusted manual form reuses a lock held
 by the operations shell below. CI always takes it. There is no automatic rollback or zero-downtime guarantee;
 previous containers serve until startup recreates them, and failed migrations can leave schema changes behind.
@@ -361,6 +365,18 @@ Inspect failure output before retrying or rolling back. The pre-migration backup
 migration runs. `sync_blacklist` makes the movie blacklist table match the image's tracked
 `backend/apps/movie/data/blacklist.csv`, adding, removing and rewording entries. It validates the complete file
 before changing the table; a malformed file stops deployment without changing it.
+
+`store_demo_films` then fetches the cards of the 36 films every demo account starts with, for those that have none or
+were never filled, and finds where the subject is in the stills of a demo's Next Up. When TMDB fails on a film, the
+command names it in the log and the deploy goes on. The next deploy tries it again, and the command can also be run by
+hand. Until then new demos go without a film that has no card at all. If it is one of Next Up's, no demo can start, and
+visitors are told to try again later. A line about a still with no record stops nothing: that film keeps the standard
+crop.
+
+To turn new demos off, add a live `DEMO_LIMIT=0` line to `/opt/cinexplorer/backend.env` and redeploy the running
+commit. Restarting backend isn't enough, because a container keeps the settings it was created with. Visitors are then
+told that the demo is busy, and demos already started go on until the nightly job deletes them. Any other number is how
+many demos the site holds before it starts no more. Without the line, that is 500.
 
 CI receives only the six exact step markers and the final result, exit status and private log path. Full output
 lives under `/opt/cinexplorer/deploy-logs/`, readable by `deploy`. If SSH disconnects, CI fails while the detached
@@ -428,9 +444,11 @@ A backup started from another session while the operations shell is held waits f
 
 ## Deploy a version without the deploy script
 
-The entry point refuses such commits and names these manual steps. Open the operations shell above, run one
-command at a time, and stop on any failure. For a version lacking the new authentication protections, first remove
-live OAuth/mail values from `backend.env`; activate them only with a hardened version.
+The entry point refuses such commits and names these manual steps. From a version with demo accounts, go by the
+[rollback steps](#roll-back-code-and-compare-schema) instead. They delete the demos, which a version this old can't
+do, and then lead back here. Otherwise open the operations shell above, run one command at a time, and stop on any
+failure. For a version lacking the new authentication protections, first remove live OAuth/mail values from
+`backend.env`; activate them only with a hardened version.
 
 Take a [fresh backup](#back-up-the-database) in this locked shell before recording the current version or
 changing the checkout. Stop if the backup fails.
@@ -496,10 +514,12 @@ A target supplying neither source retains an existing executable pair; a partial
 installed pair, deploy a version supplying both first. A target without `deploy.sh` still requires the manual legacy
 procedure above, which preserves the installed pair. The supported previous published version is
 `f49b6837c5a72ad4a823bf7594f2d9cf94fcd46d`: its Compose services, PostgreSQL variables and cleanup commands remain
-compatible with backups and cleanup. Its backend has no `refresh_movie_cards` command, so the retained maintenance
-job fails at that step and sends the failure heartbeat. This is intentional: that backend cannot keep stored cards
-fresh. This does not promise compatibility with arbitrary historical checkouts. Returning via `cinexplorer-deploy`
-to a version supplying job sources updates the installed copies through the same path.
+compatible with backups and cleanup. Its backend has neither `delete_demos` nor `refresh_movie_cards`, so the retained
+maintenance job fails at the first of them, `delete_demos`, and sends the failure heartbeat. This is intentional: that
+backend cannot keep stored cards fresh. It has no demos to delete, because the
+[rollback steps](#roll-back-code-and-compare-schema) delete them first. This does not promise compatibility with
+arbitrary historical checkouts. Returning via `cinexplorer-deploy` to a version supplying job sources updates the
+installed copies through the same path.
 
 ## Back up the database
 
@@ -686,6 +706,36 @@ Use the logs and published source to establish which definition actually ran. Co
 dependencies with the target's, including data operations. If they differ, verify that the affected live
 schema and data satisfy the target. Stop if the applied definition or compatibility remains uncertain.
 
+A target from before demo accounts can't delete them, so any that are left would stay for good. If
+`migrations-previous.txt` lists `0002_user_is_demo` under `users`, the target has demos: skip this step. Otherwise run
+it before any reversal or switch. If the migration was never applied, as after a deploy that failed before it, there are
+no demos, and the block says so and changes nothing. If it was applied, the block stops backend, so that no demo is
+being started, and deletes every demo whatever its time:
+
+```sh
+(
+    set -e
+    trap 'if [ "$?" -ne 0 ]; then printf "%s\n" "STOP: demos may be left. Do not reverse a migration or switch versions." >&2; fi' EXIT
+    compose() { IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env "$@"; }
+    test -s /opt/cinexplorer/migrations-applied.txt
+    # grep exits 0 when it finds the line, 1 when the line isn't there, and higher when it couldn't look
+    lookup=0
+    grep -qx 'users|0002_user_is_demo' /opt/cinexplorer/migrations-applied.txt || lookup=$?
+    case $lookup in
+        0)
+            compose stop backend
+            compose run --rm backend python manage.py delete_demos --all
+            printf '%s\n' 'Every demo is deleted. Leave backend stopped until the switch.' ;;
+        1) printf '%s\n' 'No demos: the migration that adds them was never applied.' ;;
+        *) exit "$lookup" ;;
+    esac
+)
+```
+
+If the deletion fails, it says how many demos are left and the errors' types. Settle the database problem and run the
+block again. Restoring a copy taken before this step brings the demos back, and a version with demos then deletes each
+one when its own time comes.
+
 For a linear history, use the target app's last migration as the reversal point only if it is a verified
 common applied ancestor. Use `zero` only if the target has no migrations for that app and the plan undoes exactly
 the intended set. If the graphs diverge, stop before schema changes and get a reviewed plan that identifies a
@@ -752,12 +802,17 @@ schema, use records that will survive the restore to establish which deletions w
 archive was made. Keep that evidence private and available after reconnecting. Stop if you cannot establish
 which deletions must be reapplied. Keep the recovery copy until health, sign-in and the intended watchlist pass.
 
+Leave demo accounts out wherever these steps ask which accounts were deleted, and keep no record of them. A demo that
+the archive brings back is deleted again by the maintenance run that ends the restore, if its time has passed, or by
+the nightly job once it has.
+
 ### Identify the archive's release
 
 Use the dump name's UTC timestamp and this environment's deployment history and private logs, including failed
 migrations. Record the dump's full source commit and the full backend revision you will use. Deploy a compatible
 release first if the dump is newer than the running release. Verify the backend revision before starting the restore.
-Use a compatible release that provides `sync_blacklist`, `configure_site` and the current maintenance commands.
+Use a compatible release that provides `sync_blacklist`, `store_demo_films`, `configure_site` and the current
+maintenance commands.
 
 If the server's history is lost, open the deployment jobs for **this environment** in GitHub Actions. On staging,
 these are the **Deploy staging** jobs on `main`. Use the run's full commit SHA and the UTC times on the deployment
@@ -779,8 +834,9 @@ If the history leaves doubt, compare both copies against the selected image in a
 schema replacement. Restore each into a fresh database in turn. Use the
 [rollback migration comparison](#roll-back-code-and-compare-schema) to check its applied migration inventory
 and reconcile the archive's schema with the selected image's definitions. For each copy, run the same sequence
-as the live restore with the selected image. Run `migrate --noinput`, then `sync_blacklist`, then `configure_site`.
-Stop on any failure. Start and verify the isolated service only after all three succeed. A full archive read
+as the live restore with the selected image. Run `migrate --noinput`, then `sync_blacklist`, then `store_demo_films`,
+then `configure_site`. Stop on any failure. Start and verify the isolated service only after all four succeed.
+`store_demo_films` also succeeds when it can't reach TMDB, and names the films it couldn't store. A full archive read
 establishes readability. Establish schema compatibility from the migration and schema evidence, and stop on
 any unexplained difference.
 
@@ -1034,8 +1090,8 @@ verify_restore_target &&
 
 With the prechecks complete in this locked shell, record that schema replacement is starting before running the
 next block. If the shell has changed, rerun the prechecks first. Empty the schema, restore the archive in one
-transaction, and use the verified local image to migrate, sync the blacklist and set the deployment's Site.
-If the replacement may have started and fails, establish its outcome before choosing recovery.
+transaction, and use the verified local image to migrate, sync the blacklist, store the demo's films and set the
+deployment's Site. If the replacement may have started and fails, establish its outcome before choosing recovery.
 
 ```sh
 restored_archive=
@@ -1049,6 +1105,7 @@ restored_archive=
         'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "$archive_path" &&
     compose run --rm --pull never backend python manage.py migrate --noinput &&
     compose run --rm --pull never backend python manage.py sync_blacklist &&
+    compose run --rm --pull never backend python manage.py store_demo_films &&
     compose run --rm --pull never backend python manage.py configure_site &&
     restored_archive="$archive_path"
 ```
@@ -1090,8 +1147,8 @@ docker stop "$recovery_backend_id" &&
 ```
 
 If backend may have served requests after the restore, reconcile writes made during that period while it stays
-stopped. Establish which account deletions were completed since the recovery copy was made. Stop if their
-disposition is uncertain.
+stopped. Establish which account deletions were completed since the recovery copy was made, demos left out. Stop if
+their disposition is uncertain.
 
 Only after confirming quiescence and reconciling those writes, recheck the verified image and the original recovery
 copy. Confirm that its schema is compatible with the chosen image. Stop if a precheck fails and keep the original copy.
@@ -1104,7 +1161,7 @@ verify_restore_target &&
 ```
 
 Record that recovery is starting before running the next block. It restores the recovery copy, migrates, syncs
-the blacklist and sets the deployment's Site.
+the blacklist, stores the demo's films and sets the deployment's Site.
 
 ```sh
 restored_archive=
@@ -1118,6 +1175,7 @@ restored_archive=
         'exec pg_restore --no-owner --single-transaction --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' < "$safety_copy" &&
     compose run --rm --pull never backend python manage.py migrate --noinput &&
     compose run --rm --pull never backend python manage.py sync_blacklist &&
+    compose run --rm --pull never backend python manage.py store_demo_films &&
     compose run --rm --pull never backend python manage.py configure_site &&
     restored_archive="$safety_copy"
 ```
@@ -1130,7 +1188,8 @@ Follow this step after either archive has been restored and the offline commands
 stopped. Check the private deletion records for the interval since the archive actually loaded, including any
 deletions completed while backend briefly served after a failed restore. Reapply any completed deletions that
 the archive reinstated and verify the accounts and their movie lists are absent before reopening traffic.
-Stop and keep the archives if the records are incomplete, the result is uncertain, or reconciliation fails.
+Demos need no check here. Stop and keep the archives if the records are incomplete, the result is uncertain, or
+reconciliation fails.
 
 Only after verifying that no completed deletions remain to reapply, set the confirmation to the exact loaded
 archive path. Use the same locked shell.
@@ -1181,13 +1240,14 @@ last possible stage below.
   database. Reload the recorded target, cluster identifier and archive paths. Run `verify_restore_target` and
   require the original recovery copy to pass the full read. Then repeat the chosen path's prechecks before a replacement.
   Keep the original pre-restore copy and stop if you cannot establish its identity and readability.
-- **While migrating, syncing, configuring the Site or restarting.** Find out whether the restart completed and
-  whether backend served requests. If the restart and all offline steps are confirmed complete, continue with
-  verification. For a failed or uncertain restart, confirm that any possible writer was stopped as described above.
+- **While migrating, syncing, storing films, configuring the Site or restarting.** Find out whether the restart
+  completed and whether backend served requests. If the restart and all offline steps are confirmed complete, continue
+  with verification. For a failed or uncertain restart, confirm that any possible writer was stopped as described above.
   Establish what completed and reconcile intervening writes with backend stopped.
   After confirming quiescence, reload the recorded target and cluster identifier and run `verify_restore_target`.
-  If the archive restore is confirmed complete, finish migration, blacklist sync and `configure_site` while backend
-  is stopped. Once all three succeed, set `restored_archive` to the verified loaded archive's path and repeat
+  If the archive restore is confirmed complete, finish migration, blacklist sync, `store_demo_films` and
+  `configure_site` while backend is stopped. Once all four succeed, set `restored_archive` to the verified loaded
+  archive's path and repeat
   [the deletion check before restarting](#verify-account-deletions-before-restarting).
 - **During verification or cleanup.** Let any maintenance invocation still active finish and establish its
   outcome. Reload the recorded target, original cluster identifier, archive paths and verification helpers.
@@ -1208,8 +1268,8 @@ timestamps, including the timestamp retained on the downloaded archive. Under th
 copies when they reach 30 days, including those left by an interruption. Escalate before expiry if a copy is
 still essential to recovery.
 
-Nightly maintenance deletes still aims more than four months old and refreshes the oldest cards. It fails on a
-failed delete or while a card is more than seven days old or was never refreshed.
+Nightly maintenance deletes demos whose time has passed and still aims more than four months old, and refreshes the
+oldest cards. It fails on a failed delete or while a card is more than seven days old or was never refreshed.
 
 The maintenance block loads the operations environment in a subshell so it also works after reconnecting. Verify
 the running target after loading that environment. Stop if either check fails.
@@ -1272,10 +1332,26 @@ setting and confirm the next success. Record the first night's timer-originated 
 operations shell, test public health with backend stopped and then with db stopped, recovering the stack after
 each; confirm outage and recovery emails. Stop/check/start commands always select the production Compose inputs.
 
-Maintenance cleans expired refresh tokens and sessions, then runs `refresh_movie_cards` before its success ping.
-The maintenance journal keeps the refresh's whole output when it succeeds. When it fails, the journal and the failure
-heartbeat get only its last 20 lines. For stale cards, those hold the totals of steps 2 and 3 and the films step 4 names.
-It runs in four steps:
+Maintenance cleans expired refresh tokens and sessions, runs `delete_demos`, then `refresh_movie_cards`, then removes
+old deployment images and logs before its success ping. A failed step skips those after it, except that last removal.
+
+`delete_demos` deletes each demo account whose time has passed, with everything in it, and prints how many. A demo is due
+at the first 10:30 am UTC at least 24 hours after it started, which is when its visitor was told it ends. That hour is
+set twice, in the timer (`bootstrap.sh`) and in `backend/apps/users/demo_end.py`, so change both together. A demo that can't
+be deleted doesn't stop the others. The command then fails with the number left and the errors' types, and names no
+account, since the failure heartbeat carries its output. Until it succeeds, the alert comes every night and no card is
+refreshed:
+
+1. In Django admin, open the user list and filter it by demo. The ones left are those made at least 24 hours before the
+   failed run's 10:30 am UTC. The list needs an account that may view users, which the staff account from the
+   [setup steps](#deploy-the-first-version-and-activate-authentication) may not. Make a superuser as those steps open
+   their shell, with `createsuperuser` in place of `shell`.
+2. Settle the database problem and run maintenance again within two months. That is also the limit for the old still
+   aims below, whose deletion waits behind this one.
+
+When `delete_demos` has succeeded, `refresh_movie_cards` runs. The maintenance journal keeps the refresh's whole
+output when it succeeds. When it fails, the journal and the failure heartbeat get only its last 20 lines. For stale
+cards, those hold the totals of steps 2 and 3 and the films step 4 names. It runs in four steps:
 
 1. **Delete old still aims.** A still aim is where the subject of a film's still is, which places the still on the film
    page and Home. Records more than four months old go first, so the site stays inside TMDB's six-month limit on
@@ -1305,7 +1381,9 @@ TMDB ID in the maintenance alert.
    requires a separate tool that does not exist yet. The old ID will still fail the nightly freshness check. Read
    the maintenance journal each night for new stale IDs, other errors, or a missed run, since the existing failure
    can hide those.
-4. If the confirmation shows no user records, delete the obsolete Movie row. Run maintenance again and confirm its
+4. If the film is one that demos start with (`backend/apps/demo/sample.py`), put another in its place and deploy that
+   first. Otherwise new demos go without it, or can't start if it is one of Next Up's.
+5. If the confirmation shows no user records, delete the obsolete Movie row. Run maintenance again and confirm its
    success heartbeat and journal.
 
 Maintenance removes old CineXplorer deployment images and completed deploy logs even when an earlier task fails.

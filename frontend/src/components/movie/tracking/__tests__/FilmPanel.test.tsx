@@ -8,12 +8,30 @@ import {
   RiHeart3Fill,
   RiHeart3Line,
 } from "react-icons/ri";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+} from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
-import { act, screen, within, waitFor } from "@tests/helpers/test-renderer";
-import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
+import {
+  act,
+  fireEvent,
+  screen,
+  within,
+  waitFor,
+} from "@tests/helpers/test-renderer";
+import {
+  authHandlers,
+  clearBrowserAuth,
+  startedDemo,
+  token,
+} from "@tests/helpers/auth";
 import { server } from "@tests/mocks/server";
 import {
   mockMovieSave,
@@ -25,6 +43,7 @@ import { setAuthTokens } from "@/utilities/tokenUtils";
 import { isRecord } from "@/utilities/typeGuards";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { connectAnnouncer } from "@/lib/announcer";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { gate } from "@tests/helpers/web-locks";
@@ -36,6 +55,20 @@ const film = createMockMovieDetail({
   title: "The film",
   user_movie_data: null,
 });
+/** what a press on a mark tells someone signed out */
+const signInNote =
+  "Sign in to mark films watched, rate and log them, and keep a watchlist. Sign in or try the demo.";
+/** collect what screen readers are told from here on */
+function hear() {
+  const announced: string[] = [];
+  onTestFinished(
+    connectAnnouncer((message) => {
+      // an empty one takes back the last
+      if (message) announced.push(message);
+    }),
+  );
+  return announced;
+}
 function Session() {
   return <output aria-label="Session">{useAuthContext()?.status}</output>;
 }
@@ -248,8 +281,13 @@ describe.each([
       name: "Add to Next Up",
     });
     expect(control).toHaveAttribute("aria-disabled", "true");
+    const announced = hear();
     await user.click(control);
-    expect(within(panel).getByRole("status")).toHaveTextContent("Sign in to");
+    expect(within(panel).getByText(/^Sign in to mark/)).toBeVisible();
+    expect(announced).toEqual([signInNote]);
+    // each press that does nothing says why
+    await user.click(control);
+    expect(announced).toEqual([signInNote, signInNote]);
     expect(control).toHaveAccessibleName("Add to Next Up");
   });
 });
@@ -368,11 +406,14 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     expect(watched).toHaveAccessibleDescription(
       "Rated or logged films stay watched.",
     );
-    expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
+    const announced = hear();
+    const reasons = () =>
+      within(panel).getAllByText("Rated or logged films stay watched.");
+    expect(reasons()).toHaveLength(1);
     await user.click(watched);
-    expect(within(panel).getByRole("status")).toHaveTextContent(
-      "Rated or logged films stay watched.",
-    );
+    expect(reasons()).toHaveLength(2);
+    expect(reasons()[1]).toBeVisible();
+    expect(announced).toEqual(["Rated or logged films stay watched."]);
     expect(writes).toBe(0);
   },
 );
@@ -453,7 +494,7 @@ it.each(["anonymous", "resolving"])(
       );
       const user = userEvent.setup();
       const panel = await openControls(user);
-      expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
+      expect(within(panel).queryByText(/^Sign in to/)).not.toBeInTheDocument();
       for (const name of [
         "Watched",
         "Like",
@@ -468,7 +509,7 @@ it.each(["anonymous", "resolving"])(
       expect(writes).toBe(0);
       expect(screen.getAllByRole("dialog")).toEqual([panel]);
       if (status === "anonymous") {
-        expect(within(panel).getByRole("status")).toHaveTextContent(
+        expect(within(panel).getByText(/^Sign in to/)).toHaveTextContent(
           "Sign in to mark films watched, rate and log them, and keep a watchlist.",
         );
         expect(
@@ -478,10 +519,214 @@ it.each(["anonymous", "resolving"])(
           "/login?next=%2Fmovie%2F550%3Ffrom%3Dwatchlist",
         );
       } else
-        expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
+        expect(
+          within(panel).queryByText(/^Sign in to/),
+        ).not.toBeInTheDocument();
     } finally {
       held.release();
       view.unmount();
     }
   },
 );
+
+describe.each([
+  { form: "the phone's sheet", width: 390 },
+  { form: "the tablet's pop-up", width: 800 },
+  { form: "the desktop panel", width: 1280 },
+])("the demo offered in $form", ({ width }) => {
+  const started = () => HttpResponse.json(startedDemo());
+
+  /** press a mark signed out, with the demo's answer held until it is let go */
+  async function openNote(answer: () => Response = started) {
+    clearBrowserAuth();
+    mockViewport(width, 900);
+    const held = gate();
+    onTestFinished(held.release);
+    const saves: unknown[] = [];
+    server.use(
+      http.post(`${apiBaseUrl}/demo/`, async () => {
+        await held.wait;
+        return answer();
+      }),
+      http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
+        saves.push(await request.json());
+        return HttpResponse.json(
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 550,
+              user_watched: true,
+              user_rating: 8,
+            }),
+          ),
+        );
+      }),
+    );
+    show(
+      <>
+        <FilmPanel movie={film} />
+        <Toaster />
+      </>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Session")).toHaveTextContent("anonymous"),
+    );
+    const user = userEvent.setup();
+    const panel =
+      width < 1024
+        ? await openControls(user)
+        : screen.getByRole("region", { name: "Your film" });
+    const mark = (name: string) => within(panel).getByRole("button", { name });
+    const announced = hear();
+    await user.click(mark("Like"));
+    return {
+      user,
+      announced,
+      panel,
+      mark,
+      saves,
+      note: within(panel).getByText(/^Sign in to mark/),
+      button: mark("try the demo"),
+      answer: held.release,
+    };
+  }
+  const signedIn = () =>
+    waitFor(() =>
+      expect(screen.getByLabelText("Session")).toHaveTextContent(
+        "authenticated",
+      ),
+    );
+
+  it("ends the note with both ways on", async () => {
+    const { note, button, announced } = await openNote();
+    expect(note.textContent).toBe(signInNote);
+    expect(announced).toEqual([signInNote]);
+    expect(within(note).getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login?next=%2Fmovie%2F550%3Ffrom%3Dwatchlist",
+    );
+    expect(note).toContainElement(button);
+  });
+
+  it("says the demo is being made, with focus still on the button", async () => {
+    const { user, note, button, answer, announced } = await openNote();
+    await user.click(button);
+    expect(note).toHaveTextContent(/ Sign in or making your demo…$/);
+    expect(button).toHaveAccessibleName("making your demo…");
+    expect(announced).toEqual([signInNote, "Making your demo…"]);
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveFocus();
+    // an answer left for later would reach the next test
+    answer();
+    await signedIn();
+  });
+
+  it("goes on to rate the film in the same controls, from Watched", async () => {
+    const { user, panel, mark, saves, button, answer } = await openNote();
+    const watched = mark("Watched");
+    await user.click(button);
+    let hadFocusAsItLeft: boolean | undefined;
+    const words = new Set<string | null>();
+    const leaving = new MutationObserver(() => {
+      if (button.isConnected) words.add(button.textContent);
+      if (!button.isConnected) hadFocusAsItLeft ??= watched.matches(":focus");
+    });
+    leaving.observe(panel, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    onTestFinished(() => leaving.disconnect());
+    answer();
+
+    await signedIn();
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    expect(hadFocusAsItLeft).toBe(true);
+    // it never offers the demo again on its way out
+    expect([...words]).not.toContain("try the demo");
+    expect(watched).toHaveFocus();
+    expect(panel).toBeVisible();
+    expect(within(panel).queryByText(/^Sign in to/)).not.toBeInTheDocument();
+    await user.click(within(panel).getByRole("radio", { name: "4 stars" }));
+    await waitFor(() =>
+      expect(saves).toEqual([
+        {
+          user_rating: 8,
+          press: true,
+          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      ]),
+    );
+    await waitFor(() =>
+      expect(watched).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(panel).toBeVisible();
+  });
+
+  it("moves focus to Watched from the note's link too, since it goes with the note", async () => {
+    const { user, note, mark, button, answer } = await openNote();
+    await user.click(button);
+    act(() => within(note).getByRole("link", { name: "Sign in" }).focus());
+    answer();
+    await signedIn();
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    expect(mark("Watched")).toHaveFocus();
+  });
+
+  it("moves focus to Watched after a press that doesn't focus the button, as in Safari", async () => {
+    const { mark, button, answer } = await openNote();
+    fireEvent.click(button);
+    expect(button).toHaveFocus();
+    answer();
+    await signedIn();
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    expect(mark("Watched")).toHaveFocus();
+  });
+
+  it("leaves focus where the visitor has moved it meanwhile", async () => {
+    const { user, mark, button, answer } = await openNote();
+    await user.click(button);
+    await user.click(mark("Watchlist"));
+    answer();
+    await signedIn();
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    expect(mark("Watchlist")).toHaveFocus();
+  });
+
+  it("says once, each time, that the demo can't start, with focus still on the button", async () => {
+    const { user, panel, note, button, answer } = await openNote(() =>
+      HttpResponse.json({ detail: "Refused" }, { status: 429 }),
+    );
+    await user.click(button);
+    answer();
+    const notice = { name: "The demo is busy. Try again later." };
+    const first = await screen.findByRole("status", notice);
+    await waitFor(() => expect(button).toHaveAccessibleName("try the demo"));
+    expect(screen.getAllByRole("status", notice)).toHaveLength(1);
+
+    // a repeat that ends the same way is heard only if the earlier notice has gone
+    await user.click(button);
+    await waitFor(() => expect(first).not.toBeInTheDocument());
+    await screen.findByRole("status", notice);
+    await waitFor(() => expect(button).toHaveAccessibleName("try the demo"));
+    expect(screen.getAllByRole("status", notice)).toHaveLength(1);
+    expect(note).toHaveTextContent(/ Sign in or try the demo\.$/);
+    expect(button).toHaveFocus();
+    expect(panel).toBeVisible();
+  });
+
+  it.runIf(width < 1024)(
+    "stays closed, with focus on its button, once the visitor has closed it",
+    async () => {
+      const { user, panel, button, answer } = await openNote();
+      await user.click(button);
+      await user.keyboard("{Escape}");
+      const opener = screen.getByRole("button", { name: "Mark, rate or log" });
+      await waitFor(() => expect(opener).toHaveFocus());
+      answer();
+      await signedIn();
+      expect(panel).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(opener).toHaveFocus();
+    },
+  );
+});

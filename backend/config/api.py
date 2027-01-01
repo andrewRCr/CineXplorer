@@ -17,6 +17,7 @@ from apps.authentication.api import auth_router
 from apps.authentication.auth_ninja import jwt_session_auth
 from apps.core.api import core_router
 from apps.core.api_errors import register_error_handlers
+from apps.demo.api import demo_router
 from apps.movie.api import genres_router, keywords_router, movies_router, people_router
 from apps.user_movie_data.api import user_movie_data_router
 
@@ -59,3 +60,6 @@ api.add_router("/genres", genres_router)
 api.add_router("/keywords", keywords_router)
 api.add_router("/people", people_router)
 api.add_router("/user-movie-data", user_movie_data_router)
+
+# the public start of a demo account: /api/demo/
+api.add_router("/demo", demo_router)

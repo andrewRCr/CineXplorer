@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-15)
+Accepted (2026-12-15); Superseded in part by ADR-080 (Sign out as the menu's only action, in a demo's menu)
 
 ## Context
 

@@ -155,6 +155,7 @@ later work unit keeps them green.
   Archive: `reference/archive/2026-q4/technical/28_responsive-finish/`
 - **Profile and Settings:** Profile made minimal, Settings removed
 - **Demo account,** so visitors can try the app without registering
+  In progress: `tasks-demo-account.md`.
 - **Launch:** production deployment, and the README and screenshots reconciled with what shipped, including a
   data-quality section on what the app filters out of TMDB's results
 

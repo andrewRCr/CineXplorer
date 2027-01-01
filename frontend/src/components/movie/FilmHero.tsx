@@ -154,8 +154,9 @@ export function FilmHero({
       appearance="dark"
       data-hero-presentation="full"
       position="relative"
-      h="73svh"
-      minH={desktop ? "480px" : "560px"}
+      display="grid"
+      // larger text can need more, and then it grows
+      minH={`max(73svh, ${desktop ? "480px" : "560px"})`}
       bg="background"
       color="foreground"
       overflow="hidden"
@@ -174,7 +175,6 @@ export function FilmHero({
       <Container
         {...pageContainerProps}
         position="relative"
-        h="100%"
         display="grid"
         gridTemplateColumns={
           desktop ? "minmax(0, 600px) minmax(0, 420px)" : "minmax(0, 1fr)"
@@ -184,6 +184,7 @@ export function FilmHero({
         alignItems={desktop ? "end" : "start"}
         justifyContent="space-between"
         gap={desktop ? 8 : 4}
+        pt={6}
         pb={desktop ? "80px" : 10}
       >
         {!desktop && creditColumn}

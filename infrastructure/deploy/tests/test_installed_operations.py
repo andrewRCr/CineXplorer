@@ -59,8 +59,9 @@ git add .; git commit -qm legacy
             f"""
 set -euo pipefail
 cd {REPO}
-mkdir -p infrastructure/deploy backend/apps/{{demo,movie}}/management/commands
+mkdir -p infrastructure/deploy backend/apps/{{demo,movie,users}}/management/commands
 : > backend/apps/demo/management/commands/delete_demos.py
+: > backend/apps/users/management/commands/delete_unverified_accounts.py
 : > backend/apps/movie/management/commands/refresh_movie_cards.py
 cp /opt/cinexplorer/stub-deploy infrastructure/deploy/deploy.sh
 cp /source/backup.sh /source/maintenance.sh infrastructure/deploy/

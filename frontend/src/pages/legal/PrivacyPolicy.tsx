@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 31, 2026"
+      effectiveDate="January 1, 2027"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -287,7 +287,8 @@ export default function PrivacyPolicy() {
       <Text>
         The site sends email only when it's part of using an account. If you
         sign up with an email address and password, we send a verification email
-        when you sign up (and again if you ask) and a welcome email once you've
+        when you sign up (and again if you ask), which says when we'd delete the
+        account if you don't verify it, and a welcome email once you've
         verified. We also send password-reset emails, and one to tell you when
         your password has been changed that way. If someone asks for a password
         reset for an address that has no active account, we email that address
@@ -459,8 +460,16 @@ export default function PrivacyPolicy() {
           overwritten.
         </List.Item>
         <List.Item>
-          <strong>Accounts whose email address is never verified:</strong> kept
-          until deleted on request.
+          <strong>Accounts whose email address is never verified:</strong> until
+          the first nightly cleanup at least 14 days after you signed up. If you
+          signed up before January 1, 2027, the 14 days run from then.
+          Verification emails sent since that date give the day. An account you
+          can sign in to with Google or GitHub, or that has a film saved, is
+          kept like any other. If a cleanup can't delete the account, it stays
+          until one that can. If we restore the site from a backup, an account
+          in it can come back, until the first cleanup after its time is up.
+          What can outlast an account, such as backups and server logs, is
+          described below.
         </List.Item>
         <List.Item>
           <strong>Sign-in sessions and tokens:</strong> when you sign in with

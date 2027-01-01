@@ -326,7 +326,7 @@ test("an encoded fragment for the navbar opens the legal document at the top", a
 
 const viewer = { id: 123, username: "legal-reader", email_verified: true };
 const registered =
-    "Account created! Check your email to verify your account before signing in.";
+    "Account created! Check your email to verify your account before signing in. We delete accounts that aren't verified within 14 days.";
 const verified = "Email verified. You can now sign in.";
 const reset = "Password reset. You can now sign in with your new password.";
 

@@ -191,7 +191,7 @@ const Login = () => {
     if (isEmailVerificationError && resend_token) {
       // token-based resend works for all login methods (email or username)
       const alertMessage = maskedEmail
-        ? `Verify your email address to sign in. Use the link we sent to ${maskedEmail} when you signed up, or get a new one below.`
+        ? `Verify your email address to sign in. Use the link we sent to ${maskedEmail} when you signed up, or get a new one below. We delete accounts that aren't verified within 14 days of signing up.`
         : "Please check your inbox for a verification link.";
       showEmailVerificationError(alertMessage, resend_token);
     } else if (isEmailVerificationError) {
@@ -433,7 +433,7 @@ const Login = () => {
     if (state.registrationSuccess === true) {
       showNotice(
         message ||
-          "Account created! Please check your email to verify your account before signing in.",
+          "Account created! Please check your email to verify your account before signing in. We delete accounts that aren't verified within 14 days.",
       );
       void navigate(loginPathFor(returnTo), { replace: true, state: {} });
     }

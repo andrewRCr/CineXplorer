@@ -53,14 +53,32 @@ if (typeof window !== "undefined") {
     window.ResizeObserver = ResizeObserverMock as typeof ResizeObserver;
 }
 
-// jsdom stamps animation frames with the time since its window was created, while performance.now() counts from
-// the worker's start. Zag's timers start on one clock and tick on the other, so without this each delay (a
-// dismissed toast's removal, for one) runs long by the worker's startup time, enough under load to outlast a
-// test's wait. stamping frames with performance.now() keeps both clocks in step.
-const requestFrame = window.requestAnimationFrame.bind(window);
-window.requestAnimationFrame = (callback) =>
-    requestFrame(() => callback(performance.now()));
+// draw animation frames on a real clock of their own, as a screen does. jsdom times them with setTimeout, which a test's
+// fake clock takes over: the frame that is waiting then never comes, and neither does any later one. jsdom also stamps
+// them with the time since its window was created, while performance.now() counts from the worker's start. Zag's timers
+// start on one clock and tick on the other, so each delay (a dismissed toast's removal, for one) would run long by the
+// worker's startup time.
+const waitingFrames = new Map<number, FrameRequestCallback>();
+let lastFrame = 0;
+const stopFrames = clearInterval;
+const frames = setInterval(() => {
+    const now = performance.now();
+    // a frame asked for while these run waits for the next draw
+    for (const [frame, callback] of [...waitingFrames])
+        if (waitingFrames.delete(frame)) callback(now);
+}, 1000 / 60);
+window.requestAnimationFrame = (callback) => {
+    waitingFrames.set(++lastFrame, callback);
+    return lastFrame;
+};
+window.cancelAnimationFrame = (frame) => void waitingFrames.delete(frame);
 globalThis.requestAnimationFrame = window.requestAnimationFrame;
+globalThis.cancelAnimationFrame = window.cancelAnimationFrame;
+// the page goes after a file's last test, and its frames go with it
+afterAll(() => {
+    stopFrames(frames);
+    globalThis.requestAnimationFrame = () => 0;
+});
 
 // mock scrollIntoView since it's not implemented in jsdom
 Element.prototype.scrollIntoView = vi.fn();

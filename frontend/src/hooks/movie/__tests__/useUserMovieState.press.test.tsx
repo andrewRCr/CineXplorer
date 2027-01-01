@@ -264,7 +264,7 @@ it("shows a save error if Don't restore fails", async () => {
   const failed = await screen.findByRole("status", {
     name: "Couldn't save your changes.",
   });
-  expect(failed).toBeVisible();
+  await waitFor(() => expect(failed).toBeVisible());
   expect(
     within(failed).queryByRole("button", { name: "Try again" }),
   ).not.toBeInTheDocument();

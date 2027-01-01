@@ -68,6 +68,10 @@ beforeEach(() => {
   vi.stubGlobal("innerHeight", 400);
   vi.stubGlobal("scrollY", 0);
   vi.stubGlobal("pageYOffset", 0);
+  // jsdom gives the page no height, so nothing could have scrolled it
+  vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
+    20_000,
+  );
   const geometry = measuredCollectionGeometry();
   geometry.resizePageAboveGrid(gridTop);
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(374);

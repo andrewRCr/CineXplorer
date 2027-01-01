@@ -77,14 +77,15 @@ const Register = () => {
 
         if (response.success) {
           const message =
-            "Account created! Check your email to verify your account before signing in.";
+            "Account created! Check your email to verify your account before signing in. We delete accounts that aren't verified within 14 days.";
           // the browser address can change before the router commits the new visit
           const hasLeft =
             currentVisit.current !== location ||
             window.location.href !== submittedAddress ||
             isLegalDocumentPath(window.location.pathname);
           if (hasLeft || isInDemo) {
-            priorityToaster.success({ title: message });
+            // twice the usual time, for twice the usual words
+            priorityToaster.success({ title: message, duration: 8000 });
             // the demo goes on. the sign-in page would send its visitor away with the next step unread.
             if (!hasLeft) void navigate(ROUTES.HOME);
             return true;

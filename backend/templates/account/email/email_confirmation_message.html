@@ -91,7 +91,12 @@
 				{{ expiry_days }} day{{ expiry_days|pluralize }} for security reasons.
 			</div>
 
-			<p>
+			{% if deletion_date %}<p>
+				We'll delete the account on {{ deletion_date|date:"F j, Y" }} if its
+				email address is still unverified.
+			</p>
+
+			{% endif %}<p>
 				If you didn't create an account with CineXplorer, please ignore this
 				email.
 			</p>

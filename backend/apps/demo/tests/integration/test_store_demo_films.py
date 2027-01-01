@@ -14,7 +14,7 @@ from apps.demo.management.commands.store_demo_films import Command
 from apps.demo.tests import expected_sample as expected
 from apps.movie.models import StillAim
 from apps.movie.services.still_aim_service import StillAimService
-from apps.movie.services.tmdb_image_client import StillConnectionError
+from apps.movie.services.tmdb_image_client import StillConnectionError, StillHTTPStatusError
 from apps.movie.tests.still_stub import PHOTOGRAPH, StillStub, is_photographs_aim
 from apps.movie.tests.tmdb_stub import TMDBStub
 from apps.movie.tests.tmdb_test_builders import create_tmdb_movie_detail
@@ -125,14 +125,32 @@ def test_with_tmdb_down_every_film_is_named_and_the_command_still_succeeds() -> 
 
 
 def test_a_still_that_cannot_be_read_is_named_and_does_not_stop_the_others() -> None:
-    class OneStillDown(StillStub):
+    class OneStillMissing(StillStub):
         def get_still(self, backdrop_path: str) -> bytes:
             if backdrop_path == still_of(expected.SEVEN_SAMURAI):
-                raise StillConnectionError("unreachable")
+                raise StillHTTPStatusError
             return super().get_still(backdrop_path)
 
-    output = run(tmdb_with(*expected.EVERY_FILM), OneStillDown(stills().images))
+    output = run(tmdb_with(*expected.EVERY_FILM), OneStillMissing(stills().images))
 
     assert "Seven Samurai (346)" in output
     assert "Blade Runner" not in output
     assert StillAim.objects.count() == 3
+
+
+def test_with_the_image_host_down_every_still_is_named_and_every_card_is_stored() -> None:
+    class HostDown(StillStub):
+        def get_still(self, backdrop_path: str) -> bytes:
+            self.requested.append(backdrop_path)
+            raise StillConnectionError
+
+    images = HostDown()
+
+    output = run(tmdb_with(*expected.EVERY_FILM), images)
+
+    for film in expected.NEXT_UP:
+        assert f"({film})" in output
+    # the first failure pauses the rest, so a deploy waits for one still and not for each
+    assert len(images.requested) == 1
+    assert set(Movie.objects.values_list("pk", flat=True)) == set(expected.EVERY_FILM)
+    assert not StillAim.objects.exists()

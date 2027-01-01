@@ -74,6 +74,14 @@ it("puts a biography from Wikipedia under the license named beside it", () => {
   );
 });
 
+it("asks for a new account's address to be verified within 14 days", () => {
+  renderTerms();
+
+  expect(legalDocument()).toHaveTextContent(
+    "verify the address within 14 days. We delete an account whose address is still unverified after that, without a request, and someone else can then use its username.",
+  );
+});
+
 it("covers a demo as a temporary account that is deleted without a request", () => {
   renderTerms();
 

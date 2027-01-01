@@ -298,6 +298,26 @@ it("says when a demo is deleted, and what can hasten, delay or undo that", () =>
   );
 });
 
+it("says when an account that is never verified is deleted, and which are kept", () => {
+  renderPolicy();
+
+  const unverified = policyItem(
+    "Accounts whose email address is never verified:",
+  );
+  expect(unverified).toHaveTextContent(
+    /until the first nightly cleanup at least 14 days after you signed up\. If you signed up before [A-Z][a-z]+ \d{1,2}, \d{4}, the 14 days run from then\. Verification emails sent since that date give the day\./,
+  );
+  expect(unverified).toHaveTextContent(
+    "An account you can sign in to with Google or GitHub, or that has a film saved, is kept like any other.",
+  );
+  expect(unverified).toHaveTextContent(
+    "If a cleanup can't delete the account, it stays until one that can.",
+  );
+  expect(legalDocument()).toHaveTextContent(
+    "a verification email when you sign up (and again if you ask), which says when we'd delete the account if you don't verify it",
+  );
+});
+
 it("covers a demo where it describes logs, error reports and request counts", () => {
   renderPolicy();
 

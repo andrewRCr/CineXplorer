@@ -766,6 +766,8 @@ browsers, and R27's list is recorded.
 ### **Phase 6:** Verification
 
 - [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criterion 13 is proven after the merge)
+    - `filter-row.spec.ts` measured the row's choices in every window, but found what a press lands on in only four of
+      them, and opened the lists in those alone. It now does both in every window, for criterion 1
 
 - [ ] **6.2 Prove criterion 13 on staging** (after the merge; load `archive-completed.md` § 9)
 
@@ -837,59 +839,92 @@ new control, and what it checks is never loosened or dropped, but where the PRD'
 
 ### Implemented
 
-- [ ] 1. **Every form fits and works.** At 12, 16, 20 and 24px text, at 320, 390, 768, 1024, 1280 and 1920px wide, and
+- [x] 1. **Every form fits and works.** At 12, 16, 20 and 24px text, at 320, 390, 768, 1024, 1280 and 1920px wide, and
   in windows of 568×320 and 1100×320, each filter in the form that window has can be opened, each of its choices
   scrolled to and pressed, and its lists used, with nothing on, with all 19 genres and six certifications on, and with
   the row's longest values at once: "Science Fiction +4", "Through 2000", "Up to 8.9", "Portuguese" and "Highest Rated".
   Those are also checked where the row begins, at 1024px with 16px text and at 1536px with 24px: they fit beside a
   scrollbar, giving up room in R12's order, and with WCAG's text spacing the row wraps. No control, choice or word is
   cut or passes the window, the sheet or its pop-up. (R1 to R5, R9, R10, R12, R13, R16, R17)
-- [ ] 2. **What is on shows.** Component tests show each of R7's values and names, in the row and in the sheet, for a
+    - _Met:_ `filter-sheet.spec.ts`, `filter-popup.spec.ts` and `filter-row.spec.ts`, in every window of the table under
+      "Which form a window has", each with nothing on, everything on and the longest values. In each, every choice and
+      every row of a list is scrolled to, measured, and found to be what a press there would land on. Each choice is also
+      pressed for real in the windows 4.5 names. `filter-row.spec.ts` has the two windows where the row begins, and
+      WCAG's text spacing.
+- [x] 2. **What is on shows.** Component tests show each of R7's values and names, in the row and in the sheet, for a
   filter chosen on the page and for the same one from an address. The sheet's rows list every choice that is on. In
   theaters and Coming soon have no Year in any form. (R2, R3, R6, R7, R9)
-- [ ] 3. **Ranges.** To never offers less than From, nor From more than To. "Any" clears its own end alone. With a
+    - _Met:_ `filterValues.test.ts` for each value and name, `FilterSheet.test.tsx` for the sheet, and
+      `ExploreAddress.test.tsx` for the row and the tablet's rows, from a choice and from an address. All three
+      show no Year on In theaters and Coming soon. The tablet's pop-up takes its filters from the same list as the sheet.
+- [x] 3. **Ranges.** To never offers less than From, nor From more than To. "Any" clears its own end alone. With a
   closed list focused, typing 2005 opens it with 2005 marked and sends no request; Enter then applies 2005, in one.
   Home, End, Left and Right change nothing. Choosing from a list, and Escape in one, leave the sheet or the pop-up open.
   (R4, R5)
-- [ ] 4. **The count.** The sheet's button and the tablet's count read as R11 and R16 say with films, while loading,
+    - _Met:_ `RangeMenu.test.tsx` and `FilterChoices.test.tsx`; `ExploreAddress.test.tsx` for the requests; and the Year
+      cases of the three filter specs, in Chromium, WebKit and Firefox.
+- [x] 4. **The count.** The sheet's button and the tablet's count read as R11 and R16 say with films, while loading,
   offline, after a failed first page, after a failed later page, after a retry, with nothing found, and as a list
   already read is read again offline, and the page's empty message never shows before a read has succeeded. The
   announcer speaks once for each changed list, with the sheet open and closed, for a list read before, for two lists in
   a row past ten thousand, and for two server errors in a row. It is silent as the page opens, for a later page and its
   retry, and for a slow list left for another. (R11, R16, R20, R21)
-- [ ] 5. **Focus and closing.** By keyboard, mouse and touch, the sheet and each pop-up open, close and hand focus on as
+    - _Met:_ 5.5's first table.
+- [x] 5. **Focus and closing.** By keyboard, mouse and touch, the sheet and each pop-up open, close and hand focus on as
   R9, R11 and R14 say, in Chromium, WebKit and Firefox. Tab reaches every choice in turn, and each says whether it is
   checked or pressed. Clear all keeps the sort, but for Alphabetical, which goes back to Most Popular, and leaves things
   open or closed as R18 says. An open pop-up keeps its bar in view through a scroll. A window changed from each form to
   another leaves nothing open and focus where R1 puts it. (R1, R9, R11, R14, R15, R18, R19, R26)
-- [ ] 6. **A finger's press.** With touch at 320, 390, 768 and 1180px, at 12, 16 and 24px text, a press 23px up, down,
+    - _Met:_ The keyboard, mouse and touch cases of the three filter specs in Chromium, WebKit and Firefox, and
+      `filter-popup.spec.ts` from each form to each other. `FilterSheet.test.tsx`, `FilterPopover.test.tsx` and
+      `BrowseControlsSection.test.tsx` hold the rest.
+- [x] 6. **A finger's press.** With touch at 320, 390, 768 and 1180px, at 12, 16 and 24px text, a press 23px up, down,
   left and right of the center reaches each control in the bar, each row and choice, From, To and the rows of their
   lists, the sheet's Close and button, and Clear all in the sheet and in the tablet's pop-up. The centers of neighboring
   choices and rows measure at least 48px apart, across and down. (R8, R9, R16)
-- [ ] 7. **Links.** Each address fault § 1 names, a backwards range, an unknown value of each kind, `28junk`, a repeated
+    - _Met:_ The three filter specs, with touch in the form each width has at 12, 16 and 24px text: the sheet at 320 and
+      390px, and at 768px with 24px text; the pop-up at 768px with 16px and at 1180px with 24px; and the row at 768px
+      with 12px and at 1180px with 12 and 16px.
+- [x] 7. **Links.** Each address fault § 1 names, a backwards range, an unknown value of each kind, `28junk`, a repeated
   genre, a repeated key, ratings of 7.12345678, 7.0, .5 and .35, and years outside the bounds are read as R22 says: the
   controls, the title and the only request sent agree, the address is corrected in place, a review opened as a sign-in
   ends stays open through it, and Back leaves the page. Search sends what it sends today. (R22)
-- [ ] 8. **On an emulated iPhone,** 5,000px or more down a list, the open sheet is first shown to pin the page: the body
+    - _Met:_ `browseUrlSync.test.ts` and `catalogTitle.test.ts` for the reading, `ExploreAddress.test.tsx` for the
+      controls, the title and the one request, with Search's. `browse.spec.ts` has the address corrected and Back, and
+      `sign-in-log-redirect.spec.ts` the review that stays open.
+- [x] 8. **On an emulated iPhone,** 5,000px or more down a list, the open sheet is first shown to pin the page: the body
   is fixed, as far up as the page was scrolled, and the window's scroll position reads 0. Then films show behind the
   open sheet; with nothing changed, closing it leaves the same films in view, one more page having arrived; the place
   saved for the visitor is never 0 on the way; and after a changed filter the page is at its top, with its first films
   drawn, both behind the sheet and once it has closed. (R23)
-- [ ] 9. **Accessibility and contrast.** The scan passes with each form open and closed, light and dark, with two genres
+    - _Met:_ 5.5's second table.
+- [x] 9. **Accessibility and contrast.** The scan passes with each form open and closed, light and dark, with two genres
   and two certifications on and with no new exception. The sheet, every pop-up and every set of choices have their
   names, and a control that leaves choices out has the whole list as its description. An open control is drawn as R8
   says, with its filter on and off. The contrast check passes R25's pairs in all ten palettes and modes. (R8, R19, R25)
+    - _Met:_ The scans in the three filter specs, light and dark, with no exception added; the names and descriptions in
+      `filterValues.test.ts` and `ExploreAddress.test.tsx`; an open control's colors in `filter-row.spec.ts`; and the
+      contrast check, which passes every pair in all five palettes, light and dark.
 - [ ] 10. **The panel is gone.** No code, test or policy text, and no document R28 names, mentions the advanced filters,
   their fields, their stored key or the holds R24 lists, and ADR-079 is accepted, with the status lines of ADR-065 and
   ADR-068 naming it. The privacy policy has the merge's date, and the strategies and the overview R28 names describe the
   new bar and its checks. (R24, R28)
-- [ ] 11. **By hand.** R27's list is done on an iPhone and each result recorded, and each failure a requirement covers
+    - _Open for one thing:_ the privacy policy's date, which 5.6 sets on the day of the merge. The rest holds.
+      ADR-079 is accepted, and ADR-065 and ADR-068 name it on their Status lines. No code, test, policy text or document
+      R28 names mentions the panel. A search still finds the API's description of its query options as "advanced
+      filtering", and examples in the strategy on task lists, which R28 doesn't name.
+- [x] 11. **By hand.** R27's list is done on an iPhone and each result recorded, and each failure a requirement covers
   is fixed and tried again. (R27)
-- [ ] 12. **Every behavior has a test of its result.** For each thing R2 to R6, R9, R18 and R19 say a choice, a quick
+    - _Met:_ 5.4.b's table. Every check was as it should be.
+- [x] 12. **Every behavior has a test of its result.** For each thing R2 to R6, R9, R18 and R19 say a choice, a quick
   pick, "Any", a list's key or Clear all does, a test does it and finds the filters, the address and the request as the
   requirement says, at once and with the sheet or pop-up still open where it should be. (R2 to R6, R9, R18, R19)
+    - _Met:_ `ExploreAddress.test.tsx` makes each change in the sheet, the row and the tablet's rows, and reads the
+      filters, the address and the request. `FilterChoices.test.tsx`, `RangeMenu.test.tsx` and `FilterSheet.test.tsx`
+      hold each choice, list key and quick pick.
 
 ### Proven live
 
 - [ ] 13. **On staging after the merge,** on a phone and at 1280px: two genres and a decade are chosen, the count and
   the title follow, and the same address opened afresh shows the same filters.
+    - _Open:_ proven on staging after the merge (6.2).

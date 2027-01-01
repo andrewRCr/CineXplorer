@@ -37,7 +37,7 @@ it("highlights a combobox item with tertiary and on-tertiary", async () => {
   await user.click(screen.getByRole("combobox", { name: "Film" }));
   await user.keyboard("{ArrowDown}");
   const highlighted = screen.getByRole("option", { name: "One" });
-  await waitFor(() => expect(highlighted).toHaveAttribute("data-highlighted"));
+  expect(highlighted).toHaveAttribute("data-highlighted");
   expectResolvedColor(
     highlighted,
     "background-color",

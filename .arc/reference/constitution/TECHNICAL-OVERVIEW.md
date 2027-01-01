@@ -270,8 +270,8 @@ The project checks backend behavior, frontend components, and complete browser j
   `text-size.spec.ts`, `press-areas.spec.ts`, `phone-dialogs.spec.ts` and `notice-fit.spec.ts` check browser text sizes,
   touch hit areas, small dialog layout and notice fit locally in Chromium. `notice-keyboard.spec.ts` checks focus
   travel and Undo in Arrange and the film pop-up in Chromium, WebKit and Firefox.
-  `footer.spec.ts` checks the footer's rows, edges, height and fit at each text size, and that Back to top and notices
-  stay off it, locally in Chromium.
+  `footer.spec.ts` checks the footer's rows and fit at each text size, its edges and height at the usual one, and that
+  Back to top and notices stay off it, locally in Chromium.
   `page-opening.spec.ts` checks how pages wait, open and return with their replies held back, locally in Chromium, WebKit
   and Firefox. `film-early.spec.ts` checks when a pointer resting on a poster asks for its film, locally in the same
   three.

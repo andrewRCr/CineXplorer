@@ -729,10 +729,12 @@ describe("the bottom bar's links under open filters", () => {
   }
 
   it.each([
-    ["a phone", 375, 553, true],
-    ["a phone tall enough for both", 390, 664, false],
-    ["a tablet", 768, 553, true],
-    ["a tablet tall enough for both", 768, 664, false],
+    // the filters end at 565px, and the bar starts 72px above the window's foot
+    ["a phone", 375, 553, 84],
+    ["a phone where they end just over it", 390, 628, 9],
+    ["a phone tall enough for both", 390, 664, 0],
+    ["a tablet", 768, 553, 84],
+    ["a tablet tall enough for both", 768, 664, 0],
   ])("on %s", async (_, width, height, covered) => {
     layOut(() => height);
     const user = userEvent.setup();
@@ -741,18 +743,21 @@ describe("the bottom bar's links under open filters", () => {
     const bar = screen
       .getAllByRole("navigation", { name: "Main", hidden: true })
       .find((each) => each.contains(links()));
+    const cut = () => bar && getComputedStyle(bar).clipPath;
+    expect(cut()).toBe("none");
     await user.click(advanced());
     if (covered) {
       expect(links()).toHaveAttribute("inert");
-      expect(bar).toHaveStyle({ pointerEvents: "none" });
+      // it shows and takes presses below the filters alone
+      expect(cut()).toMatch(new RegExp(`^inset\\(${covered}px -`));
     } else {
       expect(links()).not.toHaveAttribute("inert");
-      expect(bar).not.toHaveStyle({ pointerEvents: "none" });
+      expect(cut()).toBe("none");
     }
     // the filters' height takes a moment to follow, and the bar doesn't wait for it
     await user.click(advanced());
     expect(links()).not.toHaveAttribute("inert");
-    expect(bar).not.toHaveStyle({ pointerEvents: "none" });
+    expect(cut()).toBe("none");
   });
 
   it("come back as the window grows", async () => {

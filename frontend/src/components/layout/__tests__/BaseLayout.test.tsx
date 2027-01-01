@@ -324,7 +324,10 @@ function observeFades() {
   };
 }
 
-function renderArrivals(entry = "/first") {
+function renderArrivals(
+  entry = "/first",
+  personCode: Promise<void> = Promise.resolve(),
+) {
   function Arrival() {
     const navigate = useNavigate();
     const { pathname, search, hash } = useLocation();
@@ -400,6 +403,10 @@ function renderArrivals(entry = "/first") {
       </DetailPageFrame>
     );
   }
+  const LatePerson = lazy(async () => {
+    await personCode;
+    return { default: WaitingPerson };
+  });
   render(
     <ThemeSelectProvider>
       <TestProviders>
@@ -407,6 +414,7 @@ function renderArrivals(entry = "/first") {
           <AuthContextProvider>
             <Routes>
               <Route element={<BaseLayout />}>
+                <Route path="/late-person" element={<LatePerson />} />
                 <Route path="/own-opening" element={<OwnOpening />} />
                 <Route path="/person/:id" element={<WaitingPerson />} />
                 <Route path="*" element={<Arrival />} />
@@ -632,6 +640,31 @@ it.each([
     }
   },
 );
+
+it("fades in what stands around a page's wait once its code has come, then the page's content", async () => {
+  const user = userEvent.setup();
+  const fades = observeFades();
+  const code = gate();
+  try {
+    renderArrivals("/late-person", code.wait);
+    const main = within(screen.getByRole("main"));
+    const fadesOf = (part: HTMLElement) =>
+      fades.targets.filter((target) => target.contains(part)).length;
+    expect(main.queryByRole("link")).not.toBeInTheDocument();
+    code.release();
+    const back = await main.findByRole("link", { name: "Back to Results" });
+    await waitFor(() => expect(fadesOf(back)).toBe(1));
+    expect(fades.targets).toHaveLength(1);
+
+    await user.click(main.getByRole("button", { name: "Finish loading" }));
+    const name = main.getByRole("heading", { name: "Imani Cole" });
+    await waitFor(() => expect(fadesOf(name)).toBe(1));
+    expect(fadesOf(back)).toBe(1);
+  } finally {
+    code.release();
+    fades.restore();
+  }
+});
 
 it("never starts a page animation with reduced motion", async () => {
   const user = userEvent.setup();

@@ -56,14 +56,16 @@ export function PageFade({
     };
   }, []);
   const fadeAfterWait = useCallback(
-    (finishedPath: string) => {
+    (finishedPath: string, isHandover?: boolean) => {
       if (
         previousPageRef.current === pagePath(finishedPath) &&
         !ownOpenings.current
-      )
-        fade();
+      ) {
+        if (isHandover) fadeShown();
+        else fade();
+      }
     },
-    [fade, previousPageRef],
+    [fade, fadeShown, previousPageRef],
   );
 
   useLayoutEffect(() => {

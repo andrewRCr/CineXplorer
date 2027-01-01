@@ -37,6 +37,7 @@ const filmOf = (tmdb_id: number) =>
   createMockMovieDetail({
     tmdb_id,
     title: tmdb_id === id ? "Fight Club" : `Film ${tmdb_id}`,
+    genre_ids: [],
   });
 const film = filmOf(id);
 const key = movieDetailQuery(id).queryKey;

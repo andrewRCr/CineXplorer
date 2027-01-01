@@ -438,7 +438,10 @@ test("failed verification reports omit the browser referrer", async ({
     const headers = await request.allHeaders();
     expect(headers.referer).toBeUndefined();
     expect(headers["x-csrftoken"]).toBeTruthy();
-    expect(headers.cookie).toContain(`csrftoken=${headers["x-csrftoken"]}`);
+    const csrfCookie = (await page.context().cookies(response.url())).find(
+        (cookie) => cookie.name === "csrftoken",
+    );
+    expect(headers["x-csrftoken"]).toBe(csrfCookie?.value);
     expect(request.postDataJSON()).toMatchObject({
         url: `${new URL(page.url()).origin}/login`,
         data: { status: 400 },

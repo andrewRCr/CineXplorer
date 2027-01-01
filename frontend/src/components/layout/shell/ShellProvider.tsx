@@ -230,8 +230,8 @@ function ShellFrame({
 
   // filters taller than a short window's room lie over the bottom bar, whose links would take focus unseen
   const room = useSyncExternalStore(subscribeToWindow, readRoom);
-  const areLinksCovered =
-    areFiltersOpen && room !== null && filterBarHeight > room;
+  const filtersOverBottomBar =
+    areFiltersOpen && room !== null ? Math.max(0, filterBarHeight - room) : 0;
 
   const shell = useMemo(
     () => ({
@@ -240,7 +240,8 @@ function ShellFrame({
       isPhone,
       isFolded: folded,
       isOutOfReach: folded && settled,
-      areLinksOutOfReach: (folded && settled) || areLinksCovered,
+      areLinksOutOfReach: (folded && settled) || filtersOverBottomBar > 0,
+      filtersOverBottomBar,
       isButtonShown: folded || settled,
       open,
       openFromButton,
@@ -267,7 +268,7 @@ function ShellFrame({
       setSearchOpen,
       setBarSearch,
       searchFor,
-      areLinksCovered,
+      filtersOverBottomBar,
     ],
   );
   return (

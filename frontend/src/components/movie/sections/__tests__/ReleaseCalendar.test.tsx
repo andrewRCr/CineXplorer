@@ -1,4 +1,5 @@
 import { expectWaitingPicture } from "@tests/helpers/picture";
+import { expectPlaceholders } from "@tests/helpers/placeholders";
 import { styleSystem } from "@tests/helpers/theme-styles";
 import { FilmPoster } from "@/components/movie/sections/FilmPoster";
 import { it, expect, beforeEach, afterEach, onTestFinished, vi } from "vitest";
@@ -68,8 +69,7 @@ it("keeps its named heading and loading placeholders until opening films arrive"
   const loading = within(region).getByRole("status", {
     name: "Loading Most anticipated",
   });
-  expect(loading).toBeVisible();
-  expect(loading).not.toBeEmptyDOMElement();
+  expectPlaceholders(loading);
   expect(
     within(region).queryByRole("heading", { level: 3 }),
   ).not.toBeInTheDocument();

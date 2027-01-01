@@ -218,6 +218,7 @@ describe("MovieCard Component", () => {
       );
       expect(replacement).toHaveStyle({ opacity: "0" });
       loadPicture(replacement);
+      expect(replacement).toBeVisible();
       expect(within(link).getByRole("img", { name: movie.title })).toBe(
         replacement,
       );

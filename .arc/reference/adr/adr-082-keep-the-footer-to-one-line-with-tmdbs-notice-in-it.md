@@ -75,3 +75,7 @@ ADR-052 covers what the two links lead to, and ADR-068 the room for the bottom b
   the line above the footer.
 - A notice that shows as a visitor reaches a page's end moves up with the footer, and on a page shorter than the window
   it stands higher than elsewhere.
+
+**Amendment (2027-01-01):** Below `lg`, Back to top stands 12px from the window's right edge, matching the folded
+navigation's inset on the left. The page's scroll margins give keyboard focus room above it while it shows. At
+`lg` and above, the button keeps its 56px inset from the page's content edge and clears the cards' corner controls.

@@ -1,8 +1,8 @@
 /**
  * appears after scrolling past a threshold and smoothly scrolls to the top when pressed. in a narrow window it sits
  * above the open bottom bar, or level with the folded navigation button.
- * it stands in from the page's right edge, so it covers no card's corner, and stops above the footer as that comes into
- * view. it tells routine notices when it shows, and where it stands, so they can clear it.
+ * it matches the folded button's edge inset in a narrow window and clears the cards' corners in a wide one.
+ * it stops above the footer as it comes into view and tells routine notices where they can clear it.
  */
 
 import { useLayoutEffect } from "react";
@@ -14,6 +14,7 @@ import {
 } from "@/components/core/noticePlacement";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import { useShell } from "@/components/layout/shell/useShell";
+import { pageContainerProps } from "@/components/layout/pageContainer";
 import { useScrollState } from "@/hooks/useScrollState";
 import { shellPart, topRoom } from "@/theme/scroll-margin";
 import { shellMotion } from "@/theme/shell-motion";
@@ -26,6 +27,8 @@ const besideFoldedBar =
 
 // in from where the page's content ends, by the 48px menu button at a card's corner and 8px more
 const clearOfCorners = "56px";
+const narrowEdgeInset = "12px";
+const pagePadding = pageContainerProps.px;
 
 export interface BackToTopButtonProps {
   /**
@@ -97,6 +100,13 @@ export function BackToTopButton({
         // in a very short window the footer lifts it behind the bars. keyboard focus brings it down from there.
         scrollMarginTop={topRoom}
         css={{
+          // the folded navigation's inset is measured from the window, beyond the page's padding
+          mdDown: {
+            marginInlineEnd: `calc(${narrowEdgeInset} - {spacing.${pagePadding.base}})`,
+          },
+          mdToLg: {
+            marginInlineEnd: `calc(${narrowEdgeInset} - {spacing.${pagePadding.md}})`,
+          },
           lgDown: {
             boxSize: "12",
             minW: "12",

@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 29, 2026"
+      effectiveDate="December 31, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project

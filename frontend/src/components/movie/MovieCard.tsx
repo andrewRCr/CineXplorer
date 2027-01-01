@@ -1,4 +1,4 @@
-import { Image, Box, Text, Icon } from "@chakra-ui/react";
+import { Box, Text, Icon } from "@chakra-ui/react";
 import {
   useRef,
   useEffect,
@@ -29,6 +29,8 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { touchSize } from "@/theme/touch-target";
+import { hasShownPicture } from "./shownPictures";
+import { TmdbPicture } from "./TmdbPicture";
 
 // ============================================================================
 // MovieCard component
@@ -81,6 +83,7 @@ const MovieCard = ({
 
   const [searchParams] = useSearchParams();
   const [failedPosterPath, setFailedPosterPath] = useState<string | null>(null);
+  const posterBox = useRef<HTMLDivElement>(null);
   // the pointer on any card keeps the titles' shared timing warm. the card listens on the page itself: React counts
   // the card's portaled title as inside it, and a title taken from under the pointer never tells it the pointer left.
   const cardRef = useRef<HTMLElement>(null);
@@ -111,6 +114,14 @@ const MovieCard = ({
     posterPath && posterPath !== failedPosterPath
       ? `https://image.tmdb.org/t/p/w342${posterPath}`
       : null;
+  const readPosterPlace = () => {
+    const box = posterBox.current;
+    if (!box || !posterUrl || !hasShownPicture(posterUrl)) return undefined;
+    const image = box.querySelector("img");
+    return image?.complete && image.naturalWidth > 0
+      ? box.getBoundingClientRect()
+      : undefined;
+  };
 
   // ==========================================================================
   // render
@@ -142,13 +153,14 @@ const MovieCard = ({
         }}
       >
         <MovieCardTitle
-          title={movie.title}
-          movieId={movie.tmdb_id}
+          film={movie}
+          readPosterPlace={readPosterPlace}
           to={`/movie/${movie.tmdb_id}${queryString}`}
           draggable={draggable}
           posterOnly={posterOnly}
         >
           <Box
+            ref={posterBox}
             position="relative"
             paddingBottom={CARD_POSTER_PADDING}
             borderRadius="lg"
@@ -167,33 +179,27 @@ const MovieCard = ({
               },
             }}
           >
-            <Box
-              position="absolute"
-              inset="0"
-              _motionSafe={{
-                transition: "transform 0.3s ease-in-out",
-                _groupHover: { transform: "scale(1.05)" },
+            <TmdbPicture
+              src={posterUrl ?? undefined}
+              alt={movie.title}
+              boxProps={{
+                position: "absolute",
+                inset: "0",
+                _motionSafe: {
+                  transition: "transform 0.3s ease-in-out",
+                  _groupHover: { transform: "scale(1.05)" },
+                },
               }}
-            >
-              {posterUrl ? (
-                <Image
-                  width="100%"
-                  height="100%"
-                  objectFit="cover"
-                  src={posterUrl}
-                  alt={movie.title}
-                  loading={posterLoading}
-                  draggable={draggable}
-                  onError={() => setFailedPosterPath(posterPath)}
-                />
-              ) : (
+              imageProps={{ loading: posterLoading, draggable }}
+              onError={() => setFailedPosterPath(posterPath)}
+              fallback={
                 <PosterPlaceholder
                   width="100%"
                   height="100%"
                   title={movie.title}
                 />
-              )}
-            </Box>
+              }
+            />
           </Box>
         </MovieCardTitle>
         {!posterOnly && posterControl && (
@@ -325,6 +331,7 @@ const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
     prevProps.movie.vote_average === nextProps.movie.vote_average &&
     prevProps.movie.vote_count === nextProps.movie.vote_count &&
     prevProps.movie.poster_path === nextProps.movie.poster_path &&
+    prevProps.movie.backdrop_path === nextProps.movie.backdrop_path &&
     prevProps.movie.user_movie_data?.user_on_watchlist ===
       nextProps.movie.user_movie_data?.user_on_watchlist &&
     prevProps.movie.user_movie_data?.user_watched ===

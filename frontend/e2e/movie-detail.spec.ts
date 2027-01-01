@@ -1,3 +1,4 @@
+import { waitForFilmReady } from "./film-ready";
 import type { Locator, Page } from "@playwright/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -44,6 +45,7 @@ test("movie detail returns to the same browse filters", async ({
     await expect(
         page.getByRole("heading", { name: movie.title, exact: true }),
     ).toBeVisible();
+    await waitForFilmReady(page);
     await scanPage(page, info);
     await page
         .getByRole("link", { name: "Back to Results", exact: true })
@@ -83,7 +85,8 @@ async function openFilm(page: Page) {
     });
     await expect(filmHeading(page, film)).toBeVisible();
     return {
-        still: filmStill(page, film.backdrop_path),
+        // as the window changes, the old copy stays under the new one until the browser has it
+        still: filmStill(page, film.backdrop_path).last(),
         poster: page.getByRole("img", {
             name: `Poster for ${film.title}`,
             exact: true,
@@ -210,6 +213,7 @@ async function chooseSuggestedFilm(
         `/movie/${movie.tmdb_id}?from=search&query=${encodeURIComponent(query)}`,
     );
     await expect(filmHeading(page, movie)).toBeVisible();
+    await waitForFilmReady(page);
 }
 
 test.describe("film navigation", () => {
@@ -236,6 +240,7 @@ test.describe("film navigation", () => {
         ).toBeGreaterThan(0);
         await card.click();
         await expect(filmHeading(page, earlierFilm)).toBeVisible();
+        await waitForFilmReady(page);
         expect(await scrollY(), "The film opens at the top from browse").toBe(
             0,
         );
@@ -2409,13 +2414,16 @@ test.describe("a rated film's marks", () => {
                 .toHaveCSS("color", "rgba(0, 0, 0, 0)");
             expect.soft(await compositeOpacity(outline)).toBe(1);
 
-            const reason = controls.getByRole("status");
+            const reason = controls
+                .getByText("Rated or logged films stay watched.", {
+                    exact: true,
+                })
+                // its description for screen readers comes first
+                .nth(1);
             await expect(reason).toHaveCount(0);
             // a control marked as disabled still takes this press
             await watched.click({ force: true });
-            await expect(reason).toHaveText(
-                "Rated or logged films stay watched.",
-            );
+            await expect(reason).toBeVisible();
             await expect(watched).toHaveAttribute("aria-pressed", "true");
         });
 

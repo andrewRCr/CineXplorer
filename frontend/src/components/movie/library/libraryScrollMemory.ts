@@ -16,8 +16,8 @@ export function setHistoryGroupExpanded(key: string, expanded: boolean) {
     for (const listener of expansionListeners) listener();
 }
 const savedPositions = new Set<string>();
-export const canRestoreLibrary = (key: string) =>
-    savedPositions.has(key) && (rows.get(key)?.length ?? 0) > 0;
+// the kept rows leave out each one as tall as its estimate, so a place can be saved with none
+export const canRestoreLibrary = (key: string) => savedPositions.has(key);
 /** a fresh visit supersedes the previous visit until another position is saved */
 export function invalidateLibraryRestoration(key: string) {
     savedPositions.delete(key);

@@ -99,6 +99,8 @@ test("Back to top's name stays while the pointer is on it", async ({
     await page.evaluate(() => window.scrollTo(0, 1200));
     const button = page.getByRole("button", { name: "Scroll to top" });
     await expect(button).toBeVisible();
+    // it stands above the footer until more films push that down, then drops to its usual place
+    await expect(page.getByRole("contentinfo")).not.toBeInViewport();
     await crossSlowly(page, button, tooltip(page, "Back to top"));
     await scanPage(page, info);
 });

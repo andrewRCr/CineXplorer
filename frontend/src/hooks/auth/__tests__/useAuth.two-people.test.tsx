@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
@@ -309,13 +310,18 @@ describe("a page still showing someone after another tab's sign-in replaced thei
   }
 
   it.each([
-    { theirs: remembered, now: provider },
-    { theirs: provider, now: remembered },
-    { theirs: provider, now: provider },
-    { theirs: remembered, now: remembered },
+    { theirs: remembered, now: provider, asked: [] },
+    { theirs: provider, now: remembered, asked: [] },
+    { theirs: remembered, now: remembered, asked: [] },
+    // neither leaves a token to compare, so the server refuses the save
+    {
+      theirs: provider,
+      now: provider,
+      asked: ["PATCH by newcomer, page of 7: refused"],
+    },
   ])(
     "saves nothing and reloads (signed in $theirs, then someone else $now)",
-    async ({ theirs, now }) => {
+    async ({ theirs, now, asked }) => {
       signIn(profile, theirs);
       const watchlist = await openFilm(profile.username);
       signIn(newcomer, now);
@@ -324,12 +330,48 @@ describe("a page still showing someone after another tab's sign-in replaced thei
       fireEvent.click(watchlist);
 
       await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
-      expect(answers).toEqual(["PATCH by newcomer, page of 7: refused"]);
+      expect(answers).toEqual(asked);
       // long enough for a notice about the save to appear
       await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
       expect(screen.queryByText(/failed|try again/i)).not.toBeInTheDocument();
     },
   );
+
+  it("sends no save once another tab has cleared their sign-in", async () => {
+    signIn(profile, remembered);
+    const watchlist = await openFilm(profile.username);
+    localStorage.clear();
+    answers = [];
+
+    await userEvent.click(watchlist);
+
+    await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
+    expect(answers).toEqual([]);
+  });
+
+  it("reloads at its idle check without renewing someone else's sign-in", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let renewals = 0;
+    server.use(
+      http.post(`${apiBaseUrl}/auth/refresh`, () => {
+        renewals++;
+        return HttpResponse.json({
+          access_token: token(inSeconds(290), newcomer.id),
+        });
+      }),
+    );
+    signIn(profile, remembered);
+    await openFilm(profile.username);
+    setAuthTokens(token(1, newcomer.id), "localStorage");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(window.location.reload).toHaveBeenCalledOnce();
+    expect(renewals).toBe(0);
+  });
 
   it.each([remembered, provider])(
     "saves nothing before its first session read has answered (someone else signs in %s)",

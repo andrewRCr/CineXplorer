@@ -1,8 +1,23 @@
 import { lookup } from "node:dns";
 import { existsSync, readFileSync } from "node:fs";
 import { Agent } from "node:https";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+
+/**
+ * lets the browser keep the fonts, as the live site does. the page asks for them again whenever a style is added, and a
+ * font that has to be checked each time leaves its text in the fallback for a moment, which moves the page.
+ */
+const keepFonts: Plugin = {
+    name: "keep-fonts",
+    configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+            if (/\.woff2(?:\?|$)/.test(request.url ?? ""))
+                response.setHeader("Cache-Control", "max-age=3600");
+            next();
+        });
+    },
+};
 
 function devProxy(mode: string) {
     const env = loadEnv(mode, process.cwd(), "DEV_PROXY_");
@@ -44,7 +59,7 @@ function devProxy(mode: string) {
 
 export default defineConfig(({ command, mode }) => ({
     base: "/", // ensure all paths are root-relative
-    plugins: [react()],
+    plugins: [react(), keepFonts],
     resolve: {
         tsconfigPaths: true,
         conditions: ["import", "module", "browser", "default"],

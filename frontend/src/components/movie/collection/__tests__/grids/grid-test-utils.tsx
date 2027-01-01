@@ -34,9 +34,11 @@ export function browsePage(
   };
 }
 
-export function holdBrowsePage(page: MovieListResponse) {
+export function holdBrowsePage<T extends MovieListResponse | undefined>(
+  page: T,
+) {
   let release = () => {};
-  const response = new Promise<MovieListResponse>((resolve) => {
+  const response = new Promise<T>((resolve) => {
     release = () => resolve(page);
   });
   return { response, release };
@@ -46,7 +48,7 @@ export function serveBrowse(
   getPage: (
     cursor: string | null,
     params: URLSearchParams,
-  ) => MovieListResponse | undefined | Promise<MovieListResponse>,
+  ) => MovieListResponse | undefined | Promise<MovieListResponse | undefined>,
 ) {
   const cursors: (string | null)[] = [];
   server.use(
@@ -71,6 +73,7 @@ export function renderBrowseGrid(
   path: "/browse" | "/browse/sequential",
   grid: ReactNode,
   entry: string | Partial<Location> = path,
+  layout?: ReactNode,
 ) {
   return render(
     <TestProviders>
@@ -85,7 +88,9 @@ export function renderBrowseGrid(
               />
             }
           >
-            <Route index element={grid} />
+            <Route element={layout}>
+              <Route index element={grid} />
+            </Route>
           </Route>
         </Routes>
       </MemoryRouter>

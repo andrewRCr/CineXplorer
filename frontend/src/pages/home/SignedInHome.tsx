@@ -1,7 +1,14 @@
 import type { ActivityPage } from "@/services/userMovieDataService";
 import { RecentlyWatched } from "./RecentlyWatched";
 import type { MovieListResponse } from "@/types/movie";
-import { useEffect, useMemo, useRef, useState, type Ref } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import {
   Container,
   Heading,
@@ -15,6 +22,7 @@ import { homeWatchlistQuery, homeActivityQuery } from "@/lib/queries";
 import LoadingContent from "@/components/layout/LoadingContent";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import type { AuthStateProps } from "@/types/auth-state";
+import { demoEndDay } from "@/utilities/demoEnd";
 import { WatchlistSection } from "./WatchlistSection";
 import { WhatsOn } from "./WhatsOn";
 import { SaveOrigin } from "@/hooks/movie/saveOrigin";
@@ -54,6 +62,7 @@ function SettledHome({
   watchlist,
   activity,
   headingRef,
+  startedHere,
 }: {
   user: NonNullable<AuthStateProps["user"]>;
   set: HomeSet;
@@ -61,6 +70,7 @@ function SettledHome({
   watchlist: UseQueryResult<MovieListResponse>;
   activity: UseQueryResult<ActivityPage>;
   headingRef?: Ref<HTMLHeadingElement>;
+  startedHere: boolean;
 }) {
   const [greet] = useState(() => greetedAt !== generation);
   const [belowWatchlist] = useState(() => Symbol("below Home's watchlist"));
@@ -72,7 +82,17 @@ function SettledHome({
   useEffect(() => {
     greetedAt = generation;
   }, [generation]);
+  // a demo started on Home took the pressed button with it, so focus goes on to the greeting unless the visitor has
+  // moved it since
+  useLayoutEffect(() => {
+    if (startedHere && document.activeElement === document.body)
+      heading.current?.focus({ preventScroll: true });
+  }, [startedHere]);
   const name = user.first_name || user.username;
+  const [demoLasts] = useState(
+    () => user.demo_ends_at && demoEndDay(user.demo_ends_at),
+  );
+  const room = { base: 4, lg: set === "nothing-saved" ? 4 : 0 };
   return (
     <Container {...pageContainerProps}>
       {greet ? (
@@ -84,9 +104,11 @@ function SettledHome({
           size="2xl"
           pt={8}
           // a section under the greeting brings its own room, which is enough in a wide window
-          mb={{ base: 4, lg: set === "nothing-saved" ? 4 : 0 }}
+          mb={demoLasts ? 1.5 : room}
         >
-          {set === "nothing-saved" ? "Welcome" : "Welcome back"}, {name}
+          {demoLasts
+            ? "Welcome to the demo"
+            : `${set === "nothing-saved" ? "Welcome" : "Welcome back"}, ${name}`}
         </Heading>
       ) : (
         <VisuallyHidden
@@ -97,6 +119,12 @@ function SettledHome({
         >
           Home
         </VisuallyHidden>
+      )}
+      {greet && demoLasts && (
+        <Text mb={room}>
+          Rate, log and rearrange anything you like. It's all yours until{" "}
+          {demoLasts}.
+        </Text>
       )}
       {set === "nothing-saved" ? (
         <Text mt={greet ? 0 : 8} mb={4}>
@@ -121,9 +149,12 @@ function SettledHome({
 export function SignedInHome({
   generation,
   headingRef,
+  startedHere,
 }: {
   generation: number;
   headingRef?: Ref<HTMLHeadingElement>;
+  /** whether a demo was started on Home, whose greeting then takes focus */
+  startedHere: boolean;
 }) {
   const user = useAuthContext()?.user;
   const watchlist = useQuery(homeWatchlistQuery());
@@ -145,9 +176,9 @@ export function SignedInHome({
           ? "visitor"
           : "nothing-saved",
       );
-    return <LoadingContent mode="content" />;
+    return <LoadingContent />;
   }
-  if (!user) return <LoadingContent mode="content" />;
+  if (!user) return <LoadingContent />;
   return (
     <SettledHome
       user={user}
@@ -156,6 +187,7 @@ export function SignedInHome({
       activity={activity}
       watchlist={watchlist}
       headingRef={headingRef}
+      startedHere={startedHere}
     />
   );
 }

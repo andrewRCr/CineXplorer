@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useContext,
   useId,
   useLayoutEffect,
@@ -24,9 +25,13 @@ import type {
 } from "@tanstack/react-query";
 import { pressArea } from "@/theme/touch-target";
 import type { MovieListResponse } from "@/types/movie";
+import {
+  CardLogFocusScope,
+  type PrepareCardLogReturnFocus,
+} from "@/components/movie/MovieCardActions";
 import { EmptyFilmSectionFocus } from "@/contexts/EmptyFilmSectionFocus";
 import { isRenewalFailure } from "@/services/apiClient";
-import { hasErrorStatus } from "@/utilities/axiosErrorUtils";
+import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 
 export type FilmQuery<Key extends QueryKey> = UseQueryOptions<
   MovieListResponse,
@@ -43,6 +48,7 @@ interface FilmSectionProps<TData> {
     "isPending" | "isError" | "error" | "fetchStatus" | "refetch"
   >;
   films: readonly unknown[];
+  privateRead?: boolean;
   /** the Retry shown when the films can't load */
   retryRef?: Ref<HTMLButtonElement>;
   children: ReactNode;
@@ -54,13 +60,14 @@ export function FilmSection<TData>({
   placeholder,
   result,
   films,
+  privateRead = false,
   retryRef,
   children,
 }: FilmSectionProps<TData>) {
   const heading = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const getEmptyFocus = useContext(EmptyFilmSectionFocus);
-  const retryHadFocus = useRef(false);
+  const focused = useRef<HTMLElement | null>(null);
   const [lastReadFailed, setLastReadFailed] = useState(result.isError);
   // a query with no cached films becomes pending during a retry, so keep its last settled error on screen
   if (!result.isPending && lastReadFailed !== result.isError) {
@@ -68,18 +75,55 @@ export function FilmSection<TData>({
   }
   const showError = result.isError || (result.isPending && lastReadFailed);
   const retryBusy = result.fetchStatus !== "idle" || result.isPending;
-  const missing =
-    !isRenewalFailure(result.error) && hasErrorStatus(result.error, 404);
-  const showFilms = films.length > 0 && !missing;
+  const status = isRenewalFailure(result.error)
+    ? undefined
+    : getErrorStatus(result.error);
+  const refused = privateRead && (status === 401 || status === 403);
+  const [lastAccessRefused, setLastAccessRefused] = useState(refused);
+  const accessRestored = !showError && !retryBusy;
+  if (refused && !lastAccessRefused) setLastAccessRefused(true);
+  else if (accessRestored && lastAccessRefused) setLastAccessRefused(false);
+  const hidePrivateFilms = refused || (lastAccessRefused && !accessRestored);
+  const showFilms = films.length > 0 && status !== 404 && !hidePrivateFilms;
+  const shown = useRef({ films, showError, showFilms });
+
+  const replacementFocus = useCallback(
+    () => headingRef.current ?? getEmptyFocus?.() ?? null,
+    [getEmptyFocus],
+  );
+  const prepareLogFocus = useCallback<PrepareCardLogReturnFocus>(
+    (_id, opener) => () => {
+      if (opener.isConnected) return opener;
+      const target = replacementFocus();
+      if (target)
+        requestAnimationFrame(() => {
+          if (document.activeElement === target)
+            target.scrollIntoView({ block: "nearest" });
+        });
+      return target;
+    },
+    [replacementFocus],
+  );
 
   useLayoutEffect(() => {
-    if (showError || !retryHadFocus.current) return;
-    retryHadFocus.current = false;
-    if (document.activeElement !== document.body) return;
-    const target = headingRef.current ?? getEmptyFocus?.();
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "nearest" });
-  }, [showError, getEmptyFocus]);
+    const previous = shown.current;
+    shown.current = { films, showError, showFilms };
+    if (!focused.current || focused.current.isConnected) return;
+    focused.current = null;
+    if (
+      previous.films === films &&
+      previous.showError === showError &&
+      previous.showFilms === showFilms
+    )
+      return;
+    // the watchlist can provide a neighboring card or its Retry from its own layout effect
+    queueMicrotask(() => {
+      if (document.activeElement !== document.body) return;
+      const target = replacementFocus();
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "nearest" });
+    });
+  });
 
   if (!result.isPending && !showError && !showFilms) return null;
   return (
@@ -88,6 +132,20 @@ export function FilmSection<TData>({
       aria-labelledby={heading}
       py={{ base: 5, lg: 8 }}
       minW="0"
+      onFocus={({ target }) => {
+        focused.current = target;
+      }}
+      onBlur={({ currentTarget, relatedTarget, target }) => {
+        if (currentTarget.contains(relatedTarget)) return;
+        if (relatedTarget && relatedTarget !== document.body) {
+          focused.current = null;
+        } else {
+          queueMicrotask(() => {
+            if (focused.current === target && target.isConnected)
+              focused.current = null;
+          });
+        }
+      }}
     >
       <Flex
         align="center"
@@ -108,13 +166,17 @@ export function FilmSection<TData>({
         >
           {title}
         </Heading>
-        {seeAll && (
+        {seeAll && !hidePrivateFilms && (
           <Link asChild color="tertiary" minH="24px" css={pressArea()}>
             <RouterLink to={seeAll}>See all</RouterLink>
           </Link>
         )}
       </Flex>
-      {showFilms && children}
+      {showFilms && (
+        <CardLogFocusScope prepare={prepareLogFocus}>
+          {children}
+        </CardLogFocusScope>
+      )}
       {result.isPending && !showError && !showFilms && (
         <Box role="status" aria-label={`Loading ${title}`}>
           {placeholder ?? (
@@ -147,12 +209,6 @@ export function FilmSection<TData>({
                 color: "on-button-outline/40",
                 borderColor: "button-outline/40",
               },
-            }}
-            onFocus={() => {
-              retryHadFocus.current = true;
-            }}
-            onBlur={() => {
-              retryHadFocus.current = false;
             }}
             onClick={() => {
               if (!retryBusy) void result.refetch();

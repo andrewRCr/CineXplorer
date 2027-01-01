@@ -289,10 +289,30 @@ async function passwordDialogs(page: Page): Promise<DialogState[]> {
         await confirmation.fill("Not-a-real-password!");
         await submit.click();
     };
+    /** checks that the messages under the fields don't lie over what follows them */
+    const keepsClear = (messages: Locator[]) => async () => {
+        const next = [
+            await linesOf(form.getByText("Confirm password")),
+            [await edgesOf(confirmation)],
+            [await edgesOf(submit)],
+        ].flat();
+        for (const message of messages)
+            expect
+                .soft(
+                    (await linesOf(message)).filter((line) =>
+                        next.some((box) => overlaps(line, box)),
+                    ),
+                    `${await message.innerText()}: lines over what is under it`,
+                )
+                .toEqual([]);
+    };
     const messages = [
         form.getByText("Password must be at least 8 characters"),
         form.getByText("Please confirm your password"),
     ];
+    const refused = form.getByText(
+        "This password is too common. This password is entirely numeric.",
+    );
     return [
         {
             name: "The password dialog's form",
@@ -315,22 +335,7 @@ async function passwordDialogs(page: Page): Promise<DialogState[]> {
                 for (const message of messages)
                     await expect(message).toBeVisible();
             },
-            check: async () => {
-                const next = [
-                    await linesOf(form.getByText("Confirm password")),
-                    [await edgesOf(confirmation)],
-                    [await edgesOf(submit)],
-                ].flat();
-                for (const message of messages)
-                    expect
-                        .soft(
-                            (await linesOf(message)).filter((line) =>
-                                next.some((box) => overlaps(line, box)),
-                            ),
-                            `${await message.innerText()}: lines over what is under it`,
-                        )
-                        .toEqual([]);
-            },
+            check: keepsClear(messages),
         },
         {
             name: "The password dialog sending",
@@ -366,6 +371,36 @@ async function passwordDialogs(page: Page): Promise<DialogState[]> {
             reach: async () => {
                 await page.goto("/login?reset=second-key");
             },
+        },
+        {
+            name: "The password dialog's form with a refused password",
+            dialog: form,
+            maxWidth: 400,
+            wide: [210, 160, 400, 448],
+            changes: true,
+            reach: async () => {
+                await page.route(path, (route) =>
+                    route.fulfill({
+                        status: 400,
+                        json: {
+                            errors: [
+                                "This password is too common.",
+                                "This password is entirely numeric.",
+                            ].map((message) => ({
+                                message,
+                                param: "password",
+                            })),
+                        },
+                    }),
+                );
+                await send();
+                await expect(refused).toBeVisible();
+                await expect(password).toBeFocused();
+                await expect(password).toHaveAccessibleDescription(
+                    "This password is too common. This password is entirely numeric.",
+                );
+            },
+            check: keepsClear([refused]),
         },
         {
             name: "The password dialog failed",

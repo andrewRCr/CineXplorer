@@ -7,18 +7,24 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { StrictMode, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
 import NavBar from "@/components/layout/navbar/NavBar";
+import PhoneNavBar from "@/components/layout/navbar/PhoneNavBar";
+import WideNavBar from "@/components/layout/navbar/WideNavBar";
 import { BottomBar } from "@/components/layout/shell/BottomBar";
 import { ShellProvider } from "@/components/layout/shell/ShellProvider";
 import { GridEmptyState } from "@/components/movie/collection/shared";
+import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
+import { sessionKey } from "@/lib/session";
 import { http, HttpResponse } from "msw/http";
-import { apiBaseUrl } from "@/config/baseUrls";
+import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
   authHandlers,
@@ -30,12 +36,10 @@ import { createMockMovieSuggestion } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { mockViewport } from "@tests/helpers/viewport";
+import { gate } from "@tests/helpers/web-locks";
 
 const phone = [390, 844] as const;
 const tablet = [800, 1024] as const;
-
-/** Explore with a year and a rating asked for, which brings its filters open */
-const filtered = "/browse?minYear=1990&maxYear=2010&minRating=6&maxRating=9";
 
 function Address() {
   const { pathname, search } = useLocation();
@@ -56,11 +60,8 @@ function Filters() {
   return (
     <BrowseControlsSection
       showControls
-      isAdvancedPanelOpen={state.isAdvancedPanelOpen}
       browseParams={state.browseParams}
       onBrowseParamsChange={state.onBrowseParamsChange}
-      onToggleAdvancedPanel={state.toggleAdvancedPanel}
-      onSetAdvancedPanelOpen={state.setIsAdvancedPanelOpen}
     />
   );
 }
@@ -89,7 +90,6 @@ function renderShell(
                 />
               </Routes>
               <Link to="/">To Home</Link>
-              <Link to={filtered}>To filtered Explore</Link>
               <button>On the page</button>
               <Address />
               <BottomBar />
@@ -293,7 +293,7 @@ describe("the folded button", () => {
 
 it.each([
   ["the top bar", wordmark],
-  ["the filter bar", () => screen.getByRole("combobox", { name: "Genre" })],
+  ["the filter bar", () => screen.getByRole("button", { name: "Filters" })],
   ["the bottom bar", () => bottomLink("History")],
 ])(
   "moves focus from %s to the folded button before it hides, without scrolling",
@@ -350,42 +350,28 @@ describe("what keeps the shell open", () => {
     if (!control) throw new Error(`Missing ${name}`);
     return control;
   };
-  const advanced = () => first("button", "Advanced filters");
+  const sort = () => first("combobox", "Sort by");
   const accountButtons = () =>
     screen.findAllByRole("button", { name: profile.username, hidden: true });
 
-  const holds: [string, () => HTMLElement, boolean][] = [
-    ["Genre", () => first("combobox", "Genre"), false],
-    ["Year", () => first("combobox", "Year"), false],
-    ["Sort", () => first("combobox", "Sort by"), false],
-    ["the Language list", () => first("combobox", "Language"), true],
-    ["the genre picker", () => first("button", "All genres"), true],
-  ];
-
-  it.each(holds)(
-    "%s, and for 15px more once it closes",
-    async (_, control, inFilters) => {
-      const user = userEvent.setup();
-      setAuthTokens(token());
-      renderShell(phone);
-      await accountButtons();
-      if (inFilters) await user.click(advanced());
-      await user.click(control());
-      await waitFor(() =>
-        expect(control()).toHaveAttribute("aria-expanded", "true"),
-      );
-      await scrollTo(400);
-      expectOpen();
-      await user.click(control());
-      await waitFor(() =>
-        expect(control()).toHaveAttribute("aria-expanded", "false"),
-      );
-      await scrollTo(414);
-      expectOpen();
-      await scrollTo(416);
-      expectFolded();
-    },
-  );
+  it("the sort menu, and for 15px more once it closes", async () => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    await user.click(sort());
+    await waitFor(() =>
+      expect(sort()).toHaveAttribute("aria-expanded", "true"),
+    );
+    await scrollTo(400);
+    expectOpen();
+    await user.click(sort());
+    await waitFor(() =>
+      expect(sort()).toHaveAttribute("aria-expanded", "false"),
+    );
+    await scrollTo(414);
+    expectOpen();
+    await scrollTo(416);
+    expectFolded();
+  });
 
   it("the account menu only until the scroll has closed it, and for 15px more", async () => {
     const user = userEvent.setup();
@@ -408,6 +394,7 @@ describe("what keeps the shell open", () => {
   it("phone search, and for 15px more once it closes", async () => {
     const user = userEvent.setup();
     renderShell(phone);
+    await screen.findByRole("link", { name: "Sign in" });
     await user.click(first("button", "Search films"));
     await scrollTo(400);
     expectOpen();
@@ -415,62 +402,6 @@ describe("what keeps the shell open", () => {
     await scrollTo(414);
     expectOpen();
     await scrollTo(416);
-    expectFolded();
-  });
-
-  it.each([
-    ["a year", 0],
-    ["a rating", 2],
-  ])(
-    "%s being typed, and for 15px more once focus leaves the field",
-    async (_, index) => {
-      const user = userEvent.setup();
-      renderShell(phone);
-      await user.click(advanced());
-      const field = screen.getAllByRole("spinbutton")[index];
-      if (!field) throw new Error(`Missing field ${index}`);
-      await user.click(field);
-      await scrollTo(400);
-      expectOpen();
-      expect(field).toHaveFocus();
-      expect(advanced()).toHaveAttribute("aria-expanded", "true");
-      act(() => field.blur());
-      await scrollTo(414);
-      expectOpen();
-      await scrollTo(416);
-      expectFolded();
-    },
-  );
-
-  it("not a checkbox in the filters that has focus", async () => {
-    const user = userEvent.setup();
-    renderShell(phone);
-    await user.click(advanced());
-    const [box] = screen.getAllByRole("checkbox");
-    if (!box) throw new Error("Missing a checkbox");
-    act(() => box.focus());
-    await scrollTo(400);
-    expectFolded();
-  });
-
-  it("not the Advanced filters button, though it is marked open", async () => {
-    const user = userEvent.setup();
-    renderShell(phone);
-    await user.click(advanced());
-    expect(advanced()).toHaveAttribute("aria-expanded", "true");
-    await scrollTo(400);
-    expectFolded();
-  });
-
-  it("not a Language list left marked open in filters that have closed", async () => {
-    const user = userEvent.setup();
-    renderShell(phone);
-    await user.click(advanced());
-    await user.click(first("combobox", "Language"));
-    // the filters close under the open list
-    fireEvent.click(advanced());
-    first("combobox", "Language").setAttribute("aria-expanded", "true");
-    await scrollTo(400);
     expectFolded();
   });
 
@@ -504,7 +435,7 @@ describe("what keeps the shell open", () => {
     const signIn = await screen.findByRole("link", { name: "Sign in" });
     act(() => signIn.focus());
     await user.tab();
-    expect(first("combobox", "Genre")).toHaveFocus();
+    expect(first("button", "Filters")).toHaveFocus();
     await scrollTo(400);
     expectFolded();
     expect(foldedButton()).toHaveFocus();
@@ -519,37 +450,37 @@ describe("what keeps the shell open", () => {
     await scrollTo(410);
     act(() => signIn.focus());
     await user.tab();
-    expect(first("combobox", "Genre")).toHaveFocus();
+    expect(first("button", "Filters")).toHaveFocus();
     await scrollTo(416);
     expectFolded();
   });
 
   it("a list that opens as the bars fold brings them back", async () => {
     renderShell(phone);
-    const genre = first("combobox", "Genre");
+    const control = sort();
     await scrollTo(400);
     expectFolded();
-    fireEvent.click(genre);
+    fireEvent.click(control);
     await waitFor(() => expectOpen());
-    expect(genre).toHaveAttribute("aria-expanded", "true");
+    expect(control).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("the lists of a filter bar that mounts later, and none on a page left with one open", async () => {
+  it("the sort menu of a filter bar that mounts later, and none on a page left with one open", async () => {
     const user = userEvent.setup();
     renderShell(phone, "/");
-    const openYear = async () => {
-      await user.click(first("combobox", "Year"));
+    const openSort = async () => {
+      await user.click(sort());
       await scrollTo(400);
       expectOpen();
     };
     await user.click(screen.getByRole("link", { name: "To Explore" }));
-    await openYear();
+    await openSort();
     await user.click(screen.getByRole("link", { name: "To Home" }));
     await scrollTo(500);
     expectFolded();
     await scrollTo(0);
     await user.click(screen.getByRole("link", { name: "To Explore" }));
-    await openYear();
+    await openSort();
   });
 
   it.each(["phone search has opened and closed", "sign-in has resolved"])(
@@ -575,182 +506,6 @@ describe("what keeps the shell open", () => {
       expectOpen();
     },
   );
-});
-
-describe("a fold with the advanced filters open", () => {
-  const advanced = () =>
-    screen.getByRole("button", { name: "Advanced filters", hidden: true });
-  const drawer = () => screen.getByTestId("collapsible-sub-nav-drawer");
-  const fields = () =>
-    screen.getAllByRole<HTMLInputElement>("spinbutton", { hidden: true });
-  const field = (index: number) => {
-    const found = fields()[index];
-    if (!found) throw new Error(`Missing field ${index}`);
-    return found;
-  };
-  /** types over what a field holds, without emptying it first */
-  const typeOver = (index: number, value: string) =>
-    userEvent.type(field(index), value, {
-      initialSelectionStart: 0,
-      initialSelectionEnd: field(index).value.length,
-    });
-
-  it("drops the edits, moves focus to the folded button, closes the filters, then hides the bar", async () => {
-    renderShell(phone, filtered);
-    await typeOver(0, "1995");
-    expect(field(0)).toHaveValue(1995);
-    // a field keeps the bars open while it has focus
-    act(() => advanced().focus());
-    const asFocusMoved: object[] = [];
-    const onFocusIn = () =>
-      asFocusMoved.push({
-        year: field(0).value,
-        onButton: foldedButton()?.matches(":focus"),
-        filtersOpen: !drawer().hasAttribute("inert"),
-        barInReach: !filterBar().hasAttribute("inert"),
-      });
-    document.addEventListener("focusin", onFocusIn);
-    try {
-      await scrollTo(400);
-    } finally {
-      document.removeEventListener("focusin", onFocusIn);
-    }
-    expect(asFocusMoved).toEqual([
-      { year: "1990", onButton: true, filtersOpen: true, barInReach: true },
-    ]);
-    expect(drawer()).toHaveAttribute("inert");
-    expectFolded();
-  });
-
-  const address = () => screen.getByLabelText("Address");
-  // past the wait after which a field applies what was typed
-  const waitForEdits = () =>
-    act(() => new Promise((resolve) => setTimeout(resolve, 650)));
-
-  it.each([
-    ["year", 0, "1995", 1990],
-    ["rating", 2, "7", 6],
-  ])(
-    "drops a %s that isn't applied yet, and asks for the same films",
-    async (_, index, edit, before) => {
-      const user = userEvent.setup();
-      renderShell(phone, filtered);
-      await typeOver(index, edit);
-      expect(field(index)).toHaveValue(Number(edit));
-      act(() => field(index).blur());
-      await scrollTo(400);
-      await waitForEdits();
-      expectFolded();
-      expect(address()).toHaveTextContent(filtered);
-
-      await user.click(foldedButton() ?? document.body);
-      await user.click(advanced());
-      expect(drawer()).not.toHaveAttribute("inert");
-      expect(field(index)).toHaveValue(before);
-    },
-  );
-
-  it("keeps a year taken off by emptying its field, which applies at once, and drops what was typed after", async () => {
-    const user = userEvent.setup();
-    renderShell(phone, filtered);
-    await user.clear(field(0));
-    const withoutYear = "/browse?maxYear=2010&minRating=6&maxRating=9";
-    expect(address()).toHaveTextContent(withoutYear);
-    await user.type(field(0), "1995");
-    act(() => field(0).blur());
-    await scrollTo(400);
-    await waitForEdits();
-    expectFolded();
-    expect(address()).toHaveTextContent(withoutYear);
-
-    await user.click(foldedButton() ?? document.body);
-    await user.click(advanced());
-    expect(field(0)).toHaveValue(null);
-  });
-});
-
-describe("filters a page brings open while the bars are folded", () => {
-  const drawer = () => screen.getByTestId("collapsible-sub-nav-drawer");
-
-  it("close where the page is down at its earlier place", async () => {
-    const user = userEvent.setup();
-    renderShell(phone, "/movie/550");
-    await scrollTo(400);
-    await user.click(screen.getByRole("link", { name: "To filtered Explore" }));
-    await waitFor(() => expect(drawer()).toHaveAttribute("inert"));
-    expectFolded();
-    await user.click(foldedButton() ?? document.body);
-    expectOpen();
-    expect(drawer()).toHaveAttribute("inert");
-    expect(bottomLink("Explore")).toHaveFocus();
-  });
-
-  it("stay where the page starts at its top, which opens the bars", async () => {
-    const user = userEvent.setup();
-    renderShell(phone, "/movie/550");
-    await scrollTo(400);
-    vi.stubGlobal("scrollY", 0);
-    await user.click(screen.getByRole("link", { name: "To filtered Explore" }));
-    await scrollTo(0);
-    expectOpen();
-    expect(drawer()).not.toHaveAttribute("inert");
-  });
-});
-
-describe("the bottom bar's links under open filters", () => {
-  const advanced = () =>
-    screen.getByRole("button", { name: "Advanced filters", hidden: true });
-  const links = () => screen.getByTestId("bottom-bar-links");
-
-  /** jsdom lays nothing out, so the open filters' height and the bottom bar's place are given */
-  function layOut(windowHeight: () => number) {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      function (this: HTMLElement) {
-        if (this.id === "bottom-bar")
-          return new DOMRect(12, windowHeight() - 72, 366, 60);
-        if (this.dataset.testid === "collapsible-sub-nav")
-          return new DOMRect(0, 65, 390, 500);
-        return new DOMRect();
-      },
-    );
-    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue(drawn);
-    document.documentElement.style.setProperty(
-      "--chakra-sizes-layout-navbar",
-      "65px",
-    );
-  }
-
-  it.each([
-    ["a phone", 375, 553, true],
-    ["a phone tall enough for both", 390, 664, false],
-    ["a tablet", 768, 553, true],
-    ["a tablet tall enough for both", 768, 664, false],
-  ])("on %s", async (_, width, height, covered) => {
-    layOut(() => height);
-    const user = userEvent.setup();
-    renderShell([width, height]);
-    expect(links()).not.toHaveAttribute("inert");
-    await user.click(advanced());
-    if (covered) expect(links()).toHaveAttribute("inert");
-    else expect(links()).not.toHaveAttribute("inert");
-    // the filters' height takes a moment to follow, and the links don't wait for it
-    await user.click(advanced());
-    expect(links()).not.toHaveAttribute("inert");
-  });
-
-  it("come back as the window grows", async () => {
-    let height = 553;
-    layOut(() => height);
-    const user = userEvent.setup();
-    renderShell([375, height]);
-    await user.click(advanced());
-    expect(links()).toHaveAttribute("inert");
-    height = 700;
-    act(() => {
-      window.dispatchEvent(new Event("resize"));
-    });
-    expect(links()).not.toHaveAttribute("inert");
-  });
 });
 
 describe("around a folded shell", () => {
@@ -814,4 +569,211 @@ it("Search again puts the words in the wide bar's field, over what was typed the
   await user.click(screen.getByRole("button", { name: "Search again" }));
   expect(field()).toHaveFocus();
   expect(field()).toHaveValue("alein");
+});
+
+function holdSignIn(signedIn: boolean) {
+  const held = gate();
+  if (signedIn) setAuthTokens(token());
+  server.use(
+    http.get(
+      signedIn
+        ? `${apiBaseUrl}/profile/`
+        : `${siteOrigin}/_allauth/browser/v1/auth/session`,
+      async () => {
+        await held.wait;
+        return signedIn
+          ? HttpResponse.json(profile)
+          : HttpResponse.json({ status: 401 }, { status: 401 });
+      },
+    ),
+  );
+  return held.release;
+}
+
+function renderWaitingBar(narrow: boolean, page?: ReactNode) {
+  const [width, height] = narrow ? phone : ([1280, 800] as const);
+  mockViewport(width, height);
+  return render(
+    <StrictMode>
+      <TestProviders>
+        <MemoryRouter>
+          <AuthContextProvider>
+            <EntryDialogHost>
+              <ShellProvider>
+                {narrow ? <PhoneNavBar /> : <WideNavBar />}
+                <GridEmptyState searchedFor="alein" />
+                {page}
+              </ShellProvider>
+            </EntryDialogHost>
+          </AuthContextProvider>
+        </MemoryRouter>
+      </TestProviders>
+    </StrictMode>,
+  );
+}
+
+const searchName = { name: "Search films" };
+
+it.each([
+  { narrow: false, signedIn: true },
+  { narrow: false, signedIn: false },
+  { narrow: true, signedIn: true },
+  { narrow: true, signedIn: false },
+])(
+  "keeps controls out of reach until sign-in is known (narrow=$narrow, signed in=$signedIn)",
+  async ({ narrow, signedIn }) => {
+    const release = holdSignIn(signedIn);
+    const user = userEvent.setup();
+    const searchRole = narrow ? "button" : "combobox";
+    const logName = { name: narrow ? "Log a film" : "Log", exact: true };
+    renderWaitingBar(narrow);
+    try {
+      const first = screen.getByRole("link", { name: "CineXplorer" });
+      const links = narrow
+        ? []
+        : signedIn
+          ? ["Explore", "Watchlist", "Library", "History"]
+          : ["Explore"];
+      expect(screen.queryByRole(searchRole, searchName)).toBeNull();
+      expect(screen.queryByRole("button", logName)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+      for (const stop of [
+        first,
+        ...links.map((name) => screen.getByRole("link", { name })),
+        screen.getByRole("button", { name: "Search again" }),
+      ]) {
+        await user.tab();
+        expect(stop).toHaveFocus();
+      }
+
+      release();
+      if (signedIn) {
+        await screen.findByRole("button", { name: profile.username });
+        expect(screen.getByRole("button", logName)).toBeVisible();
+      } else {
+        await screen.findByRole("link", { name: "Sign in" });
+        expect(screen.queryByRole("button", logName)).toBeNull();
+      }
+      expect(screen.getByRole(searchRole, searchName)).toBeVisible();
+    } finally {
+      release();
+    }
+  },
+);
+
+it("shows the unresolved controls after one second while a profile read keeps failing", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  const requested = gate();
+  setAuthTokens(token());
+  server.use(
+    http.get(`${apiBaseUrl}/profile/`, () => {
+      requested.release();
+      return HttpResponse.json({}, { status: 503 });
+    }),
+  );
+  const view = renderWaitingBar(false);
+  try {
+    await requested.wait;
+    act(() => vi.advanceTimersByTime(999));
+    expect(screen.queryByRole("combobox", searchName)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Log" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByRole("combobox", searchName)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Log" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Account" })).toBeVisible();
+  } finally {
+    view.unmount();
+    vi.useRealTimers();
+  }
+});
+
+it.each([false, true])(
+  "focuses search inside the Search again press during the wait (narrow=%s)",
+  async (narrow) => {
+    const release = holdSignIn(false);
+    const user = userEvent.setup();
+    renderWaitingBar(narrow);
+    const searchRole = narrow ? "button" : "combobox";
+    const again = screen.getByRole("button", { name: "Search again" });
+    let focusedDuringPress = false;
+    const rememberFocus = (event: MouseEvent) => {
+      if (event.target === again)
+        focusedDuringPress =
+          screen.queryByRole("combobox", searchName)?.matches(":focus") ??
+          false;
+    };
+    window.addEventListener("click", rememberFocus);
+    try {
+      expect(screen.queryByRole(searchRole, searchName)).toBeNull();
+      await user.click(again);
+      const field = screen.getByRole("combobox", searchName);
+      expect(focusedDuringPress).toBe(true);
+      expect(field).toHaveValue("alein");
+      if (narrow) await user.keyboard("{Escape}");
+      expect(screen.getByRole(searchRole, searchName)).toBeVisible();
+    } finally {
+      window.removeEventListener("click", rememberFocus);
+      release();
+    }
+  },
+);
+
+function SessionActions() {
+  const auth = useAuthContext();
+  const client = useQueryClient();
+  return (
+    <>
+      <button
+        onClick={() => void client.resetQueries({ queryKey: sessionKey })}
+      >
+        Read session again
+      </button>
+      <button onClick={() => void auth?.login(profile.username, "test")}>
+        Sign in here
+      </button>
+      <button onClick={() => void auth?.logout({ repeated: true })}>
+        Retry sign-out
+      </button>
+    </>
+  );
+}
+
+it("keeps the search field during a new session read, sign-in and sign-out on the same page", async () => {
+  server.use(
+    http.post(`${apiBaseUrl}/token/`, () =>
+      HttpResponse.json({ user_id: profile.id, access_token: token() }),
+    ),
+    http.post(`${apiBaseUrl}/logout/`, () =>
+      HttpResponse.json({}, { status: 503 }),
+    ),
+  );
+  const user = userEvent.setup();
+  renderWaitingBar(false, <SessionActions />);
+  await screen.findByRole("link", { name: "Sign in" });
+  const search = screen.getByRole("combobox", searchName);
+  await user.type(search, "alien");
+
+  const readAgain = holdSignIn(false);
+  try {
+    await user.click(
+      screen.getByRole("button", { name: "Read session again" }),
+    );
+    expect(screen.getByRole("combobox", searchName)).toBe(search);
+  } finally {
+    readAgain();
+  }
+  await screen.findByRole("link", { name: "Sign in" });
+
+  await user.click(screen.getByRole("button", { name: "Sign in here" }));
+  await screen.findByRole("button", { name: profile.username });
+  expect(screen.getByRole("button", { name: "Log" })).toBeVisible();
+  expect(screen.getByRole("combobox", searchName)).toBe(search);
+
+  await user.click(screen.getByRole("button", { name: "Retry sign-out" }));
+  await screen.findByRole("link", { name: "Sign in" });
+  expect(screen.queryByRole("button", { name: "Log" })).toBeNull();
+  expect(screen.getByRole("combobox", searchName)).toBe(search);
+  expect(search).toHaveValue("alien");
 });

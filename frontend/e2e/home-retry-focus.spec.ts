@@ -1,15 +1,197 @@
 import {
+    createMockCatalogueFilm,
     createMockMoviePage,
     createMockUserMovieData,
     mockMovieSave,
+    mockReleaseDate,
 } from "../tests/mocks/movieData";
+import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
+import { serveSession } from "./film-log-fixture";
 import { expect, test } from "./fixtures";
 import { id, signIn, watchlistFilm } from "./home-watchlist-fixture";
 import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
+import { tabTo } from "./tracking-input";
 
-test.skip(target.name !== "local", "Uses a controlled watchlist");
+test.skip(target.name !== "local", "Uses controlled Home reads");
+
+for (const { place, automatic } of [
+    { place: "a public poster", automatic: false },
+    { place: "a public poster", automatic: true },
+    { place: "a footer link", automatic: false },
+]) {
+    test(`keeps keyboard focus visible from ${place} after failed session recovery (${automatic ? "automatic" : "manual"} retry)`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 1280, height: 550 });
+        await page
+            .context()
+            .addCookies([
+                { name: "home-test", value: "present", url: target.baseURL },
+            ]);
+        await page.addInitScript(() => {
+            const account = { exp: 1, user_id: 7, token_type: "access" };
+            localStorage.setItem(
+                "access_token",
+                `test.${btoa(JSON.stringify(account))}.example`,
+            );
+        });
+        const ended = gate();
+        const retried = gate();
+        let renewals = 0;
+        let renewalCookie = "";
+        await page.route("**/api/auth/refresh", async (route) => {
+            renewalCookie = (await route.request().allHeaders()).cookie ?? "";
+            if (++renewals <= 2)
+                return route.fulfill({
+                    status: 503,
+                    json: { detail: "Unavailable" },
+                });
+            retried.release();
+            await ended.wait;
+            return route.fulfill({ status: 400, json: { detail: "Expired" } });
+        });
+        await page.route("**/_allauth/browser/v1/auth/session", (route) =>
+            route.fulfill({ status: 401, json: { status: 401 } }),
+        );
+        const reads = new Map<string, Record<string, string>>();
+        for (const [path, title] of [
+            ["now-playing", "Now in theaters"],
+            ["upcoming", "Coming to theaters"],
+        ] as const) {
+            await page.route(`**/api/movies/${path}?*`, async (route) => {
+                reads.set(path, await route.request().allHeaders());
+                return route.fulfill({
+                    json: createMockMoviePage([
+                        createMockCatalogueFilm({
+                            title,
+                            release_date: mockReleaseDate(
+                                path === "upcoming" ? 7 : -7,
+                            ),
+                        }),
+                    ]),
+                });
+            });
+        }
+        await page.goto("/");
+        const film = page.getByRole("link", { name: "Now in theaters" });
+        const retry = page.getByRole("button", { name: "Retry", exact: true });
+        await expect(film).toBeVisible();
+        await expect(page.getByText("Coming to theaters")).toBeVisible();
+        expect([...reads.keys()].sort()).toEqual(["now-playing", "upcoming"]);
+        expect(renewalCookie).toContain("home-test=present");
+        for (const headers of reads.values()) {
+            expect(headers.cookie).toBeUndefined();
+            expect(headers.authorization).toBeUndefined();
+            expect(headers["x-shown-user"]).toBeUndefined();
+        }
+        await scanPage(page, info);
+
+        try {
+            if (!automatic) {
+                await tabTo(page, retry);
+                await page.keyboard.press("Enter");
+            }
+            await retried.wait;
+            const footer = page
+                .getByRole("contentinfo")
+                .getByRole("link", { name: "Terms", exact: true });
+            const focused = place === "a public poster" ? film : footer;
+            await tabTo(page, focused);
+            await expect(focused).toBeInViewport();
+            ended.release();
+            const heading = page.getByRole("heading", {
+                name: "Track what you watch. Find what's next.",
+            });
+            await expect(heading).toBeVisible();
+            const target = place === "a public poster" ? heading : footer;
+            await expect(target).toBeFocused();
+            await expect(target).toBeInViewport();
+            await scanPage(page, info);
+        } finally {
+            ended.release();
+        }
+    });
+}
+
+test("returns focus to Home when the row that opened Log is gone", async ({
+    page,
+}, info) => {
+    const movie = createMockCatalogueFilm({
+        tmdb_id: id + 9,
+        title: "The disappearing film",
+        poster_path: null,
+    });
+    let mode = "first";
+    const ended = gate();
+    const requested = gate();
+    await page.route("**/api/movies/now-playing?*", async (route) => {
+        if (mode === "first")
+            return route.fulfill({ json: createMockMoviePage([movie]) });
+        if (mode === "failed")
+            return route.fulfill({
+                status: 429,
+                json: { detail: "Unavailable" },
+            });
+        requested.release();
+        await ended.wait;
+        return route.fulfill({ json: createMockMoviePage([]) });
+    });
+    await serveSession(page);
+    await page.route(
+        /\/api\/user-movie-data\/(?:movies|entries)(?:\?|$)/,
+        (route) => route.fulfill({ json: createMockMoviePage([]) }),
+    );
+    await page.route(
+        `**/api/user-movie-data/${movie.tmdb_id}/entries`,
+        (route) =>
+            route.fulfill({
+                json: {
+                    record: createMockUserMovieData({ tmdb_id: movie.tmdb_id }),
+                    entries: [],
+                },
+            }),
+    );
+    await page.goto("/");
+    const row = page.getByRole("region", { name: "Popular in theaters" });
+    await expect(row.getByRole("link", { name: movie.title })).toBeVisible();
+    mode = "failed";
+    await page.getByRole("link", { name: "Privacy", exact: true }).click();
+    await expect(
+        page.getByRole("heading", { name: /Privacy Policy/i }),
+    ).toBeVisible();
+    await page.clock.setFixedTime(Date.now() + 370_000);
+    await page.goBack();
+
+    try {
+        const retry = row.getByRole("button", { name: "Retry" });
+        await expect(retry).toBeVisible();
+        mode = "empty";
+        await tabTo(page, retry);
+        await page.keyboard.press("Enter");
+        await requested.wait;
+        await tabTo(
+            page,
+            row.getByRole("button", { name: "Review or log" }),
+            "Shift+Tab",
+        );
+        await page.keyboard.press("Enter");
+        const dialog = page.getByRole("dialog", { name: "Review or log" });
+        await expect(dialog).toBeVisible();
+        ended.release();
+        await expect(
+            row.getByRole("link", { name: movie.title, includeHidden: true }),
+        ).toHaveCount(0);
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
+        await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+        await scanPage(page, info);
+    } finally {
+        ended.release();
+    }
+});
 
 for (const empty of [false, true]) {
     test(`keeps keyboard focus visible when a watchlist retry leaves ${empty ? "no films" : "other films"}`, async ({

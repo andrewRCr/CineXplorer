@@ -59,7 +59,9 @@ git add .; git commit -qm legacy
             f"""
 set -euo pipefail
 cd {REPO}
-mkdir -p infrastructure/deploy backend/apps/movie/management/commands
+mkdir -p infrastructure/deploy backend/apps/{{demo,movie,users}}/management/commands
+: > backend/apps/demo/management/commands/delete_demos.py
+: > backend/apps/users/management/commands/delete_unverified_accounts.py
 : > backend/apps/movie/management/commands/refresh_movie_cards.py
 cp /opt/cinexplorer/stub-deploy infrastructure/deploy/deploy.sh
 cp /source/backup.sh /source/maintenance.sh infrastructure/deploy/
@@ -118,11 +120,11 @@ git push -qu origin main
             if job == "maintenance":
                 self.assertNotEqual(job_result.returncode, 0)
                 self.assertIn(
-                    "Unknown command: 'refresh_movie_cards'",
+                    "Unknown command: 'delete_demos'",
                     job_result.stdout + job_result.stderr,
                 )
                 self.assertIn(
-                    "refresh_movie_cards",
+                    "delete_demos",
                     self.fixture.read(f"{OPERATIONS}/maintenance.sh"),
                 )
                 self.fixture.run(

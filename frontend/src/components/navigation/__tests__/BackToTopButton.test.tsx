@@ -1,9 +1,10 @@
 import { within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useRef, useState } from "react";
 /**
  * tests for BackToTopButton component
  *
- * a fixed-position button that appears after scrolling down and allows users
+ * a floating button that appears after scrolling down and allows users
  * to smoothly scroll back to the top of the page. integrates with CollapsibleSubNav
  * via callback to expand sub-navigation when scrolling to top.
  *
@@ -13,7 +14,7 @@ import userEvent from "@testing-library/user-event";
  * - click scrolls to top smoothly
  * - click triggers onScrollToTop callback (for sub-nav expand)
  * - proper accessibility (aria-label, keyboard accessible)
- * - fixed positioning with appropriate z-index.
+ * - its place at the window's foot, in from the page's edge.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -24,8 +25,11 @@ import {
   act,
   renderHook,
 } from "@tests/helpers/test-renderer";
+import { Toaster } from "@/components/core/chakra/toaster";
 import { useBackToTopShown } from "@/components/core/noticePlacement";
 import { mockViewport } from "@tests/helpers/viewport";
+import FilterSheet from "@/components/movie/browse/FilterSheet";
+import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import { BackToTopButton } from "../BackToTopButton";
 
 // =============================================================================
@@ -140,6 +144,41 @@ describe("BackToTopButton", () => {
       const button = screen.getByRole("button", { name: /scroll to top/i });
       expect(button).toBeInTheDocument();
     });
+
+    it("stays drawn while the filter sheet is open", async () => {
+      function PageWithFilters() {
+        const [open, setOpen] = useState(false);
+        const opener = useRef<HTMLButtonElement>(null);
+        return (
+          <>
+            <button ref={opener} onClick={() => setOpen(true)}>
+              Filters
+            </button>
+            <BackToTopButton />
+            <FilterSheet
+              filters={["genre"]}
+              browseParams={DEFAULT_BROWSE_PARAMS}
+              onChange={() => {}}
+              open={open}
+              onClose={() => setOpen(false)}
+              openerRef={opener}
+              buttonWords="Show films"
+            />
+          </>
+        );
+      }
+
+      mockViewport(390, 844);
+      simulateScrollTo(300);
+      const user = userEvent.setup();
+      render(<PageWithFilters />);
+      const backToTop = screen.getByRole("button", { name: "Scroll to top" });
+      await user.click(screen.getByRole("button", { name: "Filters" }));
+      expect(
+        await screen.findByRole("dialog", { name: "Filters" }),
+      ).toBeVisible();
+      expect(backToTop).toBeVisible();
+    });
   });
 
   describe("What notices are told", () => {
@@ -147,13 +186,11 @@ describe("BackToTopButton", () => {
       screen.queryByRole("button", { name: /scroll to top/i });
 
     /** the button beside a reader of what it reports */
-    function renderReported(filtersOpen = false) {
+    function renderReported() {
       const { result } = renderHook(() => useBackToTopShown());
-      const view = render(<BackToTopButton filtersOpen={filtersOpen} />);
+      const view = render(<BackToTopButton />);
       return {
         shown: () => result.current,
-        setFiltersOpen: (open: boolean) =>
-          view.rerender(<BackToTopButton filtersOpen={open} />),
         unmount: view.unmount,
       };
     }
@@ -180,25 +217,30 @@ describe("BackToTopButton", () => {
       expect(page.shown()).toBe(false);
     });
 
-    it("goes while the filters are open in a narrow window, and comes back as they close", () => {
-      mockViewport(390, 664);
+    it("tells the notices how far up it stands, and leaves the page's own style alone", async () => {
+      const pageStyle = document.documentElement.style.cssText;
       simulateScrollTo(300);
-      const page = renderReported();
-      expect(page.shown()).toBe(true);
-      page.setFiltersOpen(true);
-      expect(button()).not.toBeInTheDocument();
-      expect(page.shown()).toBe(false);
-      page.setFiltersOpen(false);
-      expect(button()).toBeInTheDocument();
-      expect(page.shown()).toBe(true);
-    });
+      render(
+        <>
+          <Toaster />
+          <BackToTopButton />
+        </>,
+      );
+      const notices = screen.getByRole("region", { name: /^Notifications/ });
+      const reach = () => notices.style.getPropertyValue("--back-to-top-reach");
+      const button = screen.getByRole("button", { name: /scroll to top/i });
+      const place = vi.spyOn(button, "getBoundingClientRect");
+      for (const above of [64, 180]) {
+        place.mockReturnValue(
+          new DOMRect(0, window.innerHeight - above, 48, 48),
+        );
+        await scrollTo(300 + above);
+        expect(reach()).toBe(`${above}px`);
+      }
+      expect(document.documentElement.style.cssText).toBe(pageStyle);
 
-    it("stays while the filters are open in a wide window", () => {
-      mockViewport(1280, 800);
-      simulateScrollTo(300);
-      const page = renderReported(true);
-      expect(button()).toBeInTheDocument();
-      expect(page.shown()).toBe(true);
+      await scrollTo(0);
+      expect(reach()).toBe("0px");
     });
 
     it("stays as it was while a dialog holds the page still", async () => {
@@ -297,39 +339,32 @@ describe("BackToTopButton", () => {
   });
 
   describe("Positioning", () => {
-    it("has fixed position", () => {
+    it("sticks to the window's foot until the page's column ends", () => {
       simulateScrollTo(300);
 
       render(<BackToTopButton />);
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
 
-      expect(button).toHaveStyle({ position: "fixed" });
+      expect(button).toHaveStyle({ position: "sticky", order: "1" });
     });
 
-    it("is positioned in bottom-right corner with padding", () => {
+    it("stands up from the window's foot", () => {
       simulateScrollTo(300);
 
       render(<BackToTopButton />);
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
-      const computedStyle = window.getComputedStyle(button);
-
-      // should have bottom and right positioning
-      expect(computedStyle.bottom).not.toBe("0px");
-      expect(computedStyle.right).not.toBe("0px");
+      expect(window.getComputedStyle(button).bottom).not.toBe("0px");
     });
 
     it("stands in from the page's content by a card's 48px menu button and 8px more", () => {
       simulateScrollTo(300);
       render(<BackToTopButton />);
 
-      // past 90rem, half of what the window has over the page. the 88px is the page's own 32px at its side, then 56px.
       expect(
-        window.getComputedStyle(
-          screen.getByRole("button", { name: /scroll to top/i }),
-        ).right,
-      ).toBe("calc(88px + max(0px, 50% - 720px))");
+        screen.getByRole("button", { name: /scroll to top/i }),
+      ).toHaveStyle({ marginInlineEnd: "56px" });
     });
 
     it("has z-index applied for floating element", () => {
@@ -339,10 +374,10 @@ describe("BackToTopButton", () => {
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
 
-      // in jsdom, Chakra's semantic z-index tokens (like "docked") are applied
+      // in jsdom, Chakra's semantic z-index tokens (like "back-to-top") are applied
       // via CSS-in-JS but don't resolve to numeric values. verify component
       // structure is correct - actual z-index renders properly in browser.
-      expect(button).toHaveStyle({ position: "fixed" });
+      expect(button).toHaveStyle({ position: "sticky" });
     });
   });
 

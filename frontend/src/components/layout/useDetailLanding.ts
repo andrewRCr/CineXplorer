@@ -1,10 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+    useEffect,
+    useEffectEvent,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 import { useLocation, useNavigate } from "react-router";
 import { movePosterRowToLink } from "@/components/movie/sections/usePosterScroll";
 import {
     readBackState,
     type StepPlace,
 } from "@/components/navigation/backSteps";
+import { scrollToPageTop } from "./usePageWait";
 
 /** draws a link the page hasn't drawn yet, and says whether it could. `top` is where in the window the link belongs */
 export type PrepareLanding = (
@@ -63,13 +70,15 @@ export function useDetailLanding(
         setArrival({ id, key: location.key, landing });
     }
 
+    const standAtTop = useEffectEvent(() => {
+        if (!ready || !arrival.landing) scrollToPageTop(location.pathname);
+    });
+
     // focus can be back on the body by the time the page is ready, so its moves are watched as they happen
     const focusMovedFor = useRef<typeof arrival | null>(null);
     useLayoutEffect(() => {
-        if (!arrival.landing) {
-            window.scrollTo(0, 0);
-            return;
-        }
+        standAtTop();
+        if (!arrival.landing) return;
         const recordMove = () => {
             focusMovedFor.current = arrival;
         };

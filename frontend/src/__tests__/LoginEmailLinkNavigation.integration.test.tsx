@@ -2,6 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
+import { priorityToaster } from "@/components/core/chakra/toaster";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import type { components } from "@/types/api";
 import {
@@ -208,6 +209,63 @@ describe("Login email link navigation", () => {
       await screen.findByRole("heading", { level: 1, name: "Library" }),
     ).toBeVisible();
     expect(currentAddress()).toBe("/library");
+  });
+
+  describe("when a registration fails after the visitor left its page", () => {
+    const failure =
+      "We couldn't send your verification email, so no account was created. Try again in a few minutes.";
+
+    /** opens another page while a registration that will fail is in flight, and gives what lets it fail */
+    async function leaveRegistration(path: string) {
+      const received = gate();
+      const response = gate();
+      server.use(
+        http.post(`${apiBaseUrl}/register/`, async () => {
+          received.release();
+          await response.wait;
+          return HttpResponse.json({ detail: failure }, { status: 503 });
+        }),
+      );
+      const user = userEvent.setup();
+      startAt("/register");
+      await user.type(
+        await screen.findByLabelText("Email address"),
+        "new-viewer@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("CineXplorer username"),
+        "new-viewer",
+      );
+      await user.type(screen.getByLabelText("Password"), "Fresh-pass-42");
+      await user.click(screen.getByRole("button", { name: "Create account" }));
+      await received.wait;
+      openLink(path);
+      return { user, fail: response.release };
+    }
+
+    it("says so on a legal page", async () => {
+      const { fail } = await leaveRegistration("/privacy");
+      await screen.findByRole("heading", { level: 1, name: /Privacy Policy/ });
+      fail();
+
+      await waitFor(() => expect(screen.getByText(failure)).toBeVisible());
+      expect(currentAddress()).toBe("/privacy");
+    });
+
+    it("says nothing on another page, whose own request comes later", async () => {
+      server.use(
+        http.post(`${apiBaseUrl}/token/`, () =>
+          HttpResponse.json({ error: "Wrong password." }, { status: 401 }),
+        ),
+      );
+      const { user, fail } = await leaveRegistration("/login");
+      await screen.findByRole("textbox", signInField);
+      fail();
+      await signIn(user);
+
+      expect(await screen.findByText("Wrong password.")).toBeVisible();
+      expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
+    });
   });
 
   it("leaves a verification error open when the session read from a Google referrer settles", async () => {

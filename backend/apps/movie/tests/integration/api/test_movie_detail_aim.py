@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from io import BytesIO
+from time import monotonic
 from typing import cast
 
 import pytest
@@ -16,6 +17,7 @@ from apps.core.services.api_response import ApiResponse
 from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.movie.models import StillAim
 from apps.movie.services.tmdb_image_client import StillConnectionError, TMDBImageClient
+from apps.movie.tests.image_server import ImageResponse, serve_images
 from apps.movie.tests.still_stub import PHOTOGRAPH, StillStub, is_photographs_aim
 from apps.movie.tests.tmdb_stub import TMDBStub
 from apps.movie.tests.tmdb_test_builders import create_tmdb_movie_detail
@@ -116,6 +118,35 @@ def test_a_failed_download_leaves_the_page_whole(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(TMDBImageClient, "get_still", refuse)
 
     assert read_film()["backdrop_aim"] is None
+
+
+def test_a_slow_still_host_does_not_delay_the_next_film(
+    tmdb: TMDBStub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other_id = FILM + 1
+    tmdb.add_movie(
+        create_tmdb_movie_detail(
+            other_id, "The Return", "2020-01-01", 8.5, backdrop_path="/other.jpg"
+        )
+    )
+    stalled = ImageResponse(header_delay=3.25)
+    with serve_images(stalled, stalled) as images:
+        monkeypatch.setattr(TMDBImageClient, "base_url", images.base_url)
+        started = monotonic()
+        first = read_film()
+        first_seconds = monotonic() - started
+        started = monotonic()
+        second = Client().get(f"/api/movies/{other_id}")
+        second_seconds = monotonic() - started
+
+        assert first_seconds >= 2.9
+        assert first["backdrop_aim"] is None
+        assert second.status_code == 200
+        assert second.json()["title"] == "The Return"
+        assert second.json()["backdrop_aim"] is None
+        assert [request.path for request in images.requests] == ["/t/p/w1280" + STILL], (
+            f"film reads took {first_seconds:.3f}s and {second_seconds:.3f}s"
+        )
 
 
 @pytest.mark.usefixtures("tmdb", "stills")

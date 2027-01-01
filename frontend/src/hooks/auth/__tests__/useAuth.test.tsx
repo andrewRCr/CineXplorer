@@ -42,6 +42,8 @@ import { server } from "@tests/mocks/server";
 import {
   authHandlers,
   clearBrowserAuth,
+  demoProfile,
+  demoToken,
   profile,
   token,
 } from "@tests/helpers/auth";
@@ -1794,3 +1796,71 @@ it.each([
     }
   },
 );
+
+describe("signing out of a page whose sign-in is gone", () => {
+  const newcomer = token(undefined, profile.id + 1);
+
+  /** sign out of a page showing an account, after another tab has changed the browser's sign-in */
+  async function signOutAfter(
+    account: typeof profile | typeof demoProfile,
+    change: () => void,
+  ) {
+    let requests = 0;
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, () => HttpResponse.json(account)),
+      http.post(`${apiBaseUrl}/logout/`, () => {
+        requests++;
+        return HttpResponse.json({ message: "Logged out" });
+      }),
+    );
+    window.location.href = "http://localhost:3000/browse";
+    document.cookie = "csrftoken=django-csrf; path=/";
+    setAuthTokens(account === demoProfile ? demoToken() : token());
+    const { result } = mountAuth();
+    await waitFor(() => expect(result.current.user).toEqual(account));
+    change();
+    act(() => void result.current.logout());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    return requests;
+  }
+
+  it("signs out a demo that is still signed in", async () => {
+    expect(await signOutAfter(demoProfile, () => {})).toBe(1);
+
+    expect(localStorage.getItem("access_token")).toBeNull();
+    expect(window.location.href).toBe("/login?signed_out=true");
+    expect(window.location.reload).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { now: "gone", change: () => localStorage.clear(), left: null },
+    {
+      now: "someone else's",
+      change: () => setAuthTokens(newcomer),
+      left: newcomer,
+    },
+  ])(
+    "loads a demo's page afresh, and signs nobody out, when it is $now",
+    async ({ change, left }) => {
+      expect(await signOutAfter(demoProfile, change)).toBe(0);
+
+      expect(window.location.reload).toHaveBeenCalledOnce();
+      expect(window.location.href).toBe("http://localhost:3000/browse");
+      expect(localStorage.getItem("access_token")).toBe(left);
+    },
+  );
+
+  it.each([
+    { now: "gone", change: () => localStorage.clear() },
+    { now: "someone else's", change: () => setAuthTokens(newcomer) },
+  ])(
+    "ends whatever sign-in is left from any other account's page when it is $now",
+    async ({ change }) => {
+      expect(await signOutAfter(profile, change)).toBe(1);
+
+      expect(localStorage.getItem("access_token")).toBeNull();
+      expect(window.location.href).toBe("/login?signed_out=true");
+      expect(window.location.reload).not.toHaveBeenCalled();
+    },
+  );
+});

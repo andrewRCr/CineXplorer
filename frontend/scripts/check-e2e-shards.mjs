@@ -4,7 +4,9 @@
  * it only lists the tests, so it needs no stack or browser.
  */
 import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const total = Number(process.argv[2]);
@@ -20,11 +22,27 @@ const env = {
 };
 
 function list(args) {
-  const output = execFileSync(
-    resolve(root, "node_modules/.bin/playwright"),
-    ["test", "--list", "--reporter=json", ...args],
-    { cwd: root, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-  );
+  const folder = mkdtempSync(join(tmpdir(), "e2e-shards-"));
+  const file = join(folder, "list.json");
+  let output;
+  try {
+    execFileSync(
+      resolve(root, "node_modules/.bin/playwright"),
+      ["test", "--list", ...args],
+      {
+        cwd: root,
+        env: {
+          ...env,
+          PLAYWRIGHT_JSON_OUTPUT_FILE: file,
+          PLAYWRIGHT_HTML_OUTPUT_DIR: join(folder, "html"),
+        },
+        stdio: ["ignore", "ignore", "inherit"],
+      },
+    );
+    output = readFileSync(file, "utf8");
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
   const tests = [];
   const walk = (suite, titles) => {
     for (const spec of suite.specs ?? []) {
@@ -46,9 +64,10 @@ function count(tests) {
   return counts;
 }
 
-const suite = list([]);
+// without the config's reporters, so that a fault in the one that divides the suite can't hide a test here too
+const suite = list(["--reporter=json"]);
 const shards = Array.from({ length: total }, (_, index) =>
-  list([`--shard=${index + 1}/${total}`]),
+  list(["--add-reporter=json", `--shard=${index + 1}/${total}`]),
 );
 const inSuite = count(suite);
 const inShards = count(shards.flat());

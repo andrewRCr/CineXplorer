@@ -23,6 +23,9 @@ export const ROUTES = {
     // more to be added as needed
 };
 
+/** marks Home's address when it opens because a demo has ended */
+export const DEMO_ENDED_PARAM = "demo_ended";
+
 // paginated sources - for nav back from detail results
 export const PAGINATED_SOURCES = {
     BROWSE: "browse",

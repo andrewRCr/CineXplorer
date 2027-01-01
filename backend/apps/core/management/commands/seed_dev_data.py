@@ -1,4 +1,4 @@
-"""create the development sign-in and sync the tracked movie blacklist"""
+"""create the development sign-in and the films it needs, and sync the tracked blacklist"""
 
 from datetime import date
 
@@ -10,14 +10,18 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.core.models import Movie
+from apps.demo.sample import SAMPLE_FILMS
 
-FIXTURE_FILMS = ((2000000001, "Library fixture one"), (2000000002, "Library fixture two"))
+FIXTURE_FILMS = (
+    (2000000001, "Library fixture one", date(2020, 1, 1)),
+    (2000000002, "Library fixture two", date(2020, 1, 1)),
+)
 
 
 class Command(BaseCommand):
     """seed a fresh development database without changing an existing dev account"""
 
-    help = "Create the development account and sync the tracked blacklist"
+    help = "Create the development account and film cards, and sync the tracked blacklist"
 
     def handle(self, *args: object, **options: object) -> None:
         if settings.ENVIRONMENT != "development":
@@ -43,9 +47,11 @@ class Command(BaseCommand):
                     user=user, email="dev@example.com", verified=True, primary=True
                 )
 
-        for tmdb_id, title in FIXTURE_FILMS:
+        # a demo needs its films' cards. store_demo_films fills these in from TMDB.
+        demo_films = ((film.tmdb_id, film.title, film.release_date) for film in SAMPLE_FILMS)
+        for tmdb_id, title, release_date in (*FIXTURE_FILMS, *demo_films):
             Movie.objects.get_or_create(
-                tmdb_id=tmdb_id, defaults={"title": title, "release_date": date(2020, 1, 1)}
+                tmdb_id=tmdb_id, defaults={"title": title, "release_date": release_date}
             )
 
         self.stdout.write(

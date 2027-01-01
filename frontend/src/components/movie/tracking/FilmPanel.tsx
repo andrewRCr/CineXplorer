@@ -10,19 +10,22 @@ import {
   Button,
   Flex,
   Grid,
-  Link as ChakraLink,
   Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { LuChevronDown, LuPenLine, LuPlus, LuX } from "react-icons/lu";
+import { DemoTextButton } from "@/components/auth/DemoTextButton";
+import { TextLink } from "@/components/common";
 import { ActionCircle } from "@/components/movie/MarkFeedback";
 import { markIcons } from "@/components/movie/markIcons";
 import { RatingStars } from "@/components/movie/RatingStars";
 import type { MovieDetail } from "@/types/movie";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { useDemoStart } from "@/hooks/auth/useDemoStart";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
+import { announce } from "@/lib/announcer";
 import { ringRoom } from "@/theme/scroll-margin";
 import { touchTarget } from "@/theme/touch-target";
 import { signInPathFor } from "@/utilities/returnPath";
@@ -32,6 +35,7 @@ import {
 } from "@/components/movie/watchedLock";
 
 import { FilmControlsPopup } from "./FilmControlsPopup";
+import { toaster } from "@/components/core/chakra/toaster";
 import { keepFocusInView } from "@/components/core/keepFocusInView";
 import { noticeOrigin } from "@/components/core/useNoticeFocus";
 import { FilmRating } from "./FilmRating";
@@ -57,6 +61,12 @@ const marks = [
   },
 ] as const;
 
+const SIGN_IN_REASON =
+  "Sign in to mark films watched, rate and log them, and keep a watchlist.";
+
+/** the notice of a demo that couldn't start */
+const DEMO_REFUSED = "demo-refused";
+
 interface FilmPanelProps {
   movie: MovieDetail;
   controlsRef?: RefObject<HTMLButtonElement | null>;
@@ -73,6 +83,14 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     movie.title,
   );
   const { open: openEntry } = useEntryDialog();
+  const { startDemo, isStarting } = useDemoStart((message) =>
+    toaster.error({ id: DEMO_REFUSED, title: message }),
+  );
+  const tryDemo = () => {
+    // a second refusal reads like the first, so screen readers hear it only in a new notice
+    toaster.remove(DEMO_REFUSED);
+    void startDemo();
+  };
   const location = useLocation();
   const nextForm =
     useBreakpointValue({ base: "sheet", md: "menu", lg: "panel" } as const, {
@@ -86,9 +104,11 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   const firstMark = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const signInNote = useRef<HTMLParagraphElement>(null);
   const flushRating = useRef<() => void>(null);
   const restoreFocus = useRef(false);
   const desktop = form === "panel";
+  const authenticated = status === "authenticated";
 
   useLayoutEffect(() => {
     if (form === nextForm) return;
@@ -127,12 +147,26 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     return undefined;
   }, [placeRef, desktop, form, isOpen, nextForm]);
 
+  useLayoutEffect(() => {
+    if (!authenticated || note !== "sign-in") return;
+    // the note stays for the render that signs the visitor in, so its button or link still has any focus it held
+    const first = firstMark.current;
+    if (first && signInNote.current?.contains(document.activeElement)) {
+      first.focus({ preventScroll: true });
+      keepFocusInView(first);
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- take the note away before that render paints
+    setNote(null);
+  }, [authenticated, note]);
+
   const locked = isWatchedLocked(state);
-  const authenticated = status === "authenticated";
   const year = movie.release_date?.slice(0, 4) || null;
   const allowAction = () => {
     if (authenticated) return true;
-    if (status === "anonymous") setNote("sign-in");
+    if (status === "anonymous") {
+      setNote("sign-in");
+      announce(`${SIGN_IN_REASON} Sign in or try the demo.`);
+    }
     return false;
   };
 
@@ -275,6 +309,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
                   if (!allowAction()) return;
                   if (isLocked) {
                     setNote("lock");
+                    announce(WATCHED_LOCK_EXPLANATION);
                     return;
                   }
                   press(field, !pressed);
@@ -309,19 +344,23 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         </Box>
       )}
       {authenticated && locked && note === "lock" && (
-        <Text role="status" mt="2">
-          {WATCHED_LOCK_EXPLANATION}
-        </Text>
+        <Text mt="2">{WATCHED_LOCK_EXPLANATION}</Text>
       )}
-      {status === "anonymous" && note === "sign-in" && (
-        <Text role="status" mt="2">
-          Sign in to mark films watched, rate and log them, and keep a
-          watchlist.{" "}
-          <ChakraLink asChild>
-            <Link to={signInPathFor(location.pathname, location.search)}>
-              Sign in
-            </Link>
-          </ChakraLink>
+      {note === "sign-in" && (
+        <Text ref={signInNote} mt="2">
+          {SIGN_IN_REASON}{" "}
+          <TextLink to={signInPathFor(location.pathname, location.search)}>
+            Sign in
+          </TextLink>{" "}
+          or{" "}
+          <DemoTextButton
+            isStarting={isStarting}
+            onPress={tryDemo}
+            startingWords="making your demo…"
+          >
+            try the demo
+          </DemoTextButton>
+          {!isStarting && "."}
         </Text>
       )}
     </>

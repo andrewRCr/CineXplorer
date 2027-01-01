@@ -7,7 +7,7 @@ import logging
 import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from allauth.account.adapter import get_adapter
 from allauth.account.internal.flows.email_verification import (
@@ -59,6 +59,7 @@ from apps.authentication.utils import (
     set_auth_cookie,
 )
 from apps.core.exceptions import (
+    ConflictError,
     InvalidInputError,
     ServiceUnavailableError,
     TooManyRequestsError,
@@ -66,7 +67,11 @@ from apps.core.exceptions import (
 )
 from apps.core.services.email_service import UserEmailProtocol, send_welcome_email
 from apps.core.utils import build_error_response, get_client_info
+from apps.users.demo_end import demo_ends_at
 from middleware.logging import get_correlation_id
+
+if TYPE_CHECKING:
+    from apps.users.models import User
 
 
 class UserProtocol(Protocol):
@@ -126,6 +131,10 @@ class UserModelProtocol(Protocol):
     objects: UserManagerProtocol
     DoesNotExist: type[Exception]
 
+    def __call__(self, **kwargs: str) -> AbstractBaseUser:
+        """build a user without saving it"""
+        ...
+
 
 class EmailConfirmationHMACProtocol(Protocol):
     """protocol for EmailConfirmationHMAC dependency injection"""
@@ -139,6 +148,11 @@ class EmailConfirmationHMACProtocol(Protocol):
 RESEND_TOKEN_EXPIRY_SECONDS = 600  # 10 minutes
 RESEND_VERIFICATION_CACHE_PREFIX = "resend_verification_token:"
 RESEND_LINK_EXPIRED_MESSAGE = "This resend link has expired. Sign in again to get a new one."
+
+SIGN_UP_EMAIL_FAILURE_MESSAGE = (
+    "We couldn't send your verification email, so no account was created. "
+    "Try again in a few minutes."
+)
 
 
 def authenticate_counting_failures(
@@ -168,7 +182,7 @@ class AuthenticationService:
         email_confirmation_model: type[EmailConfirmation] | None = None,
         email_confirmation_hmac: type[EmailConfirmationHMAC] | None = None,
         authenticate_fn: Callable[..., AbstractBaseUser | None] | None = None,
-        validate_password_fn: Callable[[str], None] | None = None,
+        validate_password_fn: Callable[[str, AbstractBaseUser], None] | None = None,
         refresh_token_cls: type[SignInToken] | None = None,
         jwt_settings_provider: Callable[[], JWTSettings] | None = None,
         set_cookie: Callable[
@@ -247,8 +261,15 @@ class AuthenticationService:
         self,
         request: HttpRequest,
         payload: RegisterInputSchema,
-    ) -> tuple[int, RegisterResponseSchema | dict[str, object]]:
-        """register a new user and send email verification"""
+    ) -> RegisterResponseSchema:
+        """register a new user and send email verification
+
+        Raises:
+            ConflictError: the username isn't allowed, or it or the address is taken
+            InvalidInputError: the password was refused, with every reason
+            ServiceUnavailableError: the verification email wasn't sent, so no account was
+                created. allauth also holds back an email that soon follows another.
+        """
         correlation_id = get_correlation_id(request) or "unknown"
         log_context = {"correlation_id": correlation_id}
         forbidden_usernames = settings.FORBIDDEN_USERNAMES
@@ -261,7 +282,7 @@ class AuthenticationService:
                 f"username={payload.username} | cid={correlation_id}",
                 extra=log_context,
             )
-            return 409, {"error": f'Username "{payload.username}" is not allowed.'}
+            raise ConflictError(f'Username "{payload.username}" is not allowed.')
 
         if self._user_model.objects.filter(username=payload.username).exists():
             self._logger.warning(
@@ -269,37 +290,35 @@ class AuthenticationService:
                 f"username={payload.username} | cid={correlation_id}",
                 extra=log_context,
             )
-            return 409, {"error": "Username already associated with an existing account."}
+            raise ConflictError("Username already associated with an existing account.")
 
         if self._user_model.objects.filter(email__iexact=email).exists():
             self._logger.warning(
                 f"Registration failed: Email already exists | cid={correlation_id}",
                 extra=log_context,
             )
-            return 409, {"error": "Email address already associated with an existing account."}
+            raise ConflictError("Email address already associated with an existing account.")
 
+        account = {
+            "username": payload.username,
+            "email": email,
+            "first_name": payload.first_name or "",
+            "last_name": payload.last_name or "",
+        }
         try:
-            self._validate_password_fn(payload.password)
+            # the unsaved user lets the check refuse a password close to the account's own details
+            self._validate_password_fn(payload.password, self._user_model(**account))
         except ValidationError as exc:
             self._logger.warning(
                 "Registration failed: Weak password | "
                 f"username={payload.username} | cid={correlation_id}",
                 extra=log_context,
             )
-            return 400, {
-                "error": "Password validation failed.",
-                "details": list(exc.messages),
-            }
+            raise InvalidInputError(" ".join(exc.messages)) from None
 
         try:
             with transaction.atomic():
-                user = self._user_model.objects.create_user(
-                    username=payload.username,
-                    email=email,
-                    password=payload.password,
-                    first_name=payload.first_name or "",
-                    last_name=payload.last_name or "",
-                )
+                user = self._user_model.objects.create_user(**account, password=payload.password)
 
                 # create email address record (without sending - we'll send manually)
                 email_address = self._email_address_model.objects.create(
@@ -309,30 +328,9 @@ class AuthenticationService:
                     primary=True,
                 )
 
-                # send verification email and check if it was actually sent
-                email_sent = send_verification_email_to_address(
-                    request, email_address, signup=True
-                )
-
-                if not email_sent:
-                    # email wasn't sent - raise to trigger rollback
-                    raise RuntimeError("Verification email could not be sent")
-
-            # transaction committed successfully - user and email records created
-            self._logger.info(
-                "Registration successful | "
-                f"user_id={user.id} | username={payload.username} | cid={correlation_id}",
-                extra=log_context,
-            )
-
-            return 201, {
-                "message": (
-                    "Registration successful. Please check your email to verify your account."
-                ),
-                "user_id": user.id,
-                "email": user.email,
-                "email_sent": True,
-            }
+                # an email that isn't sent raises, which rolls the new account back
+                if not send_verification_email_to_address(request, email_address, signup=True):
+                    raise EmailDeliveryError("Verification email held back")
         except IntegrityError as exc:
             # a rival account took the username or address after the checks above, and the
             # database's unique constraints refused this one. the error's text quotes the
@@ -343,23 +341,27 @@ class AuthenticationService:
                 f"error_type={type(exc).__name__}",
                 extra=log_context,
             )
-            return 409, {
-                "error": "Username or email address already associated with an existing account."
-            }
-        except Exception as exc:
-            # transaction automatically rolled back - no manual cleanup needed.
-            # the exception's text can carry the address, so only its type is logged.
+            raise ConflictError(
+                "Username or email address already associated with an existing account."
+            ) from None
+        except EmailDeliveryError as exc:
             self._logger.error(
                 f"Registration failed: Email sending error | error_type={type(exc).__name__}",
                 extra={"error_type": type(exc).__name__},
             )
-            return 500, {
-                "error": (
-                    "Registration failed. Unable to send verification email. "
-                    "Please try again later or contact support."
-                ),
-                "email_sent": False,
-            }
+            raise ServiceUnavailableError(SIGN_UP_EMAIL_FAILURE_MESSAGE) from None
+
+        self._logger.info(
+            "Registration successful | "
+            f"user_id={user.id} | username={payload.username} | cid={correlation_id}",
+            extra=log_context,
+        )
+        return RegisterResponseSchema(
+            message="Registration successful. Please check your email to verify your account.",
+            user_id=user.id,
+            email=user.email,
+            email_sent=True,
+        )
 
     # =========================================================================
     # login / logout / token management
@@ -429,20 +431,14 @@ class AuthenticationService:
 
         jwt_settings = self._jwt_settings_provider()
         # one sign-out ends every password sign-in a browser made, so a new one joins the last
-        refresh = self._refresh_token_cls.for_user(
-            authenticated_user,
-            current_sign_in(request.COOKIES.get(jwt_settings.refresh_token_name, "")),
-        )
-        refresh.payload["remember_me"] = payload.remember_me
-        access_token = str(refresh.access_token)
-        refresh_token = str(refresh)
-
-        self._set_cookie(
+        body = self.sign_in(
             response,
-            jwt_settings.refresh_token_name,
-            refresh_token,
-            jwt_settings.refresh_lifetime if payload.remember_me else None,
-            jwt_settings.samesite,
+            user,
+            remember_me=payload.remember_me,
+            email_verified=True,
+            earlier_sign_in=current_sign_in(
+                request.COOKIES.get(jwt_settings.refresh_token_name, "")
+            ),
         )
 
         self._logger.info(
@@ -451,12 +447,40 @@ class AuthenticationService:
             extra=log_context,
         )
 
-        return 200, {
+        return 200, body
+
+    def sign_in(
+        self,
+        response: HttpResponse,
+        user: UserProtocol,
+        *,
+        remember_me: bool,
+        email_verified: bool,
+        earlier_sign_in: str | None = None,
+    ) -> dict[str, object]:
+        """issue a user's tokens, set the refresh cookie and return the token response's body.
+
+        the caller has already decided that this user may sign in. with `earlier_sign_in`, the
+        tokens join that sign-in; without it, they start one of their own.
+        """
+        jwt_settings = self._jwt_settings_provider()
+        refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, user), earlier_sign_in)
+        refresh.payload["remember_me"] = remember_me
+        access_token = str(refresh.access_token)
+
+        self._set_cookie(
+            response,
+            jwt_settings.refresh_token_name,
+            str(refresh),
+            jwt_settings.refresh_lifetime if remember_me else None,
+            jwt_settings.samesite,
+        )
+        return {
             "access_token": access_token,
             "user_id": user.id,
             "username": user.username,
             "first_name": user.first_name or None,
-            "email_verified": True,
+            "email_verified": email_verified,
         }
 
     def hybrid_refresh_token(
@@ -570,6 +594,25 @@ class AuthenticationService:
         self, request: HttpRequest, response: HttpResponse
     ) -> tuple[int, dict[str, object]]:
         """end the browser's session, and its refresh token and cookie"""
+        self.end_browser_sign_in(request)
+        jwt_settings = self._jwt_settings_provider()
+        response.set_cookie(
+            jwt_settings.refresh_token_name,
+            "",
+            max_age=0,
+            httponly=True,
+            secure=True,
+            samesite=jwt_settings.samesite,
+            path="/",
+            domain=None,
+        )
+        return 200, {"message": "Logged out successfully."}
+
+    def end_browser_sign_in(self, request: HttpRequest) -> None:
+        """end the browser's session and its password sign-in, leaving the refresh cookie.
+
+        the answer clears that cookie or replaces it, as the caller needs.
+        """
         # another tab's provider sign-in may be using a session nobody is signed in through
         if SESSION_KEY in request.session:
             end_session(request)
@@ -584,19 +627,8 @@ class AuthenticationService:
                 pass
             else:
                 # a successful sign-out must persist revocation.
-                # storage errors reach the API handler.
+                # storage errors reach the caller.
                 refresh.blacklist()
-        response.set_cookie(
-            jwt_settings.refresh_token_name,
-            "",
-            max_age=0,
-            httponly=True,
-            secure=True,
-            samesite=jwt_settings.samesite,
-            path="/",
-            domain=None,
-        )
-        return 200, {"message": "Logged out successfully."}
 
     # =========================================================================
     # profile operations
@@ -610,6 +642,7 @@ class AuthenticationService:
             verified=True,
         ).exists()
         profile.full_name = f"{user.first_name} {user.last_name}".strip() or None
+        profile.demo_ends_at = demo_ends_at(cast("User", user))
         return profile
 
     # =========================================================================

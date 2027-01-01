@@ -91,3 +91,7 @@ type _AssertKeysComplete =
         : "Missing keys in BROWSE_PARAM_KEYS";
 const _assertKeysComplete: _AssertKeysComplete = true;
 void _assertKeysComplete; // prevent unused variable warning
+
+/** a change to browse params: the ones that change, or how to make them from the latest asked for */
+export type BrowseParamsChange =
+    Partial<BrowseParams> | ((latest: BrowseParams) => BrowseParams);

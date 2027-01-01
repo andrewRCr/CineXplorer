@@ -34,6 +34,10 @@ export interface AuthStateProps {
         password: string,
         rememberMe?: boolean,
     ) => Promise<AuthResult<void>>;
+    /** make a demo account and sign this browser in to it, keeping what is on screen while it is read again */
+    startDemo: () => Promise<AuthResult<void>>;
+    /** whether a demo is being made, on whichever page it was asked for */
+    isDemoStarting: boolean;
     status: AuthStatus;
     /** true only when `status` is `authenticated` */
     isAuthenticated: boolean;

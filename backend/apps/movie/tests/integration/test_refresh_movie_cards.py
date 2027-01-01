@@ -21,7 +21,7 @@ from apps.core.tests.test_helpers import create_user
 from apps.movie.management.commands.refresh_movie_cards import Command
 from apps.movie.models import StillAim
 from apps.movie.services.still_aim_service import StillAimService
-from apps.movie.services.tmdb_image_client import StillConnectionError
+from apps.movie.services.tmdb_image_client import StillConnectionError, StillHTTPStatusError
 from apps.movie.tests.still_stub import PHOTOGRAPH, StillStub, is_photographs_aim
 from apps.movie.tests.tmdb_stub import TMDBStub
 from apps.movie.tests.tmdb_test_builders import create_tmdb_movie_detail
@@ -349,7 +349,7 @@ def test_the_count_is_of_distinct_listed_stills_left_without_a_record() -> None:
         def get_still(self, backdrop_path: str) -> bytes:
             if backdrop_path == "/shared.jpg":
                 self.requested.append(backdrop_path)
-                raise StillConnectionError
+                raise StillHTTPStatusError
             return super().get_still(backdrop_path)
 
     list_films(111, 222, 333, 444)
@@ -365,6 +365,24 @@ def test_the_count_is_of_distinct_listed_stills_left_without_a_record() -> None:
 
     assert stills.requested == ["/shared.jpg", "/still_333.jpg"]
     assert "Listed stills without a record: 1" in output.getvalue()
+
+
+def test_nightly_refresh_counts_stills_left_during_an_image_host_pause() -> None:
+    class Stills(StillStub):
+        def get_still(self, backdrop_path: str) -> bytes:
+            if backdrop_path == "/still_111.jpg":
+                raise StillConnectionError
+            return super().get_still(backdrop_path)
+
+    list_films(111, 222)
+    output = StringIO()
+    stills = Stills(photographs(222).images)
+
+    call_command(Command(configured_stub(111, 222), StillAimService(stills)), stdout=output)
+
+    assert "Refreshed: 2; failed: 0" in output.getvalue()
+    assert "Listed stills without a record: 2" in output.getvalue()
+    assert not StillAim.objects.exists()
 
 
 def test_both_totals_follow_the_stills_log_lines() -> None:

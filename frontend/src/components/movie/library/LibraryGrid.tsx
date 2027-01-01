@@ -136,7 +136,7 @@ export default function LibraryGrid({
     return () => clearTimeout(timer);
   }, [hasNextPage, isFetching, isError, fetchNextPage, lastVisible, rowCount]);
   const loadingCards = (
-    <Box role="status" aria-label="Loading films">
+    <Box role="status" aria-label="Loading films" minH="100svh">
       <GridSkeletonLoader />
     </Box>
   );

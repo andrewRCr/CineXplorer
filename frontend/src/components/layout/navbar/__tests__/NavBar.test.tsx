@@ -52,6 +52,11 @@ it("makes the bar the themed banner landmark", () => {
   expect(getComputedStyle(banner).height).toBe("65px");
 });
 
+it("is fixed to the window, so a page pinned behind a dialog doesn't carry it", () => {
+  renderBar("/", <NavBar />);
+  expect(getComputedStyle(screen.getByRole("banner")).position).toBe("fixed");
+});
+
 const box = new DOMRect(0, 0, 80, 32);
 const drawn: DOMRectList = Object.assign([box], {
   item: (index: number) => (index === 0 ? box : null),

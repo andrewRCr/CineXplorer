@@ -1,3 +1,4 @@
+import { waitForFilmReady } from "./film-ready";
 import type { Locator, Page } from "@playwright/test";
 import type { components } from "@/types/api";
 import { gate } from "../tests/helpers/web-locks";
@@ -236,6 +237,7 @@ for (const phone of [false, true]) {
                     exact: true,
                 }),
             ).toBeVisible();
+            await waitForFilmReady(page);
             await scanPage(page, info);
 
             const back = page.getByRole("link", {

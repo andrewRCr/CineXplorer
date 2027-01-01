@@ -1,3 +1,5 @@
+import { expectWaitingPicture } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PersonHeader } from "@/components/person/PersonHeader";
@@ -78,8 +80,10 @@ it("keeps the birth and death calendar days in a time zone behind UTC", () => {
   expect(screen.getByText("Died March 1, 2024")).toBeVisible();
 });
 
-it("loads the named photo at the portrait size", () => {
-  render(<PersonHeader person={person} />);
+it("holds a portrait box for the named photo while it loads", () => {
+  render(<PersonHeader person={person} />, { system: styleSystem });
+  const box = expectWaitingPicture(screen.getByRole("img", photo));
+  expect(box).toHaveStyle({ aspectRatio: "2 / 3" });
   expect(screen.getByRole("img", photo)).toHaveAttribute(
     "src",
     `${tmdb}${person.profile_path}`,

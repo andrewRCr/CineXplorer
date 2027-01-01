@@ -1,4 +1,5 @@
 import { SignUpNotice } from "@/components/auth/SignUpNotice";
+import { DemoTextButton } from "@/components/auth/DemoTextButton";
 import { isRecord } from "@/utilities/typeGuards";
 import { ROUTES } from "@/constants/routes";
 import { Box, VStack, Text, HStack, Checkbox, Button } from "@chakra-ui/react";
@@ -18,6 +19,7 @@ import {
   useSearchParams,
 } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { useDemoStart } from "@/hooks/auth/useDemoStart";
 import { useOAuthFlow } from "@/hooks/auth/useOAuthFlow";
 import { SIGNED_OUT, useLoginAlerts } from "@/hooks/auth/useLoginAlerts";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
@@ -81,6 +83,7 @@ const Login = () => {
 
   const authContext = useAuthContext();
   const isAuthenticated = authContext?.isAuthenticated;
+  const isInDemo = Boolean(authContext?.user?.demo_ends_at);
   const login = authContext?.login;
   const navigate = useNavigate();
   const location = useLocation();
@@ -115,6 +118,7 @@ const Login = () => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   // signing in waits for a repeated sign-out, whose answer would delete the new sign-in's refresh cookie
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const { startDemo, isStarting } = useDemoStart(showGeneralError);
 
   const formik = useFormik({
     initialValues: {
@@ -142,6 +146,7 @@ const Login = () => {
 
       // the submit button shows the sign-in's progress (formik.isSubmitting)
       setIsLoggingIn(true);
+      clearErrorAlert();
       const response = await login(
         username,
         password,
@@ -186,7 +191,7 @@ const Login = () => {
     if (isEmailVerificationError && resend_token) {
       // token-based resend works for all login methods (email or username)
       const alertMessage = maskedEmail
-        ? `We've sent a verification link to ${maskedEmail}. Please check your inbox.`
+        ? `Verify your email address to sign in. Use the link we sent to ${maskedEmail} when you signed up, or get a new one below. We delete accounts that aren't verified within 14 days of signing up.`
         : "Please check your inbox for a verification link.";
       showEmailVerificationError(alertMessage, resend_token);
     } else if (isEmailVerificationError) {
@@ -228,10 +233,17 @@ const Login = () => {
     emailLink,
     emailDialogOpen,
     isAuthenticated,
+    isInDemo,
   });
   useLayoutEffect(() => {
-    latest.current = { location, emailLink, emailDialogOpen, isAuthenticated };
-  }, [location, emailLink, emailDialogOpen, isAuthenticated]);
+    latest.current = {
+      location,
+      emailLink,
+      emailDialogOpen,
+      isAuthenticated,
+      isInDemo,
+    };
+  }, [location, emailLink, emailDialogOpen, isAuthenticated, isInDemo]);
 
   const visitMounted = useRef(false);
   useLayoutEffect(() => {
@@ -297,7 +309,9 @@ const Login = () => {
 
     try {
       const response = await authService.verifyEmail(emailLink.token);
-      const notice = "Email verified. You can now sign in.";
+      const notice = latest.current.isInDemo
+        ? "Email verified. Sign out of the demo to sign in."
+        : "Email verified. You can now sign in.";
       if (isLegalDocumentPath(window.location.pathname)) {
         priorityToaster.success({ title: notice });
         return;
@@ -315,7 +329,9 @@ const Login = () => {
 
       clearEmailLink();
       if (latest.current.isAuthenticated) {
-        priorityToaster.success({ title: "Email verified." });
+        priorityToaster.success({
+          title: latest.current.isInDemo ? notice : "Email verified.",
+        });
       } else {
         setEmailDialogOpen(true);
         showNotice(notice);
@@ -417,7 +433,7 @@ const Login = () => {
     if (state.registrationSuccess === true) {
       showNotice(
         message ||
-          "Account created! Please check your email to verify your account before signing in.",
+          "Account created! Please check your email to verify your account before signing in. We delete accounts that aren't verified within 14 days.",
       );
       void navigate(loginPathFor(returnTo), { replace: true, state: {} });
     }
@@ -489,6 +505,12 @@ const Login = () => {
     settleSignOut(confirmed === true);
   };
 
+  const tryDemo = () => {
+    // a second refusal reads like the first, so screen readers hear it only in a new alert
+    clearErrorAlert();
+    void startDemo();
+  };
+
   // ==========================================================================
   // auth redirect (already authenticated users)
   // ==========================================================================
@@ -497,6 +519,7 @@ const Login = () => {
     if (
       isAuthenticated &&
       !isLoggingIn &&
+      !isStarting &&
       oauthCanNavigate &&
       !isLegalDocumentPath(window.location.pathname) &&
       (!emailLink || isLiveLogin(location)) &&
@@ -511,6 +534,7 @@ const Login = () => {
     isAuthenticated,
     navigate,
     isLoggingIn,
+    isStarting,
     oauthCanNavigate,
     location,
     hasUrlLink,
@@ -532,7 +556,6 @@ const Login = () => {
   if (isOAuthLoading && oauthProvider) {
     return (
       <LoadingContent
-        mode="content"
         message={`Signing in with ${oauthProvider === "google" ? "Google" : "GitHub"}...`}
         icon={
           oauthProvider === "google" ? (
@@ -689,7 +712,7 @@ const Login = () => {
               width="full"
               fontSize="md"
               loading={formik.isSubmitting}
-              disabled={isSigningOut}
+              disabled={isSigningOut || isStarting}
               loadingText="Signing in..."
             >
               Sign in
@@ -729,7 +752,7 @@ const Login = () => {
                 variant="outline"
                 fontSize="md"
                 css={pressArea()}
-                disabled={isSigningOut}
+                disabled={isSigningOut || isStarting}
                 onClick={() => void handleGoogleLogin()}
               >
                 <FaGoogle size={18} style={{ marginRight: "8px" }} />
@@ -742,7 +765,7 @@ const Login = () => {
                 variant="outline"
                 fontSize="md"
                 css={pressArea()}
-                disabled={isSigningOut}
+                disabled={isSigningOut || isStarting}
                 onClick={() => void handleGithubLogin()}
               >
                 <FaGithub size={18} style={{ marginRight: "8px" }} />
@@ -763,6 +786,23 @@ const Login = () => {
               <TextLink to={authPathFor("REGISTER", returnTo)}>
                 Create account
               </TextLink>
+            </Text>
+            <Text
+              mt="4px"
+              textAlign="center"
+              w="100%"
+              fontSize="md"
+              color="foreground"
+            >
+              Just looking?{" "}
+              <DemoTextButton
+                isStarting={isStarting}
+                isWaiting={isSigningOut || isLoggingIn}
+                onPress={tryDemo}
+                startingWords="Making your demo…"
+              >
+                Try the demo
+              </DemoTextButton>
             </Text>
           </VStack>
         </form>

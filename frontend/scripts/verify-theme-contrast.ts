@@ -1,7 +1,7 @@
 /**
  * semantic token contrast validation
  *
- * validates color contrast across all theme variants (5 themes × 2 modes = 10 variants) for:
+ * validates color contrast across every registered palette in both modes for:
  * - **WCAG AA compliance** (text: 4.5:1, UI components: 3:1)
  * - **minimum visibility** for decorative elements (1.3:1)
  *
@@ -19,13 +19,7 @@
  * - 1: one or more contrast violations detected
  */
 
-import {
-    marqueeTheme,
-    githubTheme,
-    ibmCarbonTheme,
-    gitlabPajamasTheme,
-    materialDesign3Theme,
-} from "../src/theme/color/definitions";
+import { themeRegistry } from "../src/theme/color/registry";
 import {
     ALL_TOKEN_PAIRS,
     THRESHOLDS,
@@ -38,13 +32,7 @@ import {
 // ============================================================================
 
 function runValidation() {
-    const themes = [
-        { name: "Marquee", def: marqueeTheme },
-        { name: "GitHub Primer", def: githubTheme },
-        { name: "IBM Carbon", def: ibmCarbonTheme },
-        { name: "GitLab Pajamas", def: gitlabPajamasTheme },
-        { name: "Material Design 3", def: materialDesign3Theme },
-    ];
+    const themes = Object.values(themeRegistry);
 
     const allResults: ValidationResult[] = [];
     let totalTests = 0;
@@ -65,7 +53,7 @@ function runValidation() {
     console.log();
 
     // run validation for each theme variant
-    for (const { def } of themes) {
+    for (const def of themes) {
         for (const mode of ["light", "dark"] as const) {
             const themeColors =
                 mode === "light" ? def.lightUnified : def.darkUnified;

@@ -794,6 +794,7 @@ it("shows a card save over a previously cached detail after the next list page l
   );
   await user.click(await screen.findByRole("link", { name: "First movie" }));
   await screen.findByRole("heading", { name: "First movie" });
+  await screen.findByRole("region", { name: "Your film" });
   expect(detailReads).toBe(1);
   await user.click(screen.getByRole("link", { name: "Back to Results" }));
   await screen.findByRole("link", { name: "First movie" });
@@ -809,6 +810,7 @@ it("shows a card save over a previously cached detail after the next list page l
   await screen.findByRole("link", { name: "Second movie" });
   await user.click(screen.getByRole("link", { name: "First movie" }));
   await screen.findByRole("heading", { name: "First movie" });
+  await screen.findByRole("region", { name: "Your film" });
   await waitFor(() => expect(detailReads).toBe(2));
   expect(screen.getByRole("button", { name: "Watchlist" })).toBeEnabled();
   expect(firstReads).toBe(2);

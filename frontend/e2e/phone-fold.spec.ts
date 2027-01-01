@@ -1,3 +1,4 @@
+import { historyPage } from "../tests/helpers/history";
 import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
@@ -9,9 +10,7 @@ import {
     focused,
     focusPageStart,
     footOf,
-    hasFocus,
     iconOf,
-    setTextSize,
     topOf,
 } from "./page-geometry";
 import {
@@ -93,7 +92,6 @@ test("filters stay closed on the way back to a list from a film left folded", as
     page,
 }) => {
     test.skip(target.name !== "local", "the film is served locally");
-    // short enough for the open filters to cover the bottom bar
     await page.setViewportSize({ width: 375, height: 553 });
     await serveFilmImages(page);
     await page.goto("/browse?minYear=1980");
@@ -124,11 +122,9 @@ test("filters stay closed on the way back to a list from a film left folded", as
     await expectShellOpen(page);
     await expect(pageLink(page, "Explore")).toBeFocused();
     await expect(
-        filterBar(page).getByRole("button", {
-            name: "Advanced filters",
-            exact: true,
-        }),
-    ).toHaveAttribute("aria-expanded", "false");
+        filterBar(page).getByRole("button", { name: "Filters, 1 on" }),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Filters" })).toBeHidden();
 });
 
 test("the folded button leads to Home's link on a film's page", async ({
@@ -186,7 +182,7 @@ test("focus in a bar moves to the folded button as it folds, and the page stays 
     await openExplore(page);
     await page.keyboard.press("Tab");
     for (const control of [
-        filterBar(page).getByRole("combobox", { name: "Genre", exact: true }),
+        filterBar(page).getByRole("button", { name: "Filters", exact: true }),
         page.getByRole("banner").getByRole("link", { name: "CineXplorer" }),
         pageLink(page, "Library"),
     ]) {
@@ -253,22 +249,22 @@ test("a window that becomes a phone's, or stops being one, has its bars open", a
     await expect(pageLink(page, "Explore")).toBeFocused();
 });
 
-test("a fold at the end of a list closes the advanced filters and stays folded, with every row drawn", async ({
+test("a fold at the end of a list stays folded, with every row drawn", async ({
     page,
 }, info) => {
     test.skip(target.name !== "local", "the films are served locally");
     await openExplore(page);
-    const advanced = filterBar(page).getByRole("button", {
-        name: "Advanced filters",
-        exact: true,
-        includeHidden: true,
-    });
-    const toEnd = () =>
-        page.evaluate(() =>
-            window.scrollTo({
-                top: document.documentElement.scrollHeight,
-                behavior: "instant",
-            }),
+    const toEnd = (shortBy = 0) =>
+        page.evaluate(
+            (shortBy) =>
+                window.scrollTo({
+                    top:
+                        document.documentElement.scrollHeight -
+                        innerHeight -
+                        shortBy,
+                    behavior: "instant",
+                }),
+            shortBy,
         );
     // the whole list, so that its end stays where it is
     const listHeight = () =>
@@ -281,23 +277,25 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
     }).toPass({ timeout: 15000 });
     for (const reducedMotion of ["no-preference", "reduce"] as const) {
         await page.emulateMedia({ reducedMotion });
-        await toEnd();
+        await page.evaluate(() =>
+            window.scrollTo({ top: 0, behavior: "instant" }),
+        );
+        await expectShellOpen(page);
+        await toEnd(40);
         await expect(foldedButton(page)).toBeVisible();
         await foldedButton(page).click();
         await expectShellOpen(page);
-        await advanced.click();
-        await expect(advanced).toHaveAttribute("aria-expanded", "true");
-        await settledShell(page);
+        await expect(
+            filterBar(page).getByRole("button", { name: "Filters" }),
+        ).toBeVisible();
         await toEnd();
         await expect(foldedButton(page)).toBeVisible();
-        await expect(advanced).toHaveAttribute("aria-expanded", "false");
         if (reducedMotion === "reduce") {
             // nothing is still on its way
             const at = await barAndFilmTops(page);
             await scrollPageBy(page, 0);
             expect(await barAndFilmTops(page)).toEqual(at);
         }
-        // the page's pull up as it shortens is no scroll of the visitor's
         await settledShell(page);
         await page.waitForTimeout(400);
         await expect(foldedButton(page)).toBeVisible();
@@ -309,79 +307,13 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
     await scanPage(page, info);
 });
 
-for (const { kind, covered, text, clear } of [
-    {
-        kind: "phone",
-        covered: { width: 375, height: 553 },
-        text: 16,
-        clear: { width: 390, height: 664 },
-    },
-    {
-        kind: "tablet, with large text",
-        covered: { width: 800, height: 480 },
-        text: 24,
-        clear: { width: 800, height: 1024 },
-    },
-])
-    test(`open filters that cover the bottom bar put its links out of reach until they close on a ${kind}`, async ({
-        page,
-        browserName,
-    }) => {
-        await page.setViewportSize(covered);
-        await page.goto("/browse?minYear=1980");
-        await setTextSize(page, text);
-        await expect(page.getByRole("article").first()).toBeVisible();
-        const advanced = filterBar(page).getByRole("button", {
-            name: "Advanced filters",
-            exact: true,
-        });
-        await expect(advanced).toHaveAttribute("aria-expanded", "true");
-        const focusLink = async () => {
-            const link = bottomBar(page)
-                .getByRole("link", { includeHidden: true })
-                .last();
-            await link.evaluate((element: HTMLElement) =>
-                element.focus({ preventScroll: true }),
-            );
-            return hasFocus(link);
-        };
-        await expect.poll(focusLink).toBe(false);
-        // back from the page's start, past the links. in Firefox it stays among the browser's own controls
-        if (browserName !== "firefox") {
-            await focusPageStart(page);
-            // it can leave the page before it comes round to the page's end
-            const footer = page.getByRole("contentinfo");
-            const atPagesEnd = footer
-                .or(bottomBar(page))
-                .filter({ has: focused(page) });
-            await expect(async () => {
-                await page.keyboard.press("Shift+Tab");
-                await expect(atPagesEnd).toHaveCount(1, { timeout: 200 });
-            }).toPass({ timeout: 5000 });
-            await expect(footer.filter({ has: focused(page) })).toHaveCount(1);
-        }
-
-        await page.evaluate(() =>
-            window.scrollTo({ top: 0, behavior: "instant" }),
-        );
-        if ((await advanced.getAttribute("aria-expanded")) === "true")
-            await advanced.click();
-        await expect(advanced).toHaveAttribute("aria-expanded", "false");
-        await expect(pageLink(page, "History")).toBeVisible();
-        expect(await focusLink()).toBe(true);
-
-        // a window with room for both leaves them alone
-        await page.setViewportSize(clear);
-        await advanced.click();
-        await expect(advanced).toHaveAttribute("aria-expanded", "true");
-        await settledShell(page);
-        expect(await focusLink()).toBe(true);
-    });
-
 test("a phone turned under a dialog onto a page too short to scroll has its bars open and solid", async ({
     page,
 }, info) => {
-    test.skip(target.name !== "local", "the local account's history is empty");
+    // other tests leave films in the shared account's history
+    await page.route("**/api/user-movie-data/history?*", (route) =>
+        route.fulfill({ json: historyPage([]) }),
+    );
     await signInToHome(page, info);
     const history = page.getByRole("region", { name: "History" });
     const dialog = page.getByRole("dialog", { name: "Review or log" });
@@ -390,7 +322,7 @@ test("a phone turned under a dialog onto a page too short to scroll has its bars
         { down: 72, from: history },
     ]) {
         // short enough that the empty page scrolls well past where its bars fold
-        await page.setViewportSize({ width: 844, height: 340 });
+        await page.setViewportSize({ width: 844, height: 300 });
         await page.goto("/history");
         await expect(page.getByText("Your history is empty")).toBeVisible();
         await scrollPageBy(page, down);

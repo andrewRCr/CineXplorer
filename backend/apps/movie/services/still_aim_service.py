@@ -5,19 +5,32 @@ from __future__ import annotations
 import logging
 import os
 import time
+from contextlib import suppress
 
+from django.core.cache import cache
 from django.db.models import OuterRef, QuerySet, Subquery
 from django.db.models.functions import JSONObject
+from redis.exceptions import RedisError
 
 from apps.movie.models import StillAim
 from apps.movie.still_aim.detector import find_subject
 from apps.movie.still_aim.lock import detection_lock
 
-from .tmdb_image_client import TMDBImageClient
+from .tmdb_image_client import StillConnectionError, StillDeadlineExceededError, TMDBImageClient
 
 logger = logging.getLogger("cinexplorer.movie")
 
 PATH_MAX = 255
+_STILL_HOST_PAUSED_KEY = "movie:still-host-paused"
+_STILL_HOST_PAUSE_SECONDS = 60
+
+
+def _still_host_paused() -> bool:
+    """use the shared pause when Redis can answer"""
+    try:
+        return cache.get(_STILL_HOST_PAUSED_KEY) is True
+    except RedisError:
+        return False
 
 
 def stored_stills(path_field: str) -> QuerySet[StillAim]:
@@ -39,7 +52,7 @@ class StillAimService:
     """returns a still's record, detecting its subject when there is none.
 
     the aim is an extra: whatever goes wrong in finding it is logged and leaves the still without a
-    record, so the caller carries on and a later call tries again.
+    record. a connection failure or timeout pauses new downloads across workers for a minute.
 
     Args:
         image_client: downloads the stills; tests replace it
@@ -61,7 +74,10 @@ class StillAimService:
         if not backdrop_path or len(backdrop_path) > PATH_MAX:
             return None
         try:
-            return _stored(backdrop_path) or self._detect(backdrop_path, tmdb_id)
+            record = _stored(backdrop_path)
+            if record is not None or _still_host_paused():
+                return record
+            return self._detect(backdrop_path, tmdb_id)
         except Exception as error:
             # only the type: the message can quote the still's address
             logger.error(
@@ -71,7 +87,13 @@ class StillAimService:
 
     def _detect(self, backdrop_path: str, tmdb_id: int) -> StillAim:
         started = time.monotonic()
-        image = self._image_client.get_still(backdrop_path)
+        try:
+            image = self._image_client.get_still(backdrop_path)
+        except (StillConnectionError, StillDeadlineExceededError):
+            # failures from concurrent downloads keep the first pause's expiry
+            with suppress(RedisError):
+                cache.add(_STILL_HOST_PAUSED_KEY, True, timeout=_STILL_HOST_PAUSE_SECONDS)
+            raise
         downloaded = time.monotonic()
         with detection_lock():
             locked = time.monotonic()

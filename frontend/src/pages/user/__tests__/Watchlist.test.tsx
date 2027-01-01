@@ -4,7 +4,11 @@ import { toaster, Toaster } from "@/components/core/chakra/toaster";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  onlineManager,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -30,6 +34,7 @@ import Watchlist from "../Watchlist";
 const url = `${apiBaseUrl}/user-movie-data/movies`;
 beforeEach(prepareLibrary);
 afterEach(() => {
+  onlineManager.setOnline(true);
   clearBrowserAuth();
   act(() => toaster.remove());
 });
@@ -392,6 +397,7 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
     await act(async () => {
       await Promise.all([started.nextUp.wait, started.pool.wait]);
     });
+    expect(screen.getByRole("heading", { name: "Watchlist" })).toBeVisible();
     expectLoadingCards();
 
     held.nextUp.release();
@@ -409,6 +415,45 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
   expect(
     await within(grid).findByRole("article", { name: "Film 1" }),
   ).toBeVisible();
+});
+
+it("waits offline for an unread Watchlist sort and reads it once when online", async () => {
+  const sortedReads: string[] = [];
+  const films = [rankedFilm(2), storedFilm(1), storedFilm(3)];
+  server.use(
+    http.get(url, ({ request }) => {
+      const sort = new URL(request.url).searchParams.get("sort");
+      if (sort === "title") sortedReads.push(sort);
+      return libraryMoviesResponse(request, films);
+    }),
+  );
+  page();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+  const user = userEvent.setup();
+  onlineManager.setOnline(false);
+  await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+  await user.click(await screen.findByRole("option", { name: "Title: A–Z" }));
+  await waitFor(() =>
+    expect(screen.getByLabelText("Location")).toHaveTextContent(
+      "/watchlist?sort=title&direction=asc",
+    ),
+  );
+
+  expect(screen.getByRole("heading", { name: "Later" })).toBeVisible();
+  expectLoadingCards();
+  expect(
+    screen.queryByText(
+      /Your watchlist is empty|Films you add to your watchlist land here|^0 films$/,
+    ),
+  ).not.toBeInTheDocument();
+  expect(sortedReads).toHaveLength(0);
+
+  onlineManager.setOnline(true);
+  expect(await screen.findByRole("link", { name: "Film 3" })).toBeVisible();
+  expect(
+    screen.queryByRole("status", { name: "Loading films" }),
+  ).not.toBeInTheDocument();
+  expect(sortedReads).toEqual(["title"]);
 });
 
 it("shows loading cards in place of an answered pool until the first Next Up read settles", async () => {

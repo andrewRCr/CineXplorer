@@ -3,7 +3,7 @@
 **Purpose:** The order of the work remaining before launch, and what is in and out of launch scope. Subject to change
 as we learn.
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-31
 
 ---
 
@@ -150,10 +150,15 @@ later work unit keeps them green.
   Archive: `reference/archive/2026-q4/technical/21_watchlist-queue/`
 - **Page titles, link previews and site icon** ✅ (2026-12-24): a title for each page, site-wide Open Graph tags with a
   preview image, and the site's own icon
-- **Responsive finish:** phone and tablet layouts, browser text sizes, touch areas and an accessibility spot-check
-  In progress: `tasks-responsive-finish.md`.
+- **Responsive finish** ✅ (2026-12-29): every page fits phones and tablets and browser text from 12 to 24px, with touch
+  areas a finger can hit, one-line notices the keyboard can reach, and a film's marks in gold when they are on.
+  Archive: `reference/archive/2026-q4/technical/28_responsive-finish/`
+- **Page loading and the footer** ✅ (2026-12-31): every page opens in one step, with nothing jumping or popping in as it
+  fills; a pressed film's poster travels to its page, and the footer is one line, or two short rows on small screens.
+  Archive: `reference/archive/2026-q4/technical/29_loading-and-footer/`
 - **Profile and Settings:** Profile made minimal, Settings removed
 - **Demo account,** so visitors can try the app without registering
+  In progress: `tasks-demo-account.md`.
 - **Launch:** production deployment, and the README and screenshots reconciled with what shipped, including a
   data-quality section on what the app filters out of TMDB's results
 

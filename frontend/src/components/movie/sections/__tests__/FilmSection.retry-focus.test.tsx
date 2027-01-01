@@ -87,6 +87,62 @@ it.each([
   },
 );
 
+it.each(["the film", "outside the section"])(
+  "preserves a usable focus target when a retained film is replaced after moving to %s",
+  async (place) => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const settled = gate();
+    onTestFinished(() => {
+      settled.release();
+      client.clear();
+    });
+    let reads = 0;
+    server.use(
+      http.get(`${apiBaseUrl}/movies/now-playing`, async () => {
+        const read = ++reads;
+        if (read === 2)
+          return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+        if (read === 3) await settled.wait;
+        return HttpResponse.json(
+          createMockMoviePage([
+            createMockCatalogueFilm({
+              tmdb_id: read === 1 ? 601 : 602,
+              title: read === 1 ? "Original film" : "Replacement film",
+            }),
+          ]),
+        );
+      }),
+    );
+    const query = homeWindowQuery("now-playing");
+    render(
+      <QueryClientProvider client={client}>
+        <PosterRowSection title="In theaters" query={query} />
+        <button type="button">Continue</button>
+      </QueryClientProvider>,
+    );
+    const film = await screen.findByRole("link", { name: "Original film" });
+    await act(() => client.invalidateQueries({ queryKey: query.queryKey }));
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    const user = userEvent.setup();
+    await user.click(retry);
+    const outside = screen.getByRole("button", { name: "Continue" });
+    await user.tab({ shift: place === "the film" });
+    expect(place === "the film" ? film : outside).toHaveFocus();
+
+    await act(() => settled.release());
+    expect(
+      await screen.findByRole("link", { name: "Replacement film" }),
+    ).toBeVisible();
+    const dest =
+      place === "the film"
+        ? screen.getByRole("heading", { name: "In theaters" })
+        : outside;
+    expect(dest).toHaveFocus();
+  },
+);
+
 it.each(["the film read", "session renewal"])(
   "keeps the loaded film and its focus when %s fails during a refresh",
   async (source) => {

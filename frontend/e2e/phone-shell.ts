@@ -14,10 +14,6 @@ export const filterBar = (page: Page) =>
         includeHidden: true,
     });
 
-/** the filter bar's advanced filters, open or closed */
-export const filterDrawer = (page: Page) =>
-    page.getByTestId("collapsible-sub-nav-drawer");
-
 /** every bar on the page, hidden ones too */
 const bars = (page: Page) =>
     topBar(page).or(page.getByRole("navigation", { includeHidden: true }));
@@ -175,7 +171,7 @@ export function barMovements(page: Page) {
     });
 }
 
-/** from now on, each transition the filter bar and its advanced filters start; read them with `jsonValue()` */
+/** from now on, each transition the filter bar starts; read them with `jsonValue()` */
 export function filterBarTransitions(page: Page) {
     return page.evaluateHandle(() => {
         const started: string[] = [];
@@ -184,7 +180,7 @@ export function filterBarTransitions(page: Page) {
             ({ target, propertyName }) => {
                 if (!(target instanceof HTMLElement)) return;
                 const id = target.dataset.testid;
-                if (id?.startsWith("collapsible-sub-nav"))
+                if (id === "collapsible-sub-nav")
                     started.push(`${id} ${propertyName}`);
             },
         );

@@ -49,6 +49,7 @@ export function useMeasuredLibrary({
     const instance = useRef<{
         key: string;
         value: Virtualizer<Window, Element>;
+        isLoading: boolean;
     } | null>(null);
     const onSave = useCallback((key: string) => {
         if (instance.current?.key === key)
@@ -84,12 +85,17 @@ export function useMeasuredLibrary({
             restore.key === scrollStorageKey ? restore.measurements : undefined,
     });
     useLayoutEffect(() => {
-        instance.current = { key: scrollStorageKey, value: virtualizer };
+        instance.current = {
+            key: scrollStorageKey,
+            value: virtualizer,
+            isLoading,
+        };
     });
     useEffect(
         () => () => {
             const last = instance.current;
-            if (last)
+            // a waiting virtualizer has no rows to replace the return's saved measurements
+            if (last && !last.isLoading)
                 keepLibraryMeasurements(last.key, last.value.takeSnapshot());
         },
         [],

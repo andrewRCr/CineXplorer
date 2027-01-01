@@ -1,17 +1,22 @@
 import { act, renderHook } from "@testing-library/react";
-import { type ReactNode } from "react";
-import { MemoryRouter, useLocation, useNavigate } from "react-router";
-import { expect, it, vi } from "vitest";
+import { useState, type ReactNode } from "react";
+import {
+  MemoryRouter,
+  NavigationType,
+  Router,
+  useLocation,
+  useNavigate,
+  type Location,
+  type Navigator,
+} from "react-router";
+import { expect, it } from "vitest";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import { useMovieCollectionUrl } from "@/hooks/movie/useMovieCollectionUrl";
 
-function renderBrowseUrl(
-  initialEntries: string[],
-  discardFilterDrafts?: () => void,
-) {
+function renderBrowseUrl(initialEntries: string[]) {
   return renderHook(
     () => ({
-      ...useMovieCollectionUrl(discardFilterDrafts),
+      ...useMovieCollectionUrl(),
       location: useLocation(),
       navigate: useNavigate(),
     }),
@@ -39,6 +44,66 @@ it("applies both filter updates requested before the router renders", () => {
   expect(result.current.browseParams).toMatchObject({
     minYear: "2001",
     minRating: "6",
+  });
+});
+
+it("keeps a change made while the router has drawn only the first of two before it", () => {
+  let address: Location<unknown> = {
+    pathname: "/browse",
+    search: "",
+    hash: "",
+    state: null,
+    key: "arrival",
+  };
+  let changes = 0;
+  const navigator = {
+    get location() {
+      return address;
+    },
+    createHref: () => "",
+    go: () => {},
+    push: () => {},
+    replace: (to, state: unknown) => {
+      if (typeof to === "string") throw new Error("Expected a path");
+      changes += 1;
+      address = {
+        ...address,
+        search: to.search ?? "",
+        state,
+        key: `change ${changes}`,
+      };
+    },
+  } satisfies Navigator & { location: object };
+  let draw = (_: typeof address) => {};
+  function LateRouter({ children }: { children: ReactNode }) {
+    const [drawn, setDrawn] = useState(address);
+    draw = setDrawn;
+    return (
+      <Router
+        location={drawn}
+        navigationType={NavigationType.Replace}
+        navigator={navigator}
+      >
+        {children}
+      </Router>
+    );
+  }
+  const { result } = renderHook(() => useMovieCollectionUrl(), {
+    wrapper: LateRouter,
+  });
+
+  act(() => result.current.handleBrowseParamsChange({ minYear: "1990" }));
+  const first = address;
+  act(() => result.current.handleBrowseParamsChange({ minRating: "7" }));
+  act(() => draw(first));
+  expect(result.current.browseParams.minRating).toBe("");
+  act(() => result.current.handleBrowseParamsChange({ language: "fr" }));
+  act(() => draw(address));
+
+  expect(result.current.browseParams).toMatchObject({
+    minYear: "1990",
+    minRating: "7",
+    language: "fr",
   });
 });
 
@@ -92,30 +157,6 @@ it("keeps a new navigation to the same URL between filter callbacks", () => {
   });
 
   expect(result.current.location.search).toBe("?minYear=2001");
-});
-
-it("resets drafts on navigation, including Back to the same URL", () => {
-  const discardFilterDrafts = vi.fn();
-  const { result } = renderBrowseUrl(["/browse"], discardFilterDrafts);
-
-  act(() => result.current.handleBrowseParamsChange({ minYear: "2001" }));
-  const filteredLocation = result.current.location;
-  expect(discardFilterDrafts).not.toHaveBeenCalled();
-
-  act(() => void result.current.navigate(filteredLocation.search));
-  expect(result.current.location.search).toBe(filteredLocation.search);
-  expect(discardFilterDrafts).toHaveBeenCalledTimes(1);
-
-  act(() => void result.current.navigate(-1));
-  expect(result.current.location.key).toBe(filteredLocation.key);
-  expect(discardFilterDrafts).toHaveBeenCalledTimes(2);
-
-  act(
-    () =>
-      void result.current.navigate(filteredLocation.search, { replace: true }),
-  );
-  expect(result.current.location.search).toBe(filteredLocation.search);
-  expect(discardFilterDrafts).toHaveBeenCalledTimes(3);
 });
 
 it("uses the reset as the base for the next update in the same render", () => {

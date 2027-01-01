@@ -7,11 +7,18 @@ import {
     it,
     vi,
 } from "vitest";
-import { waitFor } from "@testing-library/react";
+import { createElement } from "react";
+import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
+import {
+    Toaster,
+    toaster,
+    priorityToaster,
+} from "@/components/core/chakra/toaster";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
+import { gate } from "@tests/helpers/web-locks";
 import { apiBaseUrl } from "@/config/baseUrls";
-import { Logger, LogLevel } from "@/services/logger";
+import appLogger, { Logger, LogLevel } from "@/services/logger";
 import {
     clearTokens,
     legacyReport,
@@ -30,6 +37,81 @@ describe("browser report delivery and replay", () => {
         document.cookie = "csrftoken=synthetic-csrf; Path=/";
     });
     afterEach(clearTokens);
+
+    it("delivers one report when the CSRF endpoint is unavailable", async () => {
+        document.cookie = "csrftoken=; Max-Age=0; Path=/";
+        let csrfReads = 0;
+        const messages: unknown[] = [];
+        server.use(
+            http.get(`${apiBaseUrl}/csrf/`, () => {
+                csrfReads++;
+                if (csrfReads === 1) {
+                    return HttpResponse.json({}, { status: 503 });
+                }
+
+                // allow a second read to finish so a recursive report is observable and bounded
+                document.cookie = "csrftoken=synthetic-csrf; Path=/";
+                return HttpResponse.json({});
+            }),
+            http.post(`${apiBaseUrl}/logs/`, async ({ request }) => {
+                const message = messageOf(await request.json());
+                messages.push(message);
+                return message === "Primary incident"
+                    ? succeeded()
+                    : HttpResponse.json({}, { status: 503 });
+            }),
+        );
+
+        appLogger.updateConfig({ enableBackendReporting: true });
+        try {
+            const delivered =
+                await appLogger.reportCriticalError("Primary incident");
+            if (csrfReads > 0) {
+                await waitFor(() =>
+                    expect(messages).toContain(
+                        "Failed to initialize CSRF token:",
+                    ),
+                );
+            }
+            expect({ delivered, csrfReads, messages }).toEqual({
+                delivered: true,
+                csrfReads: 0,
+                messages: ["Primary incident"],
+            });
+        } finally {
+            appLogger.updateConfig({ enableBackendReporting: false });
+        }
+    });
+
+    it("keeps a failed log delivery quiet", async () => {
+        const clearNotices = () => {
+            toaster.remove();
+            priorityToaster.remove();
+        };
+        act(clearNotices);
+        render(createElement(Toaster));
+        const messages: unknown[] = [];
+        server.use(
+            http.post(`${apiBaseUrl}/logs/`, async ({ request }) => {
+                messages.push(messageOf(await request.json()));
+                return HttpResponse.json({}, { status: 503 });
+            }),
+        );
+        try {
+            await act(async () => {
+                await expect(
+                    reportingLogger().reportCriticalError("Quiet failure"),
+                ).resolves.toBe(false);
+            });
+
+            expect(messages).toEqual(["Quiet failure"]);
+            expect(
+                screen.queryByText("Something went wrong."),
+            ).not.toBeInTheDocument();
+        } finally {
+            act(clearNotices);
+        }
+    });
 
     it("removes only acknowledged reports when replay partly fails", async () => {
         localStorage.setItem(
@@ -306,76 +388,43 @@ describe("browser report delivery and replay", () => {
         ]);
     });
 
-    it("bounds stalled CSRF setup and prevents a late logging submission", async () => {
-        const received: unknown[] = [];
+    it("aborts a stalled log delivery and keeps the report for recovery", async () => {
+        const messages: unknown[] = [];
+        const started = gate();
+        const held = gate();
+        let signal: AbortSignal | undefined;
         server.use(
             http.post(`${apiBaseUrl}/logs/`, async ({ request }) => {
-                const payload: unknown = await request.json();
-                received.push(payload);
+                const message = messageOf(await request.json());
+                messages.push(message);
+                if (message === "Stalled incident") {
+                    signal = request.signal;
+                    started.release();
+                    await held.wait;
+                }
                 return succeeded();
             }),
         );
         const logger = reportingLogger();
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-        let release = () => {};
-        let pending: Promise<boolean> | undefined;
-        let csrfFinished = Promise.resolve();
+
         try {
             await expect(
                 logger.reportCriticalError("Healthy deadline"),
             ).resolves.toBe(true);
-            document.cookie = "csrftoken=; Max-Age=0; Path=/";
-            let started = () => {};
-            const csrfStarted = new Promise<void>((resolve) => {
-                started = resolve;
-            });
-            const held = new Promise<void>((resolve) => {
-                release = resolve;
-            });
-            csrfFinished = new Promise<void>((resolve) => {
-                server.events.on(
-                    "response:mocked",
-                    function csrfResponse({ request }) {
-                        if (new URL(request.url).pathname === "/api/csrf/") {
-                            server.events.removeListener(
-                                "response:mocked",
-                                csrfResponse,
-                            );
-                            resolve();
-                        }
-                    },
-                );
-            });
-            server.use(
-                http.get(`${apiBaseUrl}/csrf/`, async () => {
-                    started();
-                    await held;
-                    document.cookie = "csrftoken=synthetic-csrf; Path=/";
-                    return HttpResponse.json({});
-                }),
-            );
-            let outcome: boolean | undefined;
-            pending = logger
-                .reportCriticalError("Stalled CSRF incident")
-                .then((result) => {
-                    outcome = result;
-                    return result;
-                });
-            await csrfStarted;
+            const pending = logger.reportCriticalError("Stalled incident");
+            await started.wait;
             await vi.advanceTimersByTimeAsync(5000);
-            expect(outcome).toBe(false);
+            await expect(pending).resolves.toBe(false);
+
+            expect(signal?.aborted).toBe(true);
             expect(logger.getCriticalLogsFromStorage()).toEqual([
-                expect.objectContaining({ message: "Stalled CSRF incident" }),
+                expect.objectContaining({ message: "Stalled incident" }),
             ]);
+            expect(messages).toEqual(["Healthy deadline", "Stalled incident"]);
         } finally {
-            release();
-            if (pending) {
-                await csrfFinished;
-                await vi.advanceTimersByTimeAsync(100);
-                await pending;
-            }
+            held.release();
             vi.useRealTimers();
         }
-        expect(received.map(messageOf)).toEqual(["Healthy deadline"]);
     });
 });

@@ -2,8 +2,7 @@
  * tests for CollapsibleSubNav component
  *
  * a fixed-position sub-navigation bar that sits below the navbar and
- * collapses/expands based on scroll state. used for QuickBrowseBar on
- * list-view pages.
+ * collapses and expands based on scroll state. it contains the filter bar.
  *
  * test coverage:
  * - renders children when visible
@@ -17,7 +16,7 @@
 import { act } from "@testing-library/react";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@tests/helpers/test-renderer";
-import { CollapsibleSubNav } from "../CollapsibleSubNav";
+import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
 
 // =============================================================================
 // test helpers
@@ -25,31 +24,24 @@ import { CollapsibleSubNav } from "../CollapsibleSubNav";
 
 /** test ID for the sub-nav container */
 const SUB_NAV_TEST_ID = "collapsible-sub-nav";
-const DRAWER_TEST_ID = "collapsible-sub-nav-drawer";
 
 /** renders CollapsibleSubNav with default props and optional overrides */
 function renderSubNav(
   props: {
     isCollapsed?: boolean;
     children?: React.ReactNode;
-    drawerContent?: React.ReactNode;
-    isDrawerOpen?: boolean;
     onHeightChange?: (height: number) => void;
   } = {},
 ) {
   const {
     isCollapsed = false,
     children = <div>Test Content</div>,
-    drawerContent,
-    isDrawerOpen,
     onHeightChange,
   } = props;
 
   return render(
     <CollapsibleSubNav
       isCollapsed={isCollapsed}
-      drawerContent={drawerContent}
-      isDrawerOpen={isDrawerOpen ?? false}
       onHeightChange={onHeightChange}
     >
       {children}
@@ -374,33 +366,6 @@ describe("CollapsibleSubNav", () => {
 
       // should still render correctly
       expect(screen.getByText("Content")).toBeInTheDocument();
-    });
-
-    it("renders drawer content when open", () => {
-      renderSubNav({
-        drawerContent: <div>Advanced Filters Drawer</div>,
-        isDrawerOpen: true,
-      });
-
-      expect(screen.getByTestId(DRAWER_TEST_ID)).toBeInTheDocument();
-      expect(screen.getByText("Advanced Filters Drawer")).toBeInTheDocument();
-      expect(screen.getByTestId(DRAWER_TEST_ID)).toHaveAttribute(
-        "aria-hidden",
-        "false",
-      );
-      expect(screen.getByTestId(DRAWER_TEST_ID)).not.toHaveAttribute("inert");
-    });
-
-    it("hides drawer content when closed", () => {
-      renderSubNav({
-        drawerContent: <div>Hidden Drawer</div>,
-        isDrawerOpen: false,
-      });
-
-      const drawer = screen.getByTestId(DRAWER_TEST_ID);
-      expect(drawer).toHaveAttribute("aria-hidden", "true");
-      expect(drawer).toHaveAttribute("inert");
-      expect(drawer).toHaveStyle({ maxHeight: "0px" });
     });
   });
 });

@@ -1,3 +1,4 @@
+import { loadPicture } from "@tests/helpers/picture";
 import { beforeEach, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
@@ -98,6 +99,7 @@ it.each([
       expect(within(option).getByText(movie.title)).toBeVisible();
       expect(within(option).getByText(`(${movie.year})`)).toBeVisible();
       const poster = within(option).getByRole("presentation");
+      loadPicture(poster);
       expect(poster).toBeVisible();
       expect(poster).toHaveAttribute(
         "src",

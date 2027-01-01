@@ -65,6 +65,6 @@ substituting for a spec.
 - Live content can expose an accessibility failure only after deployment; it needs a fix or a justified baseline entry.
 - Chromium installation and the development stack add CI cost; Firefox, WebKit, mobile, OAuth, and watchlists remain
   outside this tier.
-- Repeated local registration can hit its three-per-hour limit; the worktree's registration throttle history must be
+- Repeated local registration can hit its hourly limit; the worktree's registration throttle history must be
   cleared before another run. The primary stack still sends real mail if used as the local target.
 - Staging needs a manually maintained verified account, and failures have no retained browser artifacts.

@@ -170,7 +170,7 @@ A service can call another service when it needs that service's behavior, sharin
 model's QuerySets for stored facts. `UserMovieHistoryService` pages the unified log and changes with SQL and
 loads the full contents of a change group on request.
 `StillAimService` finds and stores a still's subject for `MovieService`'s film page read, `UserMovieDataService`'s
-saves and the nightly `refresh_movie_cards`, and its failures never reach them;
+saves, `store_demo_films` and the nightly `refresh_movie_cards`, and its failures never reach them;
 `MovieEnrichmentService` reads the same QuerySet when attaching user state to movie responses.
 
 **Current service dependencies:**
@@ -231,6 +231,7 @@ def get_movie_service() -> MovieService:
 | UserMovieHistoryService | `user_movie_data/services/user_movie_history_service.py` | Class + paged SQL                    | Unified log and list changes                    |
 | MovieEnrichmentService  | `user_movie_data/services/movie_enrichment_service.py`   | Class + ORM                          | Enriches movies with user data                  |
 | AuthenticationService   | `authentication/services/authentication_service.py`      | Class + DI (extensive)               | Security-critical auth operations               |
+| DemoService             | `demo/services/demo_service.py`                          | Class + DI + ORM                     | Starts a filled demo account and signs it in    |
 | BaseTMDBService         | `movie/services/base_service.py`                         | Base class                           | Shared DI pattern for TMDB services             |
 
 ---
@@ -430,6 +431,8 @@ export const getMovieDetail = (tmdb_id: string | number) => {
 | `mark_memory.py`              | `backend/apps/user_movie_data/services/` | Two-minute mark reversal state     |
 | `movie_enrichment_service.py` | `backend/apps/user_movie_data/services/` | Enrichment with user data          |
 | `authentication_service.py`   | `backend/apps/authentication/services/`  | Auth operations                    |
+| `demo_service.py`             | `backend/apps/demo/services/`            | Starting a demo account            |
+| `sample_writer.py`            | `backend/apps/demo/services/`            | The films a demo starts with       |
 
 ### Frontend
 

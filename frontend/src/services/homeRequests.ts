@@ -13,6 +13,7 @@ export const homeSectionOptions: ReadOptions = {
 };
 
 export type HomeFilmWindow = "now-playing" | "upcoming";
+export const publicHomeWindowKey = ["movies", "home", "public"] as const;
 
 /** catalog rows can load while reading the visitor's session fails */
 export async function readPublicHomeWindow(

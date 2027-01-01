@@ -4,8 +4,17 @@ import { TextLink, FloatingAlert } from "@/components/common";
 import { AuthFormCard, FormField } from "@/components/auth";
 import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useFirstErrorFocus } from "@/hooks/auth/useFirstErrorFocus";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type SubmitEvent,
+} from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
+import { ROUTES } from "@/constants/routes";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { pressArea } from "@/theme/touch-target";
 import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
@@ -13,12 +22,15 @@ import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
 const Register = () => {
   const authContext = useAuthContext();
   const register = authContext?.register;
+  const isInDemo = Boolean(authContext?.user?.demo_ends_at);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const loginPath = loginPathFor(searchParams.get("next"));
   const [registrationError, setRegistrationError] = useState("");
   const currentVisit = useRef<typeof location | null>(null);
+  const isRefusedShort = useRef(false);
+  const { form, leadToError } = useFirstErrorFocus();
 
   useLayoutEffect(() => {
     currentVisit.current = location;
@@ -43,11 +55,21 @@ const Register = () => {
       }
       if (!values.password) {
         errors.password = "Required";
+      } else if (isRefusedShort.current) {
+        // every field is checked again as focus leaves one, and the error stays until the password changes
+        errors.password = PASSWORD_TOO_SHORT;
       }
       return errors;
     },
-    onSubmit: async (values) => {
+    onSubmit: async (values, { setFieldError }) => {
       const { username, email, password } = values;
+      setRegistrationError("");
+      // checked here, not in validate, so nobody is corrected while still typing
+      if (isPasswordTooShort(password)) {
+        isRefusedShort.current = true;
+        setFieldError("password", PASSWORD_TOO_SHORT);
+        return undefined;
+      }
       if (register) {
         const submittedAddress = window.location.href;
         // the submit button shows registration's progress (formik.isSubmitting)
@@ -55,15 +77,18 @@ const Register = () => {
 
         if (response.success) {
           const message =
-            "Account created! Check your email to verify your account before signing in.";
+            "Account created! Check your email to verify your account before signing in. We delete accounts that aren't verified within 14 days.";
           // the browser address can change before the router commits the new visit
-          if (
+          const hasLeft =
             currentVisit.current !== location ||
             window.location.href !== submittedAddress ||
-            isLegalDocumentPath(window.location.pathname)
-          ) {
-            priorityToaster.success({ title: message });
-            return;
+            isLegalDocumentPath(window.location.pathname);
+          if (hasLeft || isInDemo) {
+            // twice the usual time, for twice the usual words
+            priorityToaster.success({ title: message, duration: 8000 });
+            // the demo goes on. the sign-in page would send its visitor away with the next step unread.
+            if (!hasLeft) void navigate(ROUTES.HOME);
+            return true;
           }
 
           setRegistrationError("");
@@ -74,12 +99,22 @@ const Register = () => {
               message,
             },
           });
+        } else if (isLegalDocumentPath(window.location.pathname)) {
+          priorityToaster.error({ title: response.error.message });
         } else {
           setRegistrationError(response.error.message);
         }
+        return true;
       }
+      return undefined;
     },
   });
+
+  const send = async (event: SubmitEvent) => {
+    event.preventDefault();
+    // formik gives nothing back when a mistake kept the form from being sent
+    if ((await formik.submitForm()) === undefined) leadToError();
+  };
 
   return (
     <Box
@@ -101,7 +136,7 @@ const Register = () => {
             </FloatingAlert>
           </Box>
         )}
-        <form onSubmit={formik.handleSubmit}>
+        <form ref={form} onSubmit={(event) => void send(event)}>
           <VStack gap="24px" align="flex-start">
             <Text as="h1" fontSize="xl" fontWeight="semibold">
               Create an account
@@ -142,6 +177,7 @@ const Register = () => {
               error={formik.errors.password}
               touched={formik.touched.password}
               onChange={(e) => {
+                isRefusedShort.current = false;
                 formik.handleChange(e);
                 setRegistrationError("");
               }}
@@ -162,7 +198,17 @@ const Register = () => {
             <SignUpNotice />
             <Text mt="16px" textAlign="center" w="100%" fontSize="md">
               Already have an account?{" "}
-              <TextLink to={loginPath}>Sign in</TextLink>
+              <TextLink
+                to={loginPath}
+                onClick={(event: MouseEvent) => {
+                  if (!isInDemo) return;
+                  // signing in ends the demo, and signing out of it opens the sign-in page
+                  event.preventDefault();
+                  void authContext?.logout();
+                }}
+              >
+                Sign in
+              </TextLink>
             </Text>
           </VStack>
         </form>

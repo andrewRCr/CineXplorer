@@ -1,11 +1,13 @@
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { NavigationType, useNavigationType } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
+import { DEMO_ENDED_PARAM } from "@/constants/routes";
 import { getChangeCount } from "@/lib/session";
 import { SignedInHome } from "./SignedInHome";
 import { Button, Container, Text, VisuallyHidden } from "@chakra-ui/react";
@@ -13,11 +15,22 @@ import { AuthContext } from "@/contexts/AuthContext";
 import { EmptyFilmSectionFocus } from "@/contexts/EmptyFilmSectionFocus";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import LoadingContent from "@/components/layout/LoadingContent";
+import { scrollToPageTop } from "@/components/layout/usePageWait";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import { pressArea } from "@/theme/touch-target";
-import { HomeHero } from "./HomeHero";
+import { DEMO_ENDED, HomeHero } from "./HomeHero";
 import { HomeBand } from "./HomeBand";
 import { WhatsOn } from "./WhatsOn";
+
+function inViewport(element: HTMLElement) {
+  const { top, bottom, left, right } = element.getBoundingClientRect();
+  return (
+    top < window.innerHeight &&
+    bottom > 0 &&
+    left < window.innerWidth &&
+    right > 0
+  );
+}
 
 export default function Home() {
   const auth = useAuthContext();
@@ -29,30 +42,62 @@ export default function Home() {
   const showRecovery =
     checkingSession && (showedRecovery || retry !== undefined);
   if (showRecovery !== showedRecovery) setShowedRecovery(showRecovery);
-  // how the visitor came; a press of Home's own link while on it changes the type, and isn't a visit
-  const [arrival] = useState(useNavigationType());
-  // the page before may have been scrolled down, and the browser goes back to that place as Home's films load
-  useLayoutEffect(() => {
-    if (arrival !== NavigationType.Pop) window.scrollTo(0, 0);
-  }, [arrival]);
+  const { pathname } = useLocation();
+  // Home stays mounted when its own link is pressed
+  useLayoutEffect(() => scrollToPageTop(pathname), [pathname]);
+  const [params, setParams] = useSearchParams();
+  const marked = params.has(DEMO_ENDED_PARAM);
+  // the marker leaves the address at once, so that a reload or a shared link doesn't say it again
+  const [demoEnded, setDemoEnded] = useState(marked);
+  useEffect(() => {
+    if (!marked) return;
+    setParams(
+      (current) => {
+        const rest = new URLSearchParams(current);
+        rest.delete(DEMO_ENDED_PARAM);
+        return rest;
+      },
+      { replace: true },
+    );
+  }, [marked, setParams]);
+  // word of a demo that ended is nothing to say to whoever has signed in since, when they sign out
+  if (demoEnded && status === "authenticated") setDemoEnded(false);
+  const [startedHere, setStartedHere] = useState(false);
   const retryControl = useRef<HTMLButtonElement>(null);
   const homeHeading = useRef<HTMLHeadingElement | null>(null);
   const recoveryHadFocus = useRef(false);
+  const visibleOutsideFocus = useRef<HTMLElement | null>(null);
   const recoveryRef = useCallback(
     (container: HTMLDivElement | null) => () => {
-      recoveryHadFocus.current =
-        container?.contains(document.activeElement) ?? false;
+      const focused = document.activeElement;
+      recoveryHadFocus.current = container?.contains(focused) ?? false;
+      visibleOutsideFocus.current =
+        !recoveryHadFocus.current &&
+        focused instanceof HTMLElement &&
+        focused.matches(":focus-visible") &&
+        inViewport(focused)
+          ? focused
+          : null;
     },
     [],
   );
   const settledHeadingRef = useCallback(
     (heading: HTMLHeadingElement | null) => {
       homeHeading.current = heading;
-      if (!heading || !recoveryHadFocus.current) return;
+      if (!heading) return;
+      const restoreHeading = recoveryHadFocus.current;
       recoveryHadFocus.current = false;
-      if (document.activeElement === document.body) {
+      const outside = visibleOutsideFocus.current;
+      visibleOutsideFocus.current = null;
+      if (restoreHeading && document.activeElement === document.body) {
         heading.focus({ preventScroll: true });
         heading.scrollIntoView({ block: "nearest" });
+      } else if (
+        outside &&
+        document.activeElement === outside &&
+        !inViewport(outside)
+      ) {
+        outside.scrollIntoView({ block: "nearest" });
       }
     },
     [],
@@ -85,19 +130,24 @@ export default function Home() {
       </Container>
     );
   } else if (status === "resolving") {
-    content = <LoadingContent mode="content" />;
+    content = <LoadingContent />;
   } else if (status === "authenticated") {
     content = (
       <SignedInHome
         key={getChangeCount()}
         generation={getChangeCount()}
         headingRef={settledHeadingRef}
+        startedHere={startedHere}
       />
     );
   } else {
     content = (
       <>
-        <HomeHero headingRef={settledHeadingRef} />
+        <HomeHero
+          headingRef={settledHeadingRef}
+          notice={demoEnded ? DEMO_ENDED : undefined}
+          onStart={() => setStartedHere(true)}
+        />
         <Container {...pageContainerProps}>
           <WhatsOn />
         </Container>

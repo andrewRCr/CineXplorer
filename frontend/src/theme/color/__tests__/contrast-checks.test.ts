@@ -8,14 +8,8 @@ import {
 } from "@/theme/color/contrast-checks";
 import { resolveColorStack } from "@/theme/color/contrast";
 import { createUnifiedTheme, type ThemeName } from "@/theme/color";
+import { themeNames as themes } from "@/theme/color/registry";
 
-const themes: ThemeName[] = [
-    "marquee",
-    "ibm-carbon",
-    "github-primer",
-    "gitlab-pajamas",
-    "material-design-3",
-];
 const surfaces = ["background", "layer-01", "layer-02", "layer-03"];
 const chipSurfaces = [...surfaces, "layer-hover-01", "layer-hover-02"];
 const statuses = ["success", "destructive", "warning", "info"];
@@ -28,6 +22,60 @@ const backdropPair = {
 interface RequiredPair extends TokenPair {
     themes?: readonly ThemeName[];
 }
+// what Explore's filters draw in the bar, and in the sheet and the pop-ups
+const exploreFilters: TokenPair[] = [
+    // a control's words, off and on and under the pointer, and the number on Filters
+    { fg: "foreground", bg: "field-02" },
+    ...["imdb-gold/28", "tertiary/8", "primary/8"].map((bg) => ({
+        fg: "foreground",
+        bg,
+        backdrop: ["layer-01"],
+    })),
+    { fg: "layer-01", bg: "imdb-gold" },
+    // its edge on both sides, off and on and open, and the sort menu's
+    ...["layer-01", "field-02"].map((bg) => ({
+        fg: "button-outline",
+        bg,
+        threshold: "ui" as const,
+    })),
+    ...["imdb-gold", "border-strong-02"].map((fg) => ({
+        fg,
+        bg: "layer-01",
+        threshold: "ui" as const,
+    })),
+    // the words of an open control whose filter is on, and a choice's, off and on and under the pointer
+    { fg: "imdb-gold", bg: "layer-02" },
+    ...["imdb-gold/28", "foreground/6", "foreground/12"].map((bg) => ({
+        fg: "foreground",
+        bg,
+        backdrop: ["layer-02"],
+    })),
+    // a row's value and "Any", at rest and under the pointer
+    { fg: "foreground", bg: "layer-02" },
+    { fg: "on-muted", bg: "layer-02" },
+    { fg: "foreground", bg: "tertiary/8", backdrop: ["layer-02"] },
+    // Clear all in the bar and below it
+    ...["layer-01", "layer-02"].flatMap((surface) => [
+        { fg: "destructive", bg: surface },
+        { fg: "destructive", bg: "tertiary/8", backdrop: [surface] },
+    ]),
+    // From and To, and the outline they share with their pop-up
+    { fg: "foreground", bg: "field-03" },
+    ...["layer-02", "field-03"].map((bg) => ({
+        fg: "border-strong-02",
+        bg,
+        threshold: "ui" as const,
+    })),
+    // keyboard focus: a ring, a menu's edge, and the marked row of a list in the sheet
+    ...["layer-01", "layer-02"].map((bg) => ({
+        fg: "ring",
+        bg,
+        threshold: "ui" as const,
+    })),
+    ...["layer-01", "field-02", "layer-02", "field-03", "layer-03"].map(
+        (bg) => ({ fg: "tertiary", bg, threshold: "ui" as const }),
+    ),
+];
 const required: RequiredPair[] = [
     ...["success", "foreground", "destructive"].flatMap((fg) =>
         chipSurfaces.map((bg) => ({ fg, bg, threshold: "ui" as const })),
@@ -50,21 +98,45 @@ const required: RequiredPair[] = [
     })),
     { fg: "on-badge", bg: "badge" },
     { fg: "on-primary", bg: "primary" },
+    { fg: "on-primary", bg: "primary-hover" },
+    { fg: "on-primary", bg: "primary-active" },
+    { fg: "on-button-subtle", bg: "secondary-hover" },
+    ...["background", "layer-01"].flatMap((surface): TokenPair[] => [
+        { fg: "on-button-secondary", bg: surface },
+        { fg: "button-outline", bg: surface, threshold: "ui" },
+        { fg: "on-muted", bg: surface, threshold: "ui" },
+        ...["button-secondary-hover", "button-secondary-pressed"].map(
+            (bg): TokenPair => ({
+                fg: "on-muted",
+                bg,
+                backdrop: [surface],
+                threshold: "ui",
+            }),
+        ),
+        {
+            fg: "on-button-secondary",
+            bg: "button-secondary-hover",
+            backdrop: [surface],
+        },
+        {
+            fg: "on-button-secondary",
+            bg: "button-secondary-pressed",
+            backdrop: [surface],
+        },
+    ]),
     { fg: "on-muted", bg: "background" },
     { fg: "foreground", bg: "layer-02", threshold: "ui" },
-    // a field's text, placeholder, active-filter text and border on its fill; field-03 holds checkboxes only
-    ...["field-01", "field-02", "field-03", "field-popover"].map((bg) => ({
+    // a field's text, placeholder and border on its fill
+    ...["field-01", "field-02", "field-03"].map((bg) => ({
         fg: "foreground",
         bg,
     })),
-    ...["field-01", "field-02", "field-popover"].map((bg) => ({
+    ...["field-01", "field-02"].map((bg) => ({
         fg: "on-muted",
         bg,
     })),
-    { fg: "primary", bg: "field-02" },
     { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
     { fg: "border-strong-01", bg: "field-02", threshold: "ui" },
-    { fg: "border-strong-01", bg: "field-popover", threshold: "ui" },
     ...statuses.flatMap((fg) => surfaces.map((bg) => ({ fg, bg }))),
     {
         fg: "border-subtle-01",
@@ -118,12 +190,13 @@ const required: RequiredPair[] = [
             threshold: "ui",
         },
     ]),
-    // a filter's text on the page, on and off and under the pointer
+    // a filter of the library's on the page, on and off and under the pointer
     { fg: "foreground", bg: "imdb-gold/28" },
     { fg: "foreground", bg: "foreground/6" },
     { fg: "foreground", bg: "foreground/12" },
     // the edge of a filter that is on, and a gold icon with nothing behind it
     { fg: "imdb-gold", bg: "background", threshold: "ui" },
+    ...exploreFilters,
 ];
 
 function applicable(pair: RequiredPair, theme: ThemeName) {

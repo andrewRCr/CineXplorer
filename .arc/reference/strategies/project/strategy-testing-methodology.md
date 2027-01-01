@@ -167,6 +167,7 @@ frontend/
     ├── sign-in.spec.ts
     ├── sign-out-tabs.spec.ts
     ├── two-sign-ins.spec.ts
+    ├── demo.spec.ts
     ├── browse.spec.ts
     ├── movie-detail.spec.ts
     ├── back-to-results.spec.ts
@@ -179,6 +180,9 @@ frontend/
     ├── background.spec.ts
     ├── axe-motion.spec.ts
     ├── legal-pages.spec.ts
+    ├── footer.spec.ts
+    ├── page-opening.spec.ts
+    ├── film-early.spec.ts
     ├── tracking-journey.spec.ts
     ├── rating-selection.spec.ts
     ├── card-layout.spec.ts
@@ -197,7 +201,8 @@ frontend/
     ├── target.ts
     ├── axe.ts
     ├── axe-baseline.ts
-    └── axe-reporter.ts
+    ├── axe-reporter.ts
+    └── shard-reporter.ts
 ```
 
 ### When to Use Each Test Type
@@ -877,6 +882,10 @@ and History journey in `library.spec.ts`, and finding a film from the bar's sugg
 reversal, saved order after reload, Next Up's order on Home and a focused first poster's whole focus ring inside the
 row. It scans the pages it reaches, including open
 Arrange and picker states, and skips staging. Before merge, run it once each in WebKit and Firefox (ADR-056).
+`demo.spec.ts` starts a demo from each place that offers one, by touch at 390px and by keyboard at 1280px. It rates and
+moves films, opens a second tab, makes an account, signs out, and deletes demos to see what their open tabs do. Its starts
+are real ones, against the films `seed_dev_data` stores; refusals are answered by the test. It skips staging, where each
+run would leave demos behind. Before merge, run it once each in WebKit and Firefox.
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
 and account scenarios use 1280×800. Six specs start at 360×800 and cover the phone shell; their shared steps are in
@@ -887,18 +896,53 @@ and account scenarios use 1280×800. Six specs start at 360×800 and cover the p
 - `phone-bottom-bar.spec.ts`: the five links, current-page marks and return after sign-in, Home opening at its top, and
   both bars' surfaces, reduced transparency included
 - `phone-notices.spec.ts`: where notices and back to top sit, with the bars open and folded, and notices in short
-  windows and with large text
-- `phone-fold.spec.ts`: folding and reopening, focus transfer and inert bars, grid rendering after a fold, links covered
-  by advanced filters, a window that changes size under a dialog, landscape phones, tablets and reduced motion
-- `phone-fold-holds.spec.ts`: what holds the shell open, a filter field being typed in included, and the account menu
-  closing on a scroll
+  windows and with large text, plus notice clearance and Back to top with the filter sheet open
+- `phone-fold.spec.ts` checks folding, reopening, focus transfer, inert folded bars, grid rendering after a fold,
+  a window changing size under a dialog, landscape phones, tablets and reduced motion.
+- `phone-fold-holds.spec.ts` checks that Sort and search hold the bars open, that closing gives focus time in view,
+  and that a scroll closes the account menu.
 
-The top bar's and the bottom bar's also check 320px widths and enlarged text. Five specs use the local stack
-for responsive layout and feedback:
+The top bar's and the bottom bar's also check 320px widths and enlarged text.
+
+Explore's form specs check fit with no filters, all genres and certifications, and long values. These fit cases run
+locally in Chromium with `atTextSizes`. Entries give widths in pixels, with heights of 45rem unless shown.
+
+| Default text | Phone sheet | Tablet pop-up | Wide row |
+| ------------ | ----------- | ------------- | -------- |
+| 12px | 320, 390, 568×320 | 600 | 768, 1024, 1180, 1280, 1920, 1100×320 |
+| 16px | 320, 390, 568×320 | 768 | 1024, 1180, 1280, 1920, 1100×320 |
+| 20px | 320, 390, 768, 568×320, 1100×320 | 1024 | 1280, 1920 |
+| 24px | 320, 390, 768, 1024, 568×320, 1100×320 | 1180, 1280 | 1536, 1920 |
+
+- `filter-sheet.spec.ts` checks the sheet, its choices, focus and dismissal, a turned phone, WCAG's text spacing, the
+  announced count and accessibility.
+  Its pinned-page cases use Chromium with a 390×844 mobile touch context. The iPhone case sets
+  `navigator.platform` to `iPhone` and `navigator.userAgentData` to `undefined`. It first checks that opening the
+  sheet fixes the body at the negative scroll offset and leaves the window scroll at zero. Then it checks the
+  films behind the sheet, position on close and returning to the top after a choice.
+- `filter-popup.spec.ts` checks the tablet join, scrolling above the bottom bar and the fixed footer, including
+  at 768×480. It covers keyboard and outside presses, bar holds and focus when changing among all three forms.
+- `filter-row.spec.ts` checks the wide row's fit and folding, joined pop-ups and range lists at 1100×320. Touch
+  checks use 768px and 1180px at 12px text, 1180px at 16px and 1536px at 24px. It also checks notice clearance
+  and stacking against Back to top and search suggestions.
+
+The cases on keys, focus and presses outside in all three, and the changes of form in the tablet's, are written to run in
+Chromium, WebKit and Firefox. The sheet's and the tablet's specs run only on the local stack. In the wide row's, the
+sized cases and the count's do, and the folding and reach cases reuse a film list.
+
+Eight specs use the local stack for responsive layout and feedback:
 
 - `text-size.spec.ts` checks breakpoints, wrapping, text spacing and control sizes across browser text sizes.
 - `press-areas.spec.ts` presses the enlarged hit areas and checks that neighboring controls remain reachable. At 1180px
   with touch it also presses the arrows of the cast, crew and "Known for" rows.
+- `footer.spec.ts` checks the footer's rows on each side of `lg`, its fit and its press areas at each text size, its edges
+  and its height in every palette at the usual one, and that Back to top and notices stand clear of it at a page's end.
+- `page-opening.spec.ts` holds back replies, fonts and pictures to check how pages wait, open and return. In every frame
+  it reads the footer's place and which parts of the page are there, and where (`samplePageFrames` in
+  `page-geometry.ts`), and the animations that reach them (`samplePageFades` and `samplePartFades`).
+- `film-early.spec.ts` records the film requests the browser sends while a pointer rests on posters, passes over them and
+  presses one, and answers them itself: held, answered or refused. The server's limit on early requests has backend
+  tests.
 - `phone-dialogs.spec.ts` checks space around small dialogs, scrolling inside them and their wider layouts.
   It also checks Arrange and the phone's film pop-up backdrops.
 - `notice-fit.spec.ts` checks copy wrapping, action placement, stack height, dismissal and short-window placement.
@@ -1091,18 +1135,18 @@ emulation at 360px to check for three whole cast entries and part of a fourth. W
   Both overrides serve only same-origin GETs. Tracking and rating specs skip before database setup on staging. The
   specs change none of the staging account's saved data.
   Staging answers 60 film-list reads from one address in a clock minute and refuses the rest, and every spec shares the
-  runner's address. `filter-row.spec.ts` and `filter-drawer.spec.ts` need a list only to scroll, so they reuse one the
-  run has read (`reuseFilmLists`). A spec that opens Explore many times in a row does the same.
+  runner's address. The folding and reach cases in `filter-row.spec.ts` reuse a film list with `reuseFilmLists`.
   The bars' specs, `phone-*.spec.ts`, leave staging to three tests: the film page at 360px, and the two tagged
   `@staging`, the phone's navigation signed in and the fold on Explore. The rest check layout and focus, which a deploy
   doesn't change, and would add over three minutes and more sign-ins than staging allows in one (five). A new check of
   the bars runs there only if it proves something about the deployed site.
 
 A PATCH of an unstored movie at `/api/user-movie-data/{tmdb_id}` reaches TMDB; the tracking fixtures seed their stored
-movie first so real writes stay deterministic. The Library journey uses the two cards stored by `seed_dev_data`,
-resets their records before each run, and serves its own catalogue fixtures. Assertions read titles from the browse
-responses the page received rather than assuming synthetic data. Each movie card has one poster link named for the
-film. Find it by its exact accessible name within the card or list under test.
+movie first so real writes stay deterministic. `seed_dev_data` stores the Library journey's two cards, and one for each
+of the demo's 36 films, by title and date only. The Library journey uses its two, resets their records before each run,
+and serves its own catalogue fixtures. Assertions read titles from the browse responses the page received rather than
+assuming synthetic data. Each movie card has one poster link named for the film. Find it by its exact accessible name
+within the card or list under test.
 
 The pull-request job runs the development stack and is required by `ci-ok`. The staging job runs after deployment
 and its health check; a failure makes the workflow red without rollback. Local failures retain a trace and screenshot
@@ -1157,7 +1201,7 @@ and launch-checks the browser it runs. Keep the flag straight after `e2e`: route
 to place these runs on a machine with that browser's libraries. Playwright's WebKit is not Safari, and its Firefox is
 patched, so a pass there doesn't stand in for those browsers on a phone.
 
-Before merge, run `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts`, `card-placeholder.spec.ts`,
+Before merge, run `demo.spec.ts`, `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts`, `card-placeholder.spec.ts`,
 `back-steps.spec.ts` and `notice-keyboard.spec.ts` in all three browsers. The text-size, press-area, phone-dialog and
 notice-fit specs run in Chromium.
 
@@ -1177,7 +1221,7 @@ That form requires `E2E_BASE_URL`. Local credentials default to the seeded accou
 `E2E_PASSWORD` overrides available. The local target accepts the development certificate. Running sign-up against the
 primary checkout sends real mail: use `stack-check` or the worktree's browsable stack.
 
-Registration permits three attempts per client IP per hour, including requests rejected for an existing account.
+Registration permits ten attempts per client IP per hour, refused ones included.
 Repeated sign-up runs against one browsable stack can hit this limit. From the worktree root, clear only that stack's
 registration history, then rerun:
 
@@ -1186,12 +1230,18 @@ docker compose -f infrastructure/docker-compose.yml -f infrastructure/docker-com
   sh -c 'redis-cli --scan --pattern "*:throttle_auth_register_*" | xargs -r redis-cli del'
 ```
 
+One address can start 20 demos in 24 hours, and a run of `demo.spec.ts` makes more than half of them. To run it again on
+the same stack, clear the count the same way, with the pattern `*:throttle_demo_*`.
+
 For staging, export `E2E_BASE_URL`, `E2E_USERNAME`, and `E2E_PASSWORD` in your own terminal without putting credential
 values in shell history, then run `E2E_TARGET=staging npm run test:e2e` from `frontend/`. All three settings are
 required. Staging validates its HTTPS certificate. CI reads the URL variable and credential secrets from the
 `staging` GitHub environment. Confirm a manual staging run before merge; registration and the saved-film journey are skipped,
 and its local
 confirmation-notice baseline can therefore be listed as unmatched.
+
+CI splits the suite with `--shard`, and `shard-reporter.ts` deals the tests out to the parts one at a time. A test can't
+rely on another in its file having run first, or on the shared `dev` account being empty.
 
 Keep the tier small and its run under five minutes. Backend and frontend integration tests cover detailed error and
 boundary cases; a failure is diagnosed and corrected rather than retried.

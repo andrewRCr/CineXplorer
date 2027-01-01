@@ -1,5 +1,16 @@
-import type { BrowseParams, SortOptionValue } from "@/types/browseTypes";
+import {
+    type BrowseParams,
+    type SortOptionValue,
+    BROWSE_PARAM_KEYS,
+} from "@/types/browseTypes";
 import { DEFAULT_SORT } from "@/constants/browseDefaults";
+import {
+    certificationOptions,
+    genreOptions,
+    languageOptions,
+    sortOptions,
+} from "@/constants/browseOptions";
+import { filterRatings, filterYears } from "@/constants/filterBounds";
 import { isDefaultSort } from "@/utilities/browseParamUtils";
 
 /**
@@ -101,4 +112,100 @@ export function generateBrowseUrl(browseParams: BrowseParams): string {
     }
 
     return params.toString();
+}
+
+function readChoices(value: string | null, options: { value: string }[]) {
+    return [
+        ...new Set(
+            value
+                ?.split(",")
+                .filter(
+                    (entry) =>
+                        entry &&
+                        options.some((option) => option.value === entry),
+                ),
+        ),
+    ];
+}
+
+function readYear(value: string | null): number | undefined {
+    return value && /^\d{4}$/.test(value) ? Number(value) : undefined;
+}
+
+function readRating(value: string | null): number | undefined {
+    if (!value || !/^(\d+(\.\d*)?|\.\d+)$/.test(value)) return undefined;
+
+    // use the hundredths digit to round without a floating-point midpoint
+    const [whole, fraction = ""] = value.split(".");
+    const tenths = Number(whole) * 10 + Number(fraction[0] ?? 0);
+    return (tenths + (Number(fraction[1] ?? 0) >= 5 ? 1 : 0)) / 10;
+}
+
+function readRange(
+    from: number | undefined,
+    to: number | undefined,
+    lowest: number,
+    fromLimit: number,
+    toLimit: number,
+): [string, string] {
+    if (from !== undefined && to !== undefined && from > to) {
+        [from, to] = [to, from];
+    }
+    return [
+        from !== undefined && from >= lowest && from <= fromLimit
+            ? String(from)
+            : "",
+        to !== undefined && to >= lowest && to <= toLimit ? String(to) : "",
+    ];
+}
+
+/** read Explore filters and check whether the address already expresses those values */
+export function readBrowseParams(search: string): {
+    browseParams: BrowseParams;
+    isExact: boolean;
+} {
+    const params = new URLSearchParams(search);
+    const years = filterYears();
+    const [minYear, maxYear] = readRange(
+        readYear(params.get("minYear")),
+        readYear(params.get("maxYear")),
+        years.first,
+        years.current,
+        years.last,
+    );
+    const [minRating, maxRating] = readRange(
+        readRating(params.get("minRating")),
+        readRating(params.get("maxRating")),
+        filterRatings.lowest,
+        filterRatings.highest,
+        filterRatings.highest,
+    );
+    const language = params.get("language");
+    const sortBy = params.get("sortBy");
+    const browseParams: BrowseParams = {
+        genres: readChoices(params.get("genres"), genreOptions).map(Number),
+        certifications: readChoices(
+            params.get("certifications"),
+            certificationOptions,
+        ),
+        language:
+            languageOptions.find((option) => option.value === language)
+                ?.value ?? "",
+        sortBy:
+            sortOptions.find((option) => option.value === sortBy)?.value ??
+            DEFAULT_SORT,
+        minYear,
+        maxYear,
+        minRating,
+        maxRating,
+    };
+    const canonical = new URLSearchParams(generateBrowseUrl(browseParams));
+    const isExact = BROWSE_PARAM_KEYS.every((key) => {
+        const values = params.getAll(key);
+        const expected = canonical.get(key);
+        return expected === null
+            ? values.length === 0
+            : values.length === 1 && values[0] === expected;
+    });
+    return { browseParams, isExact };
 }

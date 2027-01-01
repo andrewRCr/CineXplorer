@@ -234,6 +234,8 @@ first row drawn while any of it shows under a long query at 320px, locally only.
 signed-in Watchlist, Library and History journey, and the size and colors of the Library's filters, locally only.
 `list-order.spec.ts` covers Next Up and Favorites, mark reversal, order after reload and on Home, and a focused
 poster's whole focus ring in the row. It skips staging and also runs once each in WebKit and Firefox before merge.
+`demo.spec.ts` starts demos on Home, a film page and Sign in, and follows them in two tabs, to a new account, out and past
+their end. It skips staging, and also runs once each in WebKit and Firefox before merge.
 `legal-pages.spec.ts` checks the public pages from the Home footer,
 privacy section links, and phone-width overflow. `search-suggestions.spec.ts` finds and opens a film from the bar's
 suggestions, signed out, by keyboard at desktop width and by touch at 360×800. Journeys scan reached pages with axe;
@@ -242,8 +244,9 @@ waits for finite motion inside dialogs and notification regions before its audit
 backgrounds, the CSS fallback without JavaScript, and mode and palette changes. At 360×800,
 six specs check the phone shell. `phone-bottom-bar.spec.ts` has the links, sign-in return and current mark,
 `phone-top-bar.spec.ts` the search, account and Log controls, `phone-width.spec.ts` content and footer clearance, and
-`phone-notices.spec.ts` notices and back to top. `phone-fold.spec.ts` has folding with focus transfer, in landscape and
-on tablets too, and `phone-fold-holds.spec.ts` what keeps the bars open, a filter field in use included.
+`phone-notices.spec.ts` notices and Back to top, including while the filter sheet is open. `phone-fold.spec.ts`
+covers folding and focus transfer, in landscape and on tablets too. `phone-fold-holds.spec.ts` checks what keeps
+the bars open, including Sort and search.
 Tracking journeys run at 1280px with mouse
 or keyboard and 390px with touch, opening the film controls sheet for Watchlist. Rating checks cover the first
 click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, the stars
@@ -288,6 +291,10 @@ whole genres and long titles.
 The local-only `phone-dialogs.spec.ts` walks the log, delete, email and password dialogs through their states at 16px and
 24px default text in Chromium. It checks the dialogs' room and held top edge, their wider layouts at 820px, the
 review box's growth and scrolling, and the backdrops for the small dialogs, Arrange and the film pop-up.
+The local-only `filter-sheet.spec.ts` and `filter-popup.spec.ts` check Explore's phone sheet and tablet pop-up.
+`filter-row.spec.ts` covers the wide row and its joined pop-ups. Their fit cases use Chromium locally at 12, 16, 20
+and 24px default text. The sheet spec also uses a Chromium mobile touch context to check films behind a pinned page
+and scroll position on release.
 The local-only `still-placement.spec.ts` serves a still with a mark at its aim and reads the mark's place from a
 screenshot, on the film page at 390px, 800px, 1280px and 1920px and on Home's large card at 390px and 1280px, before and
 after a resize.
@@ -332,6 +339,13 @@ and the log dialog hold on a phone, and that links outside running text stay at 
 Setting `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run; `arc-offload` forwards names with that prefix. A few cases
 state what happens at their own sizes only, such as a row that wraps or ten films across, and fail at a size where it
 doesn't: read such a failure before taking it for a fault.
+`footer.spec.ts` checks the footer locally in Chromium: its rows on each side of `lg`, its edges against the page's, its
+height in every palette, its fit from 320px to 1920px at 12px to 24px text, its press areas, and Back to top and notices
+standing clear of it at the end of Explore and the Library. Run those last cases in WebKit and Firefox too before merge.
+`page-opening.spec.ts` holds replies and pictures back locally to check how pages open and return: the footer out of view
+while a page waits, where the page stands, what fades, and reduced motion. Run it in WebKit and Firefox too before merge.
+`film-early.spec.ts` checks locally when a pointer resting on a poster asks for its film, and that a press takes the
+request over. Run it in WebKit and Firefox too before merge.
 `press-areas.spec.ts` presses just outside small controls locally in Chromium. It checks the expanded hit areas
 and their clearance from surrounding controls, including in Arrange, forms, dialogs, notices and the arrows of a row.
 `notice-fit.spec.ts` checks notice wrapping, actions, stack height and placement locally in Chromium.
@@ -581,7 +595,11 @@ docker compose $C up -d --wait dev-db
 docker compose $C up -d backend
 docker compose $C exec backend python manage.py migrate
 docker compose $C exec backend python manage.py sync_blacklist
+docker compose $C exec backend python manage.py store_demo_films
 ```
+
+`store_demo_films` reads the demo's 36 films from TMDB; "Try the demo" answers 503 until its four Next Up films are
+stored. A worktree's stack and CI don't need it: `seed_dev_data` stores a bare card for each, with no poster.
 
 The volume is named for the Compose project: `infrastructure_dev-db-data` in the main checkout,
 `{COMPOSE_PROJECT_NAME}_dev-db-data` in a linked worktree. A dump restores into the running `dev-db` with

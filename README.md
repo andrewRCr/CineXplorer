@@ -40,10 +40,12 @@ A redesigned movie page is in development ahead of the public launch.
   watched films. Both lists can be ordered by number or by dragging
 - A private History page at `/history` for viewings, reviews and changes such as films added to the watchlist
 - Accounts: email sign-up with verification, and sign-in with Google or GitHub
+- A demo: one press opens a temporary account that is already full of films, with no sign-up. It is deleted a day or two
+  later
 
 **In development, for launch:**
 
-- A redesigned movie detail page and a demo account to try it without signing up
+- A redesigned movie detail page
 - The public deployment; a staging server runs today
 
 **Engineering:**
@@ -87,9 +89,10 @@ cp backend/config/.env.example backend/config/.env
 # Run with Docker
 docker-compose -f infrastructure/docker-compose.yml up --build
 
-# In a second terminal, once the stack is up: create the tables and load the movie blacklist
+# In a second terminal, once the stack is up: create the tables, load the movie blacklist and store the demo's films
 docker-compose -f infrastructure/docker-compose.yml exec backend python manage.py migrate
 docker-compose -f infrastructure/docker-compose.yml exec backend python manage.py sync_blacklist
+docker-compose -f infrastructure/docker-compose.yml exec backend python manage.py store_demo_films
 ```
 
 Access at `https://localhost:8444` (accept the self-signed certificate warning).

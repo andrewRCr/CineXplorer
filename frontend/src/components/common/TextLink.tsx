@@ -4,6 +4,7 @@ import {
   type LinkProps as RouterLinkProps,
 } from "react-router";
 import type { ReactNode } from "react";
+import { textLinkStyle } from "./textLinkStyle";
 
 /**
  * text link component
@@ -51,27 +52,9 @@ interface TextLinkProps extends Omit<RouterLinkProps, "color" | "mask"> {
   [key: string]: unknown;
 }
 
-export const TextLink = ({
-  to,
-  children,
-  color = "tertiary",
-  ...props
-}: TextLinkProps) => {
+export const TextLink = ({ to, children, ...props }: TextLinkProps) => {
   return (
-    <ChakraLink
-      asChild
-      color={color}
-      textDecoration="underline"
-      textUnderlineOffset="2px"
-      textDecorationThickness="1px" // browser default, explicit for consistency
-      _hover={{ color: "tertiary-hover" }}
-      _focus={{
-        outline: "2px solid",
-        outlineColor: "ring",
-        outlineOffset: "2px",
-      }}
-      {...props}
-    >
+    <ChakraLink asChild {...textLinkStyle} {...props}>
       <RouterLink to={to}>{children}</RouterLink>
     </ChakraLink>
   );

@@ -173,6 +173,54 @@ describe("expired tokens on public movie requests", () => {
     );
 });
 
+it.each([
+    { scenario: "an expired token", expired: true },
+    { scenario: "a 401 response", expired: false },
+])(
+    "does not renew or leave the page after $scenario when nobody is waiting",
+    async ({ expired }) => {
+        const accessToken = expired ? token(1) : token();
+        setAuthTokens(accessToken);
+        let reads = 0;
+        let renewals = 0;
+        server.use(
+            http.get(`${apiBaseUrl}/movies/550`, () => {
+                reads++;
+                return HttpResponse.json(
+                    { detail: "Unauthorized" },
+                    { status: 401 },
+                );
+            }),
+            http.post(`${apiBaseUrl}/auth/refresh`, () => {
+                renewals++;
+                return HttpResponse.json(
+                    { detail: "Session expired" },
+                    { status: 401 },
+                );
+            }),
+        );
+
+        const outcome = await Promise.allSettled([
+            apiClient.get("/movies/550", { noOneWaiting: true }),
+        ]);
+
+        expect(renewals).toBe(0);
+        expect(reads).toBe(expired ? 0 : 1);
+        expect(localStorage.getItem("access_token")).toBe(accessToken);
+        expect(window.location.href).toBe("http://localhost:3000");
+        expect(window.location.reload).not.toHaveBeenCalled();
+        // the query client's default retry rule excludes cancellations before dispatch
+        expect(outcome).toMatchObject([
+            {
+                status: "rejected",
+                reason: expired
+                    ? { code: "ERR_CANCELED", __CANCEL__: true }
+                    : { response: { status: 401 } },
+            },
+        ]);
+    },
+);
+
 it("ignores an obsolete 401 after another sign-in becomes current", async () => {
     setAuthTokens(token());
     const newSessionToken = token(Math.floor(Date.now() / 1000) + 900);

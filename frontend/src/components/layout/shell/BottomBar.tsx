@@ -92,7 +92,7 @@ export function BottomBar() {
   const { pathname } = useLocation();
   const {
     isFolded,
-    areLinksOutOfReach,
+    isOutOfReach,
     isButtonShown,
     openFromButton,
     foldedButton,
@@ -124,7 +124,7 @@ export function BottomBar() {
       <Flex
         {...foldingPart}
         data-testid="bottom-bar-links"
-        inert={areLinksOutOfReach}
+        inert={isOutOfReach}
         h="100%"
         align="center"
         containerType="inline-size"

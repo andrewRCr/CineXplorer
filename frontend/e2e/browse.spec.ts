@@ -1,7 +1,8 @@
+import { reuseFilmLists } from "./browse-films";
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { moviePage, type MoviePage } from "./catalogue";
-import { boxOf } from "./page-geometry";
+import { boxOf, menuOpened } from "./page-geometry";
 import { pageRoom } from "./phone-shell";
 import { target } from "./target";
 
@@ -56,7 +57,10 @@ test("browse loads another page as the user scrolls", async ({
     ).toHaveAttribute("aria-current", "page");
     for (const name of ["Genre", "Year", "Sort by"]) {
         await expect(
-            page.getByRole("combobox", { name, exact: true }),
+            page.getByRole(name === "Sort by" ? "combobox" : "button", {
+                name,
+                exact: true,
+            }),
         ).toBeVisible();
     }
     await scanPage(page, info);
@@ -99,6 +103,38 @@ test("browse loads another page as the user scrolls", async ({
         )
         .toBe(true);
     await expect(card).toBeInViewport();
+});
+
+test.describe("a short touch window", () => {
+    test.use({ viewport: { width: 1100, height: 320 }, hasTouch: true });
+
+    test("sort fits the window and its last choice can be reached by touch", async ({
+        page,
+    }) => {
+        await page.goto("/browse?language=fr");
+        const sort = page.getByRole("combobox", {
+            name: "Sort by",
+            exact: true,
+        });
+        await sort.tap();
+        const list = page.getByRole("listbox", { name: "Sort by" });
+        await menuOpened(list);
+        const options = list.getByRole("option");
+        await expect(options).toHaveCount(5);
+        expect(
+            await options.evaluateAll((rows) =>
+                rows.map((row) => row.getBoundingClientRect().height),
+            ),
+        ).toEqual([48, 48, 48, 48, 48]);
+
+        const alphabetical = list.getByRole("option", { name: "Alphabetical" });
+        await expect(alphabetical).not.toBeInViewport({ ratio: 1 });
+        await alphabetical.scrollIntoViewIfNeeded();
+        await expect(alphabetical).toBeInViewport({ ratio: 1 });
+        await alphabetical.tap();
+        await expect(sort).toHaveText("Alphabetical");
+        await expect(list).toBeHidden();
+    });
 });
 
 test.describe("a phone", () => {
@@ -146,3 +182,79 @@ test.describe("a phone", () => {
         await expect(first).toBeInViewport();
     });
 });
+
+test("a corrected Explore address keeps one request and one history entry", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "Serves its own browse results");
+    const requests: Record<string, string>[] = [];
+    await page.route("**/api/movies/browse?*", (route) => {
+        requests.push(
+            Object.fromEntries(new URL(route.request().url()).searchParams),
+        );
+        return route.fulfill({ json: moviePage(1, 1, null) });
+    });
+
+    await page.goto("/privacy");
+    await page.goto(
+        "/browse?genres=28junk,27,27&minYear=no&maxYear=1999&minRating=4.35&source=link",
+    );
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: "Popular horror films, through 1999",
+        }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(
+        "/browse?source=link&genres=27&maxYear=1999&minRating=4.4",
+    );
+    await expect(
+        page.getByRole("article", { name: "Movie 1", exact: true }),
+    ).toBeVisible();
+    expect(requests).toEqual([
+        {
+            page: "1",
+            genres: "27",
+            release_date_lte: "1999-12-31",
+            sort_by: "popularity.desc",
+            vote_average_gte: "4.4",
+        },
+    ]);
+
+    await page.goBack();
+    await expect(page).toHaveURL("/privacy");
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+    test(`loading results stay readable in ${colorScheme} mode`, async ({
+        page,
+    }, info) => {
+        await reuseFilmLists(page);
+        await page.emulateMedia({ colorScheme });
+        let releaseFilms: (() => void) | undefined;
+        const filmsHeld = new Promise<void>((resolve) => {
+            releaseFilms = resolve;
+        });
+        await page.route(
+            (url) => url.pathname === "/api/movies/upcoming",
+            async (route) => {
+                await filmsHeld;
+                await route.fallback();
+            },
+        );
+        try {
+            await page.goto("/browse/upcoming");
+            await expect(page.locator("html")).toHaveClass(
+                new RegExp(`\\b${colorScheme}\\b`),
+            );
+            const loading = page.getByText("Loading results...", {
+                exact: true,
+            });
+            await expect(loading).toBeVisible();
+            await scanPage(page, info);
+            await expect(loading).toHaveCSS("opacity", "1");
+        } finally {
+            releaseFilms?.();
+        }
+    });
+}

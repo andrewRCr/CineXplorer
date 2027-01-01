@@ -105,11 +105,11 @@ def test_403_email_not_verified_uses_error_format(
 
 
 @pytest.mark.django_db
-def test_409_username_exists_uses_error_format(
+def test_409_username_exists_uses_detail_format(
     api_client: Client,
     verified_user: User,
 ) -> None:
-    """test that 409 responses for existing username use {"error": "message"} format"""
+    """a taken username is refused with {"detail": "message"}"""
     register_data = {
         "username": verified_user.username,  # existing username
         "email": "newemail@example.com",
@@ -125,10 +125,7 @@ def test_409_username_exists_uses_error_format(
     assert response.status_code == HTTPStatus.CONFLICT
     data = response.json()
 
-    # verify standardized error format
-    assert "error" in data, "Response should contain 'error' field"
-    assert isinstance(data["error"], str), "'error' field should be a string"
-    assert "username" in data["error"].lower() or "exists" in data["error"].lower()
+    assert data == {"detail": "Username already associated with an existing account."}
 
 
 # ============================================================================

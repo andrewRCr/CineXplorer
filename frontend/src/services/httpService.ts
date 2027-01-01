@@ -16,7 +16,7 @@ import type { AxiosRequestConfig } from "axios";
  */
 export type ReadOptions = Pick<
     AxiosRequestConfig,
-    "headers" | "shouldReportServerError"
+    "headers" | "shouldReportServerError" | "noOneWaiting"
 >;
 
 class HttpService {
@@ -29,12 +29,19 @@ class HttpService {
     /**
      * fetch a single entity by ID
      * @param id - the entity's unique identifier
+     * @param params - optional query parameters for the read
      */
-    get<T>(id: string | number) {
+    get<T>(
+        id: string | number,
+        params?: Record<string, unknown> | object,
+        options?: ReadOptions,
+    ) {
         const controller = new AbortController();
         const request = apiClient
             .get<T>(`${this.endpoint}/${id}`, {
+                ...options,
                 signal: controller.signal,
+                params,
             })
             .then((response) => ({ data: response.data }));
         return { request, cancel: () => controller.abort() };

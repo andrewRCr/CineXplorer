@@ -2,6 +2,7 @@ import { isRecord } from "@/utilities/typeGuards";
 import { apiBaseUrl as BASE_URL, siteOrigin } from "@/config/baseUrls";
 import apiClient from "./apiClient";
 import type { components } from "@/types/api";
+import type { AxiosRequestConfig } from "axios";
 import {
     getCsrfToken,
     ensureCsrfTokenCookie,
@@ -11,6 +12,7 @@ import logger from "./logger";
 // type aliases from generated API schema
 type TokenObtainInput = components["schemas"]["TokenObtainInputSchema"];
 type TokenResponse = components["schemas"]["TokenResponseSchema"];
+type DemoStartInput = components["schemas"]["DemoStartSchema"];
 type RegisterInput = components["schemas"]["RegisterInputSchema"];
 type RegisterResponse = components["schemas"]["RegisterResponseSchema"];
 type UserProfile = components["schemas"]["UserProfileSchema"];
@@ -60,6 +62,29 @@ export async function login(
 }
 
 /**
+ * make a demo account filled with sample films, and sign this browser in to it.
+ * the server sets the refresh cookie, and ends any other sign-in the browser holds.
+ *
+ * @returns the demo's access token
+ */
+export async function startDemo(): Promise<TokenResponse> {
+    await ensureCsrfTokenCookie(BASE_URL);
+    const payload: DemoStartInput = {
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    };
+    const response = await apiClient.post<TokenResponse>(`/demo/`, payload, {
+        skipAuthRefresh: true,
+        // the button that started it says when it fails
+        shouldReportServerError: () => false,
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCsrfToken() || "",
+        },
+    });
+    return response.data;
+}
+
+/**
  * register a new user account.
  * triggers email verification via allauth CustomAccountAdapter.
  *
@@ -98,6 +123,7 @@ export async function register(
         payload,
         {
             skipAuthRefresh: true,
+            handlesEmailDeliveryFailure: true,
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRFToken": csrfToken || "",
@@ -146,8 +172,15 @@ export async function logout(): Promise<LogoutResponse> {
  */
 export async function getUserProfile(
     signal?: AbortSignal,
+    options?: Pick<
+        AxiosRequestConfig,
+        "skipAuthRefresh" | "shouldReportServerError"
+    >,
 ): Promise<UserProfile> {
-    const response = await apiClient.get<UserProfile>(`/profile/`, { signal });
+    const response = await apiClient.get<UserProfile>(`/profile/`, {
+        ...options,
+        signal,
+    });
     return response.data;
 }
 
@@ -221,9 +254,13 @@ export async function resendVerificationEmail(
  * uses allauth headless API for password reset flow.
  *
  * @param email - user's email address
+ * @param isFormShown - whether the form that asked is still there to show a failure
  * @returns success status (allauth returns 200 OK on success)
  */
-export async function requestPasswordReset(email: string): Promise<void> {
+export async function requestPasswordReset(
+    email: string,
+    isFormShown: () => boolean,
+): Promise<void> {
     await ensureCsrfTokenCookie(BASE_URL);
     const csrfToken = getCsrfToken();
 
@@ -236,7 +273,8 @@ export async function requestPasswordReset(email: string): Promise<void> {
         { email },
         {
             skipAuthRefresh: true,
-            handlesEmailDeliveryFailure: true,
+            // the form shows every failure itself, unless the visitor has left it
+            shouldReportServerError: () => !isFormShown(),
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRFToken": csrfToken || "",
@@ -244,6 +282,9 @@ export async function requestPasswordReset(email: string): Promise<void> {
         },
     );
 }
+
+/** the server refused the new password itself, so the same reset link can be tried again with another */
+export class PasswordRefusedError extends Error {}
 
 /**
  * complete password reset with new password.
@@ -256,6 +297,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
  * @param key - password reset key from email link
  * @param password - new password
  * @returns object with success status and whether user was auto-logged in
+ * @throws PasswordRefusedError with every reason, when only the password was refused
  */
 export async function resetPassword(
     key: string,
@@ -289,13 +331,18 @@ export async function resetPassword(
 
     // 400 or other = error (invalid/expired key, password validation failed)
     const errorData: unknown = await response.json().catch(() => null);
+    const errors =
+        isRecord(errorData) && Array.isArray(errorData.errors)
+            ? errorData.errors.filter(isRecord)
+            : [];
+    if (errors.length && errors.every(({ param }) => param === "password"))
+        throw new PasswordRefusedError(
+            errors.map(({ message }) => message).join(" "),
+        );
     let errorMessage =
         "Password reset failed. The link may be expired or invalid.";
     if (isRecord(errorData)) {
-        const firstError: unknown = Array.isArray(errorData.errors)
-            ? errorData.errors[0]
-            : undefined;
-        const message = isRecord(firstError) ? firstError.message : undefined;
+        const message = errors[0]?.message;
         if (typeof message === "string" && message) {
             errorMessage = message;
         } else if (typeof errorData.detail === "string" && errorData.detail) {

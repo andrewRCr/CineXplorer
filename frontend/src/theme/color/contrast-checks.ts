@@ -3,11 +3,6 @@ import { rgb as getContrast } from "wcag-contrast";
 import { resolveColorStack } from "./contrast";
 import type { UnifiedTheme } from "./types";
 import type { ThemeName } from "./index";
-import {
-    browseFilterContrastThemes,
-    darkGenreCheckboxBorder,
-    lightActiveFilterHoverText,
-} from "./browse-filter-contrast";
 import { markOffFill, markOffHoverFill, markOnFill } from "./mark-fills";
 
 // ============================================================================
@@ -103,6 +98,9 @@ const semanticPairs: TokenPair[] = [
 
     // button pattern tokens
     { fg: "on-button-subtle", bg: "button-subtle" },
+    { fg: "on-primary", bg: "primary-hover" },
+    { fg: "on-primary", bg: "primary-active" },
+    { fg: "on-button-subtle", bg: "secondary-hover" },
 
     // brand (skipped - brand colors are reference-only, not used in app UI)
     // brand colors preserve official design system values and are not validated for WCAG compliance
@@ -168,11 +166,34 @@ const interactiveOnSurfaces: TokenPair[] = [
     { fg: "tertiary-active", bg: "layer-01" },
     { fg: "tertiary-active", bg: "layer-02" },
 
+    // secondary buttons on a page or a dialog surface
+    ...["background", "layer-01"].flatMap((surface): TokenPair[] => [
+        { fg: "on-button-secondary", bg: surface },
+        { fg: "button-outline", bg: surface, threshold: "ui" },
+        { fg: "on-muted", bg: surface, threshold: "ui" },
+        ...["button-secondary-hover", "button-secondary-pressed"].map(
+            (bg): TokenPair => ({
+                fg: "on-muted",
+                bg,
+                backdrop: [surface],
+                threshold: "ui",
+            }),
+        ),
+        {
+            fg: "on-button-secondary",
+            bg: "button-secondary-hover",
+            backdrop: [surface],
+        },
+        {
+            fg: "on-button-secondary",
+            bg: "button-secondary-pressed",
+            backdrop: [surface],
+        },
+    ]),
+
     // outline buttons (transparent background - text on actual surface)
     { fg: "on-button-outline", bg: "background" },
     { fg: "on-button-outline", bg: "layer-01" },
-    { fg: "on-button-outline-primary", bg: "background" },
-    { fg: "on-button-outline-primary", bg: "layer-01" },
 ];
 
 /**
@@ -200,37 +221,18 @@ const bordersOnSurfaces: TokenPair[] = [
 /**
  * category 4b: field fills
  *
- * pattern: a field's text, placeholder, active-filter text and border on its own fill. field-03 holds checkboxes
- * only, so it carries no placeholder. The field token tests check its light border.
- * In dark mode field-03 matches the layer-02 pop-up beneath it.
+ * pattern: a field's text, placeholder and border on its own fill. field-03 fills only Explore's From and To, which
+ * have no placeholder and take the stronger border, checked with those filters
  * source: Component Styling Strategy - Form Inputs (field fills); ADR-065
  */
 const fieldsOnSurfaces: TokenPair[] = [
     { fg: "foreground", bg: "field-01" },
     { fg: "foreground", bg: "field-02" },
     { fg: "foreground", bg: "field-03" },
-    { fg: "foreground", bg: "field-popover" },
     { fg: "on-muted", bg: "field-01" },
     { fg: "on-muted", bg: "field-02" },
-    { fg: "on-muted", bg: "field-popover" },
-    { fg: "primary", bg: "field-02" },
     { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
     { fg: "border-strong-01", bg: "field-02", threshold: "ui" },
-    { fg: "border-strong-01", bg: "field-popover", threshold: "ui" },
-    {
-        fg: darkGenreCheckboxBorder,
-        bg: "field-03",
-        threshold: "ui",
-        themes: browseFilterContrastThemes,
-        mode: "dark",
-    },
-    {
-        fg: lightActiveFilterHoverText,
-        bg: "tertiary/8",
-        backdrop: ["layer-01"],
-        themes: browseFilterContrastThemes,
-        mode: "light",
-    },
 ];
 
 /**
@@ -279,6 +281,49 @@ const marksAndFilters: TokenPair[] = [
     ...[markOnFill, markOffFill, markOffHoverFill].map((bg) => ({
         fg: "foreground",
         bg,
+    })),
+];
+
+/**
+ * category 5c: Explore's filters
+ *
+ * pattern: a control in the bar, on layer-01, and what the sheet and the pop-ups hold, on layer-02: words, edges and
+ * the keyboard's mark, at rest, on, open and under the pointer. the pairs they share with the rest of the site are
+ * declared with their surfaces
+ */
+const exploreFilters: TokenPair[] = [
+    // a control's words when its filter is on, and under the pointer in the wide row and in the narrow bar
+    ...[markOnFill, "tertiary/8", "primary/8"].map((bg) => ({
+        fg: "foreground",
+        bg,
+        backdrop: ["layer-01"],
+    })),
+    // how many filters are on, in the gold badge
+    { fg: "layer-01", bg: "imdb-gold" },
+    // the edge of a control and of the sort menu against the bar and their own fill, and of an open control
+    { fg: "button-outline", bg: "layer-01", threshold: "ui" },
+    { fg: "button-outline", bg: "field-02", threshold: "ui" },
+    { fg: "border-strong-02", bg: "layer-01", threshold: "ui" },
+    // a choice's words
+    ...[markOnFill, markOffFill, markOffHoverFill].map((bg) => ({
+        fg: "foreground",
+        bg,
+        backdrop: ["layer-02"],
+    })),
+    // a row's words under the pointer
+    { fg: "foreground", bg: "tertiary/8", backdrop: ["layer-02"] },
+    // Clear all under the pointer
+    ...["layer-01", "layer-02"].map((surface) => ({
+        fg: "destructive",
+        bg: "tertiary/8",
+        backdrop: [surface],
+    })),
+    // the edge of From and To, and the keyboard's mark on them, on the sort menu and in a list over the sheet
+    { fg: "border-strong-02", bg: "field-03", threshold: "ui" },
+    ...["field-02", "field-03", "layer-03"].map((bg): TokenPair => ({
+        fg: "tertiary",
+        bg,
+        threshold: "ui",
     })),
 ];
 
@@ -391,6 +436,12 @@ const statusTextOnSurfaces: TokenPair[] = STATUS_COLORS.flatMap((status) =>
     SURFACES.map((surface) => ({ fg: status, bg: surface })),
 );
 
+/** a toast button's label on its fill, at rest and under the pointer */
+const toastActions: TokenPair[] = ["tertiary", "tertiary-hover"].map((fg) => ({
+    fg,
+    bg: "muted",
+}));
+
 /** status-colored controls and technical details with their actual backing layers */
 const statusInteractions: TokenPair[] = [
     { fg: "destructive", bg: "destructive/12", backdrop: ["layer-01"] },
@@ -457,12 +508,14 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...semanticPairs,
     ...textOnSurfaces,
     ...statusTextOnSurfaces,
+    ...toastActions,
     ...statusInteractions,
     ...interactiveOnSurfaces,
     ...bordersOnSurfaces,
     ...fieldsOnSurfaces,
     ...interactionStates,
     ...marksAndFilters,
+    ...exploreFilters,
     ...focusIndicators,
     ...barSurfaces,
     ...alertDescriptions,

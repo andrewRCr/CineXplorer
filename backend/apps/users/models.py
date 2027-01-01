@@ -14,6 +14,8 @@ class User(AbstractUser):
     """
 
     updated_at = models.DateTimeField(auto_now=True)
+    # the database's own default lets a version of the site from before this field add accounts
+    is_demo = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         constraints = [
@@ -23,5 +25,11 @@ class User(AbstractUser):
                 Lower("email"),
                 condition=~models.Q(email=""),
                 name="users_user_email_unique_ignoring_case",
+            ),
+            # demos are deleted for good without being asked, so an account that someone can
+            # reach by its address must never be one
+            models.CheckConstraint(
+                condition=models.Q(is_demo=False) | models.Q(email=""),
+                name="users_user_demo_has_no_email",
             ),
         ]

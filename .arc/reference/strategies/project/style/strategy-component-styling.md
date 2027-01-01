@@ -37,9 +37,10 @@ Organized by component type ("what are you building?") rather than token categor
 4. [Building Status Indicators](#building-status-indicators)
 5. [Building Interactive Elements](#building-interactive-elements)
 6. [Building Movie-Specific UI](#building-movie-specific-ui)
-7. [Common Patterns](#common-patterns)
-8. [Common Mistakes and Anti-Patterns](#common-mistakes-and-anti-patterns)
-9. [Related Documentation](#related-documentation)
+7. [Building Pages That Load](#building-pages-that-load)
+8. [Common Patterns](#common-patterns)
+9. [Common Mistakes and Anti-Patterns](#common-mistakes-and-anti-patterns)
+10. [Related Documentation](#related-documentation)
 
 ---
 
@@ -79,10 +80,15 @@ What am I styling?
 │  ├─ Radio: Chakra RadioGroup with recipe
 │  └─ Switch: Chakra Switch with recipe
 │
-└─ Movie rating/badge? → [Movie UI](#building-movie-specific-ui)
-   ├─ TMDB scores: Plain dot and number or dash on cards; outlined or filled chip on the film page
-   ├─ User ratings, marks and selected filters: imdb-gold
-   └─ Genre tags: Badge variant="neutral"
+├─ Movie rating/badge? → [Movie UI](#building-movie-specific-ui)
+│  ├─ TMDB scores: Plain dot and number or dash on cards; outlined or filled chip on the film page
+│  ├─ User ratings, marks and selected filters: imdb-gold
+│  └─ Genre tags: Badge variant="neutral"
+│
+└─ Page or picture that loads? → [Pages That Load](#building-pages-that-load)
+   ├─ Page with no placeholders: LoadingContent
+   ├─ List: its placeholders, at least 100svh tall
+   └─ Picture from TMDB: TmdbPicture
 ```
 
 **Still unsure?** Check the [Color Token System](./strategy-color-tokens.md) for detailed token reference.
@@ -138,8 +144,10 @@ Use `barSurface` from `frontend/src/theme/bar-surface.ts` on the narrow top bar 
 including its folded button. It pairs `bar-surface` (the palette and mode's translucent `layer-01`) with
 `blur(18px) saturate(1.5)`. It falls back to solid `layer-01` when backdrop filtering is unavailable or reduced
 transparency is requested. Use solid `layer-01` for the top bar while the page is at its top (`useIsPageAtTop`), so
-Safari's status area matches it, and while inline search is open, so the field border has a solid background. The
-filter bar also uses solid `layer-01`.
+Safari's status area matches it, and while inline search is open, so the field border has a solid background.
+`useNarrowBarSurface` makes that choice for the top bar and for the filter bar below `lg`. Each control in that
+bar has a solid `layer-01` base, since text on a translucent fill loses contrast over a bright poster. The wide
+filter bar stays solid `layer-01`.
 
 **Overlay surfaces:**
 
@@ -297,13 +305,12 @@ from the highlight.
 
 **Available interaction tokens per layer:**
 
-- `layer-hover-01` / `layer-hover-02` - Hover states (12% opacity overlay)
-- `layer-selected-01` / `layer-selected-02` - Selected states (16% opacity overlay)
-- `layer-active-01` / `layer-active-02` - Active/pressed states (16% opacity overlay)
+- `layer-hover-01` / `layer-hover-02` for hover
+- `layer-selected-01` / `layer-selected-02` for selection
+- `layer-active-01` / `layer-active-02` for press
 
-**Implementation:** Uses improved opacity overlay approach (see ADR-016). Solid surfaces use 12% hover / 16% selected/active
-for better visibility compared to Material Design 3's baseline 8% hover / 10% focus-press. Selected = active maintains MD3's
-semantic equivalence (focus and press are identical in Material Design 3).
+The default layer derivation blends 12% of the foreground into the surface for hover and 16% for selection and
+press (ADR-016). Palettes can adjust these colors to preserve contrast. Focus uses the component's focus indicator.
 
 ---
 
@@ -319,7 +326,7 @@ All interaction states (hover, active, focus) are handled automatically by the r
 | Variant       | Emphasis   | Visual            | Use Cases                                          |
 |---------------|------------|-------------------|----------------------------------------------------|
 | **solid**     | Highest    | Filled background | Primary actions: "Save", "Submit", "Browse Movies" |
-| **secondary** | High       | Primary text      | Secondary action in form pairs with primary        |
+| **secondary** | High       | Accent text       | Secondary action in form pairs with primary        |
 | **outline**   | Medium     | Grey border/text  | Standalone utility: "Back", OAuth, filters         |
 | **subtle**    | Medium-Low | Muted fill        | Embedded in panels: theme selectors, sort controls |
 | **ghost**     | Lowest     | Text only         | Dismissive: "Skip", "Close", "Dismiss"             |
@@ -344,8 +351,9 @@ Uses primary semantic tokens with improved interaction states for better visibil
 <Button variant="secondary">Cancel</Button>
 ```
 
-**Key distinction:** Uses **primary text color** to create visual relationship with paired primary button.
-Hover uses stronger grey border (not primary border) to avoid too much color while maintaining the visual tie.
+The `on-button-secondary` label uses the palette's accent color to tie the action to the primary button.
+The hover and pressed fills tint the page or dialog surface, with a neutral border. Each palette sets the tint
+strength and label shade to keep text readable.
 
 **Examples:** "Cancel" next to "Save", "Back" next to "Continue"
 
@@ -380,6 +388,11 @@ Pass `selected` for a toggle such as a Library filter or a person's role filter.
 to `foreground/12` on hover. Both states use `foreground` for text. See
 [ADR-071](../../../adr/adr-071-turn-a-films-marks-gold-when-they-are-on.md).
 
+Explore choices use those fills for buttons and checkboxes. A selected choice has a 1px `imdb-gold` edge, an
+unselected choice has a transparent edge, and both use `foreground` text. An open pop-up and its control share
+a `layer-02` surface and a `border-strong-02` outline. The control covers the seam and its text turns gold when
+the filter is on. The pop-up stays inside the bar and shifts left as needed to stay inside the window.
+
 ### Ghost Variant (Dismissive Actions)
 
 **Use for:** Low-priority or dismissive actions
@@ -399,7 +412,7 @@ to `foreground/12` on hover. Both states use `foreground` for text. See
    └─ Yes → solid
 
 2. Is this paired with a primary button in a form/dialog?
-   └─ Yes → secondary (primary text creates visual tie)
+   └─ Yes → secondary (the on-button-secondary label ties it to the primary action)
 
 3. Is this a standalone utility/navigation action?
    └─ Yes → outline (grey text for standalone context)
@@ -416,7 +429,7 @@ to `foreground/12` on hover. Both states use `foreground` for text. See
 The difference between `secondary` and `outline` is **context-based**, not just visual preference:
 
 - **Use secondary when:** Button appears next to a primary solid button (Save + Cancel, Submit + Back)
-    - Primary text color creates visual relationship between the pair
+    - The `on-button-secondary` accent label ties the pair together
     - Signals "these two buttons are related choices"
 
 - **Use outline when:** Button appears standalone or in groups of similar actions (Back, OAuth, filters)
@@ -534,16 +547,19 @@ priorityToaster.error({
 });
 ```
 
-`toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens and clears Back to
-top while it shows. In a short window the notice can overlap those controls so the newest notice fits. Beside an open
-film pop-up or the log dialog, it keeps clear of the controls the pop-up or dialog reports with `usePlaceForNotices`:
-the pop-up's own, and the row that holds the dialog's Save. `priorityToaster` puts important feedback at the top right,
-below the top bar, including confirmation when a password reset signs the visitor in.
+`toaster` puts routine feedback at the bottom right. It clears the open bottom bar on narrow screens, Back to top while
+it shows, and the footer on every page once that is in view. In a short window the notice can overlap those controls so
+the newest notice fits. Beside an open film pop-up, Explore's open filters, the footer's open palette menu or the log
+dialog, it keeps clear of the controls each reports with `usePlaceForNotices`: a pop-up's or the menu's own, and the row
+that holds the dialog's Save. `priorityToaster` puts important feedback at the top right, below the top bar, including
+confirmation when a password reset signs the visitor in.
 
 Notices use a solid `layer-03` surface with a status accent. They fit the window with side margins, up to 24rem
 wide. Undo shares the row when the text keeps enough room. Longer actions and Undo in tighter widths sit below the
 text. Each stack sheds its oldest timed notices when it exceeds half the window's height, keeping the newest and
-any notices that wait to be closed.
+any notices that wait to be closed. A notice that leaves fades where it stands, even as another goes, so it never
+crosses what is below it and catches a second press on its buttons. The whole stack can still move and take it along,
+as at a page's end in a short window or beside an open pop-up.
 
 Film-save confirmations stay for four seconds, or eight with a button. Errors default to eight seconds, info to five,
 and warnings to six. A film's failed Undo stays until closed, unless the server refuses to turn Watched off. That
@@ -613,6 +629,11 @@ heard again, and empties seven seconds after each message so a dismissed notice 
 page-level live region can't promise any of that: one inserted with its text, one hidden behind a dialog, or one only
 a frame old when its notice arrives goes unannounced. Errors announce themselves (`FloatingAlert` gives them
 `role="alert"`).
+
+**Leading to a field's error:** a message that appears under a field isn't reliably read out. When a form is sent and
+refused for what a field holds, `useFirstErrorFocus` (`@/hooks/auth/useFirstErrorFocus`) moves focus to the first field
+with an error, and `FormField` has its error describe it by then. If focus is there already, the hook announces the
+error instead.
 
 **Code example:**
 
@@ -913,18 +934,20 @@ import { StyledInput, StyledTextarea } from "@/components/common";
 | The page (`background`)  | `field-01`      | `layer-01`               | `background`   |
 | `layer-01` (the default) | `field-02`      | `layer-02`               | `layer-01`     |
 | `layer-02`               | `field-03`      | `layer-03`               | `layer-02`     |
-| `popover`                | `field-popover` | `layer-01` or `layer-03` | `background`   |
 
-In light mode a field takes the layer one step above its surface (for a pop-up, `layer-01` where the pop-up uses the
-page color, otherwise `layer-03`). In dark mode it takes its surface's color, so it reads as see-through, and a
-pop-up's field takes the page color. The fill doesn't change a field's border, which follows Layer-Aware Border
+In light mode a field takes the layer one step above its surface. In dark mode it takes its surface's color.
+The fill doesn't change a field's border, which follows Layer-Aware Border
 Tokens below: on `layer-01`, `border-strong-01` at rest and `border-strong-02` on hover. A field that has
 a hover replaces its fill with the `tertiary/8` tint over the surface; a disabled field keeps its fill.
 
 The wrappers and the input, textarea, combobox, select and checkbox recipes fill with `field-02`, since most fields
 sit on panels, dialogs and the nav bar. A field elsewhere sets its fill from the `FieldFill` type in
 `@/theme/field-fill`. In light mode `field-02` is the page's own color, so a field on the page needs `field-01`.
-`field-03` holds only checkboxes, so the contrast check pairs no placeholder with it.
+Explore's From and To selects fill with `field-03` and use `border-strong-02` at rest and `tertiary` for keyboard
+focus. The named menus start with Any and leave out choices that cross the other end of the range. A closed menu
+can open and highlight a match without applying it. The list opens towards the greater room and scrolls within
+`min(var(--available-height), 70dvh)`. It mounts inside its dialog, outside the scrolling rows. Sort shares the
+list height limit.
 
 **What the wrapper provides:**
 
@@ -1234,30 +1257,97 @@ swatches.
 
 ---
 
+## Building Pages That Load
+
+A page opens in one step: it holds its height while it waits, and nothing in it jumps or pops in. See
+[ADR-081](../../../adr/adr-081-open-pages-in-one-step-and-ask-for-a-film-early.md).
+
+### How a Page Waits
+
+**A page waits while its own first read has brought neither data nor an error,** being offline included. Read that from
+the query's `isPending`. Its `isLoading` turns false when the browser is offline, and the page would then say it is empty.
+
+- **A page with no placeholders** draws `LoadingContent`. It keeps `100svh` below the top bar, so the footer stays out
+  of view, and stands at the top of the page. It is empty for a second. Then a spinner fades in and its `message` is
+  said once through the live region. The spinner stands in the middle, or higher where the bottom bar would lie over it.
+  A person's stays below the page's Back link, so in a very short window the bar still covers it. The film page places
+  its own: in the middle of the room between the bars until it has a title to show, and with one, under it, or above it
+  in a window with too little height for that. In a short upright window, browser text under 16px or a title of about
+  100 characters can still leave it behind the bottom bar. It has a round of the page's color behind it, since the
+  still's room is dark in a light palette too
+- **A list** draws placeholders the size of what is coming, inside a wrapper at least `100svh` tall, with no spinner
+- **An empty message** shows only once the read has succeeded (`isSuccess`)
+
+```tsx
+if (query.isPending) return <LoadingContent message="Loading person" />;
+```
+
+The second covers the page's whole wait, however many components it passes through, so each of them can draw
+`LoadingContent` without counting for itself. A page that needs a Back link above the area draws the area in
+`DetailPageFrame`, inside `HeldPageContent`.
+
+**A page that returns a visitor to a place** stands at its top while it waits, and goes to the place once its content is
+in.
+
+### How Late Content Comes In
+
+**A new page fades in once.** `PageFade`, around every page in `BaseLayout`, does it, so a page adds nothing of its own.
+A return, by the browser or by a Back link, shows at once. What takes an empty area's place fades in, and what takes
+placeholders' place doesn't.
+
+- **Part of a page can be left out of the fade after a wait,** such as a Back link that was there all along: put the rest
+  inside `HeldPageContent`, `LoadingContent` included. That part fades in as the page opens instead, by the ref in
+  `ShownWhileWaiting`. A page in `DetailPageFrame` gets that ref on its Back link, and puts what it waits for in
+  `HeldPageContent` itself, as `PersonPage` does, or the link would fade again
+- **A page that fades its own parts** calls `useOpensPage`, and `PageFade` leaves it alone
+
+**Times come from `theme/page-motion.ts`,** never from a component:
+
+| What | Time |
+| --- | --- |
+| A page, and what takes an empty area's place | `pageMotion.pageFade`, 200ms |
+| A picture | `pageMotion.pictureFade`, 400ms |
+| A pressed poster going to its place | `pageMotion.posterTravel`, 240ms |
+
+Fade with `Element.animate`, which leaves no style behind, and ask `prefersReducedMotion()` first. With reduced motion on,
+nothing fades or moves, placeholders don't pulse, and a spinner still turns.
+
+### Pictures from TMDB
+
+**Every picture from TMDB goes through `TmdbPicture`,** never Chakra's `Image`. It draws a plain box first and fades the
+picture in once it has loaded. A picture this tab has already shown is there at once. Two copies that load together both
+fade in.
+
+```tsx
+<TmdbPicture
+  src={film.poster_path ? `https://image.tmdb.org/t/p/w92${film.poster_path}` : undefined}
+  alt=""
+  boxProps={{ w: "12", aspectRatio: "2 / 3", borderRadius: "sm" }}
+  fallback={<PosterPlaceholder w="full" h="full" aria-hidden="true" />}
+/>
+```
+
+- **Size and corners go on the box** (`boxProps`), so nothing moves when the picture comes. Give it a width and the
+  picture's `aspectRatio`, or two sizes the theme has. Its color is `layer-02` unless the owner gives another
+- **`fallback` is what a missing or failed picture leaves.** Without one the box stays, empty
+- **`onShow` and `onError`** tell the owner, for a caption that comes with the picture or a layout that does without it
+- **In a component test,** jsdom loads no picture: call `loadPicture` from `tests/helpers/picture.ts` first
+
+---
+
 ## Common Patterns
 
 Reusable patterns for interaction states, opacity overlays, and responsive design.
 
 ### Interaction State Philosophy
 
-CineXplorer uses **Material Design 3's opacity overlay approach** for all interaction states (ADR-009, improved in ADR-016).
+The recipes use opacity overlays from Material Design 3 (ADR-009, ADR-016). Solid and subtle buttons use
+interaction colors derived for each palette. The secondary button uses `button-secondary-hover` and
+`button-secondary-pressed`, with the label checked over the page background and `layer-01`. A palette
+can adjust these fills and the label shade to keep text readable and differentiate hover from press.
 
-**Key principle:** Use opacity overlays, not color changes.
-
-**Opacity values:**
-
-- **MD3 baseline**: 8% hover / 10% focus / 10% press (still used for secondary, outline, ghost buttons as 8%/12%)
-- **Improved for solids**: 12% hover / 16% selected / 16% active (solid buttons, layer surfaces - better UX per ADR-016)
-
-**Note:** MD3 treats focus and press identically (both 10%). We maintain this equivalence - selected and active both
-use 16%.
-
-**Benefits:**
-
-- Consistent across themes
-- Maintains contrast ratios
-- Simpler than color calculations
-- Works with alternating layer pattern (ADR-008)
+The outline recipe specifies an 8% primary hover tint and a 12% active tint. The ghost recipe uses an 8% tertiary tint
+on hover and signals press through the text color. Focus indicators use the `ring` token.
 
 ### Surface Hover Pattern
 
@@ -1281,8 +1371,8 @@ color `Highlight`.
 **Tokens:**
 
 - Base: `layer-01` (or `layer-02`)
-- Hover: `layer-hover-01` (12% foreground opacity overlay)
-- Active: `layer-active-01` (16% foreground opacity overlay)
+- Hover: `layer-hover-01`
+- Active: `layer-active-01`
 
 ### Selected State Pattern
 
@@ -1301,24 +1391,16 @@ color `Highlight`.
 
 ### Opacity Modifier Reference
 
-**Opacity values (MD3 baseline + ADR-016 improvements):**
+Use the recipe's interaction colors so each palette can keep its text readable.
 
-| State          | Opacity | Token Usage (Solid Surfaces)        | Manual Overlay (Baseline) |
-|----------------|---------|-------------------------------------|---------------------------|
-| Hover          | 12%     | `layer-hover-01`, `primary-hover`   | `bg="primary/8"`          |
-| Selected       | 16%     | `layer-selected-01`                 | `bg="foreground/16"`      |
-| Pressed/Active | 16%     | `layer-active-01`, `primary-active` | `bg="primary/12"`         |
-| Focus          | N/A     | N/A (use ring token for outlines)   | -                         |
-| Drag           | TBD     | `drag-active` (uses secondaryHover) | `bg="foreground/16"`      |
-| Disabled       | 60%     | N/A                                 | `opacity={0.6}`           |
+- **Layers:** use `layer-hover-01`, `layer-selected-01` and `layer-active-01` on `layer-01`. Use the
+  corresponding roles ending in `-02` on `layer-02`.
+- **Solid buttons:** use `primary-hover` and `primary-active`. The adapter supplies both colors.
+- **Subtle buttons:** the plain recipe uses `secondary-hover` while hovered, including during a pointer press.
+- **Secondary buttons:** use `button-secondary-hover` and `button-secondary-pressed` over the page or dialog surface.
+- **Focus and drag:** use `ring` for a focus outline and `drag-active` for drag feedback.
 
-**Note:** Solid surfaces (semantic tokens) use improved 12% hover / 16% selected/active for better contrast (ADR-016).
-Disabled opacity is 60% for most form controls (checkbox, switch); radio uses 0.38 for subtle visual reasons.
-Selected = active maintains MD3's semantic equivalence (focus and press are identical). Manual overlays use MD3 baseline
-8%/12% (secondary/outline/ghost button variants). Drag state may be implemented as dedicated 20% overlay in future when
-building actual drag-drop features (currently reuses secondaryHover mapping).
-
-**Prefer dedicated tokens over manual overlays** for consistency.
+Disabled opacity comes from each recipe. For example, the radio recipe uses 38%.
 
 ### Card Elevation Pattern
 
@@ -1573,6 +1655,9 @@ don't exist in the UnifiedTheme interface and should be avoided.
 - `frontend/src/components/common/StyledInput.tsx` - Text input wrapper
 - `frontend/src/components/common/StyledTextarea.tsx` - Textarea wrapper
 - `frontend/src/components/common/TextLink.tsx` - React Router link wrapper
+- `frontend/src/components/layout/LoadingContent.tsx` - What a waiting page shows
+- `frontend/src/components/layout/PageFade.tsx` - How a page and what it waited for fade in
+- `frontend/src/components/movie/TmdbPicture.tsx` - Pictures from TMDB
 
 **For architectural context:**
 

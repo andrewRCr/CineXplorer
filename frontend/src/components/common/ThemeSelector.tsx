@@ -1,9 +1,14 @@
 "use client";
 
+import { useCallback, useRef, useState } from "react";
+import {
+  menuPlace,
+  usePlaceForNotices,
+} from "@/components/core/noticePlacement";
 import { useThemeSelect } from "@/hooks/useThemeSelect";
 import { Button, Menu, Portal, ClientOnly, Skeleton } from "@chakra-ui/react";
-import { themeRegistry, type ThemeName } from "@/theme";
-import { pressArea, touchTarget } from "@/theme/touch-target";
+import { defaultThemeName, themeRegistry, type ThemeName } from "@/theme";
+import { onTouch, pressArea, touchTarget } from "@/theme/touch-target";
 
 /**
  * theme metadata for display in selector
@@ -11,6 +16,7 @@ import { pressArea, touchTarget } from "@/theme/touch-target";
 interface ThemeOption {
   value: ThemeName;
   label: string;
+  shortLabel: string;
 }
 
 /**
@@ -21,6 +27,7 @@ const THEME_OPTIONS: ThemeOption[] = Object.entries(themeRegistry).map(
   ([value, theme]) => ({
     value: value as ThemeName,
     label: theme.label,
+    shortLabel: theme.shortLabel,
   }),
 );
 
@@ -34,7 +41,8 @@ const THEME_OPTIONS: ThemeOption[] = Object.entries(themeRegistry).map(
  * - next-themes integration for state management and persistence
  * - SSR-safe rendering (prevents hydration mismatch)
  * - auto-populated from theme registry
- * - displays current theme in button
+ * - displays current theme's short name in a quiet button, named in full
+ * - keeps notices clear of its open menu, in the corner that they share
  *
  * usage:
  * ```tsx
@@ -45,18 +53,44 @@ export function ThemeSelector() {
   const { theme, setTheme } = useThemeSelect();
   // find current theme option for display
   const currentTheme = THEME_OPTIONS.find((option) => option.value === theme);
-  const displayLabel = currentTheme?.label || "Marquee"; // fallback to default
+  const { label, shortLabel } = currentTheme ?? themeRegistry[defaultThemeName];
+  const button = useRef<HTMLButtonElement>(null);
+  const [menu, setMenu] = useState<HTMLDivElement | null>(null);
+  const place = useCallback(
+    (shown: HTMLElement) => menuPlace(shown, button.current),
+    [],
+  );
+  usePlaceForNotices(menu, place);
 
   return (
-    <ClientOnly fallback={<Skeleton height="10" width="32" />}>
-      <Menu.Root positioning={{ placement: "top-start", gutter: 8 }}>
+    <ClientOnly fallback={<Skeleton height="36px" width="16" />}>
+      <Menu.Root
+        positioning={{ placement: "top-start", gutter: 8 }}
+        // drawn only while it is open, so that a closed menu moves no notice
+        lazyMount
+        unmountOnExit
+      >
         <Menu.Trigger asChild>
-          <Button variant="outline" size="sm" css={pressArea()}>
-            {displayLabel}
+          <Button
+            ref={button}
+            variant="ghost"
+            color="on-muted"
+            fontSize="inherit"
+            fontWeight="normal"
+            h="36px"
+            minW="0"
+            px={{ base: "4px", lg: "8px" }}
+            // its size changes at `lg`, and the row around it has to fit from the first frame
+            transitionProperty="colors"
+            aria-label={label}
+            css={[pressArea(), onTouch({ minW: "48px" })]}
+          >
+            {shortLabel}
           </Button>
         </Menu.Trigger>
         <Portal>
-          <Menu.Positioner>
+          {/* its place on the button is set on the positioner, and follows the button there */}
+          <Menu.Positioner ref={setMenu}>
             <Menu.Content
               bg="popover"
               borderColor="border-subtle-02"

@@ -1,24 +1,33 @@
-import { useId, useMemo } from "react";
+import { useId, useMemo, type ComponentProps } from "react";
 import { Box, Text, Select, createListCollection } from "@chakra-ui/react";
 import { getAvailableSortOptions } from "@/utilities/sortAvailabilityUtils";
 import type { BrowseParams } from "@/types/browseTypes";
+import { pressArea, touchTarget } from "@/theme/touch-target";
 import {
   browseSelectTriggerProps,
+  BROWSE_SELECT_MAX_HEIGHT,
   BROWSE_SELECT_TRIGGER_CSS,
 } from "./selectStyles";
 
-const SORT_WIDTH = "170px";
-
-interface SortDropdownProps {
+type SortDropdownProps = Pick<
+  ComponentProps<typeof Select.Root>,
+  "open" | "onOpenChange"
+> & {
   browseParams: BrowseParams;
-  onSortChange: (sortBy: string) => void;
+  onSortChange: (sortBy: BrowseParams["sortBy"]) => void;
   pageSource?: string;
-}
+} & (
+    { compact: true; rowLabel?: never } | { compact?: never; rowLabel: string }
+  );
 
 const SortDropdown = ({
   browseParams,
   onSortChange,
   pageSource,
+  compact,
+  rowLabel,
+  open,
+  onOpenChange,
 }: SortDropdownProps) => {
   const labelId = useId();
   const currentSortValue = browseParams.sortBy;
@@ -46,54 +55,88 @@ const SortDropdown = ({
 
   return (
     <>
-      {/* spacer to separate filters from sort */}
-      <Box width="20px" flexShrink={0} />
-
-      {/* sort by label */}
-      <Text
-        id={labelId}
-        fontSize="sm"
-        fontWeight="400"
-        fontFamily="body"
-        color="on-muted"
-        alignSelf="center"
-        flexShrink={0}
-        mr={2}
+      {compact && (
+        <Text id={labelId} srOnly>
+          Sort by
+        </Text>
+      )}
+      <Box
+        position="relative"
+        {...(compact && { bg: "layer-01", borderRadius: "4px" })}
       >
-        Sort by
-      </Text>
-
-      {/* sort dropdown */}
-      <Box position="relative">
         <Select.Root
-          ids={{ label: labelId }}
+          open={open}
+          onOpenChange={onOpenChange}
+          ids={{ label: rowLabel ?? labelId }}
           collection={sortCollection}
           value={[currentSortValue]}
           onValueChange={(details) => {
-            if (details.value[0]) {
-              onSortChange(details.value[0]);
-            }
+            const selected = sortCollection.find(details.value[0] ?? "");
+            if (selected) onSortChange(selected.value);
           }}
-          positioning={{ placement: "bottom-start", gutter: 2 }}
+          positioning={{
+            placement: compact ? "bottom-end" : "bottom-start",
+            gutter: 2,
+          }}
         >
           <Select.Trigger
-            w={SORT_WIDTH}
+            w="max-content"
             {...browseSelectTriggerProps()}
             borderRadius="4px"
-            // DESIGN: uses button-outline (not input) for visual consistency with adjacent filter dropdowns
-            css={BROWSE_SELECT_TRIGGER_CSS}
+            {...(compact && {
+              h: "10",
+              minH: "10",
+              minW: "7.5rem",
+              fontSize: "sm",
+            })}
+            {...(!compact && { h: "8", minH: "8", fontSize: "sm" })}
+            css={[
+              BROWSE_SELECT_TRIGGER_CSS,
+              pressArea(),
+              !compact && {
+                padding: "0.375rem 0.75rem",
+                gap: "1.5",
+                "& [data-part=indicator]": {
+                  w: "1rem",
+                  h: "1rem",
+                  flexShrink: "0",
+                },
+              },
+              compact && {
+                paddingInline: "0.375rem",
+                "@container (width >= 17.5rem)": { paddingInline: "0.75rem" },
+                gap: "1",
+                "& [data-part='indicator']": {
+                  w: "1rem",
+                  h: "1rem",
+                  flexShrink: "0",
+                },
+              },
+            ]}
           >
-            <Select.ValueText placeholder="Sort by" />
+            <Select.ValueText
+              placeholder="Sort by"
+              lineClamp="none"
+              maxW="full"
+              whiteSpace="nowrap"
+            />
             <Select.Indicator />
           </Select.Trigger>
           <Select.Positioner>
-            <Select.Content w={SORT_WIDTH}>
+            <Select.Content
+              w="max-content"
+              minW="8rem"
+              maxH={BROWSE_SELECT_MAX_HEIGHT}
+            >
               {sortCollection.items.map((item) => {
                 const isDisabled = item.disabled === true;
                 return (
                   <Select.Item
                     key={item.value}
                     item={item}
+                    css={touchTarget}
+                    fontSize="sm"
+                    minH={compact ? undefined : "8"}
                     fontStyle={isDisabled ? "italic" : "normal"}
                   >
                     {item.label}

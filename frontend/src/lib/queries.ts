@@ -33,6 +33,7 @@ import {
 import {
     homeReadOptions,
     homeSectionOptions,
+    publicHomeWindowKey,
     readPublicHomeWindow,
     type HomeFilmWindow,
 } from "@/services/homeRequests";
@@ -68,18 +69,29 @@ function readWithSignal<T>(
         .finally(() => signal.removeEventListener("abort", cancel));
 }
 
+export async function readMovieDetail(
+    tmdbId: number,
+    mode: AbortSignal | "early",
+) {
+    if (!Number.isSafeInteger(tmdbId)) {
+        throw new Error("Invalid film ID");
+    }
+    const service = fetchMovieDetail();
+    if (mode === "early") {
+        const { data } = await service.get<MovieDetail>(
+            tmdbId,
+            { early: true },
+            { noOneWaiting: true },
+        ).request;
+        return data;
+    }
+    return readWithSignal(mode, service.get<MovieDetail>(tmdbId));
+}
+
 export const movieDetailQuery = (tmdbId: number) =>
     queryOptions({
         queryKey: ["movies", "detail", tmdbId] as const,
-        queryFn: async ({ signal }) => {
-            if (!Number.isSafeInteger(tmdbId)) {
-                throw new Error("Invalid film ID");
-            }
-            return readWithSignal(
-                signal,
-                fetchMovieDetail().get<MovieDetail>(tmdbId),
-            );
-        },
+        queryFn: ({ signal }) => readMovieDetail(tmdbId, signal),
     });
 
 export const personDetailQuery = (tmdbId: number) =>
@@ -175,7 +187,7 @@ export const sessionQuery = (firstRead?: FirstReadContext) =>
 export const homeWindowQuery = (window: HomeFilmWindow, publicOnly = false) =>
     queryOptions({
         queryKey: publicOnly
-            ? (["movies", "home", "public", window] as const)
+            ? ([...publicHomeWindowKey, window] as const)
             : (["movies", "home", window] as const),
         queryFn: ({ signal }) =>
             publicOnly
@@ -188,7 +200,17 @@ export const homeWindowQuery = (window: HomeFilmWindow, publicOnly = false) =>
                   ),
     });
 
-export const featuredFilmQuery = (film?: number) =>
+export function featuredFilmIdFrom(params: URLSearchParams) {
+    const candidate = import.meta.env.DEV ? Number(params.get("film")) : 0;
+    return Number.isSafeInteger(candidate) && candidate > 0
+        ? candidate
+        : undefined;
+}
+
+export const featuredFilmQuery = (
+    film?: number,
+    { cancelOnUnmount = true } = {},
+) =>
     queryOptions({
         queryKey: ["featured", film ?? null] as const,
         staleTime: Infinity,
@@ -196,7 +218,13 @@ export const featuredFilmQuery = (film?: number) =>
         refetchOnMount: false,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
-        queryFn: ({ signal }) => readWithSignal(signal, getFeaturedMovie(film)),
+        queryFn: (context) => {
+            const operation = getFeaturedMovie(film);
+            // leave the signal unread so the startup request survives the hero's remount
+            return cancelOnUnmount
+                ? readWithSignal(context.signal, operation)
+                : operation.request.then(({ data }) => data);
+        },
     });
 
 export const homeWatchlistQuery = () =>

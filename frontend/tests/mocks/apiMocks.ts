@@ -39,26 +39,6 @@ export const mockMovieService = {
     ),
 };
 
-// mock hooks
-export const mockUseMovieCollectionState = {
-    filters: {
-        genre: "",
-        year: "",
-        rating: "",
-        runtime: "",
-        sort_by: "popularity.desc",
-        query: "",
-    },
-    currentPage: 1,
-    hasActiveFilters: false,
-    hasActiveAdvancedFilters: false,
-    filterCount: 0,
-    handleFiltersChange: vi.fn(),
-    handlePageChange: vi.fn(),
-    clearFilters: vi.fn(),
-    resetToDefaults: vi.fn(),
-};
-
 // mock router hooks
 export const mockUseLocation = {
     pathname: "/popular",

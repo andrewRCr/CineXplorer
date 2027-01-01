@@ -7,6 +7,7 @@ import {
     type HistoryPage,
     historyPage,
 } from "../tests/helpers/history";
+import { gate } from "../tests/helpers/web-locks";
 import {
     createMockMovieListItem,
     createMockMoviePage,
@@ -27,6 +28,7 @@ import {
     serveSession,
     signInAt,
 } from "./film-log-fixture";
+import { filmControls, waitForFilmReady } from "./film-ready";
 import { expect } from "./fixtures";
 import { submitLogin } from "./login";
 import {
@@ -884,6 +886,8 @@ for (const { size, test } of atTextSizes(12, 14)) {
     test(`links and place numbers are at least 24px tall at ${size}px default text`, async ({
         page,
     }, info) => {
+        // eight pages, each scanned
+        test.setTimeout(90000);
         const link = (name: string) =>
             page.getByRole("link", { name, exact: true });
         const expectTall = async (control: Locator, name: string) =>
@@ -1007,9 +1011,11 @@ for (const { size, test } of atTextSizes(16, 24)) {
         for (const refusal of [
             "Username already associated with an existing account.",
             "Email address already associated with an existing account.",
+            "This password is too common. This password is entirely numeric.",
+            "We couldn't send your verification email, so no account was created. Try again in a few minutes.",
         ]) {
             await page.route("**/api/register/", (route) =>
-                route.fulfill({ status: 409, json: { error: refusal } }),
+                route.fulfill({ status: 409, json: { detail: refusal } }),
             );
             await form
                 .getByRole("button", { name: "Create account", exact: true })
@@ -1082,7 +1088,7 @@ for (const { size, test } of atTextSizes(20, 24)) {
         const message = page
             .locator("#root")
             .getByText(
-                "We've sent a verification link to v***@example.com. Please check your inbox.",
+                "Verify your email address to sign in. Use the link we sent to v***@example.com when you signed up, or get a new one below. We delete accounts that aren't verified within 14 days of signing up.",
                 { exact: true },
             );
         const alert = ancestor(message, 2);
@@ -1439,11 +1445,7 @@ for (const { size, test } of atTextSizes(12, 14, 16)) {
             await test.step(`${width}px wide`, async () => {
                 await page.setViewportSize({ width, height: 844 });
                 await scanPage(page, info);
-                for (const name of [
-                    "Privacy Policy",
-                    "Terms of Service",
-                    "TMDB API Documentation",
-                ])
+                for (const name of ["Privacy", "Terms"])
                     expect
                         .soft(
                             (
@@ -1469,7 +1471,16 @@ for (const { size, test } of atTextSizes(12, 14, 16)) {
                         ).height,
                         "the logo's height",
                     )
-                    .toBe(18);
+                    .toBe(12);
+                await expect(
+                    footer.getByRole("link").filter({
+                        // looked for inside each link, so it can't start from the footer
+                        has: page.getByRole("img", {
+                            name: "TMDB logo",
+                            exact: true,
+                        }),
+                    }),
+                ).toHaveCount(0);
             });
     });
 }
@@ -2064,5 +2075,249 @@ for (const { size, test: sized } of atTextSizes(16)) {
                 expect(text).toBeGreaterThan(0);
                 expect.soft(text).toBeLessThanOrEqual(room);
             });
+    });
+}
+
+// a demo's account menu, whose line has to wrap
+
+for (const { size, test } of atTextSizes(12, 24)) {
+    test(`a demo's account menu stays in a phone's window at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const demo = {
+            id: 123,
+            username: "demo-0123456789abcdef",
+            email: "",
+            first_name: "",
+            last_name: "",
+            email_verified: false,
+            full_name: null,
+            demo_ends_at: new Date(Date.now() + 36 * 3_600_000).toISOString(),
+        };
+        const claims = Buffer.from(
+            JSON.stringify({
+                exp: Math.floor(Date.now() / 1000) + 3600,
+                user_id: demo.id,
+                demo: true,
+            }),
+        ).toString("base64url");
+        await page.addInitScript(
+            (token) => localStorage.setItem("access_token", token),
+            `e30.${claims}.fixture`,
+        );
+        await page.route("**/api/profile/", (route) =>
+            route.fulfill({ json: demo }),
+        );
+        await page.setViewportSize({ width: 320, height: 844 });
+        await page.goto("/privacy");
+        await page.getByRole("button", { name: "Demo account" }).click();
+        const menu = page.getByRole("menu");
+        await menuOpened(menu);
+        await scanPage(page, info);
+
+        const across = await windowAcross(page);
+        const box = await edgesOf(menu);
+        expectInside(box, across, "the menu");
+        const line = menu.getByText(/^Your demo lasts until /);
+        const lines = await textLines(line);
+        expect(
+            new Set(lines.map(({ top }) => Math.round(top))).size,
+        ).toBeGreaterThan(1);
+        for (const words of lines) expectInside(words, box, "the demo's line");
+        for (const name of ["Create account", "Sign out"]) {
+            const item = menu.getByRole("menuitem", { name, exact: true });
+            for (const words of await textLines(item))
+                expectInside(words, box, name);
+        }
+    });
+}
+
+// the demo offered as words in a sentence
+
+for (const { size, test } of atTextSizes(12, 24)) {
+    test(`the demo's words fit a film's controls and the sign-in page at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 844 });
+        const answered = gate();
+        await page.route("**/api/demo/", async (route) => {
+            await answered.wait;
+            await route.abort();
+        });
+        const across = {
+            left: 0,
+            top: -Infinity,
+            right: 320,
+            bottom: Infinity,
+        };
+        const expectFits = async (sentence: Locator) => {
+            await expect(sentence).toBeVisible();
+            for (const line of await textLines(sentence))
+                expectInside(line, across, "the sentence");
+        };
+
+        await page.goto("/movie/1");
+        await waitForFilmReady(page);
+        await filmControls(page).click();
+        const watched = page.getByRole("button", {
+            name: "Watched",
+            exact: true,
+        });
+        await expect(watched).toBeFocused();
+        await expect(watched).toBeInViewport({ ratio: 1 });
+        await watched.click({ force: true });
+        const note = page
+            .getByRole("dialog", { name: "Your film" })
+            .getByText(/^Sign in to mark films watched/);
+        await expectFits(note);
+        await scanPage(page, info);
+        await note.getByRole("button", { name: "try the demo" }).click();
+        await expect(note).toHaveText(/Sign in or making your demo…$/);
+        await expectFits(note);
+        await scanPage(page, info);
+
+        await page.goto("/login");
+        const line = page.getByText(/^Just looking\?/);
+        await expectFits(line);
+        await line.getByRole("button", { name: "Try the demo" }).click();
+        await expect(line).toHaveText("Just looking? Making your demo…");
+        await expectFits(line);
+        await scanPage(page, info);
+        answered.release();
+    });
+}
+
+// signed-out Home's actions, and the line under them
+
+// at 16px and 320px wide the longest message takes a line more than the resting words, and at the others it takes as many
+for (const { size, test } of atTextSizes(12, 16, 24)) {
+    test(`Home's actions fit, and its line changes without moving the page, at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 844 });
+        await useHomeCatalogue(page, target.baseURL);
+        const refusals = [
+            { status: 429, says: "The demo is busy. Try again later." },
+            { status: 503, says: "The demo couldn't start. Try again later." },
+        ];
+        let answer = 429;
+        let answered = gate();
+        await page.route("**/api/demo/", async (route) => {
+            await answered.wait;
+            await route.fulfill({ status: answer, json: { detail: "" } });
+        });
+        const main = page.getByRole("main");
+        const start = main.getByRole("button", {
+            name: "Try the demo",
+            exact: true,
+        });
+        const fits = async (element: Locator) => {
+            await expect(element).toBeVisible();
+            const { left, right } = await edgesOf(element);
+            expect(left).toBeGreaterThanOrEqual(0);
+            expect(right).toBeLessThanOrEqual(320);
+        };
+        const nextSection = () =>
+            page
+                .getByRole("heading", {
+                    name: "Popular in theaters",
+                    exact: true,
+                })
+                .evaluate(
+                    (heading) => heading.getBoundingClientRect().top + scrollY,
+                );
+
+        await page.goto("/");
+        await fits(start);
+        for (const name of ["Create account", "Sign in"])
+            await fits(main.getByRole("link", { name, exact: true }));
+        await fits(main.getByText("The demo needs no sign-up."));
+        await scanPage(page, info);
+        const place = await nextSection();
+
+        for (const { status, says } of refusals) {
+            answer = status;
+            answered = gate();
+            await start.click();
+            await fits(main.getByText("Making your demo…", { exact: true }));
+            expect(await nextSection()).toBeCloseTo(place, 0);
+            answered.release();
+            await fits(main.getByText(says, { exact: true }));
+            expect(await nextSection()).toBeCloseTo(place, 0);
+        }
+
+        await page.goto("/?demo_ended=true");
+        await fits(
+            main.getByText("Your demo has ended. You can start a new one."),
+        );
+        expect(await nextSection()).toBeCloseTo(place, 0);
+        await scanPage(page, info);
+    });
+}
+
+for (const { test } of atTextSizes(16)) {
+    test("nothing on Home moves while a demo is made, on a phone whose row of actions is full", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await useHomeCatalogue(page, target.baseURL);
+        const answered = gate();
+        await page.route("**/api/demo/", async (route) => {
+            await answered.wait;
+            await route.fulfill({ status: 429, json: { detail: "" } });
+        });
+        await page.goto("/");
+        const main = page.getByRole("main");
+        const start = main.getByRole("button", {
+            name: "Try the demo",
+            exact: true,
+        });
+        const places = () =>
+            boxesAtOnce(page, [
+                start,
+                main.getByRole("link", { name: "Create account", exact: true }),
+                main.getByRole("link", { name: "Sign in", exact: true }),
+                main.getByRole("heading", {
+                    name: "Popular in theaters",
+                    exact: true,
+                }),
+            ]);
+        await expect(start).toBeVisible();
+        const before = await places();
+        await start.click();
+        await expect(main.getByText("Making your demo…")).toBeVisible();
+        expect(await places()).toEqual(before);
+        answered.release();
+        await expect(
+            main.getByText("The demo is busy. Try again later."),
+        ).toBeVisible();
+        expect(await places()).toEqual(before);
+    });
+}
+
+for (const { test } of atTextSizes(24)) {
+    test("Home's opening keeps its film's name in view on a phone held sideways at 24px default text", async ({
+        page,
+    }, info) => {
+        await useHomeCatalogue(page, target.baseURL);
+        await serveTopFilm(page);
+        for (const viewport of [
+            { width: 667, height: 375 },
+            { width: 844, height: 390 },
+        ]) {
+            await page.setViewportSize(viewport);
+            await page.goto("/");
+            const main = page.getByRole("main");
+            const name = main.getByRole("link", { name: topFilm, exact: true });
+            await expect(name).toBeVisible();
+            const [hero, credit, line] = await boxesAtOnce(page, [
+                main.locator('[data-hero-presentation="full"]'),
+                name,
+                main.getByText("The demo needs no sign-up."),
+            ]);
+            expect(credit.top).toBeGreaterThanOrEqual(hero.top);
+            expect(line.bottom).toBeLessThanOrEqual(hero.bottom);
+        }
+        await scanPage(page, info);
     });
 }

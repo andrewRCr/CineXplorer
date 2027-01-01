@@ -90,8 +90,6 @@ describe.each(["dark", "light"] as const)("Marquee %s", (mode) => {
             "on-button-outline": "foreground",
             "on-button-subtle": "foreground",
             "button-outline": "border-strong-01",
-            "button-outline-primary": "primary",
-            "on-button-outline-primary": "primary",
             "button-subtle": "secondary",
             "drag-active": "secondary-hover",
             "drop-zone": "muted",

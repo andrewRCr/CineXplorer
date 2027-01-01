@@ -27,7 +27,12 @@ interface PhoneSearch {
 }
 
 export default function PhoneNavBar() {
-  const { setNarrowRow, setSearchOpen: tellShell, setBarSearch } = useShell();
+  const {
+    isTopBarWaiting,
+    setNarrowRow,
+    setSearchOpen: tellShell,
+    setBarSearch,
+  } = useShell();
   const auth = useAuthContext();
   const openLog = useLogDialog("phone");
   const [search, setSearch] = useState<PhoneSearch | null>(null);
@@ -114,12 +119,14 @@ export default function PhoneNavBar() {
             color="foreground"
             css={barIconControl}
             ms="auto"
+            transitionProperty="common"
+            visibility={isTopBarWaiting ? "hidden" : undefined}
             onClick={() => openSearch("")}
           >
             <RiSearchLine />
           </IconButton>
         )}
-        {auth?.status === "authenticated" && (
+        {!isTopBarWaiting && auth?.status === "authenticated" && (
           <IconButton
             id={logFocusIds.phone}
             aria-label="Log a film"
@@ -131,7 +138,7 @@ export default function PhoneNavBar() {
             <LuPen />
           </IconButton>
         )}
-        <AccountControl />
+        <AccountControl hidden={isTopBarWaiting} />
       </HStack>
       {search && (
         <HStack position="absolute" inset="0" gap="1">

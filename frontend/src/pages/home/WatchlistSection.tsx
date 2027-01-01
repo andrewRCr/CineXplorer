@@ -214,6 +214,7 @@ export function WatchlistSection({
       seeAll="/watchlist"
       result={result}
       films={films}
+      privateRead
       retryRef={retry}
       placeholder={
         <PosterScroller

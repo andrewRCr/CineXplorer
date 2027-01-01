@@ -2,8 +2,9 @@
 
 tests the throttling behavior:
 - login endpoint: 5 requests per minute (AnonRateThrottle)
-- registration endpoint: 3 requests per hour (AnonRateThrottle)
+- registration endpoint: 10 requests per hour, refused ones included (AnonRateThrottle)
 - token refresh endpoint: 10 requests per minute (UserRateThrottle)
+- demo starts: 20 a day (AnonRateThrottle), refused while they can't be counted
 
 uses test-aware throttle infrastructure with @pytest.mark.enable_throttling
 marker for selective throttling in tests.
@@ -14,27 +15,37 @@ from __future__ import annotations
 import logging
 import socket
 import threading
+import time
 from contextlib import contextmanager
 from copy import deepcopy
+from datetime import timedelta
 from http import HTTPStatus
+from ipaddress import IPv6Address
 from typing import TYPE_CHECKING
 from unittest import TestCase
+from uuid import uuid4
 
 import pytest
 from django.conf import settings
 from django.test import Client, override_settings
+from django.urls import get_resolver
+from freezegun import freeze_time
 
+from apps.authentication.throttles import DemoThrottle
 from apps.core.tests.test_helpers import (
     closed_local_port,
     get_csrf_token,
     login_and_get_tokens,
     silent_server,
 )
+from apps.demo.tests.test_helpers import store_cards
+from apps.users.models import User
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterator
 
     from django.contrib.auth.models import AbstractUser
+    from django.http import HttpResponse
 
 
 # ============================================================================
@@ -113,33 +124,8 @@ def test_login_throttles_6th_attempt(
 
 
 # ============================================================================
-# registration endpoint rate limiting (3/hour)
+# registration endpoint rate limiting (10/hour)
 # ============================================================================
-
-
-@pytest.mark.enable_throttling
-@pytest.mark.django_db
-def test_registration_allows_3_attempts_in_hour(
-    api_client: Client,
-    clear_throttle_cache: Iterator[None],
-    enable_throttling_for_test: Iterator[None],
-) -> None:
-    """test that 3 registration attempts succeed within rate limit"""
-    # make 3 registration attempts with unique usernames
-    for i in range(1, 4):
-        register_data = {
-            "username": f"newuser{i}",
-            "email": f"newuser{i}@example.com",
-            "password": "TestPass123!",
-        }
-        response = api_client.post(
-            "/api/register/",
-            data=register_data,
-            content_type="application/json",
-        )
-        assert response.status_code == HTTPStatus.CREATED, (
-            f"Registration {i} failed: expected 201, got {response.status_code}"
-        )
 
 
 @pytest.mark.enable_throttling
@@ -148,30 +134,30 @@ def test_registration_allows_3_attempts_in_hour(
     TESTING=False,  # required: TestAware throttles bypass when TESTING=True
     ZEPTOMAIL_API_KEY="",  # prevent real email sending (triggers dev_mode in adapters)
 )
-def test_registration_throttles_4th_attempt(
+def test_registration_throttles_11th_attempt(
     api_client: Client,
     clear_throttle_cache: Iterator[None],
     enable_throttling_for_test: Iterator[None],
 ) -> None:
-    """test that 4th registration attempt within hour returns 429"""
-    # make 3 successful registrations
-    for i in range(1, 4):
+    """ten attempts an hour are answered, refused ones included, and the 11th returns 429"""
+    for i in range(1, 11):
+        refused = i % 2 == 0
         register_data = {
             "username": f"newuser{i}",
             "email": f"newuser{i}@example.com",
-            "password": "TestPass123!",
+            "password": "password1" if refused else "TestPass123!",
         }
         response = api_client.post(
             "/api/register/",
             data=register_data,
             content_type="application/json",
         )
-        assert response.status_code == HTTPStatus.CREATED
+        assert response.status_code == (HTTPStatus.BAD_REQUEST if refused else HTTPStatus.CREATED)
 
-    # 4th attempt should be throttled
+    # the 11th attempt should be throttled
     register_data = {
-        "username": "newuser4",
-        "email": "newuser4@example.com",
+        "username": "newuser11",
+        "email": "newuser11@example.com",
         "password": "TestPass123!",
     }
     response = api_client.post(
@@ -581,3 +567,121 @@ def test_sign_up_and_resend_are_refused_while_their_attempts_cannot_be_counted(
         response = client.post(path, {}, content_type="application/json")
 
     assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+
+
+# ============================================================================
+# demo starts (20 a day)
+# ============================================================================
+
+
+def start_demo(
+    address: str, client: Client | None = None, payload: dict[str, str] | None = None
+) -> HttpResponse:
+    client = client or Client()
+    return client.post(
+        "/api/demo/",
+        {"time_zone": "UTC"} if payload is None else payload,
+        content_type="application/json",
+        REMOTE_ADDR=address,
+    )
+
+
+def new_address() -> str:
+    """an address that no other test counts against"""
+    return str(IPv6Address((0x20010DB8 << 96) | uuid4().int >> 32))
+
+
+@pytest.mark.enable_throttling
+@pytest.mark.django_db
+@override_settings(TESTING=False)
+def test_an_address_starts_20_demos_in_24_hours(
+    monkeypatch: pytest.MonkeyPatch, clear_throttle_cache: Iterator[None]
+) -> None:
+    store_cards()
+    # build Pydantic date schemas before freezegun replaces the date class
+    get_resolver().resolve("/api/demo/")
+    # the limiter took its clock before the test could hold it
+    monkeypatch.setattr(DemoThrottle, "timer", staticmethod(lambda: time.time()))
+    here, elsewhere = new_address(), new_address()
+    with freeze_time("2026-12-28 12:00:00") as clock:
+        for _ in range(20):
+            assert start_demo(here).status_code == HTTPStatus.OK
+
+        refused = start_demo(here)
+        assert refused.status_code == HTTPStatus.TOO_MANY_REQUESTS
+        assert refused.json() == {"detail": "Too many requests."}
+        assert refused["Retry-After"] == "86400"
+        assert User.objects.count() == 20
+        assert start_demo(elsewhere).status_code == HTTPStatus.OK
+
+        clock.tick(timedelta(hours=24) - timedelta(seconds=1))
+        assert start_demo(here).status_code == HTTPStatus.TOO_MANY_REQUESTS
+        clock.tick(timedelta(seconds=1))
+        assert start_demo(here).status_code == HTTPStatus.OK
+
+
+@pytest.mark.enable_throttling
+@pytest.mark.django_db
+@override_settings(TESTING=False, ZEPTOMAIL_API_KEY="")
+def test_starts_that_fail_count_and_sign_ups_do_not(clear_throttle_cache: Iterator[None]) -> None:
+    store_cards()
+    address = new_address()
+    for number in range(3):
+        made = Client().post(
+            "/api/register/",
+            {
+                "username": f"visitor{number}",
+                "email": f"visitor{number}@example.com",
+                "password": "TestPass123!",
+            },
+            content_type="application/json",
+            REMOTE_ADDR=address,
+        )
+        assert made.status_code == HTTPStatus.CREATED
+
+    for _ in range(9):
+        refused = start_demo(address, payload={})
+        assert refused.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    with override_settings(DEMO_LIMIT=0):
+        for _ in range(9):
+            busy = start_demo(address)
+            assert busy.json() == {"detail": "The demo is busy. Try again later."}
+    for _ in range(2):
+        assert start_demo(address).status_code == HTTPStatus.OK
+
+    counted_out = start_demo(address)
+    assert counted_out.status_code == HTTPStatus.TOO_MANY_REQUESTS
+    assert counted_out.json() == {"detail": "Too many requests."}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("failure", REDIS_FAILURES)
+def test_a_demo_is_refused_while_starts_cannot_be_counted(
+    verified_user: AbstractUser, failure: str
+) -> None:
+    store_cards()
+    client = Client()
+    access, _ = login_and_get_tokens(client, verified_user.username, "testpass123")
+    address = new_address()
+    # a counted refusal first, in this thread, whose wait must not reach the next answer
+    with override_settings(TESTING=False):
+        for _ in range(20):
+            start_demo(address, payload={})
+        counted_out = start_demo(address)
+    assert counted_out.status_code == HTTPStatus.TOO_MANY_REQUESTS
+    assert counted_out["Retry-After"]
+
+    logs = TestCase().assertLogs("apps.authentication.throttles", level="ERROR")
+    with logs as captured, failing_redis(failure):
+        refused = start_demo(address, client)
+
+    assert refused.status_code == HTTPStatus.TOO_MANY_REQUESTS
+    assert refused.json() == {"detail": "Too many requests."}
+    assert not refused.has_header("Retry-After")
+    assert_only_the_error_type_was_logged(captured.records, failure)
+    assert not User.objects.filter(is_demo=True).exists()
+    assert "refresh_token" not in refused.cookies
+    profile = client.get("/api/profile/", HTTP_AUTHORIZATION=f"Bearer {access}")
+    assert profile.status_code == HTTPStatus.OK
+    renewed = client.post("/api/auth/refresh", content_type="application/json")
+    assert renewed.status_code == HTTPStatus.OK

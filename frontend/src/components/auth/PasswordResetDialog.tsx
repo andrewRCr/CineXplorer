@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import {
   VStack,
   Text,
@@ -9,6 +9,9 @@ import {
   CloseButton,
 } from "@chakra-ui/react";
 import { DialogFrame } from "@/components/core/DialogFrame";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT } from "@/constants/password";
+import { useFirstErrorFocus } from "@/hooks/auth/useFirstErrorFocus";
+import { PasswordRefusedError } from "@/services/authService";
 import { pressArea } from "@/theme/touch-target";
 import { FormField } from "./FormField";
 
@@ -19,7 +22,7 @@ import { FormField } from "./FormField";
  * `/login?reset=KEY` from the password reset email link.
  *
  * states:
- * - form: shows password input form
+ * - form: shows password input form, again with the reasons when the server refuses the password
  * - submitting: shows spinner while API call in progress
  * - success: shows confirmation and prompts signed-out visitors to log in
  * - error: shows error message with guidance.
@@ -56,6 +59,7 @@ export const PasswordResetDialog = ({
   const [passwordError, setPasswordError] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const { form, leadToError } = useFirstErrorFocus();
 
   const validateForm = (): boolean => {
     let valid = true;
@@ -63,8 +67,8 @@ export const PasswordResetDialog = ({
     if (!password) {
       setPasswordError("Password is required");
       valid = false;
-    } else if (password.length < 8) {
-      setPasswordError("Password must be at least 8 characters");
+    } else if (isPasswordTooShort(password)) {
+      setPasswordError(PASSWORD_TOO_SHORT);
       valid = false;
     } else {
       setPasswordError("");
@@ -83,8 +87,13 @@ export const PasswordResetDialog = ({
     return valid;
   };
 
-  const handleSubmit = async () => {
-    if (!resetKey || !validateForm()) return;
+  const handleSubmit = async (event: SubmitEvent) => {
+    event.preventDefault();
+    if (!resetKey) return;
+    if (!validateForm()) {
+      leadToError();
+      return;
+    }
 
     setResetState("submitting");
     setSubmitError("");
@@ -96,6 +105,12 @@ export const PasswordResetDialog = ({
         onSuccess(result.autoLoggedIn);
       }
     } catch (error) {
+      if (error instanceof PasswordRefusedError) {
+        setPasswordError(error.message);
+        // the form comes back with focus in the refused password, which its reasons describe
+        setResetState("form");
+        return;
+      }
       setResetState("error");
       setSubmitError(
         error instanceof Error
@@ -135,58 +150,64 @@ export const PasswordResetDialog = ({
         </Dialog.Header>
         <Dialog.Body pb={6}>
           {resetState === "form" && (
-            <VStack gap={4} align="stretch">
-              <Text color="on-muted">Enter your new password below.</Text>
-              <FormField
-                name="password"
-                label="New password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                error={passwordError}
-                touched={!!passwordError}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setPasswordError("");
-                  setSubmitError("");
-                }}
-                autoFocus
-              />
-              <FormField
-                name="confirmPassword"
-                label="Confirm password"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                error={confirmError}
-                touched={!!confirmError}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  setConfirmError("");
-                  setSubmitError("");
-                }}
-              />
-              {submitError && (
-                <Text color="destructive" fontSize="sm">
-                  {submitError}
-                </Text>
-              )}
-              <Button
-                variant="solid"
-                bg="primary"
-                color="on-primary"
-                _hover={{ bg: "primary-hover" }}
-                _active={{ bg: "primary-active" }}
-                onClick={() => void handleSubmit()}
-                w="full"
-                size="lg"
-                // at small text its press reaches further up, and keeps clear of the message under the field
-                mt="max(0px, calc(24px - {spacing.6}))"
-                css={pressArea()}
-              >
-                Reset password
-              </Button>
-            </VStack>
+            <form
+              ref={form}
+              onSubmit={(event) => void handleSubmit(event)}
+              noValidate
+            >
+              <VStack gap={4} align="stretch">
+                <Text color="on-muted">Enter your new password below.</Text>
+                <FormField
+                  name="password"
+                  label="New password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  error={passwordError}
+                  touched={!!passwordError}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setPasswordError("");
+                    setSubmitError("");
+                  }}
+                  autoFocus
+                />
+                <FormField
+                  name="confirmPassword"
+                  label="Confirm password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  error={confirmError}
+                  touched={!!confirmError}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    setConfirmError("");
+                    setSubmitError("");
+                  }}
+                />
+                {submitError && (
+                  <Text color="destructive" fontSize="sm">
+                    {submitError}
+                  </Text>
+                )}
+                <Button
+                  variant="solid"
+                  bg="primary"
+                  color="on-primary"
+                  _hover={{ bg: "primary-hover" }}
+                  _active={{ bg: "primary-active" }}
+                  type="submit"
+                  w="full"
+                  size="lg"
+                  // at small text its press reaches further up, and keeps clear of the message under the field
+                  mt="max(0px, calc(24px - {spacing.6}))"
+                  css={pressArea()}
+                >
+                  Reset password
+                </Button>
+              </VStack>
+            </form>
           )}
           {resetState === "submitting" && (
             <HStack justify="center" gap={3} py={4}>
@@ -208,7 +229,7 @@ export const PasswordResetDialog = ({
           )}
           {resetState === "error" && (
             <VStack gap={3}>
-              <Text color="destructive" textAlign="center">
+              <Text role="alert" color="destructive" textAlign="center">
                 {submitError}
               </Text>
               <Text fontSize="sm" color="on-muted" textAlign="center">

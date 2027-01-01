@@ -1,5 +1,8 @@
+import { expectWaitingPicture, pictureBox } from "@tests/helpers/picture";
+import { styleSystem } from "@tests/helpers/theme-styles";
+import { Theme } from "@chakra-ui/react";
 import { expect, it } from "vitest";
-import { render, screen } from "@tests/helpers/test-renderer";
+import { fireEvent, render, screen } from "@tests/helpers/test-renderer";
 import { HeroArtwork } from "@/components/movie/HeroArtwork";
 
 const tmdb = (size: string) => `https://image.tmdb.org/t/p/${size}/still.jpg`;
@@ -21,27 +24,30 @@ function renderArtwork(props: {
     })),
     src: image.getAttribute("src"),
     srcSet: image.getAttribute("srcset"),
+    sizes: image.getAttribute("sizes"),
   };
 }
 
-it("gives Home's cropped hero the original from 80rem wide, 987px tall or at 2x", () => {
+it("gives Home's cropped hero w1280 on phones and offers the original on wider windows", () => {
   expect(renderArtwork({ contained: false })).toEqual({
     sources: [
       {
-        media: "(min-width: 80rem), (min-height: 987px)",
+        media: "(min-width: 80rem), (min-width: 48rem) and (min-height: 987px)",
         srcSet: tmdb("original"),
       },
     ],
     src: tmdb("w1280"),
-    srcSet: `${tmdb("w1280")} 1x, ${tmdb("original")} 2x`,
+    srcSet: `${tmdb("w1280")} 1280w, ${tmdb("original")} 2560w`,
+    sizes: "(min-width: 48rem) 1280px, 64px",
   });
 });
 
-it("gives Home's whole hero the original at 2x only", () => {
+it("gives Home's whole hero w1280 on phones and offers the original by density elsewhere", () => {
   expect(renderArtwork({ contained: true })).toEqual({
     sources: [],
     src: tmdb("w1280"),
-    srcSet: `${tmdb("w1280")} 1x, ${tmdb("original")} 2x`,
+    srcSet: `${tmdb("w1280")} 1280w, ${tmdb("original")} 2560w`,
+    sizes: "(min-width: 48rem) 1280px, 64px",
   });
 });
 
@@ -55,6 +61,7 @@ it("gives the large card the original only in its wide layout on a 2x screen", (
     ],
     src: tmdb("w1280"),
     srcSet: null,
+    sizes: null,
   });
 });
 
@@ -68,6 +75,7 @@ it("gives the wide layout the original from 80rem wide or at 2x and denser, what
     ],
     src: tmdb("w1280"),
     srcSet: null,
+    sizes: null,
   });
 });
 
@@ -76,15 +84,9 @@ it("gives the narrow layout w1280 alone, at any density", () => {
     sources: [],
     src: tmdb("w1280"),
     srcSet: null,
+    sizes: null,
   });
 });
-
-function stillPicture(image: HTMLElement) {
-  // eslint-disable-next-line testing-library/no-node-access -- the picture sets the frame for the still
-  const picture = image.parentElement;
-  if (!picture) throw new Error("Expected the still's picture");
-  return picture;
-}
 
 it.each([
   ["in a wide frame", 720, 240, 0.5, 0.375],
@@ -99,7 +101,7 @@ it.each([
   const artwork = { path: "/still.jpg", aim: { x, y, aspect } };
   render(<HeroArtwork {...artwork} contained={false} onError={() => {}} />);
   const image = screen.getByAltText("");
-  const picture = stillPicture(image);
+  const picture = pictureBox(image);
   picture.style.width = `${width}px`;
   picture.style.height = `${height}px`;
 
@@ -125,7 +127,7 @@ it.each([undefined, null])("keeps the default crop with aim %s", (aim) => {
   const image = screen.getByAltText("");
   expect(getComputedStyle(image).objectPosition).toBe("50% 28%");
   expect(
-    getComputedStyle(stillPicture(image)).getPropertyValue("container-type"),
+    getComputedStyle(pictureBox(image)).getPropertyValue("container-type"),
   ).not.toBe("size");
 });
 
@@ -148,7 +150,7 @@ it("centers the whole still even when it has an aim", () => {
   const artwork = { path: "/still.jpg", aim: { x: 0.5, y: 0.375, aspect: 2 } };
   render(<HeroArtwork {...artwork} contained onError={() => {}} />);
   const image = screen.getByAltText("");
-  const picture = stillPicture(image);
+  const picture = pictureBox(image);
   picture.style.width = "720px";
   picture.style.height = "240px";
 
@@ -158,4 +160,22 @@ it("centers the whole still even when it has an aim", () => {
   expect(getComputedStyle(picture).getPropertyValue("container-type")).not.toBe(
     "size",
   );
+});
+
+it("holds a dark box for the hero still and leaves the box if the still fails", () => {
+  render(
+    <Theme appearance="dark">
+      <HeroArtwork
+        contained={false}
+        path="/hero-still.jpg"
+        onError={() => {}}
+      />
+    </Theme>,
+    { system: styleSystem },
+  );
+  const still = screen.getByAltText("");
+  const box = expectWaitingPicture(still, "background");
+  fireEvent.error(still);
+  expect(screen.queryByAltText("")).not.toBeInTheDocument();
+  expect(box).toBeEmptyDOMElement();
 });

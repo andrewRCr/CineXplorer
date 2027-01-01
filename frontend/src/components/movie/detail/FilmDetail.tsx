@@ -1,23 +1,46 @@
-import { useLayoutEffect, useRef, useState, type Ref } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { useSearchParams } from "react-router";
 import {
   Box,
+  Center,
   Container,
   Grid,
-  Image,
+  Spinner,
   Stack,
   useBreakpointValue,
+  type BoxProps,
 } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import {
   keepFocusInView,
   keepPageFocusInView,
 } from "@/components/core/keepFocusInView";
+import {
+  fadePagePart,
+  useFadeAfterWait,
+  useOpensPage,
+  usePageFadeParts,
+} from "@/components/layout/usePageFade";
+import { usePageWait } from "@/components/layout/usePageWait";
 import { pageContainerProps } from "@/components/layout/pageContainer";
+import { useShell } from "@/components/layout/shell/useShell";
+import { hasShownPicture } from "@/components/movie/shownPictures";
+import { TmdbPicture } from "@/components/movie/TmdbPicture";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
+import {
+  clearFilmPosterPlace,
+  type FilmOpeningNote,
+} from "@/components/navigation/filmOpeningNote";
 import { BackStepPlace } from "@/components/navigation/useBackStepLink";
+import { pageMotion, prefersReducedMotion } from "@/theme/page-motion";
 import { touchTarget } from "@/theme/touch-target";
 import type { MovieDetail } from "@/types/movie";
 import { directorsAndWritersMatch, filmCredits } from "./filmCredits";
@@ -53,13 +76,102 @@ const arrangements = {
   },
 } as const;
 
+// too little height to show anything under the title, which wraps most on a narrow phone, and the still, which grows with
+// the width
+const shortWindow =
+  "@media (max-height: 37em), (max-width: 24em) and (max-height: 45em), (min-aspect-ratio: 5/2)";
+
 interface FilmDetailProps {
-  movie: MovieDetail;
+  filmId: number;
+  note?: FilmOpeningNote;
+  movie?: MovieDetail;
+  fadeOnOpen: boolean;
   backLinkRef?: Ref<HTMLAnchorElement>;
 }
 
-export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
+const posterAddress = (size: "w342" | "w500", path: string) =>
+  `https://image.tmdb.org/t/p/${size}${path}`;
+const largePosterMedia = "(min-resolution: 2dppx)";
+
+function travelPoster(poster: HTMLElement, from: DOMRectReadOnly) {
+  if (prefersReducedMotion()) return;
+  const to = poster.getBoundingClientRect();
+  // add the scroll offset because this layout effect can run before the film scrolls to its top
+  const y = from.top - (to.top + window.scrollY);
+  const x = from.left - to.left;
+  // on its way it takes no presses, which belong to the links it passes over
+  const onTheWay = { transformOrigin: "top left", pointerEvents: "none" };
+  return poster.animate?.(
+    [
+      {
+        ...onTheWay,
+        transform: `translate(${x}px, ${y}px) scale(${from.width / to.width}, ${from.height / to.height})`,
+      },
+      { ...onTheWay, transform: "none" },
+    ],
+    { ...pageMotion.posterTravel, fill: "backwards" },
+  );
+}
+
+export function FilmDetail({
+  filmId,
+  note,
+  movie,
+  fadeOnOpen,
+  backLinkRef,
+}: FilmDetailProps) {
   const page = useRef<HTMLDivElement>(null);
+  const { open: openShell } = useShell();
+  useOpensPage();
+  const [opening] = useState(() => {
+    const cardPoster = note?.poster_path
+      ? posterAddress("w342", note.poster_path)
+      : undefined;
+    const correctedPoster =
+      movie?.poster_path && movie.poster_path !== note?.poster_path;
+    return {
+      fade: fadeOnOpen,
+      whole: movie !== undefined,
+      title: movie?.title ?? note?.title,
+      posterPlace: note?.posterPlace,
+      posterShown: Boolean(cardPoster && hasShownPicture(cardPoster)),
+      cardPoster:
+        cardPoster &&
+        (correctedPoster || window.matchMedia(largePosterMedia).matches)
+          ? cardPoster
+          : undefined,
+    };
+  });
+  const { ref: openingRef, fade: fadeOpening } = usePageFadeParts();
+  const poster = useRef<HTMLElement>(null);
+  const posterRef = useCallback((box: HTMLElement | null) => {
+    poster.current = box;
+  }, []);
+  const { ref: detailsRef, fade: fadeDetails } = usePageFadeParts();
+
+  useLayoutEffect(() => {
+    clearFilmPosterPlace(note);
+  }, [note]);
+
+  useLayoutEffect(() => {
+    if (!opening.fade) return;
+    const stopOpening = fadeOpening();
+    const box = poster.current;
+    const travel =
+      box && opening.posterPlace
+        ? travelPoster(box, opening.posterPlace)
+        : undefined;
+    if (travel) openShell();
+    const posterFade =
+      box && !opening.posterShown && !travel ? fadePagePart(box) : undefined;
+    const stopDetails = opening.whole ? fadeDetails() : undefined;
+    return () => {
+      stopOpening();
+      travel?.cancel();
+      posterFade?.cancel();
+      stopDetails?.();
+    };
+  }, [fadeDetails, fadeOpening, openShell, opening]);
   const controlsRef = useRef<HTMLButtonElement>(null);
   // a dialog that hands focus back to the controls finds them wherever the page has carried them meanwhile
   const controlsPlace = () => {
@@ -88,40 +200,78 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
   const desktop = arrangement === "desktop";
   // a failure belongs to the path that failed, so a refresh that brings another path tries it
   const [failedStill, setFailedStill] = useState<string | null>(null);
-  const [failedPoster, setFailedPoster] = useState<string | null>(null);
-  const stillPath =
-    movie.backdrop_path === failedStill ? null : movie.backdrop_path;
-  const posterPath =
-    movie.poster_path === failedPoster ? null : movie.poster_path;
-  const posterSrc = `https://image.tmdb.org/t/p/w342${posterPath}`;
-  const posterName = `Poster for ${movie.title}`;
-  const overlap = stillPath ? posterOverlap : 0;
-  const credits = filmCredits(movie.cast, movie.crew);
-  const { cast, crew, directors, writers, stars } = credits;
-  const merged = directorsAndWritersMatch(credits);
-
-  // text of spaces alone shows nothing, so it takes no row
-  const tagline = movie.tagline?.trim() || null;
-  const overview = movie.overview?.trim() || null;
-  const hasOverview = Boolean(tagline || overview);
-  const titleRow = stillPath ? 1 : 2;
+  const title = movie?.title ?? note?.title;
+  const rawStill = movie ? movie.backdrop_path : note?.backdrop_path;
+  const stillPath = rawStill === failedStill ? null : rawStill;
+  const hasStillRoom = movie ? Boolean(stillPath) : rawStill !== null;
+  const posterPath = movie ? movie.poster_path : note?.poster_path;
+  const posterName = title === undefined ? "" : `Poster for ${title}`;
+  const overlap = hasStillRoom ? posterOverlap : 0;
+  const details = movie ? describeFilm(movie) : undefined;
+  const overviewColumn = phone ? "1 / -1" : 2;
+  const titleRow = hasStillRoom ? 1 : 2;
   const overviewRow = titleRow + 1;
-  const controlsRow = overviewRow + Number(hasOverview);
+  const controlsRow =
+    overviewRow + Number(Boolean(details?.tagline || details?.overview));
   const leftColumnRows = `${titleRow} / -1`;
   const belowPoster = `calc(${posterWidth * 1.5 - overlap}px + {spacing.${columnGap}})`;
   const columns = `${posterWidth}px minmax(0, 1fr)`;
   // the last track absorbs the height of the spanning left column without stretching the auto rows
   const rows = `repeat(${desktop ? overviewRow : controlsRow}, auto) 1fr`;
+  const roomBetweenBars = `100svh - var(--chakra-sizes-layout-navbar)${desktop ? "" : " - var(--chakra-sizes-layout-bottom-bar-clearance)"}`;
+  const fromStillTop = {
+    position: "absolute",
+    top: `calc(0px - ${stillHeight})`,
+    insetX: 0,
+  } as const;
+  const waitingPlace: BoxProps =
+    title === undefined
+      ? // with nothing else to show yet, the middle of the room between the bars, in front of the empty poster
+        { ...fromStillTop, h: `calc(${roomBetweenBars})`, zIndex: 1 }
+      : {
+          gridColumn: overviewColumn,
+          gridRow: overviewRow,
+          pb: 4,
+          // above the title instead: in what shows of the still's empty room, or beside the Back link
+          css: {
+            [shortWindow]: {
+              pb: 0,
+              gridArea: hasStillRoom ? "auto" : "1 / 1 / auto / -1",
+              ...(hasStillRoom && {
+                ...fromStillTop,
+                h: `min(${stillHeight}, ${roomBetweenBars})`,
+              }),
+            },
+          },
+        };
 
   return (
-    <Box ref={page} w="full" flex="1" position="relative" isolation="isolate">
-      {stillPath && (
+    <Box
+      ref={page}
+      w="full"
+      // a poster on its way from a row's cut-off end starts past the window's edge
+      overflowX="clip"
+      flex="1"
+      position="relative"
+      isolation="isolate"
+      minH={details ? undefined : "100svh"}
+    >
+      {hasStillRoom && (
         <FilmDetailStill
-          path={stillPath}
+          path={stillPath ?? undefined}
           height={stillHeight}
-          aim={movie.backdrop_aim}
+          aim={movie?.backdrop_aim}
           sources={stillSources}
-          onError={() => setFailedStill(movie.backdrop_path ?? null)}
+          reveal={
+            !details
+              ? "held"
+              : opening.fade || !opening.whole
+                ? "page"
+                : "immediate"
+          }
+          onError={(keptPrevious) => {
+            if (!keptPrevious) setFailedStill(rawStill ?? null);
+          }}
         />
       )}
       <Container {...pageContainerProps}>
@@ -132,13 +282,17 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
           columnGap={columnGap}
         >
           <Box
-            gridColumn={stillPath ? undefined : "1 / -1"}
-            gridRow={stillPath ? undefined : 1}
-            position={stillPath ? "absolute" : undefined}
-            top={stillPath ? `calc({spacing.4} - ${stillHeight})` : undefined}
-            left={stillPath ? 0 : undefined}
-            zIndex={stillPath ? 2 : undefined}
-            my={stillPath ? undefined : 4}
+            ref={openingRef}
+            gridColumn={hasStillRoom ? undefined : "1 / -1"}
+            gridRow={hasStillRoom ? undefined : 1}
+            position={hasStillRoom ? "absolute" : undefined}
+            top={
+              hasStillRoom ? `calc({spacing.4} - ${stillHeight})` : undefined
+            }
+            left={hasStillRoom ? 0 : undefined}
+            // over the still, and over a poster that passes it on the way to its place
+            zIndex={2}
+            my={hasStillRoom ? undefined : 4}
             bg="background"
             w="fit-content"
             borderRadius={{ base: "full", lg: "md" }}
@@ -155,37 +309,50 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
               ref={backLinkRef}
             />
           </Box>
-          <Box
-            gridColumn={1}
-            gridRow={phone ? titleRow : leftColumnRows}
-            alignSelf="start"
-            w="full"
-            aspectRatio="2 / 3"
-            borderRadius="md"
-            overflow="hidden"
-            mt={overlap ? `-${overlap}px` : undefined}
-            zIndex={overlap ? 1 : undefined}
-          >
-            {posterPath ? (
-              // the larger poster from 2x exactly, where a density list would let the browser take it sooner
-              <Box as="picture" display="contents">
-                <source
-                  media="(min-resolution: 2dppx)"
-                  srcSet={`https://image.tmdb.org/t/p/w500${posterPath}`}
-                />
-                <Image
-                  src={posterSrc}
-                  alt={posterName}
+          {/* the larger poster from 2x exactly, where a density list would let the browser take it sooner */}
+          <TmdbPicture
+            src={posterPath ? posterAddress("w342", posterPath) : undefined}
+            sources={
+              posterPath
+                ? [
+                    {
+                      media: largePosterMedia,
+                      srcSet: posterAddress("w500", posterPath),
+                    },
+                  ]
+                : undefined
+            }
+            alt={posterName}
+            keepPrevious
+            initialPreviousSrc={opening.cardPoster}
+            boxRef={posterRef}
+            boxProps={{
+              gridColumn: 1,
+              gridRow: phone ? titleRow : leftColumnRows,
+              alignSelf: "start",
+              w: "full",
+              aspectRatio: "2 / 3",
+              borderRadius: "md",
+              mt: overlap ? `-${overlap}px` : undefined,
+              zIndex: overlap ? 1 : undefined,
+            }}
+            fallback={
+              details ? (
+                // on a page that opens whole, its box brings it in: with a fade, or from a card that still had a poster
+                <Box
+                  ref={opening.whole ? undefined : detailsRef}
                   w="full"
                   h="full"
-                  objectFit="cover"
-                  onError={() => setFailedPoster(movie.poster_path ?? null)}
-                />
-              </Box>
-            ) : (
-              <PosterPlaceholder w="full" h="full" aria-label={posterName} />
-            )}
-          </Box>
+                >
+                  <PosterPlaceholder
+                    w="full"
+                    h="full"
+                    aria-label={posterName}
+                  />
+                </Box>
+              ) : undefined
+            }
+          />
           <Stack
             gridColumn={desktop ? "2 / -1" : 2}
             gridRow={titleRow}
@@ -193,92 +360,164 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
             mb={6}
           >
             <FilmTitleBlock
-              film={movie}
-              wide={!phone}
-              creditLine={
-                <FilmCreditLine
-                  directors={directors}
-                  merged={merged}
-                  fitNames={!phone}
-                />
+              title={title}
+              titleRef={opening.title === undefined ? detailsRef : openingRef}
+              detailsRef={detailsRef}
+              details={
+                details && {
+                  film: details.movie,
+                  wide: !phone,
+                  creditLine: (
+                    <FilmCreditLine
+                      directors={details.credits.directors}
+                      merged={details.merged}
+                      fitNames={!phone}
+                    />
+                  ),
+                  creditsBand: !phone && (
+                    <FilmCreditsBand
+                      writers={details.credits.writers}
+                      stars={details.credits.stars}
+                      merged={details.merged}
+                    />
+                  ),
+                }
               }
             />
-            {!phone && (
-              <FilmCreditsBand
-                writers={writers}
-                stars={stars}
-                merged={merged}
-              />
-            )}
           </Stack>
-          {hasOverview && (
-            <Box
-              gridColumn={phone ? "1 / -1" : 2}
-              gridRow={overviewRow}
-              mb={{ base: 3, lg: 6 }}
-            >
-              <FilmOverview tagline={tagline} overview={overview} />
-            </Box>
+          {details ? (
+            <>
+              {(details.tagline || details.overview) && (
+                <Box
+                  ref={detailsRef}
+                  gridColumn={overviewColumn}
+                  gridRow={overviewRow}
+                  mb={{ base: 3, lg: 6 }}
+                >
+                  <FilmOverview
+                    tagline={details.tagline}
+                    overview={details.overview}
+                  />
+                </Box>
+              )}
+              <Box
+                ref={detailsRef}
+                gridColumn={desktop ? 1 : overviewColumn}
+                gridRow={desktop ? leftColumnRows : controlsRow}
+                alignSelf={desktop ? "start" : undefined}
+                justifySelf={desktop ? undefined : "center"}
+                mt={desktop ? belowPoster : undefined}
+                mb={desktop ? undefined : 6}
+              >
+                <FilmPanel
+                  movie={details.movie}
+                  controlsRef={controlsRef}
+                  returnFocus={controlsPlace}
+                />
+              </Box>
+              <Box
+                ref={detailsRef}
+                gridColumn={desktop ? 3 : phone ? "1 / -1" : 1}
+                gridRow={
+                  desktop
+                    ? overviewRow
+                    : phone
+                      ? controlsRow + 1
+                      : leftColumnRows
+                }
+                alignSelf="start"
+                mt={arrangement === "tablet" ? belowPoster : undefined}
+                mb={6}
+              >
+                <FilmFacts movie={details.movie} />
+              </Box>
+            </>
+          ) : (
+            <FilmWaiting place={waitingPlace} fadeDetails={fadeDetails} />
           )}
-          <Box
-            gridColumn={desktop ? 1 : phone ? "1 / -1" : 2}
-            gridRow={desktop ? leftColumnRows : controlsRow}
-            alignSelf={desktop ? "start" : undefined}
-            justifySelf={desktop ? undefined : "center"}
-            mt={desktop ? belowPoster : undefined}
-            mb={desktop ? undefined : 6}
-          >
-            <FilmPanel
-              movie={movie}
-              controlsRef={controlsRef}
-              returnFocus={controlsPlace}
-            />
-          </Box>
-          <Box
-            gridColumn={desktop ? 3 : phone ? "1 / -1" : 1}
-            gridRow={
-              desktop ? overviewRow : phone ? controlsRow + 1 : leftColumnRows
-            }
-            alignSelf="start"
-            mt={arrangement === "tablet" ? belowPoster : undefined}
-            mb={6}
-          >
-            <FilmFacts movie={movie} />
-          </Box>
         </Grid>
       </Container>
-      <Container {...pageContainerProps} pb={4}>
-        <BackStepPlace value="cast">
-          <PeopleRow
-            title="Cast"
-            label="cast"
-            people={cast.map((person) => ({
-              ...person,
-              detail: person.character,
-            }))}
-            action={
-              <TmdbLink
-                path={`/movie/${movie.tmdb_id}/cast`}
-                css={touchTarget}
-                minH="max({sizes.6}, 24px)"
-              >
-                Full cast and crew
-              </TmdbLink>
-            }
-          />
-        </BackStepPlace>
-        <BackStepPlace value="crew">
-          <PeopleRow
-            title="Crew"
-            label="crew"
-            people={crew.map((person) => ({
-              ...person,
-              detail: person.groups.join(", "),
-            }))}
-          />
-        </BackStepPlace>
-        <FilmLog movie={movie} fallbackFocus={controlsPlace} />
-      </Container>
+      {details && (
+        <Container {...pageContainerProps} ref={detailsRef} pb={4}>
+          <BackStepPlace value="cast">
+            <PeopleRow
+              title="Cast"
+              label="cast"
+              people={details.credits.cast.map((person) => ({
+                ...person,
+                detail: person.character,
+              }))}
+              action={
+                <TmdbLink
+                  path={`/movie/${filmId}/cast`}
+                  css={touchTarget}
+                  minH="max({sizes.6}, 24px)"
+                >
+                  Full cast and crew
+                </TmdbLink>
+              }
+            />
+          </BackStepPlace>
+          <BackStepPlace value="crew">
+            <PeopleRow
+              title="Crew"
+              label="crew"
+              people={details.credits.crew.map((person) => ({
+                ...person,
+                detail: person.groups.join(", "),
+              }))}
+            />
+          </BackStepPlace>
+          <FilmLog movie={details.movie} fallbackFocus={controlsPlace} />
+        </Container>
+      )}
     </Box>
+  );
+}
+
+// text of spaces alone shows nothing, so it takes no row
+function describeFilm(movie: MovieDetail) {
+  const credits = filmCredits(movie.cast, movie.crew);
+  return {
+    movie,
+    credits,
+    merged: directorsAndWritersMatch(credits),
+    tagline: movie.tagline?.trim() || null,
+    overview: movie.overview?.trim() || null,
+  };
+}
+
+function FilmWaiting({
+  place,
+  fadeDetails,
+}: {
+  place: BoxProps;
+  fadeDetails: () => void;
+}) {
+  const fallbackFade = useFadeAfterWait();
+  const fade = useCallback(
+    (path: string) => {
+      fadeDetails();
+      // the wrapper handles an error or an empty result once the film frame leaves
+      fallbackFade?.(path);
+    },
+    [fadeDetails, fallbackFade],
+  );
+  const visibility = usePageWait("Loading film", fade);
+  const spinner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (visibility !== "fade" || !spinner.current) return;
+    const animation = fadePagePart(spinner.current);
+    return () => animation?.cancel();
+  }, [visibility]);
+
+  if (visibility === "hidden") return null;
+  return (
+    <Center ref={spinner} {...place}>
+      {/* over the still's room, dark in a light palette too, the page's color keeps it in sight. it takes no room itself. */}
+      <Center bg="background" borderRadius="full" p="2" m="-2">
+        <Spinner size="xl" color="tertiary" />
+      </Center>
+    </Center>
   );
 }

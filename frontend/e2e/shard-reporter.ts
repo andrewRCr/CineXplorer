@@ -11,6 +11,8 @@ import type {
  * Playwright's own shards are runs of neighboring files with equal counts, so a run of slow files made one shard
  * take far longer than the rest, and a file with more tests than a shard holds left another shard empty.
  * a new test moves only the later tests of its own file.
+ * a `--reporter` option on the command line replaces this reporter, and the shards are then Playwright's own. to get
+ * another output from one of these shards, use `--add-reporter`.
  */
 export default class ShardReporter implements Reporter {
     async preprocess({
@@ -25,18 +27,16 @@ export default class ShardReporter implements Reporter {
         if (!config.shard) return;
         const { current, total } = config.shard;
         testRun.skipSharding();
-        const next = new Map<string, number>();
-        for (const test of suite.allTests()) {
-            const file = basename(test.location.file);
-            const turn =
-                next.get(file) ??
-                [...file].reduce(
+        for (const project of suite.suites)
+            for (const file of project.suites) {
+                const start = [...basename(file.title)].reduce(
                     (sum, letter) => sum + letter.charCodeAt(0),
                     0,
                 );
-            next.set(file, turn + 1);
-            if (turn % total !== current - 1) testRun.exclude(test);
-        }
+                for (const [index, test] of file.allTests().entries())
+                    if ((start + index) % total !== current - 1)
+                        testRun.exclude(test);
+            }
     }
 
     printsToStdio() {

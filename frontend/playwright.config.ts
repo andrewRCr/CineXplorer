@@ -5,6 +5,8 @@ const staging = target.name === "staging";
 
 export default defineConfig({
     testDir: "./e2e",
+    // one focused test would leave every other test unrun, and every part would pass
+    forbidOnly: Boolean(process.env.CI),
     retries: 0,
     workers: 1,
     reporter: staging

@@ -24,17 +24,25 @@ const env = {
 function list(args) {
   const folder = mkdtempSync(join(tmpdir(), "e2e-shards-"));
   const file = join(folder, "list.json");
-  execFileSync(
-    resolve(root, "node_modules/.bin/playwright"),
-    ["test", "--list", "--add-reporter=json", ...args],
-    {
-      cwd: root,
-      env: { ...env, PLAYWRIGHT_JSON_OUTPUT_FILE: file },
-      stdio: ["ignore", "ignore", "inherit"],
-    },
-  );
-  const output = readFileSync(file, "utf8");
-  rmSync(folder, { recursive: true });
+  let output;
+  try {
+    execFileSync(
+      resolve(root, "node_modules/.bin/playwright"),
+      ["test", "--list", ...args],
+      {
+        cwd: root,
+        env: {
+          ...env,
+          PLAYWRIGHT_JSON_OUTPUT_FILE: file,
+          PLAYWRIGHT_HTML_OUTPUT_DIR: join(folder, "html"),
+        },
+        stdio: ["ignore", "ignore", "inherit"],
+      },
+    );
+    output = readFileSync(file, "utf8");
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
   const tests = [];
   const walk = (suite, titles) => {
     for (const spec of suite.specs ?? []) {
@@ -56,9 +64,10 @@ function count(tests) {
   return counts;
 }
 
-const suite = list([]);
+// without the config's reporters, so that a fault in the one that divides the suite can't hide a test here too
+const suite = list(["--reporter=json"]);
 const shards = Array.from({ length: total }, (_, index) =>
-  list([`--shard=${index + 1}/${total}`]),
+  list(["--add-reporter=json", `--shard=${index + 1}/${total}`]),
 );
 const inSuite = count(suite);
 const inShards = count(shards.flat());

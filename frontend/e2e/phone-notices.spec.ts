@@ -135,7 +135,7 @@ test("a routine notice sits above the bottom bar, and above back to top while th
     expect(button.width).toBe(48);
     expect(button.height).toBe(48);
     expect(await page.evaluate(() => document.body.clientWidth)).toBe(
-        button.x + button.width + 8 + 48 + 8,
+        button.x + button.width + 12,
     );
     const bar = await topOf(bottomBar(page));
     expect(await footOf(backToTop)).toBe(bar - 12);
@@ -335,17 +335,20 @@ test("back to top leaves the top bar its buttons at the page's end in a short wi
         await expect(page.getByRole("contentinfo")).toBeInViewport();
     }).toPass();
     await openShell(page);
-    const log = page
+    const account = page
         .getByRole("banner")
-        .getByRole("button", { name: "Log a film", exact: true });
+        .getByRole("button", { name: target.username, exact: true });
     const backToTop = page.getByRole("button", {
         name: "Scroll to top",
         exact: true,
     });
     // the footer lifts the button as the page ends, here as far as the top bar
-    await scrollPageBy(page, (await topOf(backToTop)) - (await topOf(log)));
-    const [logBox, button] = await boxesAtOnce(page, [log, backToTop]);
-    expect(overlaps(logBox, button), "the two are in one place").toBe(true);
-    // read as it stands: a press by Playwright would first scroll the page until nothing covers Log
-    expect(await takesPresses(log), "Log takes the press").toBe(true);
+    await scrollPageBy(page, (await topOf(backToTop)) - (await topOf(account)));
+    const [accountBox, button] = await boxesAtOnce(page, [account, backToTop]);
+    expect(overlaps(accountBox, button), "the two are in one place").toBe(true);
+    // read as it stands: a press by Playwright would first scroll the page until nothing covers the account button
+    expect(
+        await takesPresses(account),
+        "the account button takes the press",
+    ).toBe(true);
 });

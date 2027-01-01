@@ -12,6 +12,7 @@ import {
     markSelectionOnNextClick,
     menuOpened,
     overlaps,
+    pageWidth,
     paintedBoxes,
     paintsAt,
     placeholderText,
@@ -596,10 +597,12 @@ for (const { pointer, widths, corner } of [
         test.skip(target.name !== "local", "the films are served locally");
         test.use({ hasTouch: pointer === "touch" });
 
-        for (const width of widths)
-            test(`stands clear of every card's corner at ${width}px`, async ({
-                page,
-            }, info) => {
+        for (const width of widths) {
+            const placement =
+                width < 1024
+                    ? "stands 12px from the window's edge"
+                    : "stands clear of every card's corner";
+            test(`${placement} at ${width}px`, async ({ page }, info) => {
                 await page.route("**/api/movies/browse?*", (route) =>
                     route.fulfill({ json: moviePage(1, 100, null) }),
                 );
@@ -615,6 +618,13 @@ for (const { pointer, widths, corner } of [
                     exact: true,
                 });
                 const button = await boxOf(backToTop);
+                if (width < 1024) {
+                    expect(
+                        (await pageWidth(page)) - (button.x + button.width),
+                    ).toBeCloseTo(12, 0);
+                    await scanPage(page, info);
+                    return;
+                }
 
                 // the last-column film nearest the button, its corner's control brought level with it
                 const ends = await films.evaluateAll((found) =>
@@ -700,4 +710,5 @@ for (const { pointer, widths, corner } of [
                     .toBe(0);
                 await scanPage(page, info);
             });
+        }
     });
